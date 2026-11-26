@@ -902,21 +902,7 @@ fun ChatDetailScreen(
                                 contentDescription = stringResource(R.string.spam_category)
                             )
                         }
-                        // Sticky note (Notizzettel): write a local note into the chat,
-                        // never sent as an email. The help icon lives inside the editor dialog.
-                        IconButton(onClick = {
-                            stickyNoteText = ""
-                            stickyNoteColor = com.mailchat.util.StickyNoteColors.YELLOW
-                            editingStickyNote = null
-                            stickyNoteTargetMessages = emptyList()
-                            showStickyNoteDialog = true
-                        }) {
-                            Icon(
-                                Icons.Default.StickyNote2,
-                                contentDescription = stringResource(R.string.sticky_note),
-                                tint = Color(0xFFFFC107)
-                            )
-                        }
+                        // Sticky note button moved to the bottom ComposeBar row.
                     }
                 }
             )
@@ -1117,275 +1103,7 @@ fun ChatDetailScreen(
                             }
                         }
                     }
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Box {
-                        IconButton(onClick = { showAddMenu = true }) {
-                            Icon(
-                                imageVector = Icons.Default.Add,
-                                contentDescription = stringResource(R.string.compose_options),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        androidx.compose.material3.DropdownMenu(
-                            expanded = showAddMenu,
-                            onDismissRequest = { showAddMenu = false }
-                        ) {
-                            androidx.compose.material3.DropdownMenuItem(
-                                leadingIcon = {
-                                    Icon(Icons.Default.Image, contentDescription = null)
-                                },
-                                text = { Text(stringResource(R.string.upload_media)) },
-                                onClick = {
-                                    showAddMenu = false
-                                    filePicker.launch(arrayOf("*/*"))
-                                }
-                            )
-                            // Drawing (Zeichnung/Bild): draw with the finger (optionally on top of
-                            // a loaded image) and attach the result.
-                            androidx.compose.material3.DropdownMenuItem(
-                                leadingIcon = {
-                                    Icon(Icons.Default.Create, contentDescription = null)
-                                },
-                                text = { Text(stringResource(R.string.drawing)) },
-                                trailingIcon = {
-                                    com.mailchat.ui.component.HelpIcon(
-                                        title = stringResource(R.string.help_drawing_title),
-                                        text = stringResource(R.string.help_drawing_text)
-                                    )
-                                },
-                                onClick = {
-                                    showAddMenu = false
-                                    showDrawingScreen = true
-                                }
-                            )
-                            androidx.compose.material3.DropdownMenuItem(
-                                leadingIcon = {
-                                    Icon(Icons.Default.PhotoCamera, contentDescription = null)
-                                },
-                                text = { Text(stringResource(R.string.take_photo)) },
-                                onClick = {
-                                    showAddMenu = false
-                                    cameraFile.delete()
-                                    cameraLauncher.launch(cameraUri)
-                                }
-                            )
-                            androidx.compose.material3.DropdownMenuItem(
-                                leadingIcon = {
-                                    Icon(Icons.Default.Person, contentDescription = null)
-                                },
-                                text = { Text(stringResource(R.string.attach_contact)) },
-                                onClick = {
-                                    showAddMenu = false
-                                    val intent = android.content.Intent(android.provider.ContactsContract.CommonDataKinds.Email.CONTENT_TYPE).apply {
-                                        action = android.content.Intent.ACTION_PICK
-                                        data = android.provider.ContactsContract.CommonDataKinds.Email.CONTENT_URI
-                                    }
-                                    contactPickerLauncher.launch(intent)
-                                }
-                            )
-                            if (aiEnabled) {
-                                // Note: "KI-Antwort" was moved out of this menu into the magic
-                                // (sparkle) button inside the compose field (see ComposeBar).
-                                androidx.compose.material3.DropdownMenuItem(
-                                    enabled = !uiState.isGeneratingFollowUps,
-                                    leadingIcon = {
-                                        if (uiState.isGeneratingFollowUps) {
-                                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                                        } else {
-                                            Text("⏰", fontSize = 18.sp)
-                                        }
-                                    },
-                                    text = { Text(stringResource(R.string.ai_follow_ups)) },
-                                    onClick = {
-                                        showAddMenu = false
-                                        viewModel.generateFollowUps()
-                                    }
-                                )
-                            }
-                            androidx.compose.material3.DropdownMenuItem(
-                                leadingIcon = {
-                                    Icon(Icons.Default.Email, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                },
-                                text = { Text(stringResource(R.string.attach_emails)) },
-                                onClick = {
-                                    showAddMenu = false
-                                    selectedEmailIds = emptySet()
-                                    showEmailAttachDialog = true
-                                }
-                            )
-                            // Create a poll (Umfrage) in this chat.
-                            androidx.compose.material3.DropdownMenuItem(
-                                leadingIcon = {
-                                    Icon(Icons.Default.Poll, contentDescription = null)
-                                },
-                                text = { Text(stringResource(R.string.poll_create)) },
-                                onClick = {
-                                    showAddMenu = false
-                                    showPollEditor = true
-                                }
-                            )
-                            // Create a TERMIN (appointment) in this chat: Ja/Nein/Vielleicht + comment.
-                            androidx.compose.material3.DropdownMenuItem(
-                                leadingIcon = {
-                                    Icon(Icons.Default.Event, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                },
-                                text = { Text(stringResource(R.string.appt_create)) },
-                                onClick = {
-                                    showAddMenu = false
-                                    appointmentEditorInitial = null
-                                    showAppointmentEditor = true
-                                }
-                            )
-                            androidx.compose.material3.DropdownMenuItem(
-                                leadingIcon = {
-                                    Icon(Icons.Default.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                },
-                                text = { Text(stringResource(R.string.add_my_location)) },
-                                trailingIcon = {
-                                    com.mailchat.ui.component.HelpIcon(
-                                        title = stringResource(R.string.help_my_location_title),
-                                        text = stringResource(R.string.help_my_location_text)
-                                    )
-                                },
-                                onClick = {
-                                    showAddMenu = false
-                                    val lm = context.getSystemService(android.content.Context.LOCATION_SERVICE) as android.location.LocationManager
-                                    val hasPermission = androidx.core.content.ContextCompat.checkSelfPermission(
-                                        context, android.Manifest.permission.ACCESS_FINE_LOCATION
-                                    ) == android.content.pm.PackageManager.PERMISSION_GRANTED ||
-                                        androidx.core.content.ContextCompat.checkSelfPermission(
-                                            context, android.Manifest.permission.ACCESS_COARSE_LOCATION
-                                        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-                                    if (!hasPermission) {
-                                        com.mailchat.ai.AppLogger.log(context, "Mein Standort: skipped — location permission missing")
-                                        android.widget.Toast.makeText(context, R.string.location_permission_needed, android.widget.Toast.LENGTH_LONG).show()
-                                        locationPermissionLauncher.launch(
-                                            arrayOf(
-                                                android.Manifest.permission.ACCESS_FINE_LOCATION
-                                            )
-                                        )
-                                        return@DropdownMenuItem
-                                    }
-                                    scope.launch {
-                                        try {
-                                            // 1) Fast path: last known location.
-                                            var location = try {
-                                                lm.getLastKnownLocation(android.location.LocationManager.GPS_PROVIDER)
-                                                    ?: lm.getLastKnownLocation(android.location.LocationManager.NETWORK_PROVIDER)
-                                                    ?: lm.getLastKnownLocation(android.location.LocationManager.PASSIVE_PROVIDER)
-                                            } catch (e: Exception) {
-                                                null
-                                            }
-                                            // 2) No last known location: request a fresh fix.
-                                            if (location == null) location = requestSingleLocationFix(lm)
-                                            if (location != null) {
-                                                val lat = location.latitude
-                                                val lon = location.longitude
-                                                val german = com.mailchat.util.SettingsUtils.isGermanUi(context)
-                                                val locationText = (if (german) "\n📍 Mein Standort:\n" else "\n📍 My Location:\n") +
-                                                    "OpenStreetMap: https://www.openstreetmap.org/?mlat=$lat&mlon=$lon#map=16/$lat/$lon\n" +
-                                                    "Google Maps: https://www.google.com/maps?q=$lat,$lon\n" +
-                                                    "Apple Maps: https://maps.apple.com/?ll=$lat,$lon"
-                                                viewModel.onComposeTextChange(uiState.composeText + locationText)
-                                                // Generate the OSM map image (red marker) and attach it as a PNG.
-                                                // The map is optional — the text links remain even if it fails.
-                                                val mapOk = viewModel.attachLocationMap(lat, lon)
-                                                android.widget.Toast.makeText(
-                                                    context,
-                                                    if (mapOk) R.string.location_map_attached else R.string.location_map_failed,
-                                                    android.widget.Toast.LENGTH_SHORT
-                                                ).show()
-                                            } else {
-                                                android.widget.Toast.makeText(context, R.string.location_unavailable, android.widget.Toast.LENGTH_SHORT).show()
-                                            }
-                                        } catch (e: Exception) {
-                                            android.widget.Toast.makeText(context, R.string.location_error, android.widget.Toast.LENGTH_SHORT).show()
-                                        }
-                                    }
-                                }
-                            )
-                            // "Wo bist Du?" — sends a location request (subject "Standortanfrage",
-                            // body "Wo bist du?" + "Anfrage von <Kontakt>"). If the contact has the
-                            // auto-location-reply enabled (and granted the location permission in
-                            // their MailChat app), their app replies with their location (and
-                            // optionally the local weather).
-                            androidx.compose.material3.DropdownMenuItem(
-                                leadingIcon = {
-                                    Icon(Icons.Default.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                },
-                                text = { Text(stringResource(R.string.where_are_you)) },
-                                onClick = {
-                                    showAddMenu = false
-                                    val hasLocationPermission = androidx.core.content.ContextCompat.checkSelfPermission(
-                                        context, android.Manifest.permission.ACCESS_FINE_LOCATION
-                                    ) == android.content.pm.PackageManager.PERMISSION_GRANTED ||
-                                        androidx.core.content.ContextCompat.checkSelfPermission(
-                                            context, android.Manifest.permission.ACCESS_COARSE_LOCATION
-                                        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-                                    if (!hasLocationPermission) {
-                                        com.mailchat.ai.AppLogger.log(context, "Wo bist Du?: skipped — location permission missing")
-                                        android.widget.Toast.makeText(context, R.string.location_permission_needed, android.widget.Toast.LENGTH_LONG).show()
-                                        locationPermissionLauncher.launch(
-                                            arrayOf(
-                                                android.Manifest.permission.ACCESS_FINE_LOCATION
-                                            )
-                                        )
-                                        return@DropdownMenuItem
-                                    }
-                                    showWhereAreYouConfirm = true
-                                }
-                            )
-                            if (uiState.chat?.participantEmail == "florescu@web.de") {
-                                androidx.compose.material3.DropdownMenuItem(
-                                    leadingIcon = {
-                                        Icon(Icons.Default.Description, contentDescription = null)
-                                    },
-                                    text = { Text(stringResource(R.string.attach_log)) },
-                                    onClick = {
-                                        showAddMenu = false
-                                        val logFile = com.mailchat.ai.AppLogger.getLogFile(context)
-                                        if (logFile != null) {
-                                            val cacheDir = File(context.cacheDir, "attachments").apply { mkdirs() }
-                                            val copy = File(cacheDir, "mailchat_log.txt")
-                                            logFile.copyTo(copy, overwrite = true)
-                                            viewModel.addComposeAttachment(copy)
-                                        }
-                                        if (selectedSubject.isBlank() || selectedSubject == null) {
-                                            selectedSubject = "MailChat Anfrage"
-                                        }
-                                    }
-                                )
-                            }
-                            androidx.compose.material3.DropdownMenuItem(
-                                leadingIcon = {
-                                    Icon(Icons.Default.Compress, contentDescription = null)
-                                },
-                                text = { Text(stringResource(R.string.compress)) },
-                                onClick = {
-                                    showAddMenu = false
-                                    showCompressDialog = true
-                                }
-                            )
-                            androidx.compose.material3.DropdownMenuItem(
-                                leadingIcon = {
-                                    if (uiState.quoteEnabled) {
-                                        Icon(
-                                            Icons.Default.Check,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary
-                                        )
-                                    } else {
-                                        Spacer(modifier = Modifier.size(24.dp))
-                                    }
-                                },
-                                text = { Text(stringResource(R.string.quote_toggle)) },
-                                onClick = {
-                                    showAddMenu = false
-                                    viewModel.toggleQuote()
-                                }
-                            )
-                        }
-                    }
+                    // "+" menu moved to the bottom ComposeBar row.
                 }
                 if (uiState.composeCc.isNotBlank()) {
                     Row(
@@ -1533,11 +1251,117 @@ fun ChatDetailScreen(
                         }
                     },
                     onFocusChange = { viewModel.onComposeFocusChanged(it) },
-                    onShowDrawing = { showAddMenu = !showAddMenu },
+                    onShowDrawing = { showDrawingScreen = true },
                     onShowStickyNote = {
-                        showAddMenu = false
-                        showStickyNoteDialog = !showStickyNoteDialog
-                    }
+                        stickyNoteText = ""
+                        stickyNoteColor = com.mailchat.util.StickyNoteColors.YELLOW
+                        editingStickyNote = null
+                        stickyNoteTargetMessages = emptyList()
+                        showStickyNoteDialog = true
+                    },
+                    onUploadMedia = { filePicker.launch(arrayOf("*/*")) },
+                    onTakePhoto = {
+                        cameraFile.delete()
+                        cameraLauncher.launch(cameraUri)
+                    },
+                    onAttachContact = {
+                        val intent = android.content.Intent(android.provider.ContactsContract.CommonDataKinds.Email.CONTENT_TYPE).apply {
+                            action = android.content.Intent.ACTION_PICK
+                            data = android.provider.ContactsContract.CommonDataKinds.Email.CONTENT_URI
+                        }
+                        contactPickerLauncher.launch(intent)
+                    },
+                    onAiFollowUps = { viewModel.generateFollowUps() },
+                    isGeneratingFollowUps = uiState.isGeneratingFollowUps,
+                    onAttachEmails = {
+                        selectedEmailIds = emptySet()
+                        showEmailAttachDialog = true
+                    },
+                    onCreatePoll = { showPollEditor = true },
+                    onCreateAppointment = {
+                        appointmentEditorInitial = null
+                        showAppointmentEditor = true
+                    },
+                    onAddMyLocation = {
+                        val lm = context.getSystemService(android.content.Context.LOCATION_SERVICE) as android.location.LocationManager
+                        val hasPermission = androidx.core.content.ContextCompat.checkSelfPermission(
+                            context, android.Manifest.permission.ACCESS_FINE_LOCATION
+                        ) == android.content.pm.PackageManager.PERMISSION_GRANTED ||
+                            androidx.core.content.ContextCompat.checkSelfPermission(
+                                context, android.Manifest.permission.ACCESS_COARSE_LOCATION
+                            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                        if (!hasPermission) {
+                            com.mailchat.ai.AppLogger.log(context, "Mein Standort: skipped — location permission missing")
+                            android.widget.Toast.makeText(context, R.string.location_permission_needed, android.widget.Toast.LENGTH_LONG).show()
+                            locationPermissionLauncher.launch(
+                                arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION)
+                            )
+                        } else {
+                        scope.launch {
+                            try {
+                                var location = try {
+                                    lm.getLastKnownLocation(android.location.LocationManager.GPS_PROVIDER)
+                                        ?: lm.getLastKnownLocation(android.location.LocationManager.NETWORK_PROVIDER)
+                                        ?: lm.getLastKnownLocation(android.location.LocationManager.PASSIVE_PROVIDER)
+                                } catch (e: Exception) { null }
+                                if (location == null) location = requestSingleLocationFix(lm)
+                                if (location != null) {
+                                    val lat = location.latitude
+                                    val lon = location.longitude
+                                    val german = com.mailchat.util.SettingsUtils.isGermanUi(context)
+                                    val locationText = (if (german) "\n📍 Mein Standort:\n" else "\n📍 My Location:\n") +
+                                        "OpenStreetMap: https://www.openstreetmap.org/?mlat=$lat&mlon=$lon#map=16/$lat/$lon\n" +
+                                        "Google Maps: https://www.google.com/maps?q=$lat,$lon\n" +
+                                        "Apple Maps: https://maps.apple.com/?ll=$lat,$lon"
+                                    viewModel.onComposeTextChange(uiState.composeText + locationText)
+                                    val mapOk = viewModel.attachLocationMap(lat, lon)
+                                    android.widget.Toast.makeText(
+                                        context,
+                                        if (mapOk) R.string.location_map_attached else R.string.location_map_failed,
+                                        android.widget.Toast.LENGTH_SHORT
+                                    ).show()
+                                } else {
+                                    android.widget.Toast.makeText(context, R.string.location_unavailable, android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            } catch (e: Exception) {
+                                android.widget.Toast.makeText(context, R.string.location_error, android.widget.Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                        }
+                    },
+                    onWhereAreYou = {
+                        val hasLocationPermission = androidx.core.content.ContextCompat.checkSelfPermission(
+                            context, android.Manifest.permission.ACCESS_FINE_LOCATION
+                        ) == android.content.pm.PackageManager.PERMISSION_GRANTED ||
+                            androidx.core.content.ContextCompat.checkSelfPermission(
+                                context, android.Manifest.permission.ACCESS_COARSE_LOCATION
+                            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                        if (!hasLocationPermission) {
+                            com.mailchat.ai.AppLogger.log(context, "Wo bist Du?: skipped — location permission missing")
+                            android.widget.Toast.makeText(context, R.string.location_permission_needed, android.widget.Toast.LENGTH_LONG).show()
+                            locationPermissionLauncher.launch(
+                                arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION)
+                            )
+                        } else {
+                            showWhereAreYouConfirm = true
+                        }
+                    },
+                    onAttachLog = {
+                        val logFile = com.mailchat.ai.AppLogger.getLogFile(context)
+                        if (logFile != null) {
+                            val cacheDir = File(context.cacheDir, "attachments").apply { mkdirs() }
+                            val copy = File(cacheDir, "mailchat_log.txt")
+                            logFile.copyTo(copy, overwrite = true)
+                            viewModel.addComposeAttachment(copy)
+                        }
+                        if (selectedSubject.isBlank() || selectedSubject == null) {
+                            selectedSubject = "MailChat Anfrage"
+                        }
+                    },
+                    showAttachLog = (uiState.chat?.participantEmail == "florescu@web.de"),
+                    onCompress = { showCompressDialog = true },
+                    onQuoteToggle = { viewModel.toggleQuote() },
+                    quoteEnabled = uiState.quoteEnabled
                 )
                 }
             }
@@ -6438,7 +6262,22 @@ private fun ComposeBar(
     onGenerateAi: () -> Unit = {},
     onFocusChange: (Boolean) -> Unit = {},
     onShowDrawing: () -> Unit = {},
-    onShowStickyNote: () -> Unit = {}
+    onShowStickyNote: () -> Unit = {},
+    onUploadMedia: () -> Unit = {},
+    onTakePhoto: () -> Unit = {},
+    onAttachContact: () -> Unit = {},
+    onAiFollowUps: () -> Unit = {},
+    isGeneratingFollowUps: Boolean = false,
+    onAttachEmails: () -> Unit = {},
+    onCreatePoll: () -> Unit = {},
+    onCreateAppointment: () -> Unit = {},
+    onAddMyLocation: () -> Unit = {},
+    onWhereAreYou: () -> Unit = {},
+    onAttachLog: () -> Unit = {},
+    showAttachLog: Boolean = false,
+    onCompress: () -> Unit = {},
+    onQuoteToggle: () -> Unit = {},
+    quoteEnabled: Boolean = false
 ) {
     val context = LocalContext.current
     var showAddMenuExpanded by remember { mutableStateOf(false) }
@@ -6633,7 +6472,7 @@ private fun ComposeBar(
                 )
             }
 
-            // Small "+" dropdown indicator for other menu items.
+            // "+" dropdown — full menu (moved from next to "Betreff").
             Box {
                 androidx.compose.material3.DropdownMenu(
                     expanded = showAddMenuExpanded,
@@ -6642,12 +6481,79 @@ private fun ComposeBar(
                     androidx.compose.material3.DropdownMenuItem(
                         leadingIcon = { Icon(Icons.Default.Image, contentDescription = null) },
                         text = { Text(stringResource(R.string.upload_media)) },
-                        onClick = { showAddMenuExpanded = false }
+                        onClick = { showAddMenuExpanded = false; onUploadMedia() }
                     )
                     androidx.compose.material3.DropdownMenuItem(
                         leadingIcon = { Icon(Icons.Default.PhotoCamera, contentDescription = null) },
                         text = { Text(stringResource(R.string.take_photo)) },
-                        onClick = { showAddMenuExpanded = false }
+                        onClick = { showAddMenuExpanded = false; onTakePhoto() }
+                    )
+                    androidx.compose.material3.DropdownMenuItem(
+                        leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
+                        text = { Text(stringResource(R.string.attach_contact)) },
+                        onClick = { showAddMenuExpanded = false; onAttachContact() }
+                    )
+                    if (showAiButton) {
+                        androidx.compose.material3.DropdownMenuItem(
+                            enabled = !isGeneratingFollowUps,
+                            leadingIcon = {
+                                if (isGeneratingFollowUps) {
+                                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                } else {
+                                    Text("⏰", fontSize = 18.sp)
+                                }
+                            },
+                            text = { Text(stringResource(R.string.ai_follow_ups)) },
+                            onClick = { showAddMenuExpanded = false; onAiFollowUps() }
+                        )
+                    }
+                    androidx.compose.material3.DropdownMenuItem(
+                        leadingIcon = { Icon(Icons.Default.Email, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                        text = { Text(stringResource(R.string.attach_emails)) },
+                        onClick = { showAddMenuExpanded = false; onAttachEmails() }
+                    )
+                    androidx.compose.material3.DropdownMenuItem(
+                        leadingIcon = { Icon(Icons.Default.Poll, contentDescription = null) },
+                        text = { Text(stringResource(R.string.poll_create)) },
+                        onClick = { showAddMenuExpanded = false; onCreatePoll() }
+                    )
+                    androidx.compose.material3.DropdownMenuItem(
+                        leadingIcon = { Icon(Icons.Default.Event, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                        text = { Text(stringResource(R.string.appt_create)) },
+                        onClick = { showAddMenuExpanded = false; onCreateAppointment() }
+                    )
+                    androidx.compose.material3.DropdownMenuItem(
+                        leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                        text = { Text(stringResource(R.string.add_my_location)) },
+                        onClick = { showAddMenuExpanded = false; onAddMyLocation() }
+                    )
+                    androidx.compose.material3.DropdownMenuItem(
+                        leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                        text = { Text(stringResource(R.string.where_are_you)) },
+                        onClick = { showAddMenuExpanded = false; onWhereAreYou() }
+                    )
+                    if (showAttachLog) {
+                        androidx.compose.material3.DropdownMenuItem(
+                            leadingIcon = { Icon(Icons.Default.Description, contentDescription = null) },
+                            text = { Text(stringResource(R.string.attach_log)) },
+                            onClick = { showAddMenuExpanded = false; onAttachLog() }
+                        )
+                    }
+                    androidx.compose.material3.DropdownMenuItem(
+                        leadingIcon = { Icon(Icons.Default.Compress, contentDescription = null) },
+                        text = { Text(stringResource(R.string.compress)) },
+                        onClick = { showAddMenuExpanded = false; onCompress() }
+                    )
+                    androidx.compose.material3.DropdownMenuItem(
+                        leadingIcon = {
+                            if (quoteEnabled) {
+                                Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            } else {
+                                Spacer(modifier = Modifier.size(24.dp))
+                            }
+                        },
+                        text = { Text(stringResource(R.string.quote_toggle)) },
+                        onClick = { showAddMenuExpanded = false; onQuoteToggle() }
                     )
                 }
                 androidx.compose.material3.FilledTonalIconButton(
