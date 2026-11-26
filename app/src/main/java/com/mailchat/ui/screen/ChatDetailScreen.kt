@@ -1532,7 +1532,12 @@ fun ChatDetailScreen(
                             showComposeAiTone = true
                         }
                     },
-                    onFocusChange = { viewModel.onComposeFocusChanged(it) }
+                    onFocusChange = { viewModel.onComposeFocusChanged(it) },
+                    onShowDrawing = { showAddMenu = !showAddMenu },
+                    onShowStickyNote = {
+                        showAddMenu = false
+                        showStickyNoteDialog = !showStickyNoteDialog
+                    }
                 )
                 }
             }
@@ -6431,9 +6436,12 @@ private fun ComposeBar(
     onRecordCancel: () -> Unit,
     showAiButton: Boolean = false,
     onGenerateAi: () -> Unit = {},
-    onFocusChange: (Boolean) -> Unit = {}
+    onFocusChange: (Boolean) -> Unit = {},
+    onShowDrawing: () -> Unit = {},
+    onShowStickyNote: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    var showAddMenuExpanded by remember { mutableStateOf(false) }
     Column(modifier = Modifier.fillMaxWidth()) {
         if (sendError != null) {
             Text(
@@ -6505,14 +6513,28 @@ private fun ComposeBar(
                 }
             }
         }
+        // Text field — its own row, full width.
+        OutlinedTextField(
+            value = text,
+            onValueChange = onTextChange,
+            placeholder = { Text(stringResource(R.string.compose_hint)) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 4.dp)
+                .onFocusChanged { onFocusChange(it.isFocused) },
+            maxLines = 8,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+        )
+
+        // Button row — all buttons sit below the text field (Option C).
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Attachment picking is available via the "+" menu (upload media / camera),
-            // so no separate paperclip here (kept consistent with the full compose).
+            // Microphone button — left side.
             Box(
                 modifier = Modifier
                     .pointerInput(Unit) {
@@ -6540,43 +6562,33 @@ private fun ComposeBar(
                     modifier = Modifier.scale(scale)
                 )
             }
-            OutlinedTextField(
-                value = text,
-                onValueChange = onTextChange,
-                placeholder = { Text(stringResource(R.string.compose_hint)) },
-                modifier = Modifier
-                    .weight(1f)
-                    .onFocusChanged { onFocusChange(it.isFocused) },
-                maxLines = 8,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
-                leadingIcon = {
-                    if (showAiButton) {
-                        // "Magic" AI button: opens the AI-reply tone dialog (replaces the old
-                        // "KI-Antwort" entry in the "+" menu). Shown only when AI is enabled.
-                        IconButton(onClick = onGenerateAi) {
-                            Icon(
-                                Icons.Outlined.AutoAwesome,
-                                contentDescription = stringResource(R.string.ai_reply),
-                                tint = androidx.compose.ui.graphics.Color(0xFF7C4DFF),
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-                },
-                trailingIcon = {
-                    if (text.isNotEmpty()) {
-                        IconButton(onClick = { onTextChange("") }) {
-                            Icon(
-                                Icons.Default.Close,
-                                contentDescription = stringResource(R.string.clear_text),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
+
+            // Spacer to push send/AI buttons to the right.
+            Spacer(modifier = Modifier.weight(1f))
+
+            // AI button (wand).
+            if (showAiButton) {
+                androidx.compose.material3.FilledIconButton(onClick = onGenerateAi) {
+                    Icon(
+                        Icons.Outlined.AutoAwesome,
+                        contentDescription = stringResource(R.string.ai_reply),
+                        tint = androidx.compose.ui.graphics.Color(0xFF7C4DFF),
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
-            )
-            Spacer(modifier = Modifier.width(8.dp))
+            }
+            // Clear text button (X).
+            if (text.isNotEmpty()) {
+                androidx.compose.material3.TextButton(onClick = { onTextChange("") }) {
+                    Icon(
+                        Icons.Default.Close,
+                        contentDescription = stringResource(R.string.clear_text),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+            // Send button — right side.
             androidx.compose.material3.FilledIconButton(
                 onClick = onSend,
                 enabled = !isSending && (text.isNotBlank() || attachments.isNotEmpty())
@@ -6591,6 +6603,61 @@ private fun ComposeBar(
                     Icon(
                         Icons.AutoMirrored.Filled.Send,
                         contentDescription = stringResource(R.string.send)
+                    )
+                }
+            }
+
+            // Drawing button — direct access without dropdown.
+            androidx.compose.material3.OutlinedIconButton(
+                onClick = onShowDrawing,
+                modifier = Modifier.size(40.dp)
+            ) {
+                Icon(
+                    Icons.Default.Create,
+                    contentDescription = stringResource(R.string.drawing),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
+            // Sticky note button — direct access without dropdown.
+            androidx.compose.material3.OutlinedIconButton(
+                onClick = onShowStickyNote,
+                modifier = Modifier.size(40.dp)
+            ) {
+                Icon(
+                    Icons.Default.StickyNote2,
+                    contentDescription = stringResource(R.string.sticky_note),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
+            // Small "+" dropdown indicator for other menu items.
+            Box {
+                androidx.compose.material3.DropdownMenu(
+                    expanded = showAddMenuExpanded,
+                    onDismissRequest = { showAddMenuExpanded = false }
+                ) {
+                    androidx.compose.material3.DropdownMenuItem(
+                        leadingIcon = { Icon(Icons.Default.Image, contentDescription = null) },
+                        text = { Text(stringResource(R.string.upload_media)) },
+                        onClick = { showAddMenuExpanded = false }
+                    )
+                    androidx.compose.material3.DropdownMenuItem(
+                        leadingIcon = { Icon(Icons.Default.PhotoCamera, contentDescription = null) },
+                        text = { Text(stringResource(R.string.take_photo)) },
+                        onClick = { showAddMenuExpanded = false }
+                    )
+                }
+                androidx.compose.material3.FilledTonalIconButton(
+                    onClick = { showAddMenuExpanded = !showAddMenuExpanded },
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Icon(
+                        Icons.Default.Add,
+                        contentDescription = stringResource(R.string.compose_options),
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
