@@ -91,9 +91,10 @@ fun ChatBubble(
     val isPgpKeyEmail = remember(message.bodyFull) { message.bodyFull.contains("MAILCHAT_PGP:") }
     // Sticky notes always show their own text — never an AI summary (they are local notes,
     // not emails, and must not be summarized).
+    val hasAiSummary = !message.isStickyNote && message.summary.isNotBlank()
     val displayBody = if (isPgpKeyEmail) {
         stringResource(com.mailchat.R.string.pgp_key_received)
-    } else if (!message.isStickyNote && message.summary.isNotBlank()) {
+    } else if (hasAiSummary) {
         message.summary.normalizeWhitespace()
     } else {
         cleanBody
@@ -139,7 +140,11 @@ fun ChatBubble(
         }
     }
 
-    Box(modifier = modifier.fillMaxWidth()) {
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        // The bubble may grow to the full available width (screen width minus the row
+        // padding) so long AI summaries are not truncated. Short messages still wrap to
+        // their content width.
+        val bubbleMaxWidth = (maxWidth - 56.dp).coerceAtLeast(0.dp)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -154,7 +159,7 @@ fun ChatBubble(
                 modifier = Modifier
                     // Image and text bubbles share the same width cap so an image bubble
                     // is never wider than a text bubble.
-                    .widthIn(max = 300.dp)
+                    .widthIn(max = bubbleMaxWidth)
                     .align(Alignment.Bottom)
             ) {
                 if (isOutgoing && senderEmail != null) {
@@ -438,7 +443,9 @@ fun ChatBubble(
                             } else {
                                 MaterialTheme.colorScheme.onSurface
                             },
-                            maxLines = 6,
+                            // AI summaries must be shown in full (they are short, ~5 lines);
+                            // regular message bodies stay truncated to 6 lines.
+                            maxLines = if (hasAiSummary) Int.MAX_VALUE else 6,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
