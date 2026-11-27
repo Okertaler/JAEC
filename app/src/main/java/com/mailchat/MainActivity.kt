@@ -28,6 +28,8 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import com.mailchat.data.repository.ChatRepository
+import com.mailchat.data.repository.MessageRepository
 import com.mailchat.network.SmtpService
 import com.mailchat.ui.navigation.ComposeDataStore
 import com.mailchat.ui.navigation.MailchatNavHost
@@ -36,11 +38,16 @@ import com.mailchat.ui.theme.MailchatTheme
 import com.mailchat.util.LanguageUtils
 import com.mailchat.util.NotificationHelper
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import androidx.lifecycle.lifecycleScope
 import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject lateinit var smtpService: SmtpService
+    @Inject lateinit var chatRepository: ChatRepository
+    @Inject lateinit var messageRepository: MessageRepository
     private val pendingChatId = mutableStateOf<Long?>(null)
     private val pendingShare = mutableStateOf<com.mailchat.ui.navigation.ShareData?>(null)
     private val pendingSettings = mutableStateOf(false)
@@ -158,5 +165,43 @@ class MainActivity : ComponentActivity() {
             pendingSettings.value = true
         }
         android.util.Log.i("MailchatNav", "onNewIntent chat_id=$chatId action=${intent.action} data=${intent.data}")
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Clean up stale email notifications whenever the app comes to the foreground:
+        // dismiss the notification of any chat that no longer has unread emails, and update
+        // (or dismiss) the "N new emails" summary so it always reflects the current state.
+        // This guarantees a notification goes away as soon as its email has been read in the
+        // app, no matter how the user got here.
+        lifecycleScope.launch {
+            try {
+                // Dismiss the notification of every chat that no longer has unread emails
+                // (based on the actual unread messages, not the denormalized counter).
+                val unreadChatIds = messageRepository.getChatIdsWithUnreadMessages().toSet()
+                val chats = chatRepository.getAllChats().first()
+                for (chat in chats) {
+                    if (chat.id !in unreadChatIds) {
+                        NotificationHelper.cancelChatNotification(applicationContext, chat.id)
+                    }
+                }
+                if (NotificationHelper.isSummaryActive(applicationContext)) {
+                    val unreadCount = messageRepository.getTotalUnreadCount()
+                    val unreadMessages = messageRepository.getUnreadMessages(5)
+                    val emails = unreadMessages.map { msg ->
+                        NotificationHelper.NewEmailInfo(
+                            chatId = msg.chatId,
+                            sender = msg.from,
+                            subject = msg.subject,
+                            preview = msg.body,
+                            timestamp = msg.timestamp
+                        )
+                    }
+                    NotificationHelper.updateSummaryNotification(applicationContext, unreadCount, emails)
+                }
+            } catch (e: Exception) {
+                android.util.Log.w("Mailchat", "Notification cleanup failed", e)
+            }
+        }
     }
 }

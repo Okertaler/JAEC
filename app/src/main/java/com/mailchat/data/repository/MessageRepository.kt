@@ -39,6 +39,9 @@ class MessageRepository @Inject constructor(
     /** Total number of unread messages across all chats. */
     suspend fun getTotalUnreadCount(): Int = messageDao.getTotalUnreadCount()
 
+    /** The IDs of all chats that have at least one unread message. */
+    suspend fun getChatIdsWithUnreadMessages(): List<Long> = messageDao.getChatIdsWithUnreadMessages()
+
     suspend fun getChatIdsWithSummary(): List<Long> = messageDao.getChatIdsWithSummary()
 
     fun getSpamCategories(): Flow<Map<Long, String>> = messageDao.getSpamCategories().map { list ->
