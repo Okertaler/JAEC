@@ -220,6 +220,8 @@ fun ChatDetailScreen(
     var selectedMessage by remember { mutableStateOf<Message?>(null) }
     var messageToDelete by remember { mutableStateOf<Message?>(null) }
     var messageMenuFor by remember { mutableStateOf<Message?>(null) }
+    // Message pending a smiley rating (1..5). Shown in a dialog with the five smileys.
+    var ratingMessage by remember { mutableStateOf<Message?>(null) }
     var customTagMessage by remember { mutableStateOf<Message?>(null) }
     var replyToneMessage by remember { mutableStateOf<Message?>(null) }
     var translatedMessage by remember { mutableStateOf<Message?>(null) }
@@ -1741,6 +1743,31 @@ fun ChatDetailScreen(
                                     color = if (actionMessage.isTodo) androidx.compose.ui.graphics.Color(0xFFF44336) else MaterialTheme.colorScheme.onSurface
                                 )
                             }
+                            // Smiley rating: opens a dialog with the five smileys. The rating is
+                            // shown below the email in the chat and forwarded as a system email.
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        messageMenuFor = null
+                                        ratingMessage = actionMessage
+                                    }
+                                    .padding(horizontal = 24.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = if (actionMessage.rating > 0) com.mailchat.util.EmailRating.emoji(actionMessage.rating) else "🙂",
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                                Spacer(modifier = Modifier.width(16.dp))
+                                Text(
+                                    text = if (actionMessage.rating > 0)
+                                        "${stringResource(R.string.rate_email)}: ${com.mailchat.util.EmailRating.emoji(actionMessage.rating)} (${actionMessage.rating}/5)"
+                                    else stringResource(R.string.rate_email),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1956,6 +1983,63 @@ fun ChatDetailScreen(
                 }
             }
         }
+    }
+
+    // Smiley rating dialog: five smileys (1..5). Tapping one rates the email (shown below it in
+    // the chat) and forwards the rating as a system email to the user's own address.
+    ratingMessage?.let { msg ->
+        AlertDialog(
+            onDismissRequest = { ratingMessage = null },
+            title = { Text(stringResource(R.string.rate_email_dialog_title)) },
+            text = {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        com.mailchat.util.EmailRating.all().forEach { r ->
+                            val isSelected = msg.rating == r
+                            Box(
+                                modifier = Modifier
+                                    .size(52.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (isSelected) MaterialTheme.colorScheme.primaryContainer
+                                        else MaterialTheme.colorScheme.surfaceVariant
+                                    )
+                                    .clickable {
+                                        viewModel.rateMessage(msg, r)
+                                        ratingMessage = null
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = com.mailchat.util.EmailRating.emoji(r),
+                                    style = MaterialTheme.typography.displaySmall
+                                )
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = if (msg.rating > 0)
+                            "${com.mailchat.util.EmailRating.emoji(msg.rating)} (${msg.rating}/5)"
+                        else "–",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { ratingMessage = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
     }
 
     translatedMessage?.let { msg ->

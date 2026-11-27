@@ -121,6 +121,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.mailchat.R
 import com.mailchat.ui.component.ChatListItem
+import com.mailchat.ui.component.HelpIcon
 import com.mailchat.ui.component.SpinningRefreshButton
 import com.mailchat.ui.viewmodel.ChatListViewModel
 import com.mailchat.util.EmailGrouping
@@ -1491,7 +1492,16 @@ private fun NewChatDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.new_chat)) },
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.new_chat), modifier = Modifier.weight(1f))
+                Spacer(modifier = Modifier.width(8.dp))
+                HelpIcon(
+                    title = stringResource(R.string.help_new_chat_title),
+                    text = stringResource(R.string.help_new_chat_text)
+                )
+            }
+        },
         text = {
             Column(
                 modifier = Modifier

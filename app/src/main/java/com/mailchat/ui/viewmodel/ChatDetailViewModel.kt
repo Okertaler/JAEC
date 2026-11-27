@@ -2591,6 +2591,87 @@ class ChatDetailViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Rates an email with a smiley (1..5) and forwards the rating as a system email to the user's
+     * own address. The system email is plain text (readable in Thunderbird), references the
+     * original subject + timestamp, and carries the smiley in its subject line.
+     *
+     * The rating is persisted on the message (shown below the email in the chat) and the local
+     * message list is refreshed so the smiley appears immediately.
+     */
+    fun rateMessage(message: Message, rating: Int) {
+        if (!com.mailchat.util.EmailRating.isValid(rating)) return
+        viewModelScope.launch {
+            val state = _uiState.value
+            val chat = state.chat ?: return@launch
+            val account = senderAccountFor(chat) ?: return@launch
+            // 1) Persist the rating on the message.
+            try {
+                messageRepository.updateMessage(message.copy(rating = rating))
+            } catch (e: Exception) {
+                com.mailchat.ai.AppLogger.log(appContext, "rateMessage: persist failed: ${e.message}")
+            }
+            // 2) Forward the rating as a system email to the user's own address.
+            val emoji = com.mailchat.util.EmailRating.emoji(rating)
+            val originalSubject = message.subject.ifBlank { "(ohne Betreff)" }
+            val originalDate = try {
+                java.text.SimpleDateFormat("d.M.yyyy 'um' HH:mm", java.util.Locale.getDefault())
+                    .format(java.util.Date(message.timestamp))
+            } catch (_: Exception) {
+                message.timestamp.toString()
+            }
+            val nowDate = try {
+                java.text.SimpleDateFormat("d.M.yyyy 'um' HH:mm", java.util.Locale.getDefault())
+                    .format(java.util.Date())
+            } catch (_: Exception) {
+                System.currentTimeMillis().toString()
+            }
+            val subject = "$emoji ${appContext.getString(com.mailchat.R.string.rating_email_subject_prefix)}: $originalSubject"
+            val body = buildString {
+                appendLine(appContext.getString(com.mailchat.R.string.rating_email_body_title))
+                appendLine()
+                appendLine("${appContext.getString(com.mailchat.R.string.rating_email_rating)}: $emoji ($rating/5)")
+                appendLine()
+                appendLine(appContext.getString(com.mailchat.R.string.rating_email_rated_email))
+                appendLine("${appContext.getString(com.mailchat.R.string.rating_email_subject_label)}: $originalSubject")
+                appendLine("${appContext.getString(com.mailchat.R.string.rating_email_from_label)}: ${message.from}")
+                appendLine("${appContext.getString(com.mailchat.R.string.rating_email_date_label)}: $originalDate")
+                appendLine()
+                appendLine("${appContext.getString(com.mailchat.R.string.rating_email_rated_at)}: $nowDate")
+                appendLine()
+                appendLine("--")
+                appendLine(appContext.getString(com.mailchat.R.string.rating_email_footer))
+            }
+            try {
+                val sentMessageId = smtpService.sendEmail(
+                    account = account,
+                    to = account.emailAddress,
+                    subject = subject,
+                    body = body,
+                    bodyFormat = com.mailchat.network.BodyFormat.PLAIN
+                )
+                com.mailchat.ai.AppLogger.log(appContext, "Rating $rating ($emoji) for '$originalSubject' sent to ${account.emailAddress} (id=$sentMessageId)")
+                android.widget.Toast.makeText(
+                    appContext,
+                    appContext.getString(com.mailchat.R.string.rating_sent, emoji),
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+            } catch (e: Exception) {
+                com.mailchat.ai.AppLogger.log(appContext, "rateMessage: send failed: ${e.message}")
+                android.widget.Toast.makeText(
+                    appContext,
+                    appContext.getString(com.mailchat.R.string.rating_send_failed),
+                    android.widget.Toast.LENGTH_LONG
+                ).show()
+            }
+            // 3) Refresh the message list so the smiley shows up below the email.
+            try {
+                val messages = messageRepository.getMessagesByChatSync(chat.id)
+                _uiState.update { it.copy(messages = messages) }
+            } catch (_: Exception) { }
+        }
+    }
+
     // --- Polls (Umfragen) ---
 
     data class PollResults(

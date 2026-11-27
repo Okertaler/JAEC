@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -69,7 +71,12 @@ fun ChatAssistantScreen(
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(uiState.turns.size, uiState.isProcessing) {
-        if (uiState.turns.isNotEmpty()) listState.animateScrollToItem(uiState.turns.size)
+        if (uiState.turns.isEmpty()) return@LaunchedEffect
+        // The processing indicator (if any) is the LAST item; otherwise the last turn is.
+        // Scrolling to turns.size while not processing is out of bounds and crashes the app
+        // (this is what made the second question crash).
+        val target = if (uiState.isProcessing) uiState.turns.size else uiState.turns.size - 1
+        if (target >= 0) listState.animateScrollToItem(target)
     }
     LaunchedEffect(uiState.error) {
         uiState.error?.let {
@@ -130,14 +137,39 @@ fun ChatAssistantScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp)
+                        .weight(1f)
+                        .padding(horizontal = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .size(72.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Outlined.AutoAwesome,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(36.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        stringResource(R.string.assistant_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = stringResource(R.string.assistant_empty),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(20.dp))
                     Column(horizontalAlignment = Alignment.Start) {
                         listOf(
                             stringResource(R.string.assistant_q1),
@@ -148,7 +180,9 @@ fun ChatAssistantScreen(
                             AssistChip(
                                 onClick = { viewModel.ask(q); input = "" },
                                 label = { Text(q, style = MaterialTheme.typography.labelSmall) },
-                                modifier = Modifier.padding(vertical = 2.dp)
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 2.dp)
                             )
                         }
                     }
@@ -164,17 +198,40 @@ fun ChatAssistantScreen(
                 ) {
                     items(uiState.turns) { turn ->
                         val bubbleColor = if (turn.isUser) WhatsAppBubbleOut else WhatsAppBubbleIn
-                        Column(
+                        Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalAlignment = if (turn.isUser) Alignment.End else Alignment.Start
+                            horizontalArrangement = if (turn.isUser) Arrangement.End else Arrangement.Start,
+                            verticalAlignment = Alignment.Bottom
                         ) {
+                            if (!turn.isUser) {
+                                // Assistant avatar (sparkle in a green circle), like a contact in WhatsApp.
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.primaryContainer),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.AutoAwesome,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(8.dp))
+                            }
                             Box(
                                 modifier = Modifier
-                                    .widthIn(max = 340.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .then(
-                                        if (turn.isUser && uiState.isProcessing && turn == uiState.turns.last()) Modifier
-                                        else Modifier
+                                    .widthIn(max = 320.dp)
+                                    .clip(
+                                        if (turn.isUser) {
+                                            // User bubble: small corner at bottom-right (tail side).
+                                            RoundedCornerShape(16.dp, 16.dp, 4.dp, 16.dp)
+                                        } else {
+                                            // Assistant bubble: small corner at bottom-left.
+                                            RoundedCornerShape(16.dp, 16.dp, 16.dp, 4.dp)
+                                        }
                                     )
                                     .background(bubbleColor)
                                     .padding(horizontal = 12.dp, vertical = 8.dp)
@@ -203,17 +260,39 @@ fun ChatAssistantScreen(
                     }
                     if (uiState.isProcessing) {
                         item {
-                            Column(Modifier.fillMaxWidth()) {
-                                Row(
-                                    modifier = Modifier.padding(8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.Bottom
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.primaryContainer),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        uiState.statusMessage ?: stringResource(R.string.assistant_thinking),
-                                        style = MaterialTheme.typography.bodySmall
+                                    Icon(
+                                        Icons.Outlined.AutoAwesome,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.size(16.dp)
                                     )
+                                }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(16.dp, 16.dp, 16.dp, 4.dp))
+                                        .background(WhatsAppBubbleIn)
+                                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(
+                                            uiState.statusMessage ?: stringResource(R.string.assistant_thinking),
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -224,6 +303,7 @@ fun ChatAssistantScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .imePadding()
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.Bottom
             ) {

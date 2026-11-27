@@ -497,6 +497,14 @@ fun ChatBubble(
                         horizontalArrangement = Arrangement.End,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        // Smiley rating (1..5), shown below the email next to the other status icons.
+                        if (message.rating > 0) {
+                            Text(
+                                text = com.mailchat.util.EmailRating.emoji(message.rating),
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                        }
                         if (message.isProcessed) {
                             Icon(
                                 imageVector = Icons.Default.CheckCircle,

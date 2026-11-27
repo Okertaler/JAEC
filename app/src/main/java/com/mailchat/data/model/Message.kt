@@ -66,5 +66,11 @@ data class Message(
      * The color of a sticky note (only meaningful when [isStickyNote] is true). One of
      * "yellow" (default), "pink", "orange", "purple" — see [com.mailchat.util.StickyNoteColors].
      */
-    val stickyNoteColor: String = "yellow"
+    val stickyNoteColor: String = "yellow",
+    /**
+     * User rating of this email as a smiley: 0 = not rated, 1 = 😠, 2 = 😕, 3 = 😐,
+     * 4 = 🙂, 5 = 😄. Shown below the email in the chat and forwarded as a system email
+     * (readable in Thunderbird) to the user's own address.
+     */
+    val rating: Int = 0
 )
