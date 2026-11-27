@@ -507,6 +507,16 @@ fun ChatDetailScreen(
         messageMenuFor = null
     }
 
+    // Swipe-back / back button closes the drawing screen, same as its "X" (close) button.
+    BackHandler(enabled = showDrawingScreen) {
+        showDrawingScreen = false
+    }
+
+    // Swipe-back / back button closes the full-screen image viewer, same as its "X" button.
+    BackHandler(enabled = fullScreenImage != null) {
+        fullScreenImage = null
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
