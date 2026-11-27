@@ -13,12 +13,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -35,7 +32,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.mailchat.R
 import com.mailchat.util.AttachmentUtils
@@ -56,7 +52,6 @@ fun ArchiveViewerDialog(
     var entries by remember(file) { mutableStateOf<List<FileHeader>?>(null) }
     var loadError by remember(file) { mutableStateOf(false) }
     var password by remember(file) { mutableStateOf("") }
-    var showPassword by remember(file) { mutableStateOf(false) }
     var busy by remember(file) { mutableStateOf(false) }
     var actionError by remember(file) { mutableStateOf<String?>(null) }
 
@@ -104,15 +99,7 @@ fun ArchiveViewerDialog(
                             onValueChange = { password = it },
                             label = { Text(stringResource(R.string.archive_password_label)) },
                             singleLine = true,
-                            visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                            trailingIcon = {
-                                IconButton(onClick = { showPassword = !showPassword }) {
-                                    Icon(
-                                        imageVector = if (showPassword) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                        contentDescription = null
-                                    )
-                                }
-                            },
+                            visualTransformation = PasswordVisualTransformation(),
                             modifier = Modifier.fillMaxWidth()
                         )
                         Spacer(modifier = Modifier.height(8.dp))

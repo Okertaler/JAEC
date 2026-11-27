@@ -2050,6 +2050,7 @@ fun SettingsScreen(
 
             if (showExportDialog) {
                 var exportPassword by remember { mutableStateOf("") }
+                var exportPasswordConfirm by remember { mutableStateOf("") }
                 var includeAttachments by remember { mutableStateOf(false) }
                 Dialog(onDismissRequest = { showExportDialog = false }) {
                     Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface) {
@@ -2067,6 +2068,23 @@ fun SettingsScreen(
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                                 modifier = Modifier.fillMaxWidth()
                             )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            OutlinedTextField(
+                                value = exportPasswordConfirm,
+                                onValueChange = { exportPasswordConfirm = it },
+                                label = { Text(stringResource(R.string.password_confirm)) },
+                                singleLine = true,
+                                visualTransformation = PasswordVisualTransformation(),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            if (exportPasswordConfirm.isNotEmpty() && exportPasswordConfirm != exportPassword) {
+                                Text(
+                                    stringResource(R.string.password_mismatch),
+                                    color = MaterialTheme.colorScheme.error,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
                             Spacer(modifier = Modifier.height(12.dp))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -2092,11 +2110,15 @@ fun SettingsScreen(
                                             backupMessage = "Min. 12 Zeichen"
                                             return@TextButton
                                         }
+                                        if (exportPasswordConfirm != exportPassword) {
+                                            return@TextButton
+                                        }
                                         showExportDialog = false
                                         pendingExportPassword = exportPassword
                                         pendingIncludeAttachments = includeAttachments
                                         savePicker.launch("mailchat_config.enc")
-                                    }
+                                    },
+                                    enabled = exportPassword.length >= 12 && exportPasswordConfirm == exportPassword
                                 ) {
                                     Text(stringResource(R.string.ok))
                                 }

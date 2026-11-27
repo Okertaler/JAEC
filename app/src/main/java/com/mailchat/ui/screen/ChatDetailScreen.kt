@@ -3455,6 +3455,7 @@ private fun CompressPasswordDialog(
     onConfirm: (String) -> Unit
 ) {
     var password by remember { mutableStateOf("") }
+    var passwordConfirm by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.compress)) },
@@ -3475,6 +3476,24 @@ private fun CompressPasswordDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     visualTransformation = PasswordVisualTransformation()
                 )
+                if (password.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = passwordConfirm,
+                        onValueChange = { passwordConfirm = it },
+                        label = { Text(stringResource(R.string.password_confirm)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        visualTransformation = PasswordVisualTransformation()
+                    )
+                    if (passwordConfirm.isNotEmpty() && passwordConfirm != password) {
+                        Text(
+                            stringResource(R.string.password_mismatch),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     stringResource(R.string.compress_warning),
@@ -3486,7 +3505,7 @@ private fun CompressPasswordDialog(
         confirmButton = {
             TextButton(
                 onClick = { onConfirm(password) },
-                enabled = password.isEmpty() || password.length >= 12
+                enabled = password.isEmpty() || (password.length >= 12 && passwordConfirm == password)
             ) {
                 Text(stringResource(R.string.ok))
             }
