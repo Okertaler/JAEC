@@ -903,7 +903,20 @@ fun ChatDetailScreen(
                                 contentDescription = stringResource(R.string.spam_category)
                             )
                         }
-                        // Sticky note button moved to the bottom ComposeBar row.
+                        // Sticky note — top right, next to the spam icon.
+                        IconButton(onClick = {
+                            stickyNoteText = ""
+                            stickyNoteColor = com.mailchat.util.StickyNoteColors.YELLOW
+                            editingStickyNote = null
+                            stickyNoteTargetMessages = emptyList()
+                            showStickyNoteDialog = true
+                        }) {
+                            Icon(
+                                Icons.Default.StickyNote2,
+                                contentDescription = stringResource(R.string.sticky_note),
+                                tint = Color(0xFFFFC107)
+                            )
+                        }
                     }
                 }
             )
@@ -1253,13 +1266,6 @@ fun ChatDetailScreen(
                     },
                     onFocusChange = { viewModel.onComposeFocusChanged(it) },
                     onShowDrawing = { showDrawingScreen = true },
-                    onShowStickyNote = {
-                        stickyNoteText = ""
-                        stickyNoteColor = com.mailchat.util.StickyNoteColors.YELLOW
-                        editingStickyNote = null
-                        stickyNoteTargetMessages = emptyList()
-                        showStickyNoteDialog = true
-                    },
                     onUploadMedia = { filePicker.launch(arrayOf("*/*")) },
                     onTakePhoto = {
                         cameraFile.delete()
@@ -6314,7 +6320,6 @@ private fun ComposeBar(
     onGenerateAi: () -> Unit = {},
     onFocusChange: (Boolean) -> Unit = {},
     onShowDrawing: () -> Unit = {},
-    onShowStickyNote: () -> Unit = {},
     onUploadMedia: () -> Unit = {},
     onTakePhoto: () -> Unit = {},
     onAttachContact: () -> Unit = {},
@@ -6404,32 +6409,18 @@ private fun ComposeBar(
                 }
             }
         }
-        // Row 1 — text field (full width) + sticky note icon (yellow, in a thin black circle).
-        Row(
+        // Text field — its own row, full width.
+        OutlinedTextField(
+            value = text,
+            onValueChange = onTextChange,
+            placeholder = { Text(stringResource(R.string.compose_hint)) },
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            OutlinedTextField(
-                value = text,
-                onValueChange = onTextChange,
-                placeholder = { Text(stringResource(R.string.compose_hint)) },
-                modifier = Modifier
-                    .weight(1f)
-                    .onFocusChanged { onFocusChange(it.isFocused) },
-                maxLines = 8,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            // Sticky note — moved back up into the first row, in yellow.
-            CircleIconButton(
-                onClick = onShowStickyNote,
-                icon = Icons.Default.StickyNote2,
-                contentDescription = stringResource(R.string.sticky_note),
-                tint = Color(0xFFFFC107)
-            )
-        }
+                .padding(horizontal = 8.dp, vertical = 4.dp)
+                .onFocusChanged { onFocusChange(it.isFocused) },
+            maxLines = 8,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+        )
 
         // Row 2 — control icons evenly distributed, send button pinned to the far right.
         Row(
