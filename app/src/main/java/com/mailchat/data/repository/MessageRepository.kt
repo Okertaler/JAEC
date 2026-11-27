@@ -33,6 +33,12 @@ class MessageRepository @Inject constructor(
 
     suspend fun markAllRead(chatId: Long) = messageDao.markAllRead(chatId)
 
+    /** The [limit] most recent unread messages across all chats (newest first). */
+    suspend fun getUnreadMessages(limit: Int): List<Message> = messageDao.getUnreadMessages(limit)
+
+    /** Total number of unread messages across all chats. */
+    suspend fun getTotalUnreadCount(): Int = messageDao.getTotalUnreadCount()
+
     suspend fun getChatIdsWithSummary(): List<Long> = messageDao.getChatIdsWithSummary()
 
     fun getSpamCategories(): Flow<Map<Long, String>> = messageDao.getSpamCategories().map { list ->

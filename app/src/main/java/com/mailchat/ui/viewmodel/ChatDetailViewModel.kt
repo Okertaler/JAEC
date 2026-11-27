@@ -520,6 +520,25 @@ class ChatDetailViewModel @Inject constructor(
             chatRepository.getChatById(chatId)?.let { chat ->
                 chatRepository.updateChat(chat.copy(unreadCount = 0))
             }
+            // Dismiss the notification for this chat so it goes away as soon as the email is
+            // read in the app (even if the app was opened via the icon, not the notification).
+            com.mailchat.util.NotificationHelper.cancelChatNotification(appContext, chatId)
+            // If the "N new emails" summary notification is showing, update it to reflect the
+            // remaining unread emails (or dismiss it once everything is read).
+            if (com.mailchat.util.NotificationHelper.isSummaryActive(appContext)) {
+                val unreadCount = messageRepository.getTotalUnreadCount()
+                val unreadMessages = messageRepository.getUnreadMessages(5)
+                val emails = unreadMessages.map { msg ->
+                    com.mailchat.util.NotificationHelper.NewEmailInfo(
+                        chatId = msg.chatId,
+                        sender = msg.from,
+                        subject = msg.subject,
+                        preview = msg.body,
+                        timestamp = msg.timestamp
+                    )
+                }
+                com.mailchat.util.NotificationHelper.updateSummaryNotification(appContext, unreadCount, emails)
+            }
             // Refresh the home-screen widget so the now-read emails disappear from the
             // "unread" list, making room for other unread emails.
             com.mailchat.widget.MailWidgetProvider.refreshAll(appContext)

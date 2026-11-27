@@ -43,6 +43,10 @@ interface MessageDao {
     @Query("SELECT COUNT(*) FROM messages WHERE chatId = :chatId AND isRead = 0")
     suspend fun getUnreadCount(chatId: Long): Int
 
+    /** Total number of unread messages across all chats. */
+    @Query("SELECT COUNT(*) FROM messages WHERE isRead = 0")
+    suspend fun getTotalUnreadCount(): Int
+
     @Query("SELECT DISTINCT chatId FROM messages WHERE summary != ''")
     suspend fun getChatIdsWithSummary(): List<Long>
 

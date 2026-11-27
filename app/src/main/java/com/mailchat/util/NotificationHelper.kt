@@ -140,6 +140,37 @@ object NotificationHelper {
     }
 
     /**
+     * Dismisses the single-email notification for [chatId] (the one posted by [postNewEmail]).
+     * Called when the user opens the chat and reads the email, so the notification goes away
+     * even if the app was opened via the icon instead of by tapping the notification.
+     */
+    fun cancelChatNotification(context: Context, chatId: Long) {
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        manager.cancel(chatId.toInt())
+    }
+
+    /** Whether the "N new emails" summary notification ([SUMMARY_NOTIFICATION_ID]) is currently shown. */
+    fun isSummaryActive(context: Context): Boolean {
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        return manager.activeNotifications.any { it.id == SUMMARY_NOTIFICATION_ID }
+    }
+
+    /**
+     * Updates the "N new emails" summary notification to reflect the current unread state.
+     * If [count] is 0 the summary is dismissed; otherwise it is re-posted with the given count
+     * and the most recent unread emails. Used after the user reads an email so the summary
+     * stays accurate (or disappears once everything is read).
+     */
+    fun updateSummaryNotification(context: Context, count: Int, emails: List<NewEmailInfo>) {
+        if (count <= 0) {
+            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            manager.cancel(SUMMARY_NOTIFICATION_ID)
+            return
+        }
+        postNewEmailsSummary(context, count, emails)
+    }
+
+    /**
      * Posts notifications for a batch of newly received incoming emails (Gmail-style):
      * - 0 emails: nothing
      * - 1 email: a single notification (as before)
@@ -153,7 +184,7 @@ object NotificationHelper {
                 val e = emails[0]
                 postNewEmail(context, e.chatId, e.sender, e.subject, e.preview)
             }
-            else -> postNewEmailsSummary(context, emails)
+            else -> postNewEmailsSummary(context, emails.size, emails)
         }
     }
 
@@ -162,8 +193,8 @@ object NotificationHelper {
      * collapsed text shows the most recent email and the expanded view lists the most recent
      * few. Tapping it opens the app (chat list).
      */
-    private fun postNewEmailsSummary(context: Context, emails: List<NewEmailInfo>) {
-        val count = emails.size
+    private fun postNewEmailsSummary(context: Context, count: Int, emails: List<NewEmailInfo>) {
+        if (emails.isEmpty()) return
         val sorted = emails.sortedByDescending { it.timestamp }
         val lineFor = { e: NewEmailInfo ->
             val subj = e.subject.ifBlank { e.preview.take(60) }
