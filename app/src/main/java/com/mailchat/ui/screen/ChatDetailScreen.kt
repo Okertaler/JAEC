@@ -56,6 +56,7 @@ import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.CallSplit
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
@@ -1213,8 +1214,20 @@ fun ChatDetailScreen(
                                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                                         modifier = Modifier.weight(1f)
                                     )
-                                    TextButton(onClick = { viewModel.createFollowUpReminder(followUp) }) {
-                                        Text(stringResource(R.string.follow_up_reminder))
+                                    // Calendar reminder (existing) + send to a tasks app (new).
+                                    IconButton(onClick = { viewModel.createFollowUpReminder(followUp) }) {
+                                        Icon(
+                                            Icons.Default.Event,
+                                            contentDescription = stringResource(R.string.follow_up_reminder),
+                                            tint = MaterialTheme.colorScheme.onSecondaryContainer
+                                        )
+                                    }
+                                    IconButton(onClick = { viewModel.shareFollowUpToTasks(followUp) }) {
+                                        Icon(
+                                            Icons.Default.Checklist,
+                                            contentDescription = stringResource(R.string.follow_up_to_tasks),
+                                            tint = MaterialTheme.colorScheme.onSecondaryContainer
+                                        )
                                     }
                                 }
                             }
@@ -5284,6 +5297,10 @@ private fun FullEmailView(
     var showAttachments by remember { mutableStateOf(false) }
     var webViewRef by remember { mutableStateOf<android.webkit.WebView?>(null) }
     var isCreatingEvent by remember { mutableStateOf(false) }
+    // Tasks / follow-ups detection (on-device): spinner state + the detected tasks
+    // (null = no detection pending). Shown in a dialog with calendar + tasks-app actions.
+    var isDetectingTasks by remember { mutableStateOf(false) }
+    var pendingFollowUps by remember { mutableStateOf<List<com.mailchat.ai.GeminiService.FollowUp>?>(null) }
     // Multiple appointments detected by the AI: shown as a selection dialog before anything is
     // created in the calendar. Null = no selection pending.
     var pendingAppointments by remember { mutableStateOf<List<com.mailchat.ai.GeminiService.Appointment>?>(null) }
@@ -5504,6 +5521,60 @@ private fun FullEmailView(
                             Icon(
                                 Icons.Default.Event,
                                 contentDescription = createEventLabel,
+                                tint = if (isPhishingEmail) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f) else MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                    // Tasks / follow-ups detection (on-device): same text source as the
+                    // appointment search (selected text or the full body, header stripped).
+                    IconButton(
+                        onClick = {
+                            isDetectingTasks = true
+                            val scope = kotlinx.coroutines.MainScope()
+                            scope.launch {
+                                try {
+                                    val wv = webViewRef
+                                    val selectedText = if (wv != null) {
+                                        val deferred = CompletableDeferred<String>()
+                                        wv.evaluateJavascript("window.getSelection().toString()") { value ->
+                                            val text = value?.removeSurrounding("\"")?.replace("\\n", "\n")?.trim() ?: ""
+                                            deferred.complete(text)
+                                        }
+                                        withTimeoutOrNull(3000) { deferred.await() } ?: ""
+                                    } else ""
+                                    val rawText = if (selectedText.isNotBlank()) selectedText
+                                    else message.bodyFull.stripHtml().normalizeWhitespace()
+                                    // Strip the address header (the received date is not a task).
+                                    val textToUse = stripEmailHeader(rawText)
+                                    com.mailchat.ai.AppLogger.log(context, "Tasks: textLen=${textToUse.length} selected=${selectedText.isNotBlank()}")
+                                    val initOk = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                        com.mailchat.util.AiEngine.configureAndInitialize(context)
+                                    }
+                                    if (!initOk) {
+                                        com.mailchat.ai.AppLogger.log(context, "Tasks: AI init failed")
+                                        isDetectingTasks = false
+                                        return@launch
+                                    }
+                                    val lang = com.mailchat.util.LanguageUtils.getLanguage(context)
+                                    val taskResults = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                        com.mailchat.ai.GeminiService.extractFollowUps(textToUse, lang)
+                                    }
+                                    com.mailchat.ai.AppLogger.log(context, "Tasks: results=${taskResults.size}")
+                                    pendingFollowUps = taskResults
+                                } catch (e: Exception) {
+                                    com.mailchat.ai.AppLogger.log(context, "Tasks error: ${e.message}")
+                                }
+                                isDetectingTasks = false
+                            }
+                        },
+                        enabled = !isDetectingTasks && !isPhishingEmail
+                    ) {
+                        if (isDetectingTasks) {
+                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                        } else {
+                            Icon(
+                                Icons.Default.Checklist,
+                                contentDescription = stringResource(R.string.ai_follow_ups),
                                 tint = if (isPhishingEmail) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f) else MaterialTheme.colorScheme.primary
                             )
                         }
@@ -5916,6 +5987,61 @@ private fun FullEmailView(
             confirmButton = {},
             dismissButton = {
                 TextButton(onClick = { pendingAppointments = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
+
+    // Detected tasks / follow-ups: each entry can be sent to the calendar app OR to a tasks app
+    // (via the system share sheet). The dialog stays open so several tasks can be handled.
+    val pendingFollowUpsList = pendingFollowUps
+    if (pendingFollowUpsList != null) {
+        AlertDialog(
+            onDismissRequest = { pendingFollowUps = null },
+            title = { Text(stringResource(R.string.ai_follow_ups)) },
+            text = {
+                if (pendingFollowUpsList.isEmpty()) {
+                    Text(stringResource(R.string.follow_ups_none))
+                } else {
+                    Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
+                        for (fu in pendingFollowUpsList) {
+                            val whenLabel = buildString {
+                                if (fu.date.isNotBlank()) append(fu.date)
+                                if (fu.time.isNotBlank()) {
+                                    if (isNotEmpty()) append(" · ")
+                                    append(fu.time)
+                                }
+                            }
+                            ListItem(
+                                headlineContent = { Text(fu.text) },
+                                supportingContent = {
+                                    if (whenLabel.isNotBlank()) Text(whenLabel)
+                                },
+                                trailingContent = {
+                                    Row {
+                                        IconButton(onClick = { viewModel.createFollowUpReminder(fu) }) {
+                                            Icon(
+                                                Icons.Default.Event,
+                                                contentDescription = stringResource(R.string.follow_up_reminder)
+                                            )
+                                        }
+                                        IconButton(onClick = { viewModel.shareFollowUpToTasks(fu) }) {
+                                            Icon(
+                                                Icons.Default.Checklist,
+                                                contentDescription = stringResource(R.string.follow_up_to_tasks)
+                                            )
+                                        }
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { pendingFollowUps = null }) {
                     Text(stringResource(R.string.cancel))
                 }
             }

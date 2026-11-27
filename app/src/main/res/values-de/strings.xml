@@ -410,6 +410,7 @@
     <string name="follow_ups_analyzing">KI sucht in der Mail nach Aufgaben &amp; To-dos…</string>
     <string name="follow_ups_found">Gefunden: %1$d</string>
     <string name="follow_ups_none">Keine Aufgaben oder To-dos gefunden</string>
+    <string name="follow_up_to_tasks">In Aufgaben-App</string>
     <string name="ai_reply_tone_question">Wie soll die KI antworten?</string>
     <string name="ai_reply_formal">Formell (Sie)</string>
     <string name="ai_reply_informal">Persönlich (Du)</string>

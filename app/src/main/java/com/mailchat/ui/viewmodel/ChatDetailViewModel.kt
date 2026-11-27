@@ -1283,6 +1283,32 @@ class ChatDetailViewModel @Inject constructor(
         } catch (_: Exception) { }
     }
 
+    /**
+     * Shares the follow-up as plain text via the system share sheet, so the user can send it to
+     * any tasks/to-do app they have installed (Google Tasks, Todoist, Microsoft To Do, …). The
+     * text includes the task and its detected date/time.
+     */
+    fun shareFollowUpToTasks(followUp: com.mailchat.ai.GeminiService.FollowUp) {
+        val text = buildString {
+            append(followUp.text)
+            if (followUp.date.isNotBlank()) append(" · ").append(followUp.date)
+            if (followUp.time.isNotBlank()) append(" · ").append(followUp.time)
+        }
+        val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(android.content.Intent.EXTRA_TEXT, text)
+        }
+        val chooser = android.content.Intent.createChooser(
+            intent,
+            appContext.getString(com.mailchat.R.string.follow_up_to_tasks)
+        )
+        // appContext is the Application context (not an Activity) -> FLAG_ACTIVITY_NEW_TASK.
+        chooser.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            appContext.startActivity(chooser)
+        } catch (_: Exception) { }
+    }
+
     fun generateMessageReply(message: Message, tone: String) {
         viewModelScope.launch {
             _uiState.update { it.copy(isGeneratingSuggestion = true, aiError = "") }

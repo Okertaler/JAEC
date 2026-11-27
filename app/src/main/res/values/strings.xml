@@ -410,6 +410,7 @@
     <string name="follow_ups_analyzing">AI is scanning the email for tasks &amp; to-dos…</string>
     <string name="follow_ups_found">Found: %1$d</string>
     <string name="follow_ups_none">No tasks or to-dos found</string>
+    <string name="follow_up_to_tasks">To tasks app</string>
     <string name="ai_reply_tone_question">How should the AI reply?</string>
     <string name="ai_reply_formal">Formal (you)</string>
     <string name="ai_reply_informal">Personal (you)</string>
