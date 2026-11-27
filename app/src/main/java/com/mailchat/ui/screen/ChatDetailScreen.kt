@@ -161,6 +161,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -6262,6 +6263,38 @@ private fun SmallMemberAvatar(email: String, photoUri: String?, name: String) {
     }
 }
 
+/**
+ * A round icon button for the ComposeBar control row: a thin black circle with a transparent
+ * background. The send button is the only ComposeBar control that is NOT styled this way.
+ * When [enabled] is false the icon is greyed out (used for the clear-text "X" when the field
+ * is empty).
+ */
+@Composable
+private fun CircleIconButton(
+    onClick: () -> Unit,
+    icon: ImageVector,
+    contentDescription: String?,
+    tint: Color = MaterialTheme.colorScheme.onSurface,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    Box(
+        modifier = modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .border(1.dp, Color.Black, CircleShape)
+            .clickable(enabled = enabled) { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = if (enabled) tint else tint.copy(alpha = 0.3f),
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
 @Composable
 private fun ComposeBar(
     text: String,
@@ -6371,82 +6404,201 @@ private fun ComposeBar(
                 }
             }
         }
-        // Text field — its own row, full width.
-        OutlinedTextField(
-            value = text,
-            onValueChange = onTextChange,
-            placeholder = { Text(stringResource(R.string.compose_hint)) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 4.dp)
-                .onFocusChanged { onFocusChange(it.isFocused) },
-            maxLines = 8,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
-        )
-
-        // Button row — all buttons sit below the text field (Option C).
+        // Row 1 — text field (full width) + sticky note icon (yellow, in a thin black circle).
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            // Microphone button — left side.
-            Box(
+            OutlinedTextField(
+                value = text,
+                onValueChange = onTextChange,
+                placeholder = { Text(stringResource(R.string.compose_hint)) },
                 modifier = Modifier
-                    .pointerInput(Unit) {
-                        detectTapGestures(
-                            onPress = {
-                                if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                                    onRecordStart()
-                                    tryAwaitRelease()
-                                    onRecordStop()
+                    .weight(1f)
+                    .onFocusChanged { onFocusChange(it.isFocused) },
+                maxLines = 8,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            // Sticky note — moved back up into the first row, in yellow.
+            CircleIconButton(
+                onClick = onShowStickyNote,
+                icon = Icons.Default.StickyNote2,
+                contentDescription = stringResource(R.string.sticky_note),
+                tint = Color(0xFFFFC107)
+            )
+        }
+
+        // Row 2 — control icons evenly distributed, send button pinned to the far right.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Icons evenly distributed across the available space (left of the send button).
+            Row(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Microphone — long-press to record.
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .border(1.dp, Color.Black, CircleShape)
+                        .pointerInput(Unit) {
+                            detectTapGestures(
+                                onPress = {
+                                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                                        onRecordStart()
+                                        tryAwaitRelease()
+                                        onRecordStop()
+                                    }
                                 }
-                            }
+                            )
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    val scale by animateFloatAsState(
+                        targetValue = if (isRecording) 1.3f else 1f,
+                        animationSpec = spring()
+                    )
+                    Icon(
+                        imageVector = if (isRecording) Icons.Default.Stop else Icons.Default.Mic,
+                        contentDescription = stringResource(R.string.voice_record),
+                        tint = if (isRecording) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.scale(scale)
+                    )
+                }
+
+                // AI button (wand).
+                if (showAiButton) {
+                    CircleIconButton(
+                        onClick = onGenerateAi,
+                        icon = Icons.Outlined.AutoAwesome,
+                        contentDescription = stringResource(R.string.ai_reply),
+                        tint = Color(0xFF7C4DFF)
+                    )
+                }
+
+                // Upload media — moved out of the "+" menu into the control row.
+                CircleIconButton(
+                    onClick = onUploadMedia,
+                    icon = Icons.Default.Image,
+                    contentDescription = stringResource(R.string.upload_media)
+                )
+
+                // Take photo — moved out of the "+" menu into the control row.
+                CircleIconButton(
+                    onClick = onTakePhoto,
+                    icon = Icons.Default.PhotoCamera,
+                    contentDescription = stringResource(R.string.take_photo)
+                )
+
+                // Drawing.
+                CircleIconButton(
+                    onClick = onShowDrawing,
+                    icon = Icons.Default.Create,
+                    contentDescription = stringResource(R.string.drawing),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+
+                // "+" dropdown — remaining menu items.
+                Box {
+                    androidx.compose.material3.DropdownMenu(
+                        expanded = showAddMenuExpanded,
+                        onDismissRequest = { showAddMenuExpanded = false }
+                    ) {
+                        androidx.compose.material3.DropdownMenuItem(
+                            leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
+                            text = { Text(stringResource(R.string.attach_contact)) },
+                            onClick = { showAddMenuExpanded = false; onAttachContact() }
+                        )
+                        if (showAiButton) {
+                            androidx.compose.material3.DropdownMenuItem(
+                                enabled = !isGeneratingFollowUps,
+                                leadingIcon = {
+                                    if (isGeneratingFollowUps) {
+                                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                    } else {
+                                        Text("⏰", fontSize = 18.sp)
+                                    }
+                                },
+                                text = { Text(stringResource(R.string.ai_follow_ups)) },
+                                onClick = { showAddMenuExpanded = false; onAiFollowUps() }
+                            )
+                        }
+                        androidx.compose.material3.DropdownMenuItem(
+                            leadingIcon = { Icon(Icons.Default.Email, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                            text = { Text(stringResource(R.string.attach_emails)) },
+                            onClick = { showAddMenuExpanded = false; onAttachEmails() }
+                        )
+                        androidx.compose.material3.DropdownMenuItem(
+                            leadingIcon = { Icon(Icons.Default.Poll, contentDescription = null) },
+                            text = { Text(stringResource(R.string.poll_create)) },
+                            onClick = { showAddMenuExpanded = false; onCreatePoll() }
+                        )
+                        androidx.compose.material3.DropdownMenuItem(
+                            leadingIcon = { Icon(Icons.Default.Event, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                            text = { Text(stringResource(R.string.appt_create)) },
+                            onClick = { showAddMenuExpanded = false; onCreateAppointment() }
+                        )
+                        androidx.compose.material3.DropdownMenuItem(
+                            leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                            text = { Text(stringResource(R.string.add_my_location)) },
+                            onClick = { showAddMenuExpanded = false; onAddMyLocation() }
+                        )
+                        androidx.compose.material3.DropdownMenuItem(
+                            leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                            text = { Text(stringResource(R.string.where_are_you)) },
+                            onClick = { showAddMenuExpanded = false; onWhereAreYou() }
+                        )
+                        if (showAttachLog) {
+                            androidx.compose.material3.DropdownMenuItem(
+                                leadingIcon = { Icon(Icons.Default.Description, contentDescription = null) },
+                                text = { Text(stringResource(R.string.attach_log)) },
+                                onClick = { showAddMenuExpanded = false; onAttachLog() }
+                            )
+                        }
+                        androidx.compose.material3.DropdownMenuItem(
+                            leadingIcon = { Icon(Icons.Default.Compress, contentDescription = null) },
+                            text = { Text(stringResource(R.string.compress)) },
+                            onClick = { showAddMenuExpanded = false; onCompress() }
+                        )
+                        androidx.compose.material3.DropdownMenuItem(
+                            leadingIcon = {
+                                if (quoteEnabled) {
+                                    Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                } else {
+                                    Spacer(modifier = Modifier.size(24.dp))
+                                }
+                            },
+                            text = { Text(stringResource(R.string.quote_toggle)) },
+                            onClick = { showAddMenuExpanded = false; onQuoteToggle() }
                         )
                     }
-                    .size(44.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                val scale by animateFloatAsState(
-                    targetValue = if (isRecording) 1.3f else 1f,
-                    animationSpec = spring()
-                )
-                Icon(
-                    imageVector = if (isRecording) Icons.Default.Stop else Icons.Default.Mic,
-                    contentDescription = stringResource(R.string.voice_record),
-                    tint = if (isRecording) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.scale(scale)
+                    CircleIconButton(
+                        onClick = { showAddMenuExpanded = !showAddMenuExpanded },
+                        icon = Icons.Default.Add,
+                        contentDescription = stringResource(R.string.compose_options)
+                    )
+                }
+
+                // Clear text (X) — always visible, greyed out when the field is empty.
+                CircleIconButton(
+                    onClick = { onTextChange("") },
+                    icon = Icons.Default.Close,
+                    contentDescription = stringResource(R.string.clear_text),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    enabled = text.isNotEmpty()
                 )
             }
 
-            // Spacer to push send/AI buttons to the right.
-            Spacer(modifier = Modifier.weight(1f))
-
-            // AI button (wand).
-            if (showAiButton) {
-                androidx.compose.material3.FilledIconButton(onClick = onGenerateAi) {
-                    Icon(
-                        Icons.Outlined.AutoAwesome,
-                        contentDescription = stringResource(R.string.ai_reply),
-                        tint = androidx.compose.ui.graphics.Color(0xFF7C4DFF),
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-            // Clear text button (X).
-            if (text.isNotEmpty()) {
-                androidx.compose.material3.TextButton(onClick = { onTextChange("") }) {
-                    Icon(
-                        Icons.Default.Close,
-                        contentDescription = stringResource(R.string.clear_text),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
-            // Send button — right side.
+            // Send button — pinned to the far right (the only control not in a circle).
             androidx.compose.material3.FilledIconButton(
                 onClick = onSend,
                 enabled = !isSending && (text.isNotBlank() || attachments.isNotEmpty())
@@ -6461,128 +6613,6 @@ private fun ComposeBar(
                     Icon(
                         Icons.AutoMirrored.Filled.Send,
                         contentDescription = stringResource(R.string.send)
-                    )
-                }
-            }
-
-            // Drawing button — direct access without dropdown.
-            androidx.compose.material3.OutlinedIconButton(
-                onClick = onShowDrawing,
-                modifier = Modifier.size(40.dp)
-            ) {
-                Icon(
-                    Icons.Default.Create,
-                    contentDescription = stringResource(R.string.drawing),
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-
-            // Sticky note button — direct access without dropdown.
-            androidx.compose.material3.OutlinedIconButton(
-                onClick = onShowStickyNote,
-                modifier = Modifier.size(40.dp)
-            ) {
-                Icon(
-                    Icons.Default.StickyNote2,
-                    contentDescription = stringResource(R.string.sticky_note),
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-
-            // "+" dropdown — full menu (moved from next to "Betreff").
-            Box {
-                androidx.compose.material3.DropdownMenu(
-                    expanded = showAddMenuExpanded,
-                    onDismissRequest = { showAddMenuExpanded = false }
-                ) {
-                    androidx.compose.material3.DropdownMenuItem(
-                        leadingIcon = { Icon(Icons.Default.Image, contentDescription = null) },
-                        text = { Text(stringResource(R.string.upload_media)) },
-                        onClick = { showAddMenuExpanded = false; onUploadMedia() }
-                    )
-                    androidx.compose.material3.DropdownMenuItem(
-                        leadingIcon = { Icon(Icons.Default.PhotoCamera, contentDescription = null) },
-                        text = { Text(stringResource(R.string.take_photo)) },
-                        onClick = { showAddMenuExpanded = false; onTakePhoto() }
-                    )
-                    androidx.compose.material3.DropdownMenuItem(
-                        leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
-                        text = { Text(stringResource(R.string.attach_contact)) },
-                        onClick = { showAddMenuExpanded = false; onAttachContact() }
-                    )
-                    if (showAiButton) {
-                        androidx.compose.material3.DropdownMenuItem(
-                            enabled = !isGeneratingFollowUps,
-                            leadingIcon = {
-                                if (isGeneratingFollowUps) {
-                                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                                } else {
-                                    Text("⏰", fontSize = 18.sp)
-                                }
-                            },
-                            text = { Text(stringResource(R.string.ai_follow_ups)) },
-                            onClick = { showAddMenuExpanded = false; onAiFollowUps() }
-                        )
-                    }
-                    androidx.compose.material3.DropdownMenuItem(
-                        leadingIcon = { Icon(Icons.Default.Email, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                        text = { Text(stringResource(R.string.attach_emails)) },
-                        onClick = { showAddMenuExpanded = false; onAttachEmails() }
-                    )
-                    androidx.compose.material3.DropdownMenuItem(
-                        leadingIcon = { Icon(Icons.Default.Poll, contentDescription = null) },
-                        text = { Text(stringResource(R.string.poll_create)) },
-                        onClick = { showAddMenuExpanded = false; onCreatePoll() }
-                    )
-                    androidx.compose.material3.DropdownMenuItem(
-                        leadingIcon = { Icon(Icons.Default.Event, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                        text = { Text(stringResource(R.string.appt_create)) },
-                        onClick = { showAddMenuExpanded = false; onCreateAppointment() }
-                    )
-                    androidx.compose.material3.DropdownMenuItem(
-                        leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                        text = { Text(stringResource(R.string.add_my_location)) },
-                        onClick = { showAddMenuExpanded = false; onAddMyLocation() }
-                    )
-                    androidx.compose.material3.DropdownMenuItem(
-                        leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                        text = { Text(stringResource(R.string.where_are_you)) },
-                        onClick = { showAddMenuExpanded = false; onWhereAreYou() }
-                    )
-                    if (showAttachLog) {
-                        androidx.compose.material3.DropdownMenuItem(
-                            leadingIcon = { Icon(Icons.Default.Description, contentDescription = null) },
-                            text = { Text(stringResource(R.string.attach_log)) },
-                            onClick = { showAddMenuExpanded = false; onAttachLog() }
-                        )
-                    }
-                    androidx.compose.material3.DropdownMenuItem(
-                        leadingIcon = { Icon(Icons.Default.Compress, contentDescription = null) },
-                        text = { Text(stringResource(R.string.compress)) },
-                        onClick = { showAddMenuExpanded = false; onCompress() }
-                    )
-                    androidx.compose.material3.DropdownMenuItem(
-                        leadingIcon = {
-                            if (quoteEnabled) {
-                                Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            } else {
-                                Spacer(modifier = Modifier.size(24.dp))
-                            }
-                        },
-                        text = { Text(stringResource(R.string.quote_toggle)) },
-                        onClick = { showAddMenuExpanded = false; onQuoteToggle() }
-                    )
-                }
-                androidx.compose.material3.FilledTonalIconButton(
-                    onClick = { showAddMenuExpanded = !showAddMenuExpanded },
-                    modifier = Modifier.size(40.dp)
-                ) {
-                    Icon(
-                        Icons.Default.Add,
-                        contentDescription = stringResource(R.string.compose_options),
-                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
