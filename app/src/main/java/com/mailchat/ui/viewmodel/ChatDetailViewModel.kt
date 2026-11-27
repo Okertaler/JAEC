@@ -1221,6 +1221,11 @@ class ChatDetailViewModel @Inject constructor(
         viewModelScope.launch {
             val latestIncoming = _uiState.value.messages.lastOrNull { it.isIncoming } ?: return@launch
             _uiState.update { it.copy(isGeneratingFollowUps = true, followUps = emptyList()) }
+            // Toast so the user can see the AI is working (the menu closes immediately on tap).
+            android.widget.Toast.makeText(
+                appContext, appContext.getString(com.mailchat.R.string.follow_ups_analyzing),
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
             try {
                 com.mailchat.util.AiEngine.configureAndInitialize(appContext)
                 if (!com.mailchat.ai.GeminiService.isEngineReady()) {
@@ -1230,6 +1235,16 @@ class ChatDetailViewModel @Inject constructor(
                 val text = latestIncoming.bodyFull.ifBlank { latestIncoming.body }
                 val result = com.mailchat.ai.GeminiService.extractFollowUps(text, lang)
                 _uiState.update { it.copy(followUps = result, isGeneratingFollowUps = false) }
+                // Toast with the result count (the card above the compose bar shows the details).
+                android.widget.Toast.makeText(
+                    appContext,
+                    if (result.isEmpty()) {
+                        appContext.getString(com.mailchat.R.string.follow_ups_none)
+                    } else {
+                        appContext.getString(com.mailchat.R.string.follow_ups_found, result.size)
+                    },
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
             } catch (e: IllegalStateException) {
                 _uiState.update { it.copy(isGeneratingFollowUps = false) }
                 android.widget.Toast.makeText(

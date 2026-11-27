@@ -405,8 +405,11 @@
     <string name="ai_quick_replies">Quick replies</string>
     <string name="ai_quick_replies_setting">Quick replies</string>
     <string name="ai_quick_replies_setting_desc">Suggest one-tap reply chips automatically while you type</string>
-    <string name="ai_follow_ups">Follow-ups</string>
+    <string name="ai_follow_ups">Detect tasks &amp; to-dos</string>
     <string name="follow_up_reminder">Create reminder</string>
+    <string name="follow_ups_analyzing">AI is scanning the email for tasks &amp; to-dos…</string>
+    <string name="follow_ups_found">Found: %1$d</string>
+    <string name="follow_ups_none">No tasks or to-dos found</string>
     <string name="ai_reply_tone_question">How should the AI reply?</string>
     <string name="ai_reply_formal">Formal (you)</string>
     <string name="ai_reply_informal">Personal (you)</string>

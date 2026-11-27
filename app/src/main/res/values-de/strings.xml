@@ -405,8 +405,11 @@
     <string name="ai_quick_replies">Schnell-Antworten</string>
     <string name="ai_quick_replies_setting">Schnell-Antworten</string>
     <string name="ai_quick_replies_setting_desc">Vorschlägt beim Tippen automatisch Ein-Tipp-Antwort-Chips</string>
-    <string name="ai_follow_ups">Follow-ups</string>
+    <string name="ai_follow_ups">Aufgaben &amp; To-dos erkennen</string>
     <string name="follow_up_reminder">Erinnerung anlegen</string>
+    <string name="follow_ups_analyzing">KI sucht in der Mail nach Aufgaben &amp; To-dos…</string>
+    <string name="follow_ups_found">Gefunden: %1$d</string>
+    <string name="follow_ups_none">Keine Aufgaben oder To-dos gefunden</string>
     <string name="ai_reply_tone_question">Wie soll die KI antworten?</string>
     <string name="ai_reply_formal">Formell (Sie)</string>
     <string name="ai_reply_informal">Persönlich (Du)</string>
