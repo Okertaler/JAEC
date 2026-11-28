@@ -167,11 +167,31 @@ class AssistantViewModel @Inject constructor(
                     }
                     return@launch
                 }
-                val answer = com.mailchat.ai.GeminiService.askWithContext(q, contextBlock, historyBlock, hasContext, promptCap)
+                // Data access: the model may answer from the context OR emit a single read-only
+                // SQL query against the local database (contact names, counts, lists, ...).
+                val dataAccess = com.mailchat.util.AssistantSql.promptBlock(System.currentTimeMillis())
+                val first = com.mailchat.ai.GeminiService.askWithContext(q, contextBlock, historyBlock, hasContext, promptCap, dataAccess = dataAccess, allowSql = true)
+                val answer: String
+                if (first.trim().startsWith("SQL:", ignoreCase = true)) {
+                    _uiState.update { it.copy(statusMessage = appContext.getString(com.mailchat.R.string.assistant_querying_db)) }
+                    val query = com.mailchat.util.AssistantSql.sanitize(first)
+                    val results = query?.let { com.mailchat.util.AssistantSql.execute(appContext, it) }
+                    if (query != null && results != null) {
+                        // Second pass: answer the question from the query results (no more SQL).
+                        val sqlContext = "ERGEBNIS DER SQL-ABFRAGE:\nAbfrage: $query\n$results\n\n" + contextBlock
+                        answer = com.mailchat.ai.GeminiService.askWithContext(q, sqlContext, historyBlock, true, promptCap, dataAccess = "", allowSql = false)
+                    } else {
+                        // Query invalid or failed: fall back to answering from the context.
+                        answer = com.mailchat.ai.GeminiService.askWithContext(q, contextBlock, historyBlock, hasContext, promptCap, dataAccess = "", allowSql = false)
+                    }
+                } else {
+                    answer = first
+                }
                 _uiState.update {
                     it.copy(
                         turns = it.turns + AssistantTurn(isUser = false, text = answer.ifBlank { "Keine Antwort erhalten." }, sources = if (hasContext) top.take(10) else emptyList()),
-                        isProcessing = false
+                        isProcessing = false,
+                        statusMessage = null
                     )
                 }
             } catch (e: Exception) {

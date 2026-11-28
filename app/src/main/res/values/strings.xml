@@ -578,8 +578,9 @@
     <string name="assistant_empty">Ask about your emails. Answers use only local data from this device.</string>
     <string name="assistant_input_hint">Question…</string>
     <string name="assistant_thinking">Searching and thinking…</string>
+    <string name="assistant_querying_db">Querying your local database…</string>
     <string name="assistant_sources">Sources:</string>
-    <string name="assistant_q1">What did Max write to me about taxes last week?</string>
+    <string name="assistant_q1">Create an overview of all emails from the last 24 hours</string>
     <string name="assistant_q2">Summarize the latest emails from this month</string>
     <string name="assistant_q3">When was my last invoice?</string>
     <string name="assistant_q4">Which senders were marked as spam?</string>

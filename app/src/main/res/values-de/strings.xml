@@ -578,8 +578,9 @@
     <string name="assistant_empty">Frag etwas über deine E-Mails. Antworten nutzen nur lokale Daten von diesem Gerät.</string>
     <string name="assistant_input_hint">Frage…</string>
     <string name="assistant_thinking">Suche und denke nach…</string>
+    <string name="assistant_querying_db">Datenbank wird abgefragt…</string>
     <string name="assistant_sources">Quellen:</string>
-    <string name="assistant_q1">Was hat mir Max letzte Woche wegen Steuer geschrieben?</string>
+    <string name="assistant_q1">Erstelle mir eine Übersicht aller E-Mails der letzten 24h.</string>
     <string name="assistant_q2">Fasse die neuesten E-Mails dieses Monats zusammen</string>
     <string name="assistant_q3">Wann war meine letzte Rechnung?</string>
     <string name="assistant_q4">Welche Absender wurden als Spam markiert?</string>
