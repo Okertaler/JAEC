@@ -460,7 +460,7 @@ Email: $email"""
     suspend fun askWithContext(question: String, context: String, history: String = "", hasContext: Boolean = true, maxChars: Int = MAX_PROMPT_CHARS_ASSISTANT, dataAccess: String = "", allowSql: Boolean = true): String = withContext(Dispatchers.IO) {
         // Current date/time in the system prompt so relative references ("heute", "letzte 24h")
         // are resolved against the real clock, not the model's (stale) training time.
-        val now = java.text.SimpleDateFormat("EEEE, dd.MM.yyyy, HH:mm Uhr", java.util.Locale.getDefault()).format(java.util.Date())
+        val now = java.text.SimpleDateFormat("EEEE, dd.MM.yyyy, HH:mm 'Uhr'", java.util.Locale.getDefault()).format(java.util.Date())
         val noSqlBlock = if (!allowSql) "\n\nWichtig: Antworte direkt in Worten. Gib KEINE SQL-Abfragen aus." else ""
         val systemPrompt = when {
             // SQL-capable: the model may answer from the context OR emit a single SELECT query.

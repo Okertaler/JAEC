@@ -195,7 +195,7 @@ class AssistantViewModel @Inject constructor(
                     )
                 }
             } catch (e: Exception) {
-                android.util.Log.e("MailchatAssistant", "ask failed: ${e.message}")
+                android.util.Log.e("MailchatAssistant", "ask failed", e)
                 _uiState.update { it.copy(isProcessing = false, error = e.message ?: "KI-Fehler") }
             }
         }
