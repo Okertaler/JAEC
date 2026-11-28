@@ -68,9 +68,10 @@ data class Message(
      */
     val stickyNoteColor: String = "yellow",
     /**
-     * User rating of this email as a smiley: 0 = not rated, 1 = 😠, 2 = 😕, 3 = 😐,
-     * 4 = 🙂, 5 = 😄. Shown below the email in the chat and forwarded as a system email
-     * (readable in Thunderbird) to the user's own address.
+     * User rating of this message as a smiley ("" = not rated): one of 😄 😂 😭 👍 🚀 💩 😉 ❤️
+     * (see [com.mailchat.util.EmailRating]). Shown below the message in the chat. For emails the
+     * rating is forwarded as a system email (readable in Thunderbird) to the user's own address;
+     * sticky notes are rated locally only (no email).
      */
-    val rating: Int = 0
+    val rating: String = ""
 )

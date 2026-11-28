@@ -65,11 +65,15 @@ class MessageRepository @Inject constructor(
 
     suspend fun countByMessageId(messageId: String): Int = messageDao.countByMessageId(messageId)
 
+    suspend fun findByMessageId(messageId: String): Message? = messageDao.findByMessageId(messageId)
+
     suspend fun getBrokenCidMessages(accountId: Long): List<Message> = messageDao.getBrokenCidMessages(accountId)
 
     suspend fun searchAll(q: String, since: Long, limit: Int): List<Message> = messageDao.searchAll(q, since, limit)
 
     suspend fun getFlaggedMessages(since: Long, limit: Int): List<Message> = messageDao.getFlaggedMessages(since, limit)
+
+    suspend fun getRatingEmails(): List<Message> = messageDao.getRatingEmails()
 
     suspend fun getEmbeddingsByMessageIds(ids: List<Long>): List<MessageEmbedding> =
         messageEmbeddingDao.getByMessageIds(ids)

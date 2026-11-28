@@ -26,7 +26,7 @@ import com.mailchat.data.model.SyncState
 
 @Database(
     entities = [EmailAccount::class, Chat::class, Message::class, Attachment::class, Draft::class, SyncState::class, MessageEmbedding::class, Poll::class, PollVote::class],
-    version = 30,
+    version = 31,
     exportSchema = true
 )
 abstract class MailchatDatabase : RoomDatabase() {
@@ -305,11 +305,56 @@ abstract class MailchatDatabase : RoomDatabase() {
             }
         }
 
-        // Smiley rating: the messages table gains the rating column (0 = not rated,
-        // 1..5 = 😠 😕 😐 🙂 😄).
+        // Smiley rating: the messages table gains the rating column ("" = not rated, otherwise
+        // the smiley emoji itself, e.g. "😄" — see EmailRating).
         val MIGRATION_29_30 = object : Migration(29, 30) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL("ALTER TABLE `messages` ADD COLUMN `rating` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `messages` ADD COLUMN `rating` TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
+        // Rating column type fix: an earlier (unreleased) build added the rating column as
+        // INTEGER (the old 1–5 scale) at version 30. The 8-smiley rating stores the emoji as
+        // TEXT, so the column must be TEXT. SQLite cannot change a column type in place, so the
+        // messages table is rebuilt. Legacy integer values (0–5) are kept as text; they are not
+        // valid smileys and are therefore treated as "not rated" (see EmailRating.isValid).
+        val MIGRATION_30_31 = object : Migration(30, 31) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("PRAGMA foreign_keys = OFF")
+                db.execSQL("PRAGMA legacy_alter_table = ON")
+                db.execSQL("ALTER TABLE `messages` RENAME TO `messages_old`")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `messages` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`chatId` INTEGER NOT NULL, `accountId` INTEGER NOT NULL, `from` TEXT NOT NULL, " +
+                        "`subject` TEXT NOT NULL, `body` TEXT NOT NULL, `bodyFull` TEXT NOT NULL, " +
+                        "`timestamp` INTEGER NOT NULL, `isRead` INTEGER NOT NULL, `isIncoming` INTEGER NOT NULL, " +
+                        "`messageId` TEXT NOT NULL, `isSpam` INTEGER NOT NULL, `spamCategory` TEXT NOT NULL, " +
+                        "`summary` TEXT NOT NULL, `summaryLanguage` TEXT NOT NULL, `isProcessed` INTEGER NOT NULL, " +
+                        "`isTodo` INTEGER NOT NULL, `isStarred` INTEGER NOT NULL, `cc` TEXT NOT NULL, `bcc` TEXT NOT NULL, " +
+                        "`customTag` TEXT NOT NULL, `isEncrypted` INTEGER NOT NULL, `signatureStatus` TEXT NOT NULL, " +
+                        "`pollId` TEXT NOT NULL DEFAULT '', `isPollAnswer` INTEGER NOT NULL DEFAULT 0, " +
+                        "`isStickyNote` INTEGER NOT NULL DEFAULT 0, `stickyNoteColor` TEXT NOT NULL DEFAULT 'yellow', " +
+                        "`rating` TEXT NOT NULL DEFAULT '', " +
+                        "FOREIGN KEY(`chatId`) REFERENCES `chats`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , " +
+                        "FOREIGN KEY(`accountId`) REFERENCES `email_accounts`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )"
+                )
+                db.execSQL(
+                    "INSERT INTO `messages` (`id`, `chatId`, `accountId`, `from`, `subject`, `body`, `bodyFull`, " +
+                        "`timestamp`, `isRead`, `isIncoming`, `messageId`, `isSpam`, `spamCategory`, `summary`, " +
+                        "`summaryLanguage`, `isProcessed`, `isTodo`, `isStarred`, `cc`, `bcc`, `customTag`, " +
+                        "`isEncrypted`, `signatureStatus`, `pollId`, `isPollAnswer`, `isStickyNote`, `stickyNoteColor`, `rating`) " +
+                        "SELECT `id`, `chatId`, `accountId`, `from`, `subject`, `body`, `bodyFull`, `timestamp`, `isRead`, " +
+                        "`isIncoming`, `messageId`, `isSpam`, `spamCategory`, `summary`, `summaryLanguage`, `isProcessed`, " +
+                        "`isTodo`, `isStarred`, `cc`, `bcc`, `customTag`, `isEncrypted`, `signatureStatus`, `pollId`, " +
+                        "`isPollAnswer`, `isStickyNote`, `stickyNoteColor`, CAST(`rating` AS TEXT) FROM `messages_old`"
+                )
+                db.execSQL("DROP TABLE `messages_old`")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_messages_chatId` ON `messages` (`chatId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_messages_accountId` ON `messages` (`accountId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_messages_timestamp` ON `messages` (`timestamp`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_messages_messageId` ON `messages` (`messageId`)")
+                db.execSQL("PRAGMA legacy_alter_table = OFF")
+                db.execSQL("PRAGMA foreign_keys = ON")
             }
         }
 
@@ -329,7 +374,7 @@ abstract class MailchatDatabase : RoomDatabase() {
                         db.execSQL("PRAGMA foreign_keys = ON")
                     }
                 })
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31)
                 .build().also { INSTANCE = it }
             }
         }

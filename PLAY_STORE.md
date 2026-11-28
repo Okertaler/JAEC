@@ -16,14 +16,14 @@ MailChat
 
 In der Play Console unter **Release → What's new** eintragen.
 
-### Englisch (390 Zeichen)
+### Englisch (488 Zeichen)
 ```
-New: On-device AI – one-tap translation (DE/EN, paragraphs kept, copyable), AI subject suggestion, quick-reply chips (auto while typing), follow-up detection with calendar reminder, poll reminders, away auto-reply. NEW button (comic style) smooth-scrolls to the newest unread email. Drawing/image in the plus menu as PNG. Sticky note colors + per-color filters. Optional subject encryption.
+New: On-device AI – one-tap translation (DE/EN), AI subject suggestion, quick-reply chips, follow-up + poll reminders, away auto-reply. NEW button scrolls to newest unread. Drawing/image in the plus menu; pencil icon edits the visible image area; drawings saved to Pictures and attached. Smiley rating: rate emails with a smiley (😄 😂 😭 👍 🚀 💩 😉 ❤️) via long-press, sent to yourself (hidden in the app); sticky notes rated locally. Sticky note colors + filters. Optional subject encryption.
 ```
 
-### Deutsch (408 Zeichen)
+### Deutsch (498 Zeichen)
 ```
-Neu: On-Device-KI – Ein-Tipp-Übersetzung (DE/EN, Absätze erhalten, kopierbar), KI-Betreff-Vorschlag, Schnell-Antwort-Chips (automatisch beim Tippen), Follow-up-Erkennung mit Kalender-Erinnerung, Umfrage-Erinnerung, Away-Auto-Antwort. NEW-Button (Comic-Stil) scrollt smooth zum neuesten ungelesenen. Zeichnen/Bild im Plus-Menü als PNG. Notizzettel-Farben + Filter pro Farbe. Optionale Betreff-Verschlüsselung.
+Neu: KI – Übersetzung (DE/EN), Betreff-Vorschlag, Schnell-Antworten, Follow-up- + Umfrage-Erinnerung, Away-Auto-Antwort. NEW-Button scrollt zum neuesten ungelesenen. Zeichnen/Bild im Plus-Menü; Stift-Icon im Vollbild öffnet den Bildausschnitt; Speichern im Bilder-Ordner + Anhang. Smiley-Bewertung: E-Mails per Langdruck mit Smiley bewerten (😄 😂 😭 👍 🚀 💩 😉 ❤️), an sich selbst gesendet (in der App unsichtbar); Notizzettel ohne E-Mail. Notizzettel-Farben + Filter. Optionale Betreff-Verschlüsselung.
 ```
 
 > Hinweis: In der Play Console unter **Release → What's new** wird der Text **ohne** die `<de-DE>`/`<en-GB>`-Tags eingetragen (die Tags sind nur für `version.md` im Repo). Pro Sprache ein eigener Eintrag, jeweils ≤ 500 Zeichen.
@@ -67,7 +67,7 @@ MailChat turns your email into private, chat-style conversations — with encryp
 • Rich text formatting in replies: bold, italic, underline, alignment, font size, font family and lists — sent as clean HTML.
 • Smart auto-replies (e.g. "Where are you?" shares your location, an optional OpenStreetMap map image and the current weather).
 • "My Location" (plus menu): attach an OpenStreetMap map image of your position plus map links.
-• Sticky notes: local yellow notes in the chat (never sent), tap a note to edit it, own filter.
+• Sticky notes: local notes in the chat in four colors (yellow, pink, orange, purple; never sent), tap a note to edit it, own filter plus per-color filters.
 • Attachment circles show the file type (PDF, TXT, DOCX…).
 • Chat-list filters are kept between sessions; "Clear filters" resets everything.
 
@@ -87,7 +87,8 @@ MailChat turns your email into private, chat-style conversations — with encryp
 • AI assistant (chat with your data).
 • Polls in chat (single/multiple choice, number mode, person-related) with a bar chart or table and a result email; works with regular email clients.
 • Appointment polls (date/time, all-day, location) with Yes/No/Maybe answers, live responses and a graphical result; add the appointment to your calendar.
-• Image mosaic in the chat bubble (up to 4 images) with a full-screen zoom viewer (pinch-to-zoom).
+• Image mosaic in the chat bubble (up to 4 images) with a full-screen zoom viewer (pinch-to-zoom) and image editing (the pencil icon opens the visible image area in the drawing window; drawings are saved to the Pictures folder).
+• Smiley rating: rate any email or sticky note with one of eight smileys (😄 😂 😭 👍 🚀 💩 😉 ❤️) via long-press. Email ratings are sent to yourself as a plain-text system email (hidden in the app, readable in your regular mail client); sticky notes are rated locally without any email.
 • Home-screen widget showing your latest or unread emails (adjustable font size).
 • Image blocking for spam (anti tracking pixels).
 • Compress attachments (optional password-protected ZIP).
@@ -120,7 +121,7 @@ MailChat verwandelt deine E-Mails in private, chatartige Gespräche — mit Vers
 • Text-Formatierung in Antworten: fett, kursiv, unterstreichen, Ausrichtung, Schriftgröße, Schriftart und Listen — als sauberes HTML gesendet.
 • Clevere Auto-Antworten (z. B. "Wo bist Du?" teilt deinen Standort, ein optionales OpenStreetMap-Kartenbild und das aktuelle Wetter).
 • "Mein Standort" (Plus-Menü): OpenStreetMap-Kartenbild deines Standorts plus Karten-Links anhängen.
-• Notizzettel: lokale gelbe Notizen im Chat (nie gesendet), per Tipp bearbeiten, eigener Filter.
+• Notizzettel: lokale Notizen im Chat in vier Farben (gelb, pink, orange, lila; nie gesendet), per Tipp bearbeiten, eigener Filter plus Farbfilter.
 • Anhang-Kreise zeigen das Dateiformat (PDF, TXT, DOCX…).
 • Chat-Filter bleiben zwischen den Sitzungen erhalten; "Filter löschen" setzt alles zurück.
 
@@ -140,7 +141,8 @@ MailChat verwandelt deine E-Mails in private, chatartige Gespräche — mit Vers
 • KI-Assistent (Chat mit deinen Daten).
 • Umfragen im Chat (Einzel-/Mehrfachauswahl, Zahlen-Modus, personenbezogen) mit Balkendiagramm oder Tabelle und Ergebnis per E-Mail; funktioniert auch mit normalen E-Mail-Programmen.
 • Terminabfragen (Datum/Zeit, ganztägig, Ort) mit Ja/Nein/Vielleicht-Antworten, live Antworten und graphischem Ergebnis; Termin in den Kalender übernehmen.
-• Bild-Mosaik in der Chatblase (bis zu 4 Bilder) mit Vollbild-Zoom-Viewer (Pinch-to-Zoom).
+• Bild-Mosaik in der Chatblase (bis zu 4 Bilder) mit Vollbild-Zoom-Viewer (Pinch-to-Zoom) und Bildbearbeitung (das Stift-Icon öffnet den sichtbaren Bildausschnitt im Zeichenfenster; Zeichnungen werden im Bilder-Ordner gespeichert).
+• Smiley-Bewertung: Jede E-Mail oder jeden Notizzettel per Langdruck mit einem von acht Smileys bewerten (😄 😂 😭 👍 🚀 💩 😉 ❤️). E-Mail-Bewertungen werden als System-E-Mail im Klartext an sich selbst gesendet (in der App unsichtbar, im normalen E-Mail-Programm lesbar); Notizzettel werden lokal bewertet, ohne E-Mail.
 • Startbildschirm-Widget mit deinen letzten oder ungelesenen E-Mails (Schriftgröße einstellbar).
 • Bild-Blockierung für Spam (Anti-Tracking-Pixel).
 • Anhänge komprimieren (optional passwortgeschütztes ZIP).
@@ -268,7 +270,7 @@ Die Play Console verlangt eine **öffentliche Privacy-Policy-URL**.
 - ✅ Release-AAB: `app/build/outputs/bundle/release/app-release.aab` (signiert)
 - ✅ Source: `https://github.com/Okertaler/MailChat`
 - ✅ Legal-Dokumente: in der App + `legal/`-Ordner
-- ✅ Version: 2.9 (versionCode 92, targetSdk 36 / Android 16)
+- ✅ Version: 3.0 (versionCode 93, targetSdk 36 / Android 16)
 
 ---
 

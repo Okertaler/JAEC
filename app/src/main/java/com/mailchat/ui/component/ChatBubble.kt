@@ -497,10 +497,10 @@ fun ChatBubble(
                         horizontalArrangement = Arrangement.End,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // Smiley rating (1..5), shown below the email next to the other status icons.
-                        if (message.rating > 0) {
+                        // Smiley rating, shown below the message next to the other status icons.
+                        if (com.mailchat.util.EmailRating.isValid(message.rating)) {
                             Text(
-                                text = com.mailchat.util.EmailRating.emoji(message.rating),
+                                text = message.rating,
                                 style = MaterialTheme.typography.labelLarge
                             )
                             Spacer(modifier = Modifier.width(4.dp))

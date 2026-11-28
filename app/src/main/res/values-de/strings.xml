@@ -255,6 +255,13 @@
     <string name="away_auto_reply_pick_contacts">Kontakte auswählen</string>
     <string name="away_auto_reply_search">Kontakte suchen</string>
     <string name="away_auto_reply_no_contacts">Keine Kontakte gefunden</string>
+    <string name="auto_reply_settings_title">Auto-Antwort</string>
+    <string name="help_auto_reply_title">Auto-Antwort</string>
+    <string name="help_auto_reply_text">Auto-Antworten: „Abwesenheit" beantwortet die gewählten Kontakte mit einer festen Nachricht (z. B. im Urlaub). „Standort" und „Wetter" beantworten die Frage „Wo bist Du?" mit deinem aktuellen Standort, optional mit Wetter und Karte. Die Kontaktlisten legen fest, wer welche Auto-Antwort erhält. Du kannst die Optionen auch direkt im Chat unter „Empfänger auswählen" umschalten.</string>
+    <string name="auto_reply_subsection_away">Abwesenheit</string>
+    <string name="auto_reply_subsection_location">Standort</string>
+    <string name="auto_reply_subsection_weather">Wetter</string>
+    <string name="auto_reply_away_chat_option">Auto-antwort Abwesenheit</string>
     <string name="poll_votes">%1$d Stimmen</string>
     <string name="poll_recipients">Empfänger</string>
     <string name="poll_result">Ergebnis</string>
@@ -372,7 +379,10 @@
     <string name="drawing_shape_line">Linie</string>
     <string name="drawing_shape_circle">Kreis</string>
     <string name="drawing_help">Hilfe</string>
-    <string name="drawing_help_text">Zeichnen:\n• Schneller Touch und Ziehen: Freihand\n• Antippen: Punkt\n• Lang drücken (still halten) und ziehen: Linie oder Kreis (Form per Button neben dem Bild-Button umschalten)\n• Linie: vom Aufsetzpunkt zum Finger\n• Kreis: Mittelpunkt am Aufsetzpunkt, Radius = Abstand zum Finger\n\nFarben:\n• Farbe antippen: auswählen\n• Gewählte Farbe erneut antippen: Strichstärke wechseln (1 dünn, 2 mittel, 3 dick)\n\nSonstiges:\n• Bild-Button: Bild laden zum Darübermalen\n• Mülleimer-Button: Leinwand leeren\n• Rückgängig / Wiederholen: obere Leiste\n• Dreh-Button (obere Leiste): dreht das geladene Bild 90° nach rechts (deine Striche bleiben an ihrem Platz)\n• Speichern (Disketten-Symbol, obere Leiste): speichert die Zeichnung als PNG (Name: Drawing_Datum_Uhrzeit, bzw. Drawing_Bildname bei geladenem Bild)</string>
+    <string name="drawing_help_text">Zeichnen:\n• Schneller Touch und Ziehen: Freihand\n• Antippen: Punkt\n• Lang drücken (still halten) und ziehen: Linie oder Kreis (Form per Button neben dem Bild-Button umschalten)\n• Linie: vom Aufsetzpunkt zum Finger\n• Kreis: Mittelpunkt am Aufsetzpunkt, Radius = Abstand zum Finger\n\nFarben:\n• Farbe antippen: auswählen\n• Gewählte Farbe erneut antippen: Strichstärke wechseln (1 dünn, 2 mittel, 3 dick)\n\nSonstiges:\n• Bild-Button: Bild laden zum Darübermalen\n• Mülleimer-Button: Leinwand leeren\n• Rückgängig / Wiederholen: obere Leiste\n• Dreh-Button (obere Leiste): dreht das geladene Bild 90° nach rechts (deine Striche bleiben an ihrem Platz)\n• Speichern (Disketten-Symbol, obere Leiste): speichert die Zeichnung als PNG im Bilder-Ordner (Pictures/MailChat) und hängt sie an die E-Mail an (bei gesperrten Kontakten nur speichern, nicht anhängen)</string>
+    <string name="drawing_saved_to_pictures">Unter Bilder gespeichert</string>
+    <string name="drawing_saved">Gespeichert</string>
+    <string name="edit_image_drawing">Im Zeichenfenster bearbeiten</string>
     <string name="save">Speichern</string>
     <string name="where_are_you">Wo bist Du?</string>
     <string name="where_are_you_text">Wo bist Du?</string>
@@ -413,7 +423,9 @@
     <string name="follow_up_to_tasks">In Aufgaben-App</string>
     <string name="rate_email">Bewerten</string>
     <string name="rate_email_dialog_title">E-Mail bewerten</string>
+    <string name="rate_note_dialog_title">Notiz bewerten</string>
     <string name="rating_sent">Bewertung gesendet: %1$s</string>
+    <string name="rating_saved">Bewertung gespeichert: %1$s</string>
     <string name="rating_send_failed">Die Bewertungs-E-Mail konnte nicht gesendet werden</string>
     <string name="rating_email_subject_prefix">Bewertung</string>
     <string name="rating_email_body_title">MailChat E-Mail-Bewertung</string>
@@ -607,7 +619,7 @@
         <item>Neue E-Mails können an mehrere Empfänger (kommagetrennt) gesendet werden</item>
         <item>Antworten in einem Gruppenchat gehen an alle Mitglieder</item>
     </string-array>
-    <string-array name="version_2_9_changes">
+    <string-array name="version_3_0_changes">
         <item>Neu: KI-Übersetzung (On-Device) – jede Chat-Nachricht oder Detail-E-Mail per Ein-Tipp in die App-Sprache (Deutsch/Englisch) übersetzen; die Absätze des Originals bleiben erhalten und das Ergebnis kann in die Zwischenablage kopiert werden</item>
         <item>Neu: KI-Betreff-Vorschlag – beim Schreiben lässt die KI einen Betreff aus deinem Text vorschlagen</item>
         <item>Neu: Schnell-Antworten – 2–3 Ein-Tipp-Antwort-Chips für die neueste eingehende Nachricht, automatisch beim Tippen generiert (schaltbar unter Einstellungen > KI)</item>
@@ -616,6 +628,8 @@
         <item>Neu: Away-Auto-Antwort – automatische Antwort an gewählte Kontakte, wenn du nicht erreichbar bist</item>
         <item>Neu: „NEW"-Button in der TopBar (Comic-Stil) – erscheint, sobald ungelesene E-Mails vorliegen; per Tipp smooth-Scroll zum neuesten ungelesenen Chat</item>
         <item>Neu: Zeichnung / Bild im Plus-Menü – mit dem Finger zeichnen (Freihand, Punkte, Linien und Kreise per Langdruck), 3 Strichstärken, optional über einem geladenen Bild; das Ergebnis wird als PNG angehängt</item>
+        <item>Neu: Bildbearbeitung – der Vollbild-Bildbetrachter hat ein Stift-Icon, das den sichtbaren Bildausschnitt im Zeichenfenster öffnet; Zeichnungen werden im Bilder-Ordner (Pictures/MailChat) gespeichert und an die E-Mail angehängt (gesperrte Kontakte: nur speichern)</item>
+        <item>Neu: Smiley-Bewertung – lange auf eine Chatblase drücken und „Bewerten" antippen, um die E-Mail mit einem Smiley zu bewerten (😄 😂 😭 👍 🚀 💩 😉 ❤️); der Smiley wird unter der E-Mail angezeigt und die Bewertung als Klartext-System-E-Mail an die eigene Adresse weitergeleitet (in der App unsichtbar, in Thunderbird lesbar); auch Notizzettel können bewertet werden (ohne E-Mail)</item>
         <item>Neu: Notizzettel-Farben – gelb (Standard), pink, orange und lila; neue Chat-Filter pro Farbe</item>
         <item>Neu: Optionale Betreff-Verschlüsselung (Einstellung) – der Betreff wird mit dem Schlüssel des Empfängers verschlüsselt</item>
         <item>Neu: Löschen-(x)-Button in beiden Suchfeldern</item>
@@ -623,6 +637,7 @@
         <item>Verbessert: KI-Antwort funktioniert auch in Chats ohne E-Mails (nutzt die Verfassen-Felder)</item>
         <item>Verbessert: Die „Wo bist Du?"-Auto-Antwort verschlüsselt das Kartenbild</item>
         <item>Verbessert: Backup-Passwortfelder werden maskiert; das neue Export-Passwort muss zweimal eingegeben werden</item>
+        <item>Verbessert: Mehrfachauswahl mit aussagekräftigerem Häkchen-Listen-Icon</item>
         <item>Behoben: Gelegentliche Abstürze beim Zeichnen (Speicher) und nach Rückgängig/Wiederholen</item>
         <item>Behoben: PDF-Anhänge ohne Dateinamen werden mit generiertem Namen gespeichert; Inline-PDFs und reine Bild-Anhänge werden auch bei bereits synchronisierten Mails repariert</item>
         <item>Behoben: Hintergrund-Standort-Berechtigung entfernt (Play-Richtlinie) – die „Wo bist Du?"-Auto-Antwort nutzt im Hintergrund die zuletzt bekannte Position</item>
@@ -1279,13 +1294,15 @@
     <string name="help_secure_behavior_text">Betreff auch verschlüsseln: Der Betreff wird mit dem Schlüssel des Empfängers verschlüsselt. Nur MailChat-Nutzer mit dem passenden privaten Schlüssel können ihn lesen; andere E-Mail-Programme sehen einen verschlüsselten Betreff.\n\nEntschlüsselte Kopie im Postfach: Nach dem Versand wird die verschlüsselte E-Mail im Postausgang durch die entschlüsselte Version ersetzt, damit du sie mit allen E-Mail-Clients lesen kannst. Optional werden auch eingehende verschlüsselte E-Mails im Posteingang ersetzt (die ursprüngliche verschlüsselte Nachricht wird entfernt). Der Empfänger bekommt immer die verschlüsselte Version.</string>
     <string name="help_secure_contacts_text">Peer-Schlüssel: Die öffentlichen Schlüssel deiner Kontakte, die auf diesem Gerät gespeichert sind. „Kontakte scannen“ sucht alle deine Kontakte auf keys.openpgp.org und speichert die gefundenen Schlüssel. Vergleiche den 4-stelligen Fingerprint mit dem Kontakt über einen vertrauenswürdigen Kanal (Telefon, Videocall, persönlich); Tippen auf (i) kopiert den vollständigen Fingerprint in die Zwischenablage.\n\nSchlüsselaustausch: Für Kontakte, die ihren Schlüssel nicht veröffentlicht haben — per QR-Code (zeigen/scannen), NFC (Telefone zusammenhalten) oder E-Mail (MAILCHAT_OG-Zeichenkette senden/einfügen).\n\nSicherheitshinweis: Der Short-Fingerprint ist ein menschliches Vergleichs-Tool, kein kryptographischer Mechanismus — die eigentliche Sicherheit kommt vom Vergleich des vollständigen Fingerprintes.</string>
     <string name="help_selection_title">Auswahlmodus</string>
-    <string name="help_selection_text">Langdrücken auf eine Nachricht oder einen Chat aktiviert den Auswahlmodus. Das Bearbeitungsmenü (oben rechts) bietet Massenaktionen: Alle auswählen, umkehren, nach Richtung auswählen, als bearbeitet markieren, Spam-Kategorie setzen, KI-Zusammenfassung und mehr. Wischen von rechts nach links zum Abwählen, von links nach rechts zum Auswählen. Das Menü bleibt offen, bis der Auswahlmodus beendet wird.</string>
+    <string name="help_selection_text">Langdrücken auf einen Chat in der Übersicht aktiviert den Auswahlmodus (Langdrücken auf eine Nachricht im Chat öffnet stattdessen ihr Aktionsmenü). Das Bearbeitungsmenü (oben rechts) bietet Massenaktionen: Alle auswählen, umkehren, nach Richtung auswählen, als bearbeitet markieren, Spam-Kategorie setzen, KI-Zusammenfassung und mehr. Wischen von rechts nach links zum Abwählen, von links nach rechts zum Auswählen. Das Menü bleibt offen, bis der Auswahlmodus beendet wird.</string>
+    <string name="help_rating_title">Smiley-Bewertung</string>
+    <string name="help_rating_text">Lange auf eine Chatblase drücken, um ihr Aktionsmenü zu öffnen, und „Bewerten" antippen, um die E-Mail mit einem Smiley zu bewerten (😄 😂 😭 👍 🚀 💩 😉 ❤️). Der Smiley wird unter der E-Mail im Chat angezeigt. Die Bewertung wird als Klartext-System-E-Mail an deine eigene Adresse weitergeleitet (in Thunderbird lesbar, in der App unsichtbar): Der Betreff enthält den Smiley und den ursprünglichen Betreff, der Text verweist auf den ursprünglichen Betreff, Absender und Datum. Ein Smiley erneut antippen aktualisiert die Bewertung und sendet eine neue Bewertungs-E-Mail. Auch Notizzettel können bewertet werden – der Smiley wird unter der Notiz angezeigt, es wird aber keine E-Mail gesendet.</string>
     <string name="help_filter_menu_title">Filter-Menü</string>
     <string name="help_filter_menu_text">Tippe auf das Filter-Icon (oben rechts), um das Dropdown-Menü zu öffnen. Filter für Favoriten, Ungelesen, Erledigt, Offen, Ausgeblendet, Notizzettel, Phishing, Unerwünscht, Newsletter und eigene Tags aktivieren. Das Badge zeigt die Gesamtzahl der aktiven Filter einschließlich eigener Tags. Die Filter bleiben zwischen den Sitzungen erhalten; der Eintrag „Filter löschen" oben im Menü setzt alle Filter zurück.</string>
     <string name="help_sticky_note_title">Notizzettel</string>
     <string name="help_sticky_note_text">Tippe auf das Notizzettel-Icon in der Chat-Kopfzeile, um eine Notiz direkt in den Chat zu schreiben. Notizen werden lokal gespeichert und nie als E-Mail gesendet. Sie werden als farbige Blasen mit dem Hinweis „Notizzettel – nicht gesendet" angezeigt. Die Farbe (gelb, pink, orange oder lila) wählst du im Editor. Tippe auf eine Notiz, um sie zu bearbeiten. Notizen können über das normale Nachrichtenmenü gelöscht werden (lang drücken, auswählen, löschen). Notizzettel werden nie KI-verarbeitet (keine Zusammenfassung, keine Spam-Klassifikation, keine Tags). In der Chat-Übersicht zeigt der Filter „Notizzettel" nur Chats mit mindestens einer Notiz; die Farbfilter (gelb, pink, orange, lila) verfeinern die Auswahl.</string>
     <string name="help_drawing_title">Zeichnung / Bild</string>
-    <string name="help_drawing_text">„Zeichnung / Bild" im Plus-Menü: mit dem Finger zeichnen – schneller Touch und Ziehen für Freihand, Antippen für einen Punkt, lang drücken (still halten) und ziehen für Linie oder Kreis (Form per Button neben dem Bild-Button umschalten). Farbe antippen zum Auswählen; die gewählte Farbe erneut antippen wechselt die Strichstärke (dünn, mittel, dick). Der Bild-Button lädt ein Bild zum Darübermalen (deine Striche kommen darüber; das geladene Bild lässt sich 90° nach rechts drehen). Rückgängig/Wiederholen und Leeren in der oberen Leiste. Speichern (Disketten-Symbol) hängt die Zeichnung als PNG an (Name: Drawing_Datum_Uhrzeit, bzw. Drawing_Bildname bei geladenem Bild).</string>
+    <string name="help_drawing_text">„Zeichnung / Bild" im Plus-Menü: mit dem Finger zeichnen – schneller Touch und Ziehen für Freihand, Antippen für einen Punkt, lang drücken (still halten) und ziehen für Linie oder Kreis (Form per Button neben dem Bild-Button umschalten). Farbe antippen zum Auswählen; die gewählte Farbe erneut antippen wechselt die Strichstärke (dünn, mittel, dick). Der Bild-Button lädt ein Bild zum Darübermalen (deine Striche kommen darüber; das geladene Bild lässt sich 90° nach rechts drehen). Rückgängig/Wiederholen und Leeren in der oberen Leiste. Speichern (Disketten-Symbol) speichert die Zeichnung als PNG im Bilder-Ordner (Pictures/MailChat) und hängt sie an die E-Mail an (bei gesperrten Kontakten nur speichern, nicht anhängen). Du kannst auch ein Chat-Bild bearbeiten: im Vollbild öffnen und das Stift-Icon antippen – der sichtbare Bildausschnitt öffnet sich im Zeichenfenster.</string>
     <string name="help_my_location_title">Mein Standort (Karte)</string>
     <string name="help_my_location_text">Tippe auf „Mein Standort" im Plus-Menü, um deine aktuelle Position an die Nachricht anzuhängen: Karten-Links (OpenStreetMap, Google Maps, Apple Maps) werden in den Text eingefügt und ein OpenStreetMap-Kartenbild mit roter Markierung an deiner Position wird als PNG angehängt. Die Karte wird auf deinem Gerät aus Kartenkacheln (tile.openstreetmap.org) erzeugt und ist optional – wenn sie nicht erstellt werden kann, werden trotzdem die Links hinzugefügt. Die Auto-Antwort „Wo bist Du?" kann ebenfalls ein Kartenbild anhängen (Kontakt-Option „Karte anhängen").</string>
     <string name="help_unread_filter_title">Ungelesen-Filter</string>

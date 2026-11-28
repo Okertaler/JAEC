@@ -54,6 +54,15 @@ class SyncEngine @Inject constructor(
      * @return the error details plus account/failure counts (used by the worker to decide on retry).
      */
     suspend fun syncAll(): SyncResult {
+        // One-time cleanup: rating system emails stored by an earlier app version are invisible
+        // in the app now — remove them (and their chats if they become empty). A no-op once done.
+        try {
+            for (stored in messageRepository.getRatingEmails()) {
+                removeStoredRatingEmail(stored)
+            }
+        } catch (e: Exception) {
+            android.util.Log.w("MailchatSync", "rating email batch cleanup failed", e)
+        }
         val accounts = accountRepository.getAllAccounts().first()
         if (accounts.isEmpty()) return SyncResult(emptyList(), 0, 0)
         val periodDays = SettingsUtils.getSyncPeriodDays(context)
@@ -105,6 +114,22 @@ class SyncEngine @Inject constructor(
         account: EmailAccount,
         fetchedMsg: FetchedMessage
     ): NotificationHelper.NewEmailInfo? {
+        // Rating system emails (sent by this app to the user's own address) are invisible in the
+        // app: they are never stored, so no chat, no message, no notification, no AI processing
+        // and no auto-reply. They stay in the mailbox and can be read in a regular email client
+        // (e.g. Thunderbird). A rating email that an earlier app version already stored is
+        // removed here (one-time cleanup), including the self-chat if it becomes empty.
+        if (fetchedMsg.isRatingEmail) {
+            val msgId = fetchedMsg.message.messageId
+            if (msgId.isNotBlank()) {
+                messageRepository.findByMessageId(msgId)?.let { removeStoredRatingEmail(it) }
+            }
+            com.mailchat.ai.AppLogger.log(
+                context,
+                "Rating email skipped (invisible in app): ${fetchedMsg.message.subject.take(60)}"
+            )
+            return null
+        }
         val msgId = fetchedMsg.message.messageId
         if (msgId.isNotBlank() && messageRepository.countByMessageId(msgId) > 0) return null
         val participants = fetchedMsg.participants
@@ -249,5 +274,35 @@ class SyncEngine @Inject constructor(
                 timestamp = fetchedMsg.message.timestamp
             )
         } else null
+    }
+
+    /**
+     * Removes a stored rating system email (invisible in the app), including its attachments and
+     * embedding. When the chat has no other messages left, the chat itself is removed; otherwise,
+     * if the removed message was the chat's newest one, the chat preview is pointed at the new
+     * last message.
+     */
+    private suspend fun removeStoredRatingEmail(stored: com.mailchat.data.model.Message) {
+        try {
+            messageRepository.deleteAttachmentsByMessage(stored.id)
+            messageRepository.deleteEmbeddingForMessage(stored.id)
+            messageRepository.deleteMessage(stored)
+            val chat = chatRepository.getChatById(stored.chatId) ?: return
+            val remaining = messageRepository.getMessagesByChatSync(stored.chatId)
+            if (remaining.isEmpty()) {
+                chatRepository.deleteChat(chat)
+            } else if (chat.lastMessageTimestamp == stored.timestamp) {
+                val newLast = remaining.maxByOrNull { it.timestamp } ?: return
+                chatRepository.updateChat(
+                    chat.copy(
+                        lastMessageTimestamp = newLast.timestamp,
+                        lastMessageBody = newLast.body,
+                        lastMessageSubject = newLast.subject
+                    )
+                )
+            }
+        } catch (e: Exception) {
+            android.util.Log.w("MailchatSync", "rating email cleanup failed", e)
+        }
     }
 }

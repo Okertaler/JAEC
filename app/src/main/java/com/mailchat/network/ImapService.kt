@@ -32,7 +32,10 @@ data class FetchedMessage(
     val firstImageUri: String?,
     val participantEmail: String,
     val isIncoming: Boolean,
-    val participants: List<String> = emptyList()
+    val participants: List<String> = emptyList(),
+    // True for the app's own rating system emails (sent to the user's own address): they are
+    // invisible in the app and skipped by the sync (they stay in the mailbox for Thunderbird).
+    val isRatingEmail: Boolean = false
 )
 
 data class FetchResult(
@@ -945,6 +948,17 @@ class ImapService @Inject constructor(
             val isEncryptedMsg = pgpMimeDecrypted || encHeader.isNotBlank() ||
                 com.mailchat.crypto.OpenPgpKeyService.isEncryptedContent(bodyFull)
 
+            // Rating system email (sent by this app to the user's own address): invisible in the
+            // app — the sync skips it entirely. Detected via the X-MailChat-Rating header, with
+            // the subject pattern as fallback (in case the server strips custom headers).
+            val ratingHeader = try {
+                mail.getHeader("X-MailChat-Rating")?.firstOrNull() ?: ""
+            } catch (e: Exception) {
+                ""
+            }
+            val isRatingEmailMsg = ratingHeader.isNotBlank() ||
+                com.mailchat.util.EmailRating.isRatingEmail(subject)
+
             val cc = parseAddressListHeader(mail, "Cc")
             val bcc = parseAddressListHeader(mail, "Bcc")
 
@@ -968,7 +982,7 @@ class ImapService @Inject constructor(
                 .mapNotNull { (it as? javax.mail.internet.InternetAddress)?.address?.let { a -> EmailGrouping.normalize(a) } }
             val participants = (listOf(normalizedFrom) + toRecipients + ccRecipients).distinct()
 
-            FetchedMessage(message, attachments, firstImageUri, normalizedParticipant, isIncoming, participants)
+            FetchedMessage(message, attachments, firstImageUri, normalizedParticipant, isIncoming, participants, isRatingEmailMsg)
         } catch (e: Exception) {
             null
         }

@@ -255,6 +255,13 @@
     <string name="away_auto_reply_pick_contacts">Select contacts</string>
     <string name="away_auto_reply_search">Search contacts</string>
     <string name="away_auto_reply_no_contacts">No contacts found</string>
+    <string name="auto_reply_settings_title">Auto-reply</string>
+    <string name="help_auto_reply_title">Auto-reply</string>
+    <string name="help_auto_reply_text">Auto-replies: \"Away\" answers the selected contacts with a fixed message (e.g. while you are on vacation). \"Location\" and \"Weather\" answer the question \"Where are you?\" with your current location, optionally including the weather and a map. The contact lists decide who receives which auto-reply. You can also toggle these options directly in a chat under \"Select recipient\".</string>
+    <string name="auto_reply_subsection_away">Away</string>
+    <string name="auto_reply_subsection_location">Location</string>
+    <string name="auto_reply_subsection_weather">Weather</string>
+    <string name="auto_reply_away_chat_option">Away auto-reply</string>
     <string name="poll_votes">%1$d votes</string>
     <string name="poll_recipients">Recipients</string>
     <string name="poll_result">Result</string>
@@ -372,7 +379,10 @@
     <string name="drawing_shape_line">Line</string>
     <string name="drawing_shape_circle">Circle</string>
     <string name="drawing_help">Help</string>
-    <string name="drawing_help_text">Drawing:\n• Quick touch and drag: freehand\n• Tap: dot\n• Long press (hold still) and drag: line or circle (toggle the shape with the button next to the image button)\n• Line: from the press point to the finger\n• Circle: center at the press point, radius = distance to the finger\n\nColors:\n• Tap a color to select it\n• Tap the selected color again: cycle the stroke width (1 thin, 2 medium, 3 thick)\n\nOther:\n• Image button: load an image to draw on\n• Trash button: clear the canvas\n• Undo / Redo: top bar\n• Rotate button (top bar): rotate the loaded image 90° clockwise (your strokes stay where they are)\n• Save (floppy icon, top bar): stores the drawing as a PNG (name: Drawing_date_time, or Drawing_image_name when an image is loaded)</string>
+    <string name="drawing_help_text">Drawing:\n• Quick touch and drag: freehand\n• Tap: dot\n• Long press (hold still) and drag: line or circle (toggle the shape with the button next to the image button)\n• Line: from the press point to the finger\n• Circle: center at the press point, radius = distance to the finger\n\nColors:\n• Tap a color to select it\n• Tap the selected color again: cycle the stroke width (1 thin, 2 medium, 3 thick)\n\nOther:\n• Image button: load an image to draw on\n• Trash button: clear the canvas\n• Undo / Redo: top bar\n• Rotate button (top bar): rotate the loaded image 90° clockwise (your strokes stay where they are)\n• Save (floppy icon, top bar): saves the drawing as a PNG to the Pictures folder (Pictures/MailChat) and attaches it to the email being composed (for blocked contacts it is only saved, not attached)</string>
+    <string name="drawing_saved_to_pictures">Saved to Pictures</string>
+    <string name="drawing_saved">Saved</string>
+    <string name="edit_image_drawing">Edit in drawing window</string>
     <string name="save">Save</string>
     <string name="where_are_you">Where are you?</string>
     <string name="where_are_you_text">Where are you?</string>
@@ -413,7 +423,9 @@
     <string name="follow_up_to_tasks">To tasks app</string>
     <string name="rate_email">Rate</string>
     <string name="rate_email_dialog_title">Rate this email</string>
+    <string name="rate_note_dialog_title">Rate this note</string>
     <string name="rating_sent">Rating sent: %1$s</string>
+    <string name="rating_saved">Rating saved: %1$s</string>
     <string name="rating_send_failed">Could not send the rating email</string>
     <string name="rating_email_subject_prefix">Rating</string>
     <string name="rating_email_body_title">MailChat email rating</string>
@@ -607,7 +619,7 @@
         <item>New emails can be sent to multiple recipients (comma separated)</item>
         <item>Replies in a group chat are sent to all members</item>
     </string-array>
-    <string-array name="version_2_9_changes">
+    <string-array name="version_3_0_changes">
         <item>New: On-device AI translation – translate any chat message or full email with one tap into the app\'s language (German/English); the paragraph breaks of the original are preserved and the result can be copied to the clipboard</item>
         <item>New: AI subject suggestion – while composing, let the AI suggest a subject from your message body</item>
         <item>New: Quick replies – 2–3 one-tap reply chips for the latest incoming message, generated automatically while you type (can be enabled in Settings > AI)</item>
@@ -616,6 +628,8 @@
         <item>New: Away auto-reply – automatically reply to selected contacts when you are away</item>
         <item>New: "NEW" button in the top bar (comic style) – appears whenever there are unread emails; tap it to smoothly scroll to the newest unread chat</item>
         <item>New: Drawing / image in the plus menu – draw with your finger (freehand, dots, lines and circles via long-press), 3 stroke widths, optionally on top of a loaded image; the result is attached as a PNG</item>
+        <item>New: Image editing – the full-screen image view has a pencil icon that opens the visible image area in the drawing window; drawings are saved to the Pictures folder (Pictures/MailChat) and attached to the email (blocked contacts: save only)</item>
+        <item>New: Smiley rating – long-press a chat bubble and tap "Rate" to rate the email with a smiley (😄 😂 😭 👍 🚀 💩 😉 ❤️); the smiley is shown below the email and the rating is forwarded as a plain-text system email to your own address (invisible in the app, readable in Thunderbird); sticky notes can be rated too (no email sent)</item>
         <item>New: Sticky note colors – yellow (default), pink, orange and purple; new chat list filters per color</item>
         <item>New: Optional subject encryption (Settings toggle) – the subject is encrypted with the recipient\'s key</item>
         <item>New: Clear (x) button in both search fields</item>
@@ -623,6 +637,7 @@
         <item>Improved: AI reply also works in chats without emails (uses the compose fields)</item>
         <item>Improved: The "Where are you?" auto-reply encrypts the map image attachment</item>
         <item>Improved: Backup password fields are masked; the new export passphrase must be entered twice</item>
+        <item>Improved: Multi-select uses a more descriptive checklist icon</item>
         <item>Fixed: Intermittent crashes while drawing (memory) and after undo/redo</item>
         <item>Fixed: PDF attachments without a file name are saved with a generated name; inline PDFs and image-only attachments are repaired for already-synced mail</item>
         <item>Fixed: Background location permission removed (Play policy) – the "Where are you?" auto-reply uses the last known location in the background</item>
@@ -1279,13 +1294,15 @@
     <string name="help_secure_behavior_text">Also encrypt subject: The subject is encrypted with the recipient\'s key. Only MailChat users with the matching private key can read it; other email clients see an encrypted subject.\n\nDecrypted copy in mailbox: After sending, the encrypted email in the Sent folder is replaced with the decrypted version, so you can read it with all your email clients. Optionally, incoming encrypted emails are also replaced in the Inbox (the original encrypted message is removed). The recipient always receives the encrypted version.</string>
     <string name="help_secure_contacts_text">Peer keys: The public keys of your contacts stored on this device. \"Scan contacts\" searches all your contacts on keys.openpgp.org and saves the keys found. Compare the 4-character fingerprint with the contact via a trusted channel (phone, video call, in person); tapping (i) copies the full fingerprint to the clipboard.\n\nKey exchange: For contacts who have not published their key — via QR code (show/scan), NFC (hold phones together), or email (send/paste the MAILCHAT_OG string).\n\nSecurity note: The short fingerprint is a human-friendly comparison aid, not a cryptographic mechanism — the real security comes from comparing the full fingerprint.</string>
     <string name="help_selection_title">Selection Mode</string>
-    <string name="help_selection_text">Long-press a message or chat to enter selection mode. Use the edit menu (top right) for batch actions: select all, invert, select by direction, mark as processed, set spam category, AI summarize, and more. Swipe right-to-left to deselect, left-to-right to select. The edit menu stays open until you exit selection mode.</string>
+    <string name="help_selection_text">Long-press a chat in the overview to enter selection mode (long-pressing a message inside a chat opens its action menu instead). Use the edit menu (top right) for batch actions: select all, invert, select by direction, mark as processed, set spam category, AI summarize, and more. Swipe right-to-left to deselect, left-to-right to select. The edit menu stays open until you exit selection mode.</string>
+    <string name="help_rating_title">Smiley Rating</string>
+    <string name="help_rating_text">Long-press a chat bubble to open its action menu and tap "Rate" to rate the email with a smiley (😄 😂 😭 👍 🚀 💩 😉 ❤️). The smiley is shown below the email in the chat. The rating is forwarded as a plain-text system email to your own address (readable in Thunderbird, invisible in the app): the subject carries the smiley and the original subject, and the body references the original subject, sender and date. Tapping a smiley again updates the rating and sends a new rating email. Sticky notes can be rated too — the smiley is shown below the note, but no email is sent.</string>
     <string name="help_filter_menu_title">Filter Menu</string>
     <string name="help_filter_menu_text">Tap the filter icon (top right) to open the filter dropdown. Toggle filters for favorites, unread, processed, todo, hidden, sticky notes, phishing, unwanted, newsletter, and custom tags. The badge shows the total number of active filters including custom tags. Filters are kept between sessions; the "Clear filters" entry at the top of the menu resets all filters.</string>
     <string name="help_sticky_note_title">Sticky Notes</string>
     <string name="help_sticky_note_text">Tap the sticky note icon in the chat header to write a note directly into the chat. Notes are stored locally and are never sent as an email. They are shown as colored bubbles with a "Sticky note – not sent" label. Choose the color (yellow, pink, orange or purple) in the editor. Tap a note to edit it. Notes can be deleted via the normal message menu (long-press, select, delete). Sticky notes are never processed by the AI (no summary, no spam classification, no tags). In the chat list, the "Sticky notes" filter shows only chats that contain at least one note; the per-color filters (yellow, pink, orange, purple) narrow the selection down further.</string>
     <string name="help_drawing_title">Drawing / Image</string>
-    <string name="help_drawing_text">Use "Drawing / image" in the plus menu to draw with your finger: quick touch and drag for freehand, tap for a dot, long-press (hold still) and drag for a line or circle (toggle the shape with the button next to the image button). Tap a color to select it; tap the selected color again to cycle the stroke width (thin, medium, thick). The image button loads an image to draw on (your strokes go on top; the loaded image can be rotated 90° clockwise). Undo/redo and clear are in the top bar. Save (floppy icon) attaches the drawing as a PNG (name: Drawing_date_time, or Drawing_image_name when an image is loaded).</string>
+    <string name="help_drawing_text">Use "Drawing / image" in the plus menu to draw with your finger: quick touch and drag for freehand, tap for a dot, long-press (hold still) and drag for a line or circle (toggle the shape with the button next to the image button). Tap a color to select it; tap the selected color again to cycle the stroke width (thin, medium, thick). The image button loads an image to draw on (your strokes go on top; the loaded image can be rotated 90° clockwise). Undo/redo and clear are in the top bar. Save (floppy icon) stores the drawing as a PNG in the Pictures folder (Pictures/MailChat) and attaches it to the email being composed (for blocked contacts it is only saved, not attached). You can also edit a chat image: open it full-screen and tap the pencil icon — the visible image area opens in the drawing window.</string>
     <string name="help_my_location_title">My Location (Map)</string>
     <string name="help_my_location_text">Tap "My Location" in the plus menu to add your current position to the message being composed: map links (OpenStreetMap, Google Maps, Apple Maps) are inserted into the text and an OpenStreetMap map image with a red marker at your position is attached as a PNG. The map is generated on your device from map tiles (tile.openstreetmap.org) and is optional — if it cannot be created, the links are still added. The "Where are you?" auto-reply can also attach a map image (per-contact option "Attach map").</string>
     <string name="help_unread_filter_title">Unread Filter</string>

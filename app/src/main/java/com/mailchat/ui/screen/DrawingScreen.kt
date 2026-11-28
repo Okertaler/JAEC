@@ -1,12 +1,14 @@
 package com.mailchat.ui.screen
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Rect
 import android.net.Uri
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
@@ -68,9 +70,10 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import com.mailchat.R
+import com.mailchat.util.ImageSaver
 import java.io.File
-import java.io.FileOutputStream
 
 /** The shape drawn by a long-press + drag gesture (a quick touch/drag is freehand). */
 private enum class DrawShape { Line, Circle }
@@ -78,7 +81,8 @@ private enum class DrawShape { Line, Circle }
 /**
  * A simple finger-drawing screen. The user can draw freehand on a white canvas and optionally
  * load an image to draw on top of it. When the user taps "Save", the drawing is rendered to a
- * PNG file and handed back via [onConfirm] (so it can be attached to the email being composed).
+ * PNG file, saved to the shared Pictures folder (Pictures/MailChat) and handed back via
+ * [onConfirm] (so it can be attached to the email being composed).
  *
  * A quick touch/drag draws freehand. A long-press (held still) starts a shape: dragging then
  * previews a straight line (from the press point) or a circle (centered at the press point,
@@ -88,12 +92,17 @@ private enum class DrawShape { Line, Circle }
  * image loaded (even after drawing) is rendered BEHIND the existing strokes. A [version]
  * counter is bumped on every draw operation to force the canvas to recompose and re-read the
  * bitmaps.
+ *
+ * [initialImage] (optional) is used as the background image when the screen is opened, e.g.
+ * the visible area of a chat image handed over from the full-screen image viewer.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DrawingScreen(
     onDismiss: () -> Unit,
-    onConfirm: (File) -> Unit
+    onConfirm: (File) -> Unit,
+    initialImage: Bitmap? = null,
+    initialImageName: String? = null
 ) {
     val context = LocalContext.current
     // The drawing layer: only the user's strokes on a transparent background (mutated in place
@@ -103,11 +112,12 @@ fun DrawingScreen(
     // Bumped on every draw operation so the canvas recomposes and re-reads the bitmaps.
     var version by remember { mutableStateOf(0) }
     // The loaded image at its (sampled) natural size — the source for the background.
-    var baseImageSource by remember { mutableStateOf<Bitmap?>(null) }
+    // Pre-filled when the screen is opened with an image (e.g. from the image viewer).
+    var baseImageSource by remember { mutableStateOf<Bitmap?>(initialImage) }
     // The pre-rendered background (canvas size: white + image scaled to fit, centered).
     var baseImage by remember { mutableStateOf<Bitmap?>(null) }
     // The display name of the loaded image (used for the saved file name).
-    var baseImageName by remember { mutableStateOf<String?>(null) }
+    var baseImageName by remember { mutableStateOf<String?>(initialImageName) }
     var strokeColor by remember { mutableStateOf(Color.Black) }
     // Stroke width level: 1 = thin, 2 = medium, 3 = thick. Clicking the already-selected color
     // cycles through the three levels.
@@ -275,6 +285,31 @@ fun DrawingScreen(
         }
     }
 
+    // Save: composite the canvas, store the PNG in the shared Pictures folder
+    // (Pictures/MailChat) and hand the file back to the caller (which attaches it to the
+    // email being composed, unless the contact is blocked).
+    fun performSave() {
+        val layer = drawingLayer ?: return
+        val out = compositeBitmap(layer, baseImage) ?: return
+        val saved = ImageSaver.saveToPictures(context, out, drawingFileName(baseImageName))
+        if (saved != null) {
+            android.widget.Toast.makeText(
+                context,
+                context.getString(
+                    if (saved.inPictures) R.string.drawing_saved_to_pictures else R.string.drawing_saved
+                ),
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
+            onConfirm(saved.file)
+        }
+    }
+
+    // Android 8/9: writing to the shared Pictures folder needs WRITE_EXTERNAL_STORAGE
+    // (on Android 10+ the MediaStore write needs no permission).
+    val storagePermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { performSave() }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -296,10 +331,16 @@ fun DrawingScreen(
                     }
                     IconButton(
                         onClick = {
-                            drawingLayer?.let { layer ->
-                                saveBitmapToPng(context, layer, baseImage, baseImageName) { file ->
-                                    onConfirm(file)
-                                }
+                            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
+                                ContextCompat.checkSelfPermission(
+                                    context, android.Manifest.permission.WRITE_EXTERNAL_STORAGE
+                                ) != PackageManager.PERMISSION_GRANTED
+                            ) {
+                                storagePermissionLauncher.launch(
+                                    android.Manifest.permission.WRITE_EXTERNAL_STORAGE
+                                )
+                            } else {
+                                performSave()
                             }
                         },
                         enabled = drawingLayer != null
@@ -632,19 +673,11 @@ private fun drawingFileName(baseImageName: String?): String {
 }
 
 /**
- * Composites the background (the loaded image or plain white) with the drawing layer and saves
- * the result as a PNG file in the cache directory, handing the file back via [onSaved].
+ * Composites the background (the loaded image or plain white) with the drawing layer.
+ * Returns null on failure (e.g. OutOfMemoryError).
  */
-private fun saveBitmapToPng(
-    context: Context,
-    drawingLayer: Bitmap,
-    baseImage: Bitmap?,
-    baseImageName: String?,
-    onSaved: (File) -> Unit
-) {
-    try {
-        context.cacheDir.mkdirs()
-        val file = File(context.cacheDir, drawingFileName(baseImageName))
+private fun compositeBitmap(drawingLayer: Bitmap, baseImage: Bitmap?): Bitmap? {
+    return try {
         // Start from the background (canvas size) or a plain white bitmap.
         val out = if (baseImage != null) {
             baseImage.copy(Bitmap.Config.ARGB_8888, true)
@@ -654,11 +687,9 @@ private fun saveBitmapToPng(
             }
         }
         android.graphics.Canvas(out).drawBitmap(drawingLayer, 0f, 0f, null)
-        FileOutputStream(file).use { outStream ->
-            out.compress(Bitmap.CompressFormat.PNG, 100, outStream)
-        }
-        onSaved(file)
+        out
     } catch (e: Throwable) {
         // Ignore (including OutOfMemoryError) — the user can try again.
+        null
     }
 }

@@ -77,7 +77,7 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MarkEmailRead
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Group
@@ -220,7 +220,7 @@ fun ChatDetailScreen(
     var selectedMessage by remember { mutableStateOf<Message?>(null) }
     var messageToDelete by remember { mutableStateOf<Message?>(null) }
     var messageMenuFor by remember { mutableStateOf<Message?>(null) }
-    // Message pending a smiley rating (1..5). Shown in a dialog with the five smileys.
+    // Message pending a smiley rating (one of EmailRating.ALL). Shown in a dialog with the smileys.
     var ratingMessage by remember { mutableStateOf<Message?>(null) }
     var customTagMessage by remember { mutableStateOf<Message?>(null) }
     var replyToneMessage by remember { mutableStateOf<Message?>(null) }
@@ -277,6 +277,12 @@ fun ChatDetailScreen(
             fullScreenImage = file
         }
     }
+    // The compose area (bottom bar) is hidden for no-reply addresses and for chats that
+    // contain an incoming phishing email ("blocked" contact): replies and attachments are
+    // not possible there.
+    val isNoReply = uiState.chat?.participantEmail
+        ?.let { EmailGrouping.isNoReplyEmail(it) } ?: false
+    val hasPhishing = uiState.messages.any { it.isIncoming && it.spamCategory == "phishing" }
 
     var selectedSubject by remember { mutableStateOf("") }
     var showSubjectDropdown by remember { mutableStateOf(false) }
@@ -287,6 +293,10 @@ fun ChatDetailScreen(
     var showCompressDialog by remember { mutableStateOf(false) }
     // Drawing (Zeichnung/Bild): a full-screen finger-drawing canvas; the result is attached.
     var showDrawingScreen by remember { mutableStateOf(false) }
+    // The image handed over from the full-screen image viewer for editing (the visible area,
+    // cropped); null when the drawing is opened from the plus menu.
+    var drawingInitialImage by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var drawingInitialName by remember { mutableStateOf<String?>(null) }
     // Sticky note (Notizzettel): a local note written in the chat, never sent as an email.
     var showStickyNoteDialog by remember { mutableStateOf(false) }
     var stickyNoteText by remember { mutableStateOf("") }
@@ -709,7 +719,7 @@ fun ChatDetailScreen(
                                 ) {
                                     DropdownMenuItem(
                                         text = { Text(stringResource(if (allSelected) R.string.deselect_all else R.string.select_all)) },
-                                        leadingIcon = { Icon(Icons.Default.SelectAll, null) },
+                                        leadingIcon = { Icon(Icons.Default.Checklist, null) },
                                         onClick = {
                                             selectedMessageIds = if (allSelected) emptySet() else filteredMessages.map { it.id }.toSet()
                                         }
@@ -896,7 +906,7 @@ fun ChatDetailScreen(
                             enabled = !uiState.isSending
                         ) {
                             Icon(
-                                Icons.Default.SelectAll,
+                                Icons.Default.Checklist,
                                 contentDescription = stringResource(R.string.select_messages, 0)
                             )
                         }
@@ -935,9 +945,6 @@ fun ChatDetailScreen(
             )
         },
         bottomBar = {
-            val isNoReply = uiState.chat?.participantEmail
-                ?.let { EmailGrouping.isNoReplyEmail(it) } ?: false
-            val hasPhishing = uiState.messages.any { it.isIncoming && it.spamCategory == "phishing" }
             if (!isNoReply && !hasPhishing) {
                 // imePadding: push the whole bottom bar (input field) up by the keyboard
                 // height so the input stays visible when the on-screen keyboard is open.
@@ -1290,7 +1297,11 @@ fun ChatDetailScreen(
                         }
                     },
                     onFocusChange = { viewModel.onComposeFocusChanged(it) },
-                    onShowDrawing = { showDrawingScreen = true },
+                    onShowDrawing = {
+                        drawingInitialImage = null
+                        drawingInitialName = null
+                        showDrawingScreen = true
+                    },
                     onUploadMedia = { filePicker.launch(arrayOf("*/*")) },
                     onTakePhoto = {
                         cameraFile.delete()
@@ -1629,8 +1640,10 @@ fun ChatDetailScreen(
                                             if (messageSelectionMode) {
                                                 selectedMessageIds = if (isSelected) selectedMessageIds - message.id else selectedMessageIds + message.id
                                             } else {
-                                                messageSelectionMode = true
-                                                selectedMessageIds = setOf(message.id)
+                                                // Long-press selects the email: open its action menu (smiley rating,
+                                                // processed, to-do, delete, AI actions …) instead of entering
+                                                // multi-select mode (that is still available via the header button).
+                                                messageMenuFor = message
                                             }
                                         },
                                         onAttachmentClick = { attachment ->
@@ -1743,8 +1756,9 @@ fun ChatDetailScreen(
                                     color = if (actionMessage.isTodo) androidx.compose.ui.graphics.Color(0xFFF44336) else MaterialTheme.colorScheme.onSurface
                                 )
                             }
-                            // Smiley rating: opens a dialog with the five smileys. The rating is
-                            // shown below the email in the chat and forwarded as a system email.
+                            // Smiley rating: opens a dialog with the smileys. The rating is shown
+                            // below the message in the chat; for emails it is forwarded as a
+                            // system email, for sticky notes it is stored locally only.
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1756,13 +1770,13 @@ fun ChatDetailScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = if (actionMessage.rating > 0) com.mailchat.util.EmailRating.emoji(actionMessage.rating) else "🙂",
+                                    text = if (com.mailchat.util.EmailRating.isValid(actionMessage.rating)) actionMessage.rating else "⭐",
                                     style = MaterialTheme.typography.titleMedium
                                 )
                                 Spacer(modifier = Modifier.width(16.dp))
                                 Text(
-                                    text = if (actionMessage.rating > 0)
-                                        "${stringResource(R.string.rate_email)}: ${com.mailchat.util.EmailRating.emoji(actionMessage.rating)} (${actionMessage.rating}/5)"
+                                    text = if (com.mailchat.util.EmailRating.isValid(actionMessage.rating))
+                                        "${stringResource(R.string.rate_email)}: ${actionMessage.rating}"
                                     else stringResource(R.string.rate_email),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurface
@@ -1985,49 +1999,58 @@ fun ChatDetailScreen(
         }
     }
 
-    // Smiley rating dialog: five smileys (1..5). Tapping one rates the email (shown below it in
-    // the chat) and forwards the rating as a system email to the user's own address.
+    // Smiley rating dialog: the eight smileys (EmailRating.ALL). Tapping one rates the message
+    // (shown below it in the chat); for emails the rating is forwarded as a system email to the
+    // user's own address, for sticky notes it is stored locally only.
     ratingMessage?.let { msg ->
         AlertDialog(
             onDismissRequest = { ratingMessage = null },
-            title = { Text(stringResource(R.string.rate_email_dialog_title)) },
+            title = {
+                Text(
+                    stringResource(
+                        if (msg.isStickyNote) R.string.rate_note_dialog_title else R.string.rate_email_dialog_title
+                    )
+                )
+            },
             text = {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly
-                    ) {
-                        com.mailchat.util.EmailRating.all().forEach { r ->
-                            val isSelected = msg.rating == r
-                            Box(
-                                modifier = Modifier
-                                    .size(52.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        if (isSelected) MaterialTheme.colorScheme.primaryContainer
-                                        else MaterialTheme.colorScheme.surfaceVariant
+                    com.mailchat.util.EmailRating.ALL.chunked(4).forEach { rowSmileys ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceEvenly
+                        ) {
+                            rowSmileys.forEach { r ->
+                                val isSelected = msg.rating == r
+                                Box(
+                                    modifier = Modifier
+                                        .size(52.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (isSelected) MaterialTheme.colorScheme.primaryContainer
+                                            else MaterialTheme.colorScheme.surfaceVariant
+                                        )
+                                        .clickable {
+                                            viewModel.rateMessage(msg, r)
+                                            ratingMessage = null
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = r,
+                                        style = MaterialTheme.typography.displaySmall
                                     )
-                                    .clickable {
-                                        viewModel.rateMessage(msg, r)
-                                        ratingMessage = null
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = com.mailchat.util.EmailRating.emoji(r),
-                                    style = MaterialTheme.typography.displaySmall
-                                )
+                                }
                             }
                         }
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = if (msg.rating > 0)
-                            "${com.mailchat.util.EmailRating.emoji(msg.rating)} (${msg.rating}/5)"
-                        else "–",
+                        text = if (com.mailchat.util.EmailRating.isValid(msg.rating)) msg.rating else "–",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -2387,7 +2410,17 @@ fun ChatDetailScreen(
                 .fillMaxSize()
                 .background(Color.Black)
         ) {
-            ZoomableImage(file.absolutePath, Modifier.fillMaxSize())
+            ZoomableImage(
+                file.absolutePath,
+                Modifier.fillMaxSize(),
+                onEdit = { cropped ->
+                    // Pencil icon: open the visible image area in the drawing window for editing.
+                    drawingInitialImage = cropped
+                    drawingInitialName = file.name
+                    fullScreenImage = null
+                    showDrawingScreen = true
+                }
+            )
             IconButton(
                 onClick = { fullScreenImage = null },
                 modifier = Modifier
@@ -2673,15 +2706,26 @@ fun ChatDetailScreen(
         )
     }
 
-    // Drawing (Zeichnung/Bild): full-screen finger-drawing canvas. The saved PNG is attached
-    // to the email being composed.
+    // Drawing (Zeichnung/Bild): full-screen finger-drawing canvas. The saved PNG is stored in
+    // the Pictures folder and attached to the email being composed — unless the contact is
+    // blocked (no-reply / phishing), where there is no compose area to attach it to.
     if (showDrawingScreen) {
         DrawingScreen(
-            onDismiss = { showDrawingScreen = false },
+            onDismiss = {
+                showDrawingScreen = false
+                drawingInitialImage = null
+                drawingInitialName = null
+            },
             onConfirm = { file ->
                 showDrawingScreen = false
-                viewModel.addComposeAttachment(file)
-            }
+                drawingInitialImage = null
+                drawingInitialName = null
+                if (!isNoReply && !hasPhishing) {
+                    viewModel.addComposeAttachment(file)
+                }
+            },
+            initialImage = drawingInitialImage,
+            initialImageName = drawingInitialName
         )
     }
 
@@ -3048,6 +3092,9 @@ fun ChatDetailScreen(
                             var autoMap by remember(mainParticipant) {
                                 mutableStateOf(com.mailchat.util.SettingsUtils.getAutoMap(context, mainParticipant))
                             }
+                            var autoAway by remember(mainParticipant) {
+                                mutableStateOf(mainParticipant in com.mailchat.util.SettingsUtils.getAwayAutoReplyContacts(context))
+                            }
                             var showWeatherWarning by remember { mutableStateOf(false) }
                             var showMapWarning by remember { mutableStateOf(false) }
                             Spacer(modifier = Modifier.height(12.dp))
@@ -3179,6 +3226,39 @@ fun ChatDetailScreen(
                                     },
                                     enabled = autoLocation
                                 )
+                            }
+                            // Away auto-reply: add/remove this recipient to/from the central
+                            // away contact list (the global switch + message live in settings).
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        autoAway = !autoAway
+                                        val contacts = com.mailchat.util.SettingsUtils.getAwayAutoReplyContacts(context).toMutableSet()
+                                        if (autoAway) contacts.add(mainParticipant) else contacts.remove(mainParticipant)
+                                        com.mailchat.util.SettingsUtils.setAwayAutoReplyContacts(context, contacts)
+                                    }
+                                    .padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    Icons.Outlined.Event,
+                                    contentDescription = null,
+                                    tint = if (autoAway) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = stringResource(R.string.auto_reply_away_chat_option),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Switch(checked = autoAway, onCheckedChange = {
+                                    autoAway = it
+                                    val contacts = com.mailchat.util.SettingsUtils.getAwayAutoReplyContacts(context).toMutableSet()
+                                    if (it) contacts.add(mainParticipant) else contacts.remove(mainParticipant)
+                                    com.mailchat.util.SettingsUtils.setAwayAutoReplyContacts(context, contacts)
+                                })
                             }
                             // Warning shown before the weather option is activated: the location
                             // coordinates are sent to open-meteo.com to fetch the weather.

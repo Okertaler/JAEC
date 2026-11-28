@@ -94,6 +94,24 @@ interface MessageDao {
     )
     suspend fun getFlaggedMessages(since: Long, limit: Int): List<Message>
 
+    /**
+     * Stored rating system emails (subject "<emoji> Rating: ..." / "<emoji> Bewertung: ...").
+     * They are invisible in the app; this is used for the one-time cleanup of emails stored by
+     * an earlier app version.
+     */
+    @Query(
+        "SELECT * FROM messages WHERE " +
+            "subject LIKE '😄 Rating:%' OR subject LIKE '😄 Bewertung:%' OR " +
+            "subject LIKE '😂 Rating:%' OR subject LIKE '😂 Bewertung:%' OR " +
+            "subject LIKE '😭 Rating:%' OR subject LIKE '😭 Bewertung:%' OR " +
+            "subject LIKE '👍 Rating:%' OR subject LIKE '👍 Bewertung:%' OR " +
+            "subject LIKE '🚀 Rating:%' OR subject LIKE '🚀 Bewertung:%' OR " +
+            "subject LIKE '💩 Rating:%' OR subject LIKE '💩 Bewertung:%' OR " +
+            "subject LIKE '😉 Rating:%' OR subject LIKE '😉 Bewertung:%' OR " +
+            "subject LIKE '❤️ Rating:%' OR subject LIKE '❤️ Bewertung:%'"
+    )
+    suspend fun getRatingEmails(): List<Message>
+
     @Query(
         "SELECT m.* FROM messages m LEFT JOIN message_embeddings e ON e.messageId = m.id " +
             "WHERE e.messageId IS NULL AND m.timestamp >= :since ORDER BY m.timestamp DESC LIMIT :limit"

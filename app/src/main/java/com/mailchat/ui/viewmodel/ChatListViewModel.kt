@@ -288,6 +288,8 @@ class ChatListViewModel @Inject constructor(
         account: EmailAccount,
         fetchedMsg: com.mailchat.network.FetchedMessage
     ): NotificationHelper.NewEmailInfo? {
+        // Rating system emails (sent to the user's own address) are invisible in the app.
+        if (fetchedMsg.isRatingEmail) return null
         val msgId = fetchedMsg.message.messageId
         if (msgId.isNotBlank()) {
             if (messageRepository.countByMessageId(msgId) > 0) return null

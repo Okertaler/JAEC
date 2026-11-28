@@ -226,6 +226,10 @@ fun HelpScreen(
                 text = stringResource(R.string.help_drawing_text)
             )
             HelpSection(
+                title = stringResource(R.string.help_rating_title),
+                text = stringResource(R.string.help_rating_text)
+            )
+            HelpSection(
                 title = stringResource(R.string.help_permissions_title),
                 text = stringResource(R.string.help_permissions_text)
             )

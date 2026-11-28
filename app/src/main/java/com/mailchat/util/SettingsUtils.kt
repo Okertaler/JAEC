@@ -454,38 +454,113 @@ object SettingsUtils {
     }
 
     // ------------------------------------------------------------------
-    // Auto-reply "Wo bist Du?" (per contact)
+    // Auto-reply "Wo bist Du?" (per contact) + central contact lists
     // ------------------------------------------------------------------
 
     /**
-     * Whether the app should automatically reply to the "Wo bist Du?" question from [email]
-     * with the user's current location. Stored per contact (email address).
+     * One-time migration of the old per-contact "Wo bist Du?" booleans
+     * (auto_location_reply_<email>, auto_weather_<email>) into the central contact lists.
+     * Guarded by a flag so it only runs once. The old boolean keys are removed after
+     * migration so they can't re-add a contact the user later removed from a list.
      */
-    fun getAutoLocationReply(context: Context, email: String): Boolean =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getBoolean("auto_location_reply_" + email.trim().lowercase(), false)
+    private fun migrateAutoReplyContactLists(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (prefs.getBoolean("auto_reply_contacts_migrated", false)) return
+        val location = prefs.getStringSet("auto_location_reply_contacts", emptySet())!!.toMutableSet()
+        val weather = prefs.getStringSet("auto_weather_reply_contacts", emptySet())!!.toMutableSet()
+        val toRemove = mutableListOf<String>()
+        for ((key, value) in prefs.all) {
+            if (value != true) continue
+            when {
+                key.startsWith("auto_location_reply_") -> {
+                    location.add(key.removePrefix("auto_location_reply_"))
+                    toRemove.add(key)
+                }
+                key.startsWith("auto_weather_") -> {
+                    weather.add(key.removePrefix("auto_weather_"))
+                    toRemove.add(key)
+                }
+            }
+        }
+        val editor = prefs.edit()
+            .putStringSet("auto_location_reply_contacts", location)
+            .putStringSet("auto_weather_reply_contacts", weather)
+            .putBoolean("auto_reply_contacts_migrated", true)
+        for (key in toRemove) {
+            editor.remove(key)
+        }
+        editor.apply()
+    }
 
-    fun setAutoLocationReply(context: Context, email: String, enabled: Boolean) {
+    /**
+     * Central list of contacts that receive the location auto-reply ("Wo bist Du?").
+     */
+    fun getAutoLocationReplyContacts(context: Context): Set<String> {
+        migrateAutoReplyContactLists(context)
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getStringSet("auto_location_reply_contacts", emptySet())!!.toSet()
+    }
+
+    fun setAutoLocationReplyContacts(context: Context, contacts: Set<String>) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit()
-            .putBoolean("auto_location_reply_" + email.trim().lowercase(), enabled)
+            .putStringSet("auto_location_reply_contacts", contacts.map { it.trim().lowercase() }.toSet())
             .apply()
+    }
+
+    /**
+     * Central list of contacts that additionally receive the weather in the auto-reply.
+     */
+    fun getAutoWeatherReplyContacts(context: Context): Set<String> {
+        migrateAutoReplyContactLists(context)
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getStringSet("auto_weather_reply_contacts", emptySet())!!.toSet()
+    }
+
+    fun setAutoWeatherReplyContacts(context: Context, contacts: Set<String>) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putStringSet("auto_weather_reply_contacts", contacts.map { it.trim().lowercase() }.toSet())
+            .apply()
+    }
+
+    /**
+     * Whether the app should automatically reply to the "Wo bist Du?" question from [email]
+     * with the user's current location. Backed by the central location contact list
+     * ([getAutoLocationReplyContacts]).
+     */
+    fun getAutoLocationReply(context: Context, email: String): Boolean {
+        val key = email.trim().lowercase()
+        if (key.isBlank()) return false
+        return key in getAutoLocationReplyContacts(context)
+    }
+
+    fun setAutoLocationReply(context: Context, email: String, enabled: Boolean) {
+        val key = email.trim().lowercase()
+        if (key.isBlank()) return
+        val contacts = getAutoLocationReplyContacts(context).toMutableSet()
+        if (enabled) contacts.add(key) else contacts.remove(key)
+        setAutoLocationReplyContacts(context, contacts)
     }
 
     /**
      * Whether the auto-reply for [email] should additionally include the weather at the user's
      * location for the next 4 hours (fetched from open-meteo.com). Only relevant when
-     * [getAutoLocationReply] is enabled.
+     * [getAutoLocationReply] is enabled. Backed by the central weather contact list
+     * ([getAutoWeatherReplyContacts]).
      */
-    fun getAutoWeather(context: Context, email: String): Boolean =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getBoolean("auto_weather_" + email.trim().lowercase(), false)
+    fun getAutoWeather(context: Context, email: String): Boolean {
+        val key = email.trim().lowercase()
+        if (key.isBlank()) return false
+        return key in getAutoWeatherReplyContacts(context)
+    }
 
     fun setAutoWeather(context: Context, email: String, enabled: Boolean) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit()
-            .putBoolean("auto_weather_" + email.trim().lowercase(), enabled)
-            .apply()
+        val key = email.trim().lowercase()
+        if (key.isBlank()) return
+        val contacts = getAutoWeatherReplyContacts(context).toMutableSet()
+        if (enabled) contacts.add(key) else contacts.remove(key)
+        setAutoWeatherReplyContacts(context, contacts)
     }
 
     /**

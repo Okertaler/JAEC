@@ -274,6 +274,10 @@ fun SettingsScreen(
     var awayAutoReplyMessage by remember { mutableStateOf(SettingsUtils.getAwayAutoReplyMessage(context)) }
     var awayAutoReplyContacts by remember { mutableStateOf(SettingsUtils.getAwayAutoReplyContacts(context)) }
     var showAwayContactsDialog by remember { mutableStateOf(false) }
+    var autoLocationContacts by remember { mutableStateOf(SettingsUtils.getAutoLocationReplyContacts(context)) }
+    var autoWeatherContacts by remember { mutableStateOf(SettingsUtils.getAutoWeatherReplyContacts(context)) }
+    var showLocationContactsDialog by remember { mutableStateOf(false) }
+    var showWeatherContactsDialog by remember { mutableStateOf(false) }
     var secureSettingsExpanded by remember { mutableStateOf(false) }
     var generalExpanded by remember { mutableStateOf(false) }
     var backupExpanded by remember { mutableStateOf(false) }
@@ -1015,12 +1019,16 @@ fun SettingsScreen(
             SectionDivider()
 
             CollapsibleSectionHeader(
-                title = "✉️ " + stringResource(R.string.away_auto_reply_title),
+                title = "✉️ " + stringResource(R.string.auto_reply_settings_title),
                 expanded = awayAutoReplyExpanded,
-                onToggle = { awayAutoReplyExpanded = !awayAutoReplyExpanded }
+                onToggle = { awayAutoReplyExpanded = !awayAutoReplyExpanded },
+                helpTitle = stringResource(R.string.help_auto_reply_title),
+                helpText = stringResource(R.string.help_auto_reply_text)
             )
 
             if (awayAutoReplyExpanded) {
+                // Subsection: Abwesenheit (away)
+                AutoReplySubsectionHeader(stringResource(R.string.auto_reply_subsection_away))
                 ListItem(
                     headlineContent = { Text(stringResource(R.string.away_auto_reply_switch)) },
                     supportingContent = {
@@ -1051,25 +1059,25 @@ fun SettingsScreen(
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 4.dp)
                     )
-                    ListItem(
-                        headlineContent = { Text(stringResource(R.string.away_auto_reply_contacts)) },
-                        supportingContent = {
-                            Text(
-                                if (awayAutoReplyContacts.isEmpty()) {
-                                    stringResource(R.string.away_auto_reply_contacts_empty)
-                                } else {
-                                    awayAutoReplyContacts.sorted().joinToString(", ")
-                                }
-                            )
-                        },
-                        trailingContent = {
-                            TextButton(onClick = { showAwayContactsDialog = true }) {
-                                Text(stringResource(R.string.away_auto_reply_pick_contacts))
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth()
+                    AutoReplyContactsRow(
+                        contacts = awayAutoReplyContacts,
+                        onPick = { showAwayContactsDialog = true }
                     )
                 }
+
+                // Subsection: Standort (location)
+                AutoReplySubsectionHeader(stringResource(R.string.auto_reply_subsection_location))
+                AutoReplyContactsRow(
+                    contacts = autoLocationContacts,
+                    onPick = { showLocationContactsDialog = true }
+                )
+
+                // Subsection: Wetter (weather)
+                AutoReplySubsectionHeader(stringResource(R.string.auto_reply_subsection_weather))
+                AutoReplyContactsRow(
+                    contacts = autoWeatherContacts,
+                    onPick = { showWeatherContactsDialog = true }
+                )
             }
 
             SectionDivider()
@@ -2539,7 +2547,8 @@ fun SettingsScreen(
     }
 
     if (showAwayContactsDialog) {
-        AwayContactsPickerDialog(
+        AutoReplyContactsPickerDialog(
+            title = stringResource(R.string.away_auto_reply_pick_contacts),
             contacts = uiState.contacts,
             selected = awayAutoReplyContacts,
             onDismiss = { showAwayContactsDialog = false },
@@ -2547,6 +2556,34 @@ fun SettingsScreen(
                 awayAutoReplyContacts = selected
                 SettingsUtils.setAwayAutoReplyContacts(context, selected)
                 showAwayContactsDialog = false
+            }
+        )
+    }
+
+    if (showLocationContactsDialog) {
+        AutoReplyContactsPickerDialog(
+            title = stringResource(R.string.away_auto_reply_pick_contacts),
+            contacts = uiState.contacts,
+            selected = autoLocationContacts,
+            onDismiss = { showLocationContactsDialog = false },
+            onConfirm = { selected ->
+                autoLocationContacts = selected
+                SettingsUtils.setAutoLocationReplyContacts(context, selected)
+                showLocationContactsDialog = false
+            }
+        )
+    }
+
+    if (showWeatherContactsDialog) {
+        AutoReplyContactsPickerDialog(
+            title = stringResource(R.string.away_auto_reply_pick_contacts),
+            contacts = uiState.contacts,
+            selected = autoWeatherContacts,
+            onDismiss = { showWeatherContactsDialog = false },
+            onConfirm = { selected ->
+                autoWeatherContacts = selected
+                SettingsUtils.setAutoWeatherReplyContacts(context, selected)
+                showWeatherContactsDialog = false
             }
         )
     }
@@ -2934,12 +2971,56 @@ private fun LanguageOption(
 }
 
 /**
- * Multi-select dialog for the away auto-reply contacts: a search field plus the device
+ * Subsection heading inside the auto-reply settings (e.g. "Abwesenheit", "Standort", "Wetter").
+ */
+@Composable
+private fun AutoReplySubsectionHeader(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, top = 12.dp, bottom = 4.dp)
+    )
+}
+
+/**
+ * A settings row showing the selected auto-reply contacts and a button to open the picker.
+ */
+@Composable
+private fun AutoReplyContactsRow(
+    contacts: Set<String>,
+    onPick: () -> Unit
+) {
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.away_auto_reply_contacts)) },
+        supportingContent = {
+            Text(
+                if (contacts.isEmpty()) {
+                    stringResource(R.string.away_auto_reply_contacts_empty)
+                } else {
+                    contacts.sorted().joinToString(", ")
+                }
+            )
+        },
+        trailingContent = {
+            TextButton(onClick = onPick) {
+                Text(stringResource(R.string.away_auto_reply_pick_contacts))
+            }
+        },
+        modifier = Modifier.fillMaxWidth()
+    )
+}
+
+/**
+ * Multi-select dialog for the auto-reply contacts: a search field plus the device
  * contacts as a checkbox list. [selected] holds the currently selected email addresses
  * (lowercase); [onConfirm] receives the new selection.
  */
 @Composable
-private fun AwayContactsPickerDialog(
+private fun AutoReplyContactsPickerDialog(
+    title: String,
     contacts: List<com.mailchat.service.Contact>,
     selected: Set<String>,
     onDismiss: () -> Unit,
@@ -2960,7 +3041,7 @@ private fun AwayContactsPickerDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.away_auto_reply_pick_contacts)) },
+        title = { Text(title) },
         text = {
             Column(
                 modifier = Modifier

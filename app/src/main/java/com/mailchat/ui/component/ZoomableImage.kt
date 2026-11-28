@@ -2,12 +2,18 @@ package com.mailchat.ui.component
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Rect
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,6 +32,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.mailchat.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -34,11 +41,16 @@ import kotlinx.coroutines.withContext
  * Full-screen zoomable image viewer: pinch to zoom (1x-8x), drag to pan, double-tap to
  * toggle between 1x and 2.5x. The bitmap is decoded once (downsampled to keep memory low)
  * on a background thread.
+ *
+ * When [onEdit] is set, a pencil button is shown (below the close button the caller draws at
+ * TopEnd). Tapping it hands the CURRENTLY VISIBLE image area (zoom + pan aware) to the
+ * callback as a cropped bitmap — e.g. to open it in the drawing window for editing.
  */
 @Composable
 fun ZoomableImage(
     filePath: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onEdit: ((Bitmap) -> Unit)? = null
 ) {
     var bitmap by remember(filePath) { mutableStateOf<Bitmap?>(null) }
     var loadFailed by remember(filePath) { mutableStateOf(false) }
@@ -88,6 +100,27 @@ fun ZoomableImage(
         val s = (viewWidth.toFloat() / b.width).coerceAtMost(viewHeight.toFloat() / b.height)
         fittedW = b.width * s
         fittedH = b.height * s
+    }
+    // The currently visible region in bitmap coordinates (zoom + pan + letterbox aware).
+    // The transform is applied around the view center: view = (local - c) * scale + c + offset,
+    // so the inverse is local = (view - c - offset) / scale + c.
+    fun visibleBitmapRect(): Rect {
+        if (viewWidth == 0 || viewHeight == 0) return Rect(0, 0, b.width, b.height)
+        val s = minOf(viewWidth.toFloat() / b.width, viewHeight.toFloat() / b.height)
+        val fittedW = b.width * s
+        val fittedH = b.height * s
+        val cx = viewWidth / 2f
+        val cy = viewHeight / 2f
+        val qMinX = (0f - cx - offsetX) / scale + cx
+        val qMaxX = (viewWidth.toFloat() - cx - offsetX) / scale + cx
+        val qMinY = (0f - cy - offsetY) / scale + cy
+        val qMaxY = (viewHeight.toFloat() - cy - offsetY) / scale + cy
+        // Image-local coordinates -> bitmap coordinates (the fitted image is centered in the view).
+        val left = ((qMinX - (viewWidth - fittedW) / 2f) / s).toInt().coerceIn(0, b.width)
+        val top = ((qMinY - (viewHeight - fittedH) / 2f) / s).toInt().coerceIn(0, b.height)
+        val right = ((qMaxX - (viewWidth - fittedW) / 2f) / s).toInt().coerceIn(0, b.width)
+        val bottom = ((qMaxY - (viewHeight - fittedH) / 2f) / s).toInt().coerceIn(0, b.height)
+        return Rect(left, top, maxOf(right, left + 1), maxOf(bottom, top + 1))
     }
     Box(
         modifier = modifier
@@ -150,5 +183,29 @@ fun ZoomableImage(
                     })
                 }
         )
+        // Pencil (edit) button: hands the currently visible image area to the caller
+        // (e.g. to open it in the drawing window). Placed below the close button the
+        // caller draws at TopEnd (48dp icon + 8dp padding = 56dp).
+        if (onEdit != null) {
+            IconButton(
+                onClick = {
+                    val rect = visibleBitmapRect()
+                    try {
+                        onEdit(Bitmap.createBitmap(b, rect.left, rect.top, rect.width(), rect.height()))
+                    } catch (e: Throwable) {
+                        onEdit(b) // Fallback: the whole image.
+                    }
+                },
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 56.dp, end = 8.dp)
+            ) {
+                Icon(
+                    Icons.Default.Draw,
+                    contentDescription = stringResource(R.string.edit_image_drawing),
+                    tint = Color.White
+                )
+            }
+        }
     }
 }
