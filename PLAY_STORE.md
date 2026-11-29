@@ -94,8 +94,8 @@ JAEC turns your email into private, chat-style conversations — with encryption
 • Compress attachments (optional password-protected ZIP).
 
 JAEC is a private, non-commercial app. Free to use.
-Documents: https://okertaler.github.io/MailChat/docs/
-Source code: https://github.com/Okertaler/MailChat/
+Documents: https://okertaler.github.io/JAEC/docs/
+Source code: https://github.com/Okertaler/JAEC/
 ```
 
 ### Deutsch
@@ -148,8 +148,8 @@ JAEC verwandelt deine E-Mails in private, chatartige Gespräche — mit Verschl�
 • Anhänge komprimieren (optional passwortgeschütztes ZIP).
 
 JAEC ist eine private, nicht-gewerbliche App. Kostenlos in der Nutzung.
-Dokumente: https://okertaler.github.io/MailChat/docs/
-Quellcode: https://github.com/Okertaler/MailChat/
+Dokumente: https://okertaler.github.io/JAEC/docs/
+Quellcode: https://github.com/Okertaler/JAEC/
 ```
 
 ---
@@ -238,19 +238,19 @@ Die Play Console verlangt eine **öffentliche Privacy-Policy-URL**.
    - Oder: Eine statische Seite mit beiden Versionen (DE + EN).
 
 ### ✅ Live-URLs (GitHub Pages, aktiviert):
-- **Landing Page (beide Sprachen):** `https://okertaler.github.io/MailChat/`
-- **Privacy Policy (EN):** `https://okertaler.github.io/MailChat/privacy.html`
-- **Datenschutzerklärung (DE):** `https://okertaler.github.io/MailChat/datenschutz.html`
-- **Disclaimer (EN):** `https://okertaler.github.io/MailChat/disclaimer.html`
-- **Hinweise (DE):** `https://okertaler.github.io/MailChat/hinweise.html`
-- **Impressum (DE):** `https://okertaler.github.io/MailChat/impressum.html`
-- **Imprint (EN):** `https://okertaler.github.io/MailChat/imprint.html`
-- **Open-Source-Lizenzen (DE):** `https://okertaler.github.io/MailChat/lizenzen.html`
-- **Open Source Licenses (EN):** `https://okertaler.github.io/MailChat/licenses.html`
+- **Landing Page (beide Sprachen):** `https://okertaler.github.io/JAEC/`
+- **Privacy Policy (EN):** `https://okertaler.github.io/JAEC/privacy.html`
+- **Datenschutzerklärung (DE):** `https://okertaler.github.io/JAEC/datenschutz.html`
+- **Disclaimer (EN):** `https://okertaler.github.io/JAEC/disclaimer.html`
+- **Hinweise (DE):** `https://okertaler.github.io/JAEC/hinweise.html`
+- **Impressum (DE):** `https://okertaler.github.io/JAEC/impressum.html`
+- **Imprint (EN):** `https://okertaler.github.io/JAEC/imprint.html`
+- **Open-Source-Lizenzen (DE):** `https://okertaler.github.io/JAEC/lizenzen.html`
+- **Open Source Licenses (EN):** `https://okertaler.github.io/JAEC/licenses.html`
 
 > **Für die Play Console:** Unter **Setup → Account details → Privacy policy** die **englische Version** eintragen (internationaler Standard):
-> `https://okertaler.github.io/MailChat/privacy.html`
-> …oder die Landing Page (bietet beide Sprachen): `https://okertaler.github.io/MailChat/`
+> `https://okertaler.github.io/JAEC/privacy.html`
+> …oder die Landing Page (bietet beide Sprachen): `https://okertaler.github.io/JAEC/`
 
 ---
 
