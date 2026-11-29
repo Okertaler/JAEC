@@ -21,14 +21,14 @@ JAEC – Just Another Email Client – but it's a chat client.
 
 In der Play Console unter **Release → What's new** eintragen.
 
-### Englisch (488 Zeichen)
+### Englisch (495 Zeichen)
 ```
-New: On-device AI – one-tap translation (DE/EN), AI subject suggestion, quick-reply chips, follow-up + poll reminders, away auto-reply. NEW button scrolls to newest unread. Drawing/image in the plus menu; pencil icon edits the visible image area; drawings saved to Pictures and attached. Smiley rating: rate emails with a smiley (😄 😂 😭 👍 🚀 💩 😉 ❤️) via long-press, sent to yourself (hidden in the app); sticky notes rated locally. Sticky note colors + filters. Optional subject encryption.
+Renamed to JAEC – Just Another Email Client, but it's a chat client. New: auto-reply restructured – "Away" (fixed text), "Location" & "Weather" (for "Where are you?") with own contact lists, selectable in chat. DataChat: read-only SQL on the local DB for AI queries. Smiley rating: rate emails & sticky notes with 8 smileys (long-press). Image editing: pen icon in the full-screen image viewer. Green checkmark + per-chat sender account. Fixed: recipient dialog hides sticky notes/own addresses.
 ```
 
-### Deutsch (498 Zeichen)
+### Deutsch (494 Zeichen)
 ```
-Neu: KI – Übersetzung (DE/EN), Betreff-Vorschlag, Schnell-Antworten, Follow-up- + Umfrage-Erinnerung, Away-Auto-Antwort. NEW-Button scrollt zum neuesten ungelesenen. Zeichnen/Bild im Plus-Menü; Stift-Icon im Vollbild öffnet den Bildausschnitt; Speichern im Bilder-Ordner + Anhang. Smiley-Bewertung: E-Mails per Langdruck mit Smiley bewerten (😄 😂 😭 👍 🚀 💩 😉 ❤️), an sich selbst gesendet (in der App unsichtbar); Notizzettel ohne E-Mail. Notizzettel-Farben + Filter. Optionale Betreff-Verschlüsselung.
+Umbenannt in JAEC – Just Another Email Client, aber ein Chat-Client. Neu: Auto-Antwort neu strukturiert – „Away" (Festtext), „Standort" & „Wetter" (auf „Wo bist du?") mit eigenen Kontaktlisten, wählbar im Chat. DataChat: read-only SQL auf die lokale DB für KI-Abfragen. Smiley-Bewertung: E-Mails & Notizzettel per Langdruck mit 8 Smileys. Bildbearbeitung: Stift-Icon im Vollbild-Bildbetrachter. Grüner Haken + Absender-Konto pro Chat. Behoben: Empfänger-Dialog ohne Notizzettel/eigene Adressen.
 ```
 
 > Hinweis: In der Play Console unter **Release → What's new** wird der Text **ohne** die `<de-DE>`/`<en-GB>`-Tags eingetragen (die Tags sind nur für `version.md` im Repo). Pro Sprache ein eigener Eintrag, jeweils ≤ 500 Zeichen.

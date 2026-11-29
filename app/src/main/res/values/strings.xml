@@ -12,7 +12,7 @@
     <string name="battery_optimization_desc">Android otherwise kills background tasks; without this exception email sync can be delayed or suppressed</string>
     <string name="battery_optimization_action">Allow</string>
     <string name="battery_optimization_title">Disable battery optimization?</string>
-    <string name="battery_optimization_message">To receive new emails reliably in the background, MailChat should be exempted from battery optimization. Minimal impact on battery life.</string>
+    <string name="battery_optimization_message">To receive new emails reliably in the background, JAEC should be exempted from battery optimization. Minimal impact on battery life.</string>
     <string name="backup_restore">Backup / Restore</string>
     <string name="backup_export">Export config</string>
     <string name="backup_export_desc">Create encrypted file with all accounts and settings</string>
@@ -41,7 +41,7 @@
     <string name="add_account">Add account</string>
     <string name="settings">Settings</string>
     <string name="back">Back</string>
-    <string name="welcome_title">Welcome to Mailchat</string>
+    <string name="welcome_title">Welcome to JAEC</string>
     <string name="welcome_subtitle">Add an IMAP account to see your emails as chats.</string>
     <string name="accounts">Accounts</string>
     <string name="no_accounts">No accounts configured</string>
@@ -127,7 +127,7 @@
     <string name="help_swipe_title">Swipe gestures</string>
     <string name="help_swipe_text">Swipe left on a chat or message to delete it (a confirmation dialog appears first). Swipe right on a chat to toggle its important status. Swipe right on a message inside a chat to cycle through: red flag (to-do), green check (processed) and no marking.</string>
     <string name="help_permissions_title">Permissions</string>
-    <string name="help_permissions_text">Mailchat uses the contacts permission to show contact photos in the chat list and to suggest recipients. On Android 13 and newer the notification permission is needed to show a status bar notification for incoming emails. You can grant or revoke both in the system settings of your device.</string>
+    <string name="help_permissions_text">JAEC uses the contacts permission to show contact photos in the chat list and to suggest recipients. On Android 13 and newer the notification permission is needed to show a status bar notification for incoming emails. You can grant or revoke both in the system settings of your device.</string>
     <string name="help_group_title">Group chats</string>
     <string name="help_group_text">Emails with several recipients are collected in a single group chat. You can also start a group chat by entering multiple recipients separated by commas in a new email. Replies are sent to all members of the group.</string>
     <string name="compose_hint">Write a message…</string>
@@ -389,7 +389,7 @@
     <string name="save">Save</string>
     <string name="where_are_you">Where are you?</string>
     <string name="where_are_you_text">Where are you?</string>
-    <string name="where_are_you_confirm_hint">The location request is sent immediately (subject: Standortanfrage). The contact\'s MailChat app replies automatically with their location only if the location permission is granted in their app and auto-replies are enabled for you there.</string>
+    <string name="where_are_you_confirm_hint">The location request is sent immediately (subject: Standortanfrage). The contact\'s JAEC app replies automatically with their location only if the location permission is granted in their app and auto-replies are enabled for you there.</string>
     <string name="auto_reply_title">Auto-reply \"Where are you?\"</string>
     <string name="auto_reply_location">Send my location automatically</string>
     <string name="auto_reply_weather">Include weather (next 4 hours)</string>
@@ -431,14 +431,14 @@
     <string name="rating_saved">Rating saved: %1$s</string>
     <string name="rating_send_failed">Could not send the rating email</string>
     <string name="rating_email_subject_prefix">Rating</string>
-    <string name="rating_email_body_title">MailChat email rating</string>
+    <string name="rating_email_body_title">JAEC email rating</string>
     <string name="rating_email_rating">Rating</string>
     <string name="rating_email_rated_email">Rated email:</string>
     <string name="rating_email_subject_label">Subject</string>
     <string name="rating_email_from_label">From</string>
     <string name="rating_email_date_label">Date</string>
     <string name="rating_email_rated_at">Rated at</string>
-    <string name="rating_email_footer">This email was created automatically by MailChat.</string>
+    <string name="rating_email_footer">This email was created automatically by JAEC.</string>
     <string name="ai_reply_tone_question">How should the AI reply?</string>
     <string name="ai_reply_formal">Formal (you)</string>
     <string name="ai_reply_informal">Personal (you)</string>
@@ -494,11 +494,11 @@
     <string name="smtp_sender_account">Sender account</string>
     <string name="smtp_sender_auto">Account of the chat (default)</string>
     <string name="smtp_sender_auto_short">Chat account</string>
-    <string name="app_intro_title">About Mailchat</string>
-    <string name="app_intro_text">Mailchat is a dialog-based email client that shows your emails as messenger-style chats. Features: multiple IMAP accounts, group chats, favorites, important markers, account colors, auto sync, signature, search, dark mode, voice messages, end-to-end encryption (OpenPGP), and AI (on-device or cloud: spam detection, summaries, reply suggestions), and more.</string>
+    <string name="app_intro_title">About JAEC</string>
+    <string name="app_intro_text">JAEC is a dialog-based email client that shows your emails as messenger-style chats. Features: multiple IMAP accounts, group chats, favorites, important markers, account colors, auto sync, signature, search, dark mode, voice messages, end-to-end encryption (OpenPGP), and AI (on-device or cloud: spam detection, summaries, reply suggestions), and more.</string>
     <string name="help_quickstart_title">Quick start</string>
     <string name="help_quickstart_text">Getting started in 6 steps:\n1. Account: Settings → Accounts → add your IMAP account (host, port, username, password). The app auto-detects the provider; use the test button before saving.\n2. Sync: emails are downloaded automatically (interval in Settings → General); pull down in the overview to sync manually.\n3. Signature: Settings → Signature — added to every outgoing email.\n4. AI: Settings → AI — download the on-device model (Gemma) once; summaries, spam/phishing detection, tags and reply suggestions then run locally.\n5. Encryption: Settings → Security — create your OpenPGP key; emails to contacts with a public key are encrypted automatically.\n6. Tags: Settings → Custom tags — define your own tags (name + description); the AI assigns them automatically.</string>
-    <string name="help_category_about">About Mailchat</string>
+    <string name="help_category_about">About JAEC</string>
     <string name="help_category_email">Email &amp; Accounts</string>
     <string name="help_category_encryption">Encryption</string>
     <string name="help_category_ai">AI</string>
@@ -532,7 +532,7 @@
     <string name="help_smtp_title2">Sending (SMTP)</string>
     <string name="help_smtp_text2">The sender account selected in Settings (E-Mail → Sender account) sends all emails over its own SMTP server. Without a selection, each chat sends over its own account.</string>
     <string name="help_contact_title">Contact</string>
-    <string name="help_contact_text">Use "Contact Developer" in Settings to open a chat with the developer directly in the app. The subject is pre-filled with "Help Request for MailChat".</string>
+    <string name="help_contact_text">Use "Contact Developer" in Settings to open a chat with the developer directly in the app. The subject is pre-filled with "Help Request for JAEC".</string>
     <string name="help_contact_header_title">Contact photo and name</string>
     <string name="help_contact_header_text">If the sender of a chat is one of your known contacts, the chat header shows the contact photo and the contact name instead of the email address. If the contact is unknown, the circle uses the color of the account the chat belongs to.</string>
     <string name="help_ai_reply_title">AI reply</string>
@@ -560,7 +560,7 @@
     <string name="help_version_history_title">Versionsverlauf</string>
     <string name="help_version_history_text">v2.4 – Feld-Hintergrundfarbe (ohne Textmarkierung); KI-Antwort berücksichtigt den Text im Nachrichtenfeld; Nachrichtenfeld wächst mit dem Text (scrollbar); KI-Vorschlag komplett lesbar. Behoben: Statusleiste flackerte beim Tippen\nv2.3 – Text-Formatierung in Antworten (fett, kursiv, unterstreichen, Ausrichtung, Schriftgröße, Schriftart, Listen) als HTML; Widget-Schriftgröße; „Wo bist Du?" mit Wetter; Tags für KI-Suche\nv1.70 – LiteRT-LM (Gemma 4) on-device AI\nv1.69 – Spam-Klassifikation (3 Stufen: Phishing, Ungewollt, Newsletter)\nv1.68 – CC/BCC, Reply All, Komprimieren mit AES-256\nv1.67 – UI-Modernisierung: FAB, Swipe-Gesten, Filter-BottomSheet\nv1.66 – Gruppenchat: Absender-Foto + Name pro E-Mail</string>
     <string name="contact_developer">Contact Developer</string>
-    <string name="dev_chat_subject">Help Request for MailChat</string>
+    <string name="dev_chat_subject">Help Request for JAEC</string>
     <string name="ai_settings">AI</string>
     <string name="ai_custom_tags">Custom Tags</string>
     <string name="add_tag">Add Tag</string>
@@ -624,6 +624,7 @@
         <item>Replies in a group chat are sent to all members</item>
     </string-array>
     <string-array name="version_3_0_changes">
+        <item>Renamed to JAEC – Just Another Email Client, but it\'s a chat client</item>
         <item>New: Auto-reply restructured – "Away" (fixed message), "Location" and "Weather" (reply to "Where are you?") with their own contact lists; central contact lists instead of per-contact booleans; new option "Auto-reply Away" in the chat under "Select recipient"</item>
         <item>New: DataChat – SQL access to the local database (read-only) for AI queries; date/time in the system prompt</item>
         <item>Improved: Green checkmark in the "Select recipient" dialog permanently marks the selected recipient; per-chat sender account selectable and permanently saved</item>
@@ -816,7 +817,7 @@
         <item>Security: Peer delete button in key management</item>
         <item>Security: PGP key delete option with warning in Settings</item>
         <item>UI: Internal compose screen for sending keys via email</item>
-        <item>UI: System-wide sharing (ACTION_SEND) opens MailChat compose</item>
+        <item>UI: System-wide sharing (ACTION_SEND) opens JAEC compose</item>
         <item>UI: Contact picker shows full contact list with photos</item>
         <item>UI: Account colors expanded to 12 options (2 rows)</item>
         <item>UI: Custom Tags moved to position 7 in Settings</item>
@@ -1142,7 +1143,7 @@
         <item>Each account can have a color (6 choices) to visually identify the source</item>
         <item>Back gesture in selection mode now closes the selection</item>
         <item>Selection mode title changed to "Edit"</item>
-        <item>New: signature field in settings (default "Sent by MailChat") appended to outgoing emails</item>
+        <item>New: signature field in settings (default "Sent by JAEC") appended to outgoing emails</item>
     </string-array>
     <string-array name="version_1_14_changes">
         <item>Select which IMAP folders to sync per account (folder picker in account settings)</item>
@@ -1300,10 +1301,10 @@
     <string name="secure_settings_title">Encryption</string>
     <string name="secure_nfc_setting">NFC Key Exchange</string>
     <string name="secure_qr_setting">QR Code Key Exchange</string>
-    <string name="help_secure_text">MailChat uses standard OpenPGP (RFC 4880) encryption via BouncyCastle. Once a key is available, the message body, attachments and (optionally) the subject are encrypted end-to-end. Contacts with an OpenPGP key show a green lock on their photo, contacts with the legacy MailChat key show a blue lock.\n\nSetup in 3 steps:\n1) Generate your key (section \"Your key\").\n2) Make your key discoverable: publish it to keys.openpgp.org, or exchange it directly with the contact (section \"Contacts\").\n3) Verify: call the recipient and compare the short fingerprints.\n\nEach section has its own help icon (i) with details.</string>
+    <string name="help_secure_text">JAEC uses standard OpenPGP (RFC 4880) encryption via BouncyCastle. Once a key is available, the message body, attachments and (optionally) the subject are encrypted end-to-end. Contacts with an OpenPGP key show a green lock on their photo, contacts with the legacy JAEC key show a blue lock.\n\nSetup in 3 steps:\n1) Generate your key (section \"Your key\").\n2) Make your key discoverable: publish it to keys.openpgp.org, or exchange it directly with the contact (section \"Contacts\").\n3) Verify: call the recipient and compare the short fingerprints.\n\nEach section has its own help icon (i) with details.</string>
     <string name="help_secure_key_text">Generate: Creates your personal OpenPGP key (select your account). The private key never leaves your device, and its passphrase is stored encrypted in the Android Keystore.\n\nDelete: Removes the private key from this device (e.g. in case of compromise). Warning: you will have to share your public key with all contacts again, and messages encrypted after deletion can no longer be decrypted.\n\nExport: Saves the private key as a .asc file with a passphrase of your choice (backup / transfer to another device). Leave the passphrase empty to export without protection.\n\nImport: Restores a private key from a .asc file (e.g. from a backup or another device) and replaces the current key. You need the passphrase of the exported file.\n\nNote: restoring your identity from a backup only works on the same device (the Keystore key is device-specific).</string>
-    <string name="help_secure_directory_text">Automatic key lookup: When sending, MailChat looks up the recipient\'s public key by email address on keys.openpgp.org. This only works if the recipient has published their key there.\n\nPublish: Uploads your public key to keys.openpgp.org so others can find it by your email address. A verification email is sent to your address.\n\nDelete: Removes your key from keys.openpgp.org (it stays on your device).</string>
-    <string name="help_secure_behavior_text">Also encrypt subject: The subject is encrypted with the recipient\'s key. Only MailChat users with the matching private key can read it; other email clients see an encrypted subject.\n\nDecrypted copy in mailbox: After sending, the encrypted email in the Sent folder is replaced with the decrypted version, so you can read it with all your email clients. Optionally, incoming encrypted emails are also replaced in the Inbox (the original encrypted message is removed). The recipient always receives the encrypted version.</string>
+    <string name="help_secure_directory_text">Automatic key lookup: When sending, JAEC looks up the recipient\'s public key by email address on keys.openpgp.org. This only works if the recipient has published their key there.\n\nPublish: Uploads your public key to keys.openpgp.org so others can find it by your email address. A verification email is sent to your address.\n\nDelete: Removes your key from keys.openpgp.org (it stays on your device).</string>
+    <string name="help_secure_behavior_text">Also encrypt subject: The subject is encrypted with the recipient\'s key. Only JAEC users with the matching private key can read it; other email clients see an encrypted subject.\n\nDecrypted copy in mailbox: After sending, the encrypted email in the Sent folder is replaced with the decrypted version, so you can read it with all your email clients. Optionally, incoming encrypted emails are also replaced in the Inbox (the original encrypted message is removed). The recipient always receives the encrypted version.</string>
     <string name="help_secure_contacts_text">Peer keys: The public keys of your contacts stored on this device. \"Scan contacts\" searches all your contacts on keys.openpgp.org and saves the keys found. Compare the 4-character fingerprint with the contact via a trusted channel (phone, video call, in person); tapping (i) copies the full fingerprint to the clipboard.\n\nKey exchange: For contacts who have not published their key — via QR code (show/scan), NFC (hold phones together), or email (send/paste the MAILCHAT_OG string).\n\nSecurity note: The short fingerprint is a human-friendly comparison aid, not a cryptographic mechanism — the real security comes from comparing the full fingerprint.</string>
     <string name="help_selection_title">Selection Mode</string>
     <string name="help_selection_text">Long-press a chat in the overview to enter selection mode (long-pressing a message inside a chat opens its action menu instead). Use the edit menu (top right) for batch actions: select all, invert, select by direction, mark as processed, set spam category, AI summarize, and more. Swipe right-to-left to deselect, left-to-right to select. The edit menu stays open until you exit selection mode.</string>
@@ -1337,7 +1338,7 @@
     <string name="secure_scan_hint">Point your camera at the other person\'s QR code to import their public key</string>
     <string name="secure_scan_button">Scan QR Code</string>
     <string name="secure_peer_imported">Public key imported successfully</string>
-    <string name="secure_qr_invalid">Invalid QR code - not a MailChat PGP key</string>
+    <string name="secure_qr_invalid">Invalid QR code - not a JAEC PGP key</string>
     <string name="secure_qr_decode_error">Could not decode QR code. Try again with better lighting.</string>
     <string name="secure_camera_permission">Camera permission required for QR scanning</string>
     <string name="reset_sync">Reset Sync</string>
@@ -1348,7 +1349,7 @@
     <string name="secure_email_paste_hint">Paste the MAILCHAT_PGP:... string from the received email:</string>
     <string name="secure_email_paste_label">Paste key here</string>
     <string name="secure_email_import">Import Key</string>
-    <string name="secure_nfc_instructions">Hold your phone near the other person\'s phone. Both phones must have MailChat open with the Secure Connection dialog active. The keys will be exchanged automatically via NFC.</string>
+    <string name="secure_nfc_instructions">Hold your phone near the other person\'s phone. Both phones must have JAEC open with the Secure Connection dialog active. The keys will be exchanged automatically via NFC.</string>
     <string name="secure_exchange_setting">Key Exchange (without keys.openpgp.org)</string>
     <string name="secure_exchange_hint">Exchange keys directly via QR code, NFC, or email — no key server involved</string>
     <string name="secure_peers_title">Encryption-capable addresses</string>
@@ -1376,7 +1377,7 @@
     <string name="secure_auto_lookup">Automatic key lookup</string>
     <string name="secure_auto_lookup_hint">Look up the recipient\'s public key on keys.openpgp.org when sending</string>
     <string name="secure_encrypt_subject_title">Also encrypt subject</string>
-    <string name="secure_encrypt_subject_hint">The subject is encrypted with the recipient\'s key. Only MailChat users can read it; other email clients see an encrypted subject.</string>
+    <string name="secure_encrypt_subject_hint">The subject is encrypted with the recipient\'s key. Only JAEC users can read it; other email clients see an encrypted subject.</string>
     <string name="secure_writeback_title">Decrypted copy in Sent</string>
     <string name="secure_writeback_hint">After sending, replace the encrypted email in the Sent folder with the decrypted version, so you can read it with all your email clients. The recipient still receives the encrypted version.</string>
     <string name="secure_writeback_inbox_title">Decrypted copy in Inbox</string>
@@ -1443,7 +1444,7 @@
     <string name="sig_not_signed">Not signed</string>
     <string name="sig_no_key">No sender key</string>
     <string name="widget_no_emails">No emails yet</string>
-    <string name="widget_description">Shows your latest emails. Tap one to open it in MailChat.</string>
+    <string name="widget_description">Shows your latest emails. Tap one to open it in JAEC.</string>
     <string name="widget_title">Home-screen widget</string>
     <string name="widget_open_mode">When tapping an email, open</string>
     <string name="widget_open_chat">The chat</string>
@@ -1466,5 +1467,5 @@
     <string name="help_phishing_blacklist_title">Phishing blacklist</string>
     <string name="help_phishing_blacklist_text">When you mark a sender as "phishing" (in the chat or in the overview), the address is stored in a permanent blacklist. This survives deleting the chat. Any new email from that sender is flagged as phishing immediately — even if the AI is disabled. Marking the sender as "not spam" removes it from the blacklist again.</string>
     <string name="help_widget_title">Home-screen widget</string>
-    <string name="help_widget_text">Add the MailChat widget to your home screen (long-press → Widgets → MailChat). It shows your latest emails (or only the unread ones — switchable in Settings → Home-screen widget). The widget shows as many emails as fit into its height — resize it to show more or fewer. You can also adjust the background transparency (in percent) in the settings. Tap an email to open its chat (default) or the email detail. Tapping the widget header only brings the app to the foreground. The widget updates automatically when new emails arrive.</string>
+    <string name="help_widget_text">Add the JAEC widget to your home screen (long-press → Widgets → JAEC). It shows your latest emails (or only the unread ones — switchable in Settings → Home-screen widget). The widget shows as many emails as fit into its height — resize it to show more or fewer. You can also adjust the background transparency (in percent) in the settings. Tap an email to open its chat (default) or the email detail. Tapping the widget header only brings the app to the foreground. The widget updates automatically when new emails arrive.</string>
 </resources>
