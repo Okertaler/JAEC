@@ -171,6 +171,9 @@
     <string name="spam_filter_yellow">Yellow</string>
     <string name="spam_filter_green">Green</string>
     <string name="select_account">Select Account</string>
+    <string name="send_account">Send account</string>
+    <string name="refetch_empty_messages">Re-fetch empty messages</string>
+    <string name="select_messages_action">Select messages</string>
     <string name="app_log">Log</string>
     <string name="app_log_desc">View app log</string>
     <string name="attach_log">Attach Log</string>

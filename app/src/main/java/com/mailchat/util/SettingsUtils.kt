@@ -315,6 +315,21 @@ object SettingsUtils {
             .apply()
     }
 
+    /**
+     * Chat-spezifisches Absender-Konto; 0 = Standard (globales Konto oder Konto des Chats).
+     * [chatKey] muss pro Chat eindeutig sein (z. B. "accountId_participantEmail").
+     */
+    fun getChatSenderAccountId(context: Context, chatKey: String): Long =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getLong("${KEY_SENDER_ACCOUNT_ID}_chat_$chatKey", 0L)
+
+    fun setChatSenderAccountId(context: Context, chatKey: String, accountId: Long) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putLong("${KEY_SENDER_ACCOUNT_ID}_chat_$chatKey", accountId)
+            .apply()
+    }
+
     fun getDeletedMessageIds(context: Context): Set<String> =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .getStringSet(KEY_DELETED_MSG_IDS, emptySet()) ?: emptySet()

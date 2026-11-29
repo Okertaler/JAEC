@@ -83,6 +83,9 @@ data class ChatDetailUiState(
     val fullComposeOpen: Boolean = false,
     val smtpAccounts: List<com.mailchat.data.model.EmailAccount> = emptyList(),
     val composeFromAccountId: Long = 0,
+    /** Chat-specific sender account (persisted); 0 = default (global or chat's own account). */
+    val chatSenderAccountId: Long = 0,
+    val chatSenderEmail: String? = null,
     val rawSource: String? = null,
     val rawSourceLoading: Boolean = false,
     val replyTargetMessageId: Long? = null
@@ -145,11 +148,20 @@ class ChatDetailViewModel @Inject constructor(
         viewModelScope.launch {
             chatRepository.getChatById(chatId)?.let { chat ->
                 val account = accountRepository.getAccountById(chat.accountId)
+                // Per-chat sender account (persisted in SettingsUtils, keyed by chat).
+                val chatSenderId = com.mailchat.util.SettingsUtils.getChatSenderAccountId(
+                    appContext, chatSenderKey(chat)
+                )
+                val chatSender = if (chatSenderId != 0L) {
+                    accountRepository.getAccountById(chatSenderId)
+                } else null
                 _uiState.update {
                     it.copy(
                         chat = chat,
                         accountEmail = account?.emailAddress,
-                        accountColor = account?.avatarColor ?: 0xFF128C7E.toInt()
+                        accountColor = account?.avatarColor ?: 0xFF128C7E.toInt(),
+                        chatSenderAccountId = chatSenderId,
+                        chatSenderEmail = chatSender?.emailAddress
                     )
                 }
                 loadContactPhoto()
@@ -328,18 +340,58 @@ class ChatDetailViewModel @Inject constructor(
         ).first()
     }
 
-    /** Global eingestelltes Absender-Konto verwenden, sonst Konto des Chats. */
+    /** Eindeutiger Schlüssel eines Chats fuer die pro-Chat-Absender-Einstellung. */
+    private fun chatSenderKey(chat: Chat): String = "${chat.accountId}_${chat.participantEmail}"
+
+    /**
+     * Absender-Konto in dieser Reihenfolge:
+     * 1. composeFromAccountId (Vollbild-Compose, nur in-memory)
+     * 2. chat-spezifisches Konto (dauerhaft gespeichert)
+     * 3. global eingestelltes Konto
+     * 4. Konto des Chats
+     */
     private suspend fun senderAccountFor(chat: Chat): com.mailchat.data.model.EmailAccount? {
         val chatAccount = accountRepository.getAccountById(chat.accountId) ?: return null
         val overrideId = _uiState.value.composeFromAccountId
         if (overrideId != 0L) {
             accountRepository.getAccountById(overrideId)?.let { return it }
         }
+        val chatOverrideId = _uiState.value.chatSenderAccountId
+        if (chatOverrideId != 0L) {
+            accountRepository.getAccountById(chatOverrideId)?.let { return it }
+        }
         val globalId = com.mailchat.util.SettingsUtils.getSenderAccountId(appContext)
         if (globalId != 0L && globalId != chat.accountId) {
             return accountRepository.getAccountById(globalId) ?: chatAccount
         }
         return chatAccount
+    }
+
+    /**
+     * Das fuer diesen Chat aktuell gueltige Absender-Konto (ohne DB-Zugriff):
+     * pro-Chat-Einstellung, sonst globales Konto, sonst Konto des Chats.
+     */
+    fun effectiveSenderAccountId(): Long {
+        val state = _uiState.value
+        if (state.chatSenderAccountId != 0L) return state.chatSenderAccountId
+        val globalId = com.mailchat.util.SettingsUtils.getSenderAccountId(appContext)
+        if (globalId != 0L) return globalId
+        return state.chat?.accountId ?: 0L
+    }
+
+    /** Chat-spezifisches Absender-Konto dauerhaft speichern (0 = zurueck zum Standard). */
+    fun setChatSenderAccount(accountId: Long) {
+        val chat = _uiState.value.chat ?: return
+        com.mailchat.util.SettingsUtils.setChatSenderAccountId(appContext, chatSenderKey(chat), accountId)
+        viewModelScope.launch {
+            val account = if (accountId != 0L) accountRepository.getAccountById(accountId) else null
+            _uiState.update {
+                it.copy(
+                    chatSenderAccountId = accountId,
+                    chatSenderEmail = account?.emailAddress
+                )
+            }
+        }
     }
 
     private suspend fun loadAttachments(messages: List<Message>) {

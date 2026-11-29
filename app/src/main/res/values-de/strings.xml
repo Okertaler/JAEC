@@ -171,6 +171,9 @@
     <string name="spam_filter_yellow">Gelb</string>
     <string name="spam_filter_green">Grün</string>
     <string name="select_account">Konto auswählen</string>
+    <string name="send_account">Absender-Konto</string>
+    <string name="refetch_empty_messages">Leere Nachrichten neu laden</string>
+    <string name="select_messages_action">Nachrichten auswählen</string>
     <string name="app_log">Log</string>
     <string name="app_log_desc">App-Log anzeigen</string>
     <string name="attach_log">Log anhängen</string>

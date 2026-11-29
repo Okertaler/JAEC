@@ -76,6 +76,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MarkEmailRead
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.SwapHoriz
@@ -652,6 +653,16 @@ fun ChatDetailScreen(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
+                                // Per-chat sender account (persisted): shown permanently in the header.
+                                if (uiState.chatSenderAccountId != 0L && uiState.chatSenderEmail != null) {
+                                    Text(
+                                        text = "${stringResource(R.string.from_label)}: ${uiState.chatSenderEmail}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color(0xFF4CAF50),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                         }
                     }
@@ -896,49 +907,67 @@ fun ChatDetailScreen(
                     } else {
                         // Manual sync for this chat (spins while running).
                         SpinningRefreshButton(isSpinning = uiState.isSyncing, onClick = { viewModel.syncChat() })
-                        if (uiState.messages.any { it.body.isBlank() && it.bodyFull.isBlank() }) {
-                            IconButton(onClick = { viewModel.refetchEmptyMessages() }) {
-                                Icon(Icons.Default.Refresh, contentDescription = "Re-fetch empty")
+                        // All other first-row actions live in the "Bearbeiten" dropdown.
+                        var showChatEditMenu by remember { mutableStateOf(false) }
+                        Box {
+                            IconButton(onClick = { showChatEditMenu = true }) {
+                                Icon(
+                                    Icons.Default.MoreVert,
+                                    contentDescription = stringResource(R.string.edit)
+                                )
                             }
-                        }
-                        IconButton(
-                            onClick = { messageSelectionMode = true },
-                            enabled = !uiState.isSending
-                        ) {
-                            Icon(
-                                Icons.Default.Checklist,
-                                contentDescription = stringResource(R.string.select_messages, 0)
-                            )
-                        }
-                        IconButton(onClick = {
-                            showSearch = !showSearch
-                            if (!showSearch) searchQuery = ""
-                        }) {
-                            Icon(Icons.Default.Search, contentDescription = stringResource(R.string.search))
-                        }
-                        // Spam classification for the whole conversation (all incoming messages).
-                        IconButton(onClick = {
-                            spamDialogWholeChat = true
-                            showSpamCategoryDialog = true
-                        }) {
-                            Icon(
-                                Icons.Default.Report,
-                                contentDescription = stringResource(R.string.spam_category)
-                            )
-                        }
-                        // Sticky note — top right, next to the spam icon.
-                        IconButton(onClick = {
-                            stickyNoteText = ""
-                            stickyNoteColor = com.mailchat.util.StickyNoteColors.YELLOW
-                            editingStickyNote = null
-                            stickyNoteTargetMessages = emptyList()
-                            showStickyNoteDialog = true
-                        }) {
-                            Icon(
-                                Icons.Default.StickyNote2,
-                                contentDescription = stringResource(R.string.sticky_note),
-                                tint = Color(0xFFFFC107)
-                            )
+                            DropdownMenu(
+                                expanded = showChatEditMenu,
+                                onDismissRequest = { showChatEditMenu = false }
+                            ) {
+                                if (uiState.messages.any { it.body.isBlank() && it.bodyFull.isBlank() }) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.refetch_empty_messages)) },
+                                        leadingIcon = { Icon(Icons.Default.Refresh, null) },
+                                        onClick = { viewModel.refetchEmptyMessages() }
+                                    )
+                                }
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.select_messages_action)) },
+                                    leadingIcon = { Icon(Icons.Default.Checklist, null) },
+                                    enabled = !uiState.isSending,
+                                    onClick = { messageSelectionMode = true }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.search)) },
+                                    leadingIcon = { Icon(Icons.Default.Search, null) },
+                                    onClick = {
+                                        showSearch = !showSearch
+                                        if (!showSearch) searchQuery = ""
+                                    }
+                                )
+                                // Spam classification for the whole conversation (all incoming messages).
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.spam_category)) },
+                                    leadingIcon = { Icon(Icons.Default.Report, null) },
+                                    onClick = {
+                                        spamDialogWholeChat = true
+                                        showSpamCategoryDialog = true
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.sticky_note)) },
+                                    leadingIcon = {
+                                        Icon(
+                                            Icons.Default.StickyNote2,
+                                            null,
+                                            tint = Color(0xFFFFC107)
+                                        )
+                                    },
+                                    onClick = {
+                                        stickyNoteText = ""
+                                        stickyNoteColor = com.mailchat.util.StickyNoteColors.YELLOW
+                                        editingStickyNote = null
+                                        stickyNoteTargetMessages = emptyList()
+                                        showStickyNoteDialog = true
+                                    }
+                                )
+                            }
                         }
                     }
                 }
@@ -3079,6 +3108,40 @@ fun ChatDetailScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
+                    // Per-chat sender account (only offered with multiple accounts). The
+                    // selection is persisted per chat and shown with a green checkmark.
+                    if (uiState.smtpAccounts.size > 1) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = stringResource(R.string.send_account),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        val effectiveSenderId = viewModel.effectiveSenderAccountId()
+                        uiState.smtpAccounts.forEach { acc ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { viewModel.setChatSenderAccount(acc.id) }
+                                    .padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    if (acc.id == effectiveSenderId) Icons.Default.Check else Icons.Default.Email,
+                                    contentDescription = null,
+                                    tint = if (acc.id == effectiveSenderId) Color(0xFF4CAF50) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = acc.emailAddress,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
                     // Auto-reply "Wo bist Du?" options (for the chat's main participant, 1:1 chats only).
                     if (!isGroup) {
                         val mainParticipant = (uiState.chat?.participantEmail ?: "").trim().lowercase()
@@ -3335,7 +3398,8 @@ fun ChatDetailScreen(
                             Icon(
                                 if (selectedRecipient == null) Icons.Default.Check else Icons.Default.Person,
                                 contentDescription = null,
-                                tint = if (selectedRecipient == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                // Green checkmark: this is the recipient the reply is sent to.
+                                tint = if (selectedRecipient == null) Color(0xFF4CAF50) else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -3360,7 +3424,8 @@ fun ChatDetailScreen(
                             Icon(
                                 if (selectedRecipient == p) Icons.Default.Check else Icons.Default.Person,
                                 contentDescription = null,
-                                tint = if (selectedRecipient == p) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                // Green checkmark: this is the recipient the reply is sent to.
+                                tint = if (selectedRecipient == p) Color(0xFF4CAF50) else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -5580,51 +5645,82 @@ private fun FullEmailView(
                             )
                         }
                     }
-                    if (!message.isIncoming && message.isEncrypted) {
-                        IconButton(onClick = { onSaveDecryptedToSent(message) }) {
-                            Icon(
-                                Icons.Default.Save,
-                                contentDescription = stringResource(R.string.secure_writeback_button)
-                            )
-                        }
-                    }
-                    IconButton(onClick = {
-                        showTranslation = true
-                        viewModel.translateMessage(message)
-                    }) {
-                        Icon(
-                            Icons.Outlined.Translate,
-                            contentDescription = stringResource(R.string.ai_translate)
-                        )
-                    }
-                    IconButton(onClick = onShowRawSource) {
-                        Icon(Icons.Default.Subject, contentDescription = stringResource(R.string.show_raw_source))
-                    }
-                    IconButton(onClick = {
-                        val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                            type = if (isHtml) "text/html" else "text/plain"
-                            putExtra(android.content.Intent.EXTRA_SUBJECT, message.subject)
-                            putExtra(android.content.Intent.EXTRA_TEXT, emailText)
-                        }
-                        context.startActivity(android.content.Intent.createChooser(intent, shareLabel))
-                    }) {
-                        Icon(Icons.Default.Share, contentDescription = shareLabel)
-                    }
-                    // Opens the spam classification menu (ham / newsletter / unwanted ad /
-                    // phishing) for this message — same menu as in the chat header.
-                    IconButton(onClick = onShowSpamCategory) {
-                        Icon(
-                            Icons.Default.Report,
-                            contentDescription = stringResource(R.string.spam_category),
-                            tint = if (isSpamNow) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    // All other first-row actions live in the "Bearbeiten" dropdown.
                     val createEventLabel = stringResource(R.string.create_event)
                     val aiEnabledForEvent = com.mailchat.util.SettingsUtils.getAiEnabled(context)
-                    val isPhishingEmail = spamCategory == "phishing"
-                    if (aiEnabledForEvent) {
-                    IconButton(
-                        onClick = {
+                    var showEmailEditMenu by remember { mutableStateOf(false) }
+                    Box {
+                        IconButton(onClick = { showEmailEditMenu = true }) {
+                            Icon(
+                                Icons.Default.MoreVert,
+                                contentDescription = stringResource(R.string.edit)
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = showEmailEditMenu,
+                            onDismissRequest = { showEmailEditMenu = false }
+                        ) {
+                            if (!message.isIncoming && message.isEncrypted) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.secure_writeback_button)) },
+                                    leadingIcon = { Icon(Icons.Default.Save, null) },
+                                    onClick = { onSaveDecryptedToSent(message) }
+                                )
+                            }
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.ai_translate)) },
+                                leadingIcon = { Icon(Icons.Outlined.Translate, null) },
+                                onClick = {
+                                    showTranslation = true
+                                    viewModel.translateMessage(message)
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.show_raw_source)) },
+                                leadingIcon = { Icon(Icons.Default.Subject, null) },
+                                onClick = onShowRawSource
+                            )
+                            DropdownMenuItem(
+                                text = { Text(shareLabel) },
+                                leadingIcon = { Icon(Icons.Default.Share, null) },
+                                onClick = {
+                                    val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                        type = if (isHtml) "text/html" else "text/plain"
+                                        putExtra(android.content.Intent.EXTRA_SUBJECT, message.subject)
+                                        putExtra(android.content.Intent.EXTRA_TEXT, emailText)
+                                    }
+                                    context.startActivity(android.content.Intent.createChooser(intent, shareLabel))
+                                }
+                            )
+                            // Opens the spam classification menu (ham / newsletter / unwanted ad /
+                            // phishing) for this message — same menu as in the chat header.
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.spam_category)) },
+                                leadingIcon = {
+                                    Icon(
+                                        Icons.Default.Report,
+                                        null,
+                                        tint = if (isSpamNow) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                },
+                                onClick = onShowSpamCategory
+                            )
+                            if (aiEnabledForEvent) {
+                                DropdownMenuItem(
+                                    text = { Text(createEventLabel) },
+                                    leadingIcon = {
+                                        if (isCreatingEvent) {
+                                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                        } else {
+                                            Icon(
+                                                Icons.Default.Event,
+                                                null,
+                                                tint = if (isPhishingEmail) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f) else MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                    },
+                                    enabled = !isCreatingEvent && !isPhishingEmail,
+                                    onClick = {
                             isCreatingEvent = true
                             val scope = kotlinx.coroutines.MainScope()
                             scope.launch {
@@ -5676,23 +5772,25 @@ private fun FullEmailView(
                                 }
                                 isCreatingEvent = false
                             }
-                        },
-                        enabled = !isCreatingEvent && !isPhishingEmail
-                    ) {
-                        if (isCreatingEvent) {
-                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                        } else {
-                            Icon(
-                                Icons.Default.Event,
-                                contentDescription = createEventLabel,
-                                tint = if (isPhishingEmail) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f) else MaterialTheme.colorScheme.primary
-                            )
                         }
-                    }
-                    // Tasks / follow-ups detection (on-device): same text source as the
-                    // appointment search (selected text or the full body, header stripped).
-                    IconButton(
-                        onClick = {
+                                )
+                                // Tasks / follow-ups detection (on-device): same text source as the
+                                // appointment search (selected text or the full body, header stripped).
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.ai_follow_ups)) },
+                                    leadingIcon = {
+                                        if (isDetectingTasks) {
+                                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                        } else {
+                                            Icon(
+                                                Icons.Default.Checklist,
+                                                null,
+                                                tint = if (isPhishingEmail) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f) else MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                    },
+                                    enabled = !isDetectingTasks && !isPhishingEmail,
+                                    onClick = {
                             isDetectingTasks = true
                             val scope = kotlinx.coroutines.MainScope()
                             scope.launch {
@@ -5730,19 +5828,10 @@ private fun FullEmailView(
                                 }
                                 isDetectingTasks = false
                             }
-                        },
-                        enabled = !isDetectingTasks && !isPhishingEmail
-                    ) {
-                        if (isDetectingTasks) {
-                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                        } else {
-                            Icon(
-                                Icons.Default.Checklist,
-                                contentDescription = stringResource(R.string.ai_follow_ups),
-                                tint = if (isPhishingEmail) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f) else MaterialTheme.colorScheme.primary
-                            )
                         }
-                    }
+                                )
+                            }
+                        }
                     }
                 }
             )
