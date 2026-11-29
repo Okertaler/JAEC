@@ -148,20 +148,24 @@ class ChatDetailViewModel @Inject constructor(
         viewModelScope.launch {
             chatRepository.getChatById(chatId)?.let { chat ->
                 val account = accountRepository.getAccountById(chat.accountId)
-                // Per-chat sender account (persisted in SettingsUtils, keyed by chat).
+                // Per-chat sender account + reply recipient (persisted in SettingsUtils, keyed by chat).
                 val chatSenderId = com.mailchat.util.SettingsUtils.getChatSenderAccountId(
-                    appContext, chatSenderKey(chat)
+                    appContext, chatKey(chat)
                 )
                 val chatSender = if (chatSenderId != 0L) {
                     accountRepository.getAccountById(chatSenderId)
                 } else null
+                val chatRecipient = com.mailchat.util.SettingsUtils.getChatSelectedRecipient(
+                    appContext, chatKey(chat)
+                )
                 _uiState.update {
                     it.copy(
                         chat = chat,
                         accountEmail = account?.emailAddress,
                         accountColor = account?.avatarColor ?: 0xFF128C7E.toInt(),
                         chatSenderAccountId = chatSenderId,
-                        chatSenderEmail = chatSender?.emailAddress
+                        chatSenderEmail = chatSender?.emailAddress,
+                        selectedRecipient = chatRecipient
                     )
                 }
                 loadContactPhoto()
@@ -340,8 +344,8 @@ class ChatDetailViewModel @Inject constructor(
         ).first()
     }
 
-    /** Eindeutiger Schlüssel eines Chats fuer die pro-Chat-Absender-Einstellung. */
-    private fun chatSenderKey(chat: Chat): String = "${chat.accountId}_${chat.participantEmail}"
+    /** Eindeutiger Schlüssel eines Chats (pro-Chat-Absender + Antwort-Empfänger). */
+    private fun chatKey(chat: Chat): String = "${chat.accountId}_${chat.participantEmail}"
 
     /**
      * Absender-Konto in dieser Reihenfolge:
@@ -382,7 +386,7 @@ class ChatDetailViewModel @Inject constructor(
     /** Chat-spezifisches Absender-Konto dauerhaft speichern (0 = zurueck zum Standard). */
     fun setChatSenderAccount(accountId: Long) {
         val chat = _uiState.value.chat ?: return
-        com.mailchat.util.SettingsUtils.setChatSenderAccountId(appContext, chatSenderKey(chat), accountId)
+        com.mailchat.util.SettingsUtils.setChatSenderAccountId(appContext, chatKey(chat), accountId)
         viewModelScope.launch {
             val account = if (accountId != 0L) accountRepository.getAccountById(accountId) else null
             _uiState.update {
@@ -953,6 +957,7 @@ class ChatDetailViewModel @Inject constructor(
                 quoteEnabled = false
             )
         }
+        persistSelectedRecipient(null)
     }
 
     fun replyWithFiveLinesQuote(message: Message) {
@@ -964,14 +969,16 @@ class ChatDetailViewModel @Inject constructor(
         val quoted = fiveLines.lineSequence().joinToString("\n") { "> $it" }
         // The quote goes into the message field (editable) and can be toggled off (quoteEnabled).
         val quoteBlock = "— $dateStr, ${message.from}:\n$quoted"
+        val newRecipient = if (message.isIncoming) message.from else null
         _uiState.update {
             it.copy(
                 composeText = appendQuoteBlock(it.composeText, quoteBlock),
-                selectedRecipient = if (message.isIncoming) message.from else null,
+                selectedRecipient = newRecipient,
                 replyQuote = quoteBlock,
                 quoteEnabled = true
             )
         }
+        persistSelectedRecipient(newRecipient)
     }
 
     fun onComposeTextChange(text: String) {
@@ -1654,8 +1661,24 @@ class ChatDetailViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Antwort-Empfänger im "Empfänger auswählen"-Dialog wählen (grüner Haken).
+     * Wird pro Chat dauerhaft gespeichert; null = an alle / Haupt-Teilnehmer.
+     */
     fun onRecipientSelected(recipient: String?) {
+        persistSelectedRecipient(recipient)
         _uiState.update { it.copy(selectedRecipient = recipient) }
+    }
+
+    /**
+     * Antwort-Empfänger pro Chat dauerhaft speichern (grüner Haken im
+     * "Empfänger auswählen"-Dialog). null = an alle / Haupt-Teilnehmer.
+     * Wird immer dann aufgerufen, wenn [ChatDetailUiState.selectedRecipient]
+     * geändert wird, damit der Haken dem tatsächlichen Sendeziel entspricht.
+     */
+    private fun persistSelectedRecipient(recipient: String?) {
+        val chat = _uiState.value.chat ?: return
+        com.mailchat.util.SettingsUtils.setChatSelectedRecipient(appContext, chatKey(chat), recipient)
     }
 
     fun getChatParticipants(): List<String> {
@@ -1663,7 +1686,14 @@ class ChatDetailViewModel @Inject constructor(
         val chat = state.chat ?: return emptyList()
         val result = LinkedHashSet<String>()
         chat.participantEmail.split(";").map { it.trim() }.filter { it.isNotBlank() }.forEach { result.add(it) }
-        state.messages.map { it.from.trim() }.filter { it.isNotBlank() }.forEach { result.add(it) }
+        // Only INCOMING, non-sticky-note messages: outgoing "from" addresses are our own
+        // (possibly a different sending account) and sticky notes are local-only
+        // (from = "Notizzettel"), so neither is a real recipient.
+        state.messages
+            .filter { it.isIncoming && !it.isStickyNote }
+            .map { it.from.trim() }
+            .filter { it.isNotBlank() }
+            .forEach { result.add(it) }
         return result.toList()
     }
 
@@ -1700,6 +1730,7 @@ class ChatDetailViewModel @Inject constructor(
                         selectedRecipient = null
                     )
                 }
+                persistSelectedRecipient(null)
             } catch (e: Exception) {
                 _uiState.update { it.copy(sendError = e.message) }
             }
@@ -1767,6 +1798,7 @@ class ChatDetailViewModel @Inject constructor(
                         selectedRecipient = null
                     )
                 }
+                persistSelectedRecipient(null)
                 com.mailchat.ai.AppLogger.log(appContext, "Split: moved $moved messages from $targetEmail to chat $newChatId")
                 android.widget.Toast.makeText(
                     appContext,
@@ -1794,15 +1826,17 @@ class ChatDetailViewModel @Inject constructor(
         val quoteBlock = if (quotedSource.isBlank()) null else "— $dateStr, ${message.from}:\n$quote"
         // Always set the recipient, even when the body is empty (e.g. image-only or
         // attachment-only mail) — previously an early return left the To field blank.
+        val newRecipient = if (message.isIncoming) message.from else null
         _uiState.update {
             it.copy(
                 composeText = quoteBlock?.let { q -> appendQuoteBlock(it.composeText, q) } ?: it.composeText,
-                selectedRecipient = if (message.isIncoming) message.from else null,
+                selectedRecipient = newRecipient,
                 replyTargetMessageId = message.id,
                 replyQuote = quoteBlock,
                 quoteEnabled = quoteBlock != null
             )
         }
+        persistSelectedRecipient(newRecipient)
     }
 
     fun replyAll(message: Message) {
@@ -1820,16 +1854,18 @@ class ChatDetailViewModel @Inject constructor(
         // The quote goes into the message field (editable), on by default (see replyWithQuote).
         val quoteBlock = if (quotedSource.isBlank()) null else "— $dateStr, ${message.from}:\n$quote"
         // Always set the recipient, even when the body is empty (see replyWithQuote).
+        val newRecipient = if (message.isIncoming) message.from else null
         _uiState.update {
             it.copy(
                 composeText = quoteBlock?.let { q -> appendQuoteBlock(it.composeText, q) } ?: it.composeText,
-                selectedRecipient = if (message.isIncoming) message.from else null,
+                selectedRecipient = newRecipient,
                 composeCc = ccList.joinToString(";"),
                 replyTargetMessageId = message.id,
                 replyQuote = quoteBlock,
                 quoteEnabled = quoteBlock != null
             )
         }
+        persistSelectedRecipient(newRecipient)
     }
 
     fun clearComposeCc() {
@@ -1976,6 +2012,7 @@ class ChatDetailViewModel @Inject constructor(
                     accountEmail = sender?.emailAddress ?: it.accountEmail
                 )
             }
+            persistSelectedRecipient(null)
         }
     }
 

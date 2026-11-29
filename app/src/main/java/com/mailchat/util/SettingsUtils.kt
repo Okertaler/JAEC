@@ -330,6 +330,24 @@ object SettingsUtils {
             .apply()
     }
 
+    /**
+     * Chat-spezifischer Antwort-Empfänger (grüner Haken im "Empfänger auswählen"-Dialog);
+     * null = Standard (an alle bzw. Haupt-Teilnehmer).
+     */
+    fun getChatSelectedRecipient(context: Context, chatKey: String): String? =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString("selected_recipient_chat_$chatKey", null)
+
+    fun setChatSelectedRecipient(context: Context, chatKey: String, recipient: String?) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .apply {
+                if (recipient.isNullOrBlank()) remove("selected_recipient_chat_$chatKey")
+                else putString("selected_recipient_chat_$chatKey", recipient)
+            }
+            .apply()
+    }
+
     fun getDeletedMessageIds(context: Context): Set<String> =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .getStringSet(KEY_DELETED_MSG_IDS, emptySet()) ?: emptySet()
