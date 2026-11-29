@@ -373,6 +373,7 @@ fun ChatListScreen(
             if (searchQuery.isBlank()) base else base.filter { chat ->
                 chat.participantName.contains(searchQuery, ignoreCase = true) ||
                     chat.participantEmail.contains(searchQuery, ignoreCase = true) ||
+                    chat.aliasEmails.contains(searchQuery, ignoreCase = true) ||
                     (uiState.contactNames[chat.participantEmail.lowercase()] ?: "").contains(searchQuery, ignoreCase = true) ||
                     chat.lastMessageBody.contains(searchQuery, ignoreCase = true)
             }

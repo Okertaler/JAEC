@@ -29,6 +29,20 @@ class ChatRepository @Inject constructor(
     suspend fun findByEmailAndAccount(email: String, accountId: Long): Chat? =
         chatDao.findByEmailAndAccount(email, accountId)
 
+    /**
+     * Finds the chat for [email] on [accountId], matching the primary participant address or any
+     * merged alias address (see [Chat.aliasEmails]). Use this for routing incoming/outgoing mail
+     * so that mail from any address of a merged chat lands in the existing chat.
+     */
+    suspend fun findByEmailOrAlias(email: String, accountId: Long): Chat? {
+        chatDao.findByEmailAndAccount(email, accountId)?.let { return it }
+        val normalized = email.trim().lowercase()
+        if (normalized.isBlank()) return null
+        return chatDao.getChatsByAccountSync(accountId).firstOrNull { chat ->
+            chat.aliasList.contains(normalized)
+        }
+    }
+
     suspend fun getFavoriteCount(): Int = chatDao.getFavoriteCount()
 
     suspend fun insertChat(chat: Chat): Long = chatDao.insertChat(chat)

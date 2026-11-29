@@ -143,7 +143,7 @@ class SyncEngine @Inject constructor(
                 fetchedMsg.participantEmail
             )
         }
-        val existing = chatRepository.findByEmailAndAccount(chatEmail, account.id)
+        val existing = chatRepository.findByEmailOrAlias(chatEmail, account.id)
         val chat = if (existing != null) {
             // Only update the "last message" fields when this message is newer than the current
             // last one, so the chat overview always shows the NEWEST message's subject — regardless

@@ -1762,8 +1762,9 @@ class ChatDetailViewModel @Inject constructor(
             }
 
             try {
-                // Find or create the target chat for this participant.
-                val existing = chatRepository.findByEmailAndAccount(targetEmail, chat.accountId)
+                // Find or create the target chat for this participant (also matches merged chats
+                // where this address is an alias).
+                val existing = chatRepository.findByEmailOrAlias(targetEmail, chat.accountId)
                 val newChatId: Long
                 if (existing != null) {
                     newChatId = existing.id
@@ -1784,12 +1785,18 @@ class ChatDetailViewModel @Inject constructor(
 
                 val moved = messageRepository.moveIncomingByFromToChat(chat.id, newChatId, targetEmail)
 
-                // Refresh the current chat's last message preview.
+                // Refresh the current chat's last message preview and drop the split address from
+                // the chat's aliases (it now has its own chat again).
                 val remaining = messageRepository.getMessagesByChatSync(chat.id)
+                val updatedChat = chat.copy(
+                    aliasEmails = chat.aliasList.filter { it != targetEmail }.distinct().joinToString(";")
+                )
                 if (remaining.isNotEmpty()) {
                     val latest = remaining.maxOf { it.timestamp }
                     val lastBody = remaining.maxByOrNull { it.timestamp }?.body ?: ""
-                    chatRepository.updateChat(chat.copy(lastMessageTimestamp = latest, lastMessageBody = lastBody))
+                    chatRepository.updateChat(updatedChat.copy(lastMessageTimestamp = latest, lastMessageBody = lastBody))
+                } else {
+                    chatRepository.updateChat(updatedChat)
                 }
 
                 _uiState.update {
@@ -2183,7 +2190,7 @@ class ChatDetailViewModel @Inject constructor(
                         else com.mailchat.network.BodyFormat.PLAIN_AS_HTML
                 )
                 val normalizedTo = EmailGrouping.normalize(to)
-                val existingChat = chatRepository.findByEmailAndAccount(normalizedTo, account.id)
+                val existingChat = chatRepository.findByEmailOrAlias(normalizedTo, account.id)
                 val targetChat = if (existingChat != null) {
                     if (existingChat.hidden) {
                         chatRepository.setChatHidden(existingChat.id, false)
@@ -3423,7 +3430,7 @@ class ChatDetailViewModel @Inject constructor(
     suspend fun chatsForPicker(): List<com.mailchat.data.model.Chat> {
         val accountId = _uiState.value.chat?.accountId ?: return emptyList()
         val chats = chatRepository.getChatsByAccountSync(accountId)
-        val chatEmails = chats.map { it.participantEmail.lowercase() }.toSet()
+        val chatEmails = chats.flatMap { listOf(it.participantEmail.lowercase()) + it.aliasList }.toSet()
         // Add contacts that are not already in the chats (so the user can start an appointment
         // poll with any contact, not only the ones they're currently corresponding with).
         val contactChats = contactService.getAllContacts()

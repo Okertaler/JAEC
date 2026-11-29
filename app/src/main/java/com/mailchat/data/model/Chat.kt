@@ -37,5 +37,15 @@ data class Chat(
     val noReply: Int = 0,
     val customTag: String = "",
     /** For group chats: when true, outgoing emails are encrypted for all members that have a key. */
-    val isEncrypted: Boolean = false
-)
+    val isEncrypted: Boolean = false,
+    /**
+     * Semicolon-separated list of additional (merged) sender addresses that route to this chat.
+     * When chats are merged, the participant addresses of the removed chats are stored here so
+     * that incoming mail from any of them keeps landing in this chat instead of creating a new one.
+     */
+    val aliasEmails: String = ""
+) {
+    /** [aliasEmails] as a normalized (trimmed, lowercased) list. */
+    val aliasList: List<String>
+        get() = aliasEmails.split(";").map { it.trim().lowercase() }.filter { it.isNotBlank() }
+}

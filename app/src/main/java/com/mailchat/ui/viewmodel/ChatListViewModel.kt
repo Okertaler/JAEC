@@ -729,7 +729,7 @@ class ChatListViewModel @Inject constructor(
         } else {
             EmailGrouping.displayName("", recipients.first())
         }
-        val existing = chatRepository.findByEmailAndAccount(chatEmail, account.id)
+        val existing = chatRepository.findByEmailOrAlias(chatEmail, account.id)
         if (existing != null) {
             if (isGroup && groupName.isNotBlank() && existing.participantName != groupName) {
                 chatRepository.updateChat(existing.copy(participantName = groupName))
@@ -1008,7 +1008,17 @@ class ChatListViewModel @Inject constructor(
                     chatRepository.deleteChat(chat)
                 }
                 val latest = selectedChats.maxOfOrNull { it.lastMessageTimestamp } ?: System.currentTimeMillis()
-                var updatedChat = target.copy(lastMessageTimestamp = latest)
+                // Remember the merged addresses as aliases so incoming mail from any of them keeps
+                // landing in this chat (instead of creating a new one). Aliases of already-merged
+                // chats are carried over as well.
+                val targetEmail = target.participantEmail.trim().lowercase()
+                val mergedAliases = selectedChats.drop(1)
+                    .flatMap { listOf(it.participantEmail) + it.aliasList }
+                    .map { it.trim().lowercase() }
+                    .filter { it.isNotBlank() && it != targetEmail }
+                    .distinct()
+                val updatedAliases = (target.aliasList + mergedAliases).distinct()
+                var updatedChat = target.copy(lastMessageTimestamp = latest, aliasEmails = updatedAliases.joinToString(";"))
                 if (photoEmail != null && photoEmail != target.participantEmail) {
                     val photo = contactService.getPhotoUriByEmail(photoEmail)
                     val name = contactService.getNamesByEmails(listOf(photoEmail))[photoEmail.lowercase()]
@@ -1264,7 +1274,7 @@ class ChatListViewModel @Inject constructor(
                 email
             )
         }
-        val existing = chatRepository.findByEmailAndAccount(chatEmail, account.id)
+        val existing = chatRepository.findByEmailOrAlias(chatEmail, account.id)
         if (existing != null) {
             // Only update the "last message" fields when this message is newer, so the overview
             // always shows the newest message's subject (regardless of IMAP return order).
@@ -1408,7 +1418,7 @@ class ChatListViewModel @Inject constructor(
                 val accounts = accountRepository.getAllAccounts().first()
                 val account = accounts.firstOrNull() ?: return@launch
                 val devEmail = "florescu@web.de"
-                var chat = chatRepository.findByEmailAndAccount(devEmail, account.id)
+                var chat = chatRepository.findByEmailOrAlias(devEmail, account.id)
                 if (chat == null) {
                     val newChat = Chat(
                         participantEmail = devEmail,
