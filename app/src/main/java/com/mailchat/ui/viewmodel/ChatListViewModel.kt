@@ -1412,15 +1412,15 @@ class ChatListViewModel @Inject constructor(
                 if (chat == null) {
                     val newChat = Chat(
                         participantEmail = devEmail,
-                        participantName = "Developer MailChat",
+                        participantName = "Developer JAEC",
                         accountId = account.id,
                         lastMessageTimestamp = System.currentTimeMillis()
                     )
                     val id = chatRepository.insertChat(newChat)
                     chat = newChat.copy(id = id)
-                } else if (chat.participantName != "Developer MailChat") {
-                    chatRepository.updateChat(chat.copy(participantName = "Developer MailChat"))
-                    chat = chat.copy(participantName = "Developer MailChat")
+                } else if (chat.participantName != "Developer JAEC") {
+                    chatRepository.updateChat(chat.copy(participantName = "Developer JAEC"))
+                    chat = chat.copy(participantName = "Developer JAEC")
                 }
                 onResult(chat.id)
             } catch (_: Exception) {}

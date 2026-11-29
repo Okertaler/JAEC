@@ -936,7 +936,7 @@ class ChatDetailViewModel @Inject constructor(
     fun copyFiveLines(message: Message) {
         val fiveLines = getFiveLines(message)
         val clipboard = appContext.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("MailChat", fiveLines))
+        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("JAEC", fiveLines))
     }
 
     fun forwardFiveLines(message: Message) {

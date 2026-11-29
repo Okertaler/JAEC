@@ -1,4 +1,4 @@
-# MailChat
+# JAEC
 
 A chat-dialog based IMAP/SMTP email client with local AI integration, PGP-compatible encryption, phishing recognition and a tagging system.
 

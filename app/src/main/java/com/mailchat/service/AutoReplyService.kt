@@ -93,7 +93,7 @@ class AutoReplyService @Inject constructor(
                     val notice = Message(
                         chatId = message.chatId,
                         accountId = account.id,
-                        from = "MailChat",
+                        from = "JAEC",
                         subject = "",
                         body = if (german) "⚠️ Auto-Antwort übersprungen: Standort-Berechtigung fehlt. Bitte in den Einstellungen die Option 'Immer erlauben' wählen (damit die Auto-Antwort auch bei gesperrtem Handy funktioniert): Einstellungen → Apps → MailChat → Standort."
                             else "⚠️ Auto-reply skipped: location permission missing. Please choose the 'Always allow' option in the settings (so the auto-reply also works with a locked phone): Settings → Apps → MailChat → Location.",

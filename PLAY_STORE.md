@@ -1,4 +1,4 @@
-# MailChat – Google Play Store Content
+# JAEC – Google Play Store Content
 
 Zentrale Vorlage für alle Texte, die in der Play Console eingetragen werden müssen.
 Jeder Abschnitt ist kopierbereit. Zeichenlimits sind angegeben.
@@ -7,7 +7,7 @@ Jeder Abschnitt ist kopierbereit. Zeichenlimits sind angegeben.
 
 ## 1. App-Name
 ```
-MailChat
+JAEC
 ```
 
 ---
@@ -48,7 +48,7 @@ E-Mails als private, verschlüsselte Chats. KI direkt auf dem Gerät.
 
 ### Englisch
 ```
-MailChat turns your email into private, chat-style conversations — with encryption and AI that runs entirely on your device.
+JAEC turns your email into private, chat-style conversations — with encryption and AI that runs entirely on your device.
 
 🔒 PRIVACY FIRST
 • Your emails are stored locally and synced directly with your provider (IMAP/SMTP, TLS).
@@ -93,7 +93,7 @@ MailChat turns your email into private, chat-style conversations — with encryp
 • Image blocking for spam (anti tracking pixels).
 • Compress attachments (optional password-protected ZIP).
 
-MailChat is a private, non-commercial app. Free to use.
+JAEC is a private, non-commercial app. Free to use.
 Documents: https://okertaler.github.io/MailChat/docs/
 Source code: https://github.com/Okertaler/MailChat/
 ```
@@ -102,7 +102,7 @@ Source code: https://github.com/Okertaler/MailChat/
 ```
 Fast jeder besitzt eine E-mail Adresse. Die Serverstrucktur ist vorhanden. IMAP Push ist schnell, aber nicht Echtzeit (kommt später mit der Integration von SMS). 
 Ich benötige Feedback für Fehler und neue Funktionen für die Weiterentwicklung.
-MailChat verwandelt deine E-Mails in private, chatartige Gespräche — mit Verschlüsselung, die jeder einfach einrichten kann und KI, die komplett auf deinem Gerät läuft.
+JAEC verwandelt deine E-Mails in private, chatartige Gespräche — mit Verschlüsselung, die jeder einfach einrichten kann und KI, die komplett auf deinem Gerät läuft.
 
 🔒 PRIVATHEIT VOR ALLEM
 • Deine E-Mails werden lokal gespeichert und direkt mit deinem Provider synchronisiert (IMAP/SMTP, TLS).
@@ -147,7 +147,7 @@ MailChat verwandelt deine E-Mails in private, chatartige Gespräche — mit Vers
 • Bild-Blockierung für Spam (Anti-Tracking-Pixel).
 • Anhänge komprimieren (optional passwortgeschütztes ZIP).
 
-MailChat ist eine private, nicht-gewerbliche App. Kostenlos in der Nutzung.
+JAEC ist eine private, nicht-gewerbliche App. Kostenlos in der Nutzung.
 Dokumente: https://okertaler.github.io/MailChat/docs/
 Quellcode: https://github.com/Okertaler/MailChat/
 ```
@@ -156,7 +156,7 @@ Quellcode: https://github.com/Okertaler/MailChat/
 
 ## 4. Data Safety (Daten-Deklaration)
 
-In der Console unter **App Information → Data safety**. Wichtige Punkte für MailChat:
+In der Console unter **App Information → Data safety**. Wichtige Punkte für JAEC:
 
 ### Daten, die die App SAMMELT (collected):
 | Datenkategorie | Gesammelt? | Hinweis |
@@ -268,7 +268,7 @@ Die Play Console verlangt eine **öffentliche Privacy-Policy-URL**.
 ## 9. Technische Bereitschaft
 
 - ✅ Release-AAB: `app/build/outputs/bundle/release/app-release.aab` (signiert)
-- ✅ Source: `https://github.com/Okertaler/MailChat`
+- ✅ Source: `https://github.com/Okertaler/JAEC`
 - ✅ Legal-Dokumente: in der App + `legal/`-Ordner
 - ✅ Version: 3.0 (versionCode 93, targetSdk 36 / Android 16)
 
@@ -276,21 +276,21 @@ Die Play Console verlangt eine **öffentliche Privacy-Policy-URL**.
 
 ## 10. Richtlinien-Compliance (Mitteilung vom 29.10.2026)
 
-Analyse der Play-Richtlinienänderungen für MailChat. Die meisten neuen Richtlinien
-betreffen MailChat **nicht** (keine lokalen Netzwerk-Permissions, nur `READ_CONTACTS`
+Analyse der Play-Richtlinienänderungen für JAEC. Die meisten neuen Richtlinien
+betreffen JAEC **nicht** (keine lokalen Netzwerk-Permissions, nur `READ_CONTACTS`
 ohne `WRITE_CONTACTS`, keine AppFunctions, keine Abos, kein `MANAGE_EXTERNAL_STORAGE`,
 keine Accessibility/Crypto/SMS/Anrufliste, keine In-App-Käufe, kein Spiel/XR).
 
 ### 10.1 Händlerstatus (Frist: November 2026 — JETZT)
 In der Play Console unter **Setup → Account-Details** den Händlerstatus angeben.
-MailChat wird in **privater, nicht-gewerblicher Tätigkeit** veröffentlicht →
+JAEC wird in **privater, nicht-gewerblicher Tätigkeit** veröffentlicht →
 **Privatperson / nicht-gewerblich** wählen (passt zum Impressum).
 
 ### 10.2 Standort-Erklärung (Frist: 27.01.2027)
-MailChat nutzt `ACCESS_FINE_LOCATION` für die „Wo bist Du?"-Auto-Antwort.
+JAEC nutzt `ACCESS_FINE_LOCATION` für die „Wo bist Du?"-Auto-Antwort.
 Eine Play-Console-Erklärung ist erforderlich, warum ungefähre Genauigkeit nicht
 ausreicht. Der neue Android-„Standort"-Button gilt **nur** für Apps mit
-Ziel-Android 17 (API 37+) — MailChat targetet API 36, daher **nicht** Pflicht.
+Ziel-Android 17 (API 37+) — JAEC targetet API 36, daher **nicht** Pflicht.
 
 **Beispieltertext (kopierbereit):**
 ```
@@ -304,4 +304,4 @@ Kein sofortiges Handeln, aber beobachten.
 
 ### 10.4 Japan (Frist: 01.12.2026) — nicht relevant
 Betrifft nur den Verkauf von Produkten/Dienstleistungen (Zahlungen) nach/von Japan.
-MailChat ist kostenlos ohne In-App-Käufe → **nicht anwendbar**.
+JAEC ist kostenlos ohne In-App-Käufe → **nicht anwendbar**.

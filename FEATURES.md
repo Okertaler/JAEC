@@ -1,4 +1,4 @@
-# MailChat - Feature List
+# JAEC - Feature List
 
 Complete feature list sorted by function category.
 

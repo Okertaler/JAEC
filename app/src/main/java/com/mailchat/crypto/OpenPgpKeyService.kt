@@ -559,7 +559,7 @@ object OpenPgpKeyService {
             conn.connectTimeout = 15000
             conn.readTimeout = 30000
             conn.setRequestProperty("Content-Type", "application/json")
-            conn.setRequestProperty("User-Agent", "Mailchat/1.0")
+            conn.setRequestProperty("User-Agent", "JAEC/1.0")
             conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
             val code = conn.responseCode
             if (code in 200..299) {
@@ -585,7 +585,7 @@ object OpenPgpKeyService {
     private fun normalizeUserId(userId: String): String {
         val trimmed = userId.trim()
         if (trimmed.contains("<") && trimmed.contains(">")) return trimmed
-        val name = trimmed.substringBefore('@').ifBlank { "MailChat" }
+        val name = trimmed.substringBefore('@').ifBlank { "JAEC" }
         return "$name <$trimmed>"
     }
 
@@ -1165,7 +1165,7 @@ object OpenPgpKeyService {
             conn.requestMethod = "GET"
             conn.connectTimeout = connectTimeoutMs
             conn.readTimeout = readTimeoutMs
-            conn.setRequestProperty("User-Agent", "Mailchat/1.0")
+            conn.setRequestProperty("User-Agent", "JAEC/1.0")
             val code = conn.responseCode
             if (code == 200) {
                 val body = conn.inputStream.bufferedReader().readText()

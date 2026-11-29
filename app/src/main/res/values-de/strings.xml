@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Mailchat</string>
+    <string name="app_name">JAEC</string>
     <string name="push_active">IMAP Push aktiv</string>
     <string name="push_channel_name">IMAP Push</string>
     <string name="push_channel_desc">Hält eine Verbindung zu Ihrem Mail-Server für sofortige Benachrichtigungen</string>
