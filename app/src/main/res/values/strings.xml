@@ -1330,7 +1330,7 @@
     <string name="help_assistant_title">Chat with Your Data</string>
     <string name="help_assistant_text">Ask questions about your emails in natural language. The AI analyzes your local message data and provides answers, summaries, and insights. No data leaves your device unless AI is enabled. Note: The AI can only consider emails that fit within the configured context size (Settings → AI → Context Size, default 100,000 tokens). With small local models or low context sizes, not all emails may be included in the analysis. Increase the context size for more comprehensive results.</string>
     <string name="help_accounts_title">Accounts</string>
-    <string name="help_accounts_text">Manage your IMAP/SMTP email accounts. Add, edit, or remove accounts. Each account syncs incoming emails and can be used for sending.</string>
+    <string name="help_accounts_text">Manage your IMAP/SMTP email accounts. Add, edit, or remove accounts. Each account syncs incoming emails and can be used for sending. Tap the colored dot next to an account to change its color – it is used as the avatar color in the chat list and chat header.</string>
     <string name="help_account_edit_title">Edit Account</string>
     <string name="help_account_edit_text">Configure IMAP (receive) and SMTP (send) settings for this account. Host, port, encryption, and credentials. Test the connection before saving.</string>
     <string name="secure_tab_scan">Scan</string>

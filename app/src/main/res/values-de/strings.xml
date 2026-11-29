@@ -1330,7 +1330,7 @@
     <string name="help_assistant_title">Chat mit deinen Daten</string>
     <string name="help_assistant_text">Stelle Fragen zu deinen E-Mails in natürlicher Sprache. Die KI analysiert deine lokalen Nachrichten und liefert Antworten, Zusammenfassungen und Erkenntnisse. Keine Daten verlassen dein Gerät, es sei denn, externe KI über OpenAI API ist aktiviert. Hinweis: Die KI kann nur E-Mails berücksichtigen, die in die konfigurierte Context-Größe passen (Einstellungen → KI → Context-Größe, Standard 100.000 Tokens). Bei kleinen lokalen Modellen oder niedrigen Context-Größen werden möglicherweise nicht alle E-Mails in die Analyse einbezogen. Erhöhe die Context-Größe für umfassendere Ergebnisse.</string>
     <string name="help_accounts_title">Konten</string>
-    <string name="help_accounts_text">Verwalte deine IMAP/SMTP-E-Mail-Konten. Konten hinzufügen, bearbeiten oder entfernen. Jedes Konto synchronisiert eingehende E-Mails und kann zum Senden verwendet werden.</string>
+    <string name="help_accounts_text">Verwalte deine IMAP/SMTP-E-Mail-Konten. Konten hinzufügen, bearbeiten oder entfernen. Jedes Konto synchronisiert eingehende E-Mails und kann zum Senden verwendet werden. Tippe auf den farbigen Punkt neben einem Konto, um dessen Farbe zu ändern – sie wird als Avatar-Farbe in der Chat-Liste und im Chat-Header angezeigt.</string>
     <string name="help_account_edit_title">Konto bearbeiten</string>
     <string name="help_account_edit_text">Konfiguriere IMAP (Empfang) und SMTP (Versand) für dieses Konto. Host, Port, Verschlüsselung und Zugangsdaten. Verbinde die Verbindung vor dem Speichern.</string>
     <string name="secure_tab_scan">Scannen</string>
