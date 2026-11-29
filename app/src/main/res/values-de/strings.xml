@@ -624,6 +624,14 @@
         <item>Antworten in einem Gruppenchat gehen an alle Mitglieder</item>
     </string-array>
     <string-array name="version_3_0_changes">
+        <item>Neu: Auto-Antwort umstrukturiert – „Abwesenheit" (feste Nachricht), „Standort" und „Wetter" (Antwort auf „Wo bist Du?") mit je eigener Kontaktliste; zentrale Kontaktlisten statt pro-Kontakt-Booleans; im Chat unter „Empfänger auswählen" neue Option „Auto-antwort Abwesenheit"</item>
+        <item>Neu: DataChat – SQL-Zugriff auf die lokale Datenbank (read-only) für KI-Anfragen; Datum/Zeit im Systemprompt</item>
+        <item>Verbessert: Grüner Haken im „Empfänger auswählen"-Dialog markiert den gewählten Empfänger dauerhaft; pro-Chat-Absenderkonto wählbar und dauerhaft gespeichert</item>
+        <item>Behoben: Empfänger-Dialog zeigt keine Notizzettel oder eigenen Sende-Adressen mehr als Empfänger</item>
+        <item>Neu: Smiley-Bewertung – E-Mails und Notizzettel per Long-Press mit einem von 8 Smileys bewerten; die Bewertung wird unter der Nachricht angezeigt und bei E-Mails als System-Mail an die eigene Adresse weitergeleitet</item>
+        <item>Neu: Bildbearbeitung – Stift-Icon im Vollbild-Bildbetrachter zum Zeichnen auf Bildern</item>
+    </string-array>
+    <string-array name="version_2_9_changes">
         <item>Neu: KI-Übersetzung (On-Device) – jede Chat-Nachricht oder Detail-E-Mail per Ein-Tipp in die App-Sprache (Deutsch/Englisch) übersetzen; die Absätze des Originals bleiben erhalten und das Ergebnis kann in die Zwischenablage kopiert werden</item>
         <item>Neu: KI-Betreff-Vorschlag – beim Schreiben lässt die KI einen Betreff aus deinem Text vorschlagen</item>
         <item>Neu: Schnell-Antworten – 2–3 Ein-Tipp-Antwort-Chips für die neueste eingehende Nachricht, automatisch beim Tippen generiert (schaltbar unter Einstellungen > KI)</item>

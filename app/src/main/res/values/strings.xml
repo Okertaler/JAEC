@@ -624,6 +624,14 @@
         <item>Replies in a group chat are sent to all members</item>
     </string-array>
     <string-array name="version_3_0_changes">
+        <item>New: Auto-reply restructured – "Away" (fixed message), "Location" and "Weather" (reply to "Where are you?") with their own contact lists; central contact lists instead of per-contact booleans; new option "Auto-reply Away" in the chat under "Select recipient"</item>
+        <item>New: DataChat – SQL access to the local database (read-only) for AI queries; date/time in the system prompt</item>
+        <item>Improved: Green checkmark in the "Select recipient" dialog permanently marks the selected recipient; per-chat sender account selectable and permanently saved</item>
+        <item>Fixed: Recipient dialog no longer shows sticky notes or own sending addresses as recipients</item>
+        <item>New: Smiley rating – rate emails and sticky notes with one of 8 smileys via long-press; the rating is shown below the message and, for emails, forwarded as a system email to your own address</item>
+        <item>New: Image editing – pen icon in the full-screen image viewer to draw on images</item>
+    </string-array>
+    <string-array name="version_2_9_changes">
         <item>New: On-device AI translation – translate any chat message or full email with one tap into the app\'s language (German/English); the paragraph breaks of the original are preserved and the result can be copied to the clipboard</item>
         <item>New: AI subject suggestion – while composing, let the AI suggest a subject from your message body</item>
         <item>New: Quick replies – 2–3 one-tap reply chips for the latest incoming message, generated automatically while you type (can be enabled in Settings > AI)</item>

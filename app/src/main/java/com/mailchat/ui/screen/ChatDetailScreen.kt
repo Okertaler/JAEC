@@ -126,7 +126,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -623,13 +622,8 @@ fun ChatDetailScreen(
                             }
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
-                                Text(
-                                    text = uiState.chat?.participantName
-                                        ?.takeIf { it.isNotBlank() }
-                                        ?: uiState.contactName
-                                        ?: stringResource(R.string.chat),
-                                    style = MaterialTheme.typography.titleLarge
-                                )
+                                // Contact name hidden to save space — only the contact image is shown.
+                                // (The name is still available in the "Empfänger auswählen" dialog.)
                                 if (isGroup) {
                                     GroupMemberAvatars(
                                         emails = members,
@@ -907,66 +901,71 @@ fun ChatDetailScreen(
                     } else {
                         // Manual sync for this chat (spins while running).
                         SpinningRefreshButton(isSpinning = uiState.isSyncing, onClick = { viewModel.syncChat() })
-                        // All other first-row actions live in the "Bearbeiten" dropdown.
+                        // "Nachrichten auswählen" (multi-select mode) – back in the header row.
+                        IconButton(
+                            onClick = { messageSelectionMode = true },
+                            enabled = !uiState.isSending
+                        ) {
+                            Icon(
+                                Icons.Default.Checklist,
+                                contentDescription = stringResource(R.string.select_messages_action)
+                            )
+                        }
+                        // Search within this chat – back in the header row.
+                        IconButton(onClick = {
+                            showSearch = !showSearch
+                            if (!showSearch) searchQuery = ""
+                        }) {
+                            Icon(
+                                Icons.Default.Search,
+                                contentDescription = stringResource(R.string.search)
+                            )
+                        }
+                        // Spam classification for the whole conversation (all incoming messages).
+                        IconButton(onClick = {
+                            spamDialogWholeChat = true
+                            showSpamCategoryDialog = true
+                        }) {
+                            Icon(
+                                Icons.Default.Report,
+                                contentDescription = stringResource(R.string.spam_category)
+                            )
+                        }
+                        // Create a sticky note (Notizzettel) for this chat – back in the header row.
+                        IconButton(onClick = {
+                            stickyNoteText = ""
+                            stickyNoteColor = com.mailchat.util.StickyNoteColors.YELLOW
+                            editingStickyNote = null
+                            stickyNoteTargetMessages = emptyList()
+                            showStickyNoteDialog = true
+                        }) {
+                            Icon(
+                                Icons.Default.StickyNote2,
+                                contentDescription = stringResource(R.string.sticky_note),
+                                tint = Color(0xFFFFC107)
+                            )
+                        }
+                        // The three-dot menu is dissolved: it only reappears (with the single
+                        // "Leere Nachrichten neu laden" item) when there are empty messages.
                         var showChatEditMenu by remember { mutableStateOf(false) }
-                        Box {
-                            IconButton(onClick = { showChatEditMenu = true }) {
-                                Icon(
-                                    Icons.Default.MoreVert,
-                                    contentDescription = stringResource(R.string.edit)
-                                )
-                            }
-                            DropdownMenu(
-                                expanded = showChatEditMenu,
-                                onDismissRequest = { showChatEditMenu = false }
-                            ) {
-                                if (uiState.messages.any { it.body.isBlank() && it.bodyFull.isBlank() }) {
+                        if (uiState.messages.any { it.body.isBlank() && it.bodyFull.isBlank() }) {
+                            Box {
+                                IconButton(onClick = { showChatEditMenu = true }) {
+                                    Icon(
+                                        Icons.Default.MoreVert,
+                                        contentDescription = stringResource(R.string.edit)
+                                    )
+                                }
+                                DropdownMenu(
+                                    expanded = showChatEditMenu,
+                                    onDismissRequest = { showChatEditMenu = false }
+                                ) {
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.refetch_empty_messages)) },
                                         leadingIcon = { Icon(Icons.Default.Refresh, null) },
                                         onClick = { viewModel.refetchEmptyMessages() }
                                     )
                                 }
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.select_messages_action)) },
-                                    leadingIcon = { Icon(Icons.Default.Checklist, null) },
-                                    enabled = !uiState.isSending,
-                                    onClick = { messageSelectionMode = true }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.search)) },
-                                    leadingIcon = { Icon(Icons.Default.Search, null) },
-                                    onClick = {
-                                        showSearch = !showSearch
-                                        if (!showSearch) searchQuery = ""
-                                    }
-                                )
-                                // Spam classification for the whole conversation (all incoming messages).
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.spam_category)) },
-                                    leadingIcon = { Icon(Icons.Default.Report, null) },
-                                    onClick = {
-                                        spamDialogWholeChat = true
-                                        showSpamCategoryDialog = true
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.sticky_note)) },
-                                    leadingIcon = {
-                                        Icon(
-                                            Icons.Default.StickyNote2,
-                                            null,
-                                            tint = Color(0xFFFFC107)
-                                        )
-                                    },
-                                    onClick = {
-                                        stickyNoteText = ""
-                                        stickyNoteColor = com.mailchat.util.StickyNoteColors.YELLOW
-                                        editingStickyNote = null
-                                        stickyNoteTargetMessages = emptyList()
-                                        showStickyNoteDialog = true
-                                    }
-                                )
                             }
                         }
                     }
@@ -1721,24 +1720,50 @@ fun ChatDetailScreen(
                 }
 
                 messageMenuFor?.let { actionMessage ->
-                    ModalBottomSheet(
-                        onDismissRequest = { messageMenuFor = null }
+                    // Floating menu (centered dialog) instead of a bottom sheet: it is fully
+                    // displayed (no cut-off) and has no drag handle. It scrolls if the items
+                    // exceed the screen height.
+                    Dialog(
+                        onDismissRequest = { messageMenuFor = null },
+                        properties = DialogProperties(usePlatformDefaultWidth = false)
                     ) {
-                        Box(
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 16.dp, bottom = 8.dp),
-                            contentAlignment = Alignment.Center
+                                .padding(horizontal = 40.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(MaterialTheme.colorScheme.surface)
+                                .verticalScroll(rememberScrollState())
+                                .padding(vertical = 8.dp)
                         ) {
-                            Box(
+                            // Smiley rating (Bewerten): opens a dialog with the smileys. The rating is
+                            // shown below the message in the chat; for emails it is forwarded as a
+                            // system email, for sticky notes it is stored locally only. The icon is the
+                            // laughing smiley (😄) and this item is the first row of the menu.
+                            Row(
                                 modifier = Modifier
-                                    .width(32.dp)
-                                    .height(4.dp)
-                                    .clip(RoundedCornerShape(2.dp))
-                                    .background(androidx.compose.ui.graphics.Color(0xFF9E9E9E))
-                            )
-                        }
-                        Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        messageMenuFor = null
+                                        ratingMessage = actionMessage
+                                    }
+                                    .padding(horizontal = 24.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "😄",
+                                    fontSize = 22.sp,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Spacer(modifier = Modifier.width(16.dp))
+                                Text(
+                                    text = if (com.mailchat.util.EmailRating.isValid(actionMessage.rating))
+                                        "${stringResource(R.string.rate_email)}: ${actionMessage.rating}"
+                                    else stringResource(R.string.rate_email),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1783,32 +1808,6 @@ fun ChatDetailScreen(
                                     text = stringResource(R.string.mark_todo),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = if (actionMessage.isTodo) androidx.compose.ui.graphics.Color(0xFFF44336) else MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                            // Smiley rating: opens a dialog with the smileys. The rating is shown
-                            // below the message in the chat; for emails it is forwarded as a
-                            // system email, for sticky notes it is stored locally only.
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        messageMenuFor = null
-                                        ratingMessage = actionMessage
-                                    }
-                                    .padding(horizontal = 24.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = if (com.mailchat.util.EmailRating.isValid(actionMessage.rating)) actionMessage.rating else "⭐",
-                                    style = MaterialTheme.typography.titleMedium
-                                )
-                                Spacer(modifier = Modifier.width(16.dp))
-                                Text(
-                                    text = if (com.mailchat.util.EmailRating.isValid(actionMessage.rating))
-                                        "${stringResource(R.string.rate_email)}: ${actionMessage.rating}"
-                                    else stringResource(R.string.rate_email),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
                             Row(
