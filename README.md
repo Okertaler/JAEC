@@ -1,5 +1,7 @@
 # JAEC
 
+**JAEC – Just Another Email Client – but it's a chat client.**
+
 A chat-dialog based IMAP/SMTP email client with local AI integration, PGP-compatible encryption, phishing recognition and a tagging system.
 
 - **Email as chats:** WhatsApp-style bubbles, group chats, quick replies, voice messages and file attachments.

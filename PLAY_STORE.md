@@ -10,6 +10,11 @@ Jeder Abschnitt ist kopierbereit. Zeichenlimits sind angegeben.
 JAEC
 ```
 
+Slogan (für Marketing/Store-Texte):
+```
+JAEC – Just Another Email Client – but it's a chat client.
+```
+
 ---
 
 ## 1.1 What's new / Release Notes (max. 500 Zeichen)
@@ -48,6 +53,8 @@ E-Mails als private, verschlüsselte Chats. KI direkt auf dem Gerät.
 
 ### Englisch
 ```
+JAEC – Just Another Email Client – but it's a chat client.
+
 JAEC turns your email into private, chat-style conversations — with encryption and AI that runs entirely on your device.
 
 🔒 PRIVACY FIRST
@@ -100,6 +107,8 @@ Source code: https://github.com/Okertaler/JAEC/
 
 ### Deutsch
 ```
+JAEC – Just Another Email Client – but it's a chat client.
+
 Fast jeder besitzt eine E-mail Adresse. Die Serverstrucktur ist vorhanden. IMAP Push ist schnell, aber nicht Echtzeit (kommt später mit der Integration von SMS). 
 Ich benötige Feedback für Fehler und neue Funktionen für die Weiterentwicklung.
 JAEC verwandelt deine E-Mails in private, chatartige Gespräche — mit Verschlüsselung, die jeder einfach einrichten kann und KI, die komplett auf deinem Gerät läuft.
