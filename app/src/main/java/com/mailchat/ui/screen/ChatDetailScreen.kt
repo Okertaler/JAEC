@@ -1838,7 +1838,9 @@ fun ChatDetailScreen(
                                     .fillMaxWidth()
                                     .clickable {
                                         messageMenuFor = null
-                                        viewModel.forwardFiveLines(actionMessage)
+                                        // Open the forwarding window (same as the multi-select menu),
+                                        // instead of only filling the compose field.
+                                        forwardMessage = actionMessage
                                     }
                                     .padding(horizontal = 24.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically
