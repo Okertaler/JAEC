@@ -1481,6 +1481,12 @@
     <string name="details_tags">Tags</string>
     <string name="details_no_tags">Keine Tags</string>
     <string name="details_authentication">Authentifizierung</string>
+    <string name="details_to">Empfänger</string>
+    <string name="details_size">Größe</string>
+    <string name="details_encryption">Verschlüsselung</string>
+    <string name="details_spam">Spam</string>
+    <string name="details_attachments">Anhänge</string>
+    <string name="encryption_none">Nicht verschlüsselt</string>
     <string name="widget_no_emails">Noch keine E-Mails</string>
     <string name="widget_description">Zeigt deine letzten E-Mails. Tippe auf eine, um sie in JAEC zu öffnen.</string>
     <string name="widget_title">Startbildschirm-Widget</string>

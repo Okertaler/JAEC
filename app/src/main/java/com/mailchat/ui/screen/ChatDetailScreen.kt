@@ -2209,6 +2209,14 @@ fun ChatDetailScreen(
             else ->
                 stringResource(R.string.auth_verified) to Color(0xFF4CAF50)
         }
+        // Recipient: for incoming mail the user's own address, for outgoing mail the chat
+        // participant (a group chat shows the group's address list).
+        val recipient = if (msg.isIncoming) uiState.accountEmail
+            else uiState.chat?.participantEmail
+        // Attachments (names only) and total size (body + attachments, the same calculation as
+        // the compose size warning).
+        val msgAttachments = uiState.attachmentsByMessage[msg.id] ?: emptyList()
+        val msgSize = msg.bodyFull.toByteArray().size.toLong() + msgAttachments.sumOf { it.sizeBytes }
         AlertDialog(
             onDismissRequest = { detailsMessage = null },
             title = { Text(stringResource(R.string.message_details)) },
@@ -2229,6 +2237,20 @@ fun ChatDetailScreen(
                             text = msg.from,
                             style = MaterialTheme.typography.bodyMedium
                         )
+                    }
+                    if (!recipient.isNullOrBlank()) {
+                        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                            Text(
+                                text = stringResource(R.string.details_to),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.width(110.dp)
+                            )
+                            Text(
+                                text = recipient,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
                     }
                     Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
                         Text(
@@ -2268,6 +2290,70 @@ fun ChatDetailScreen(
                                 text = msg.bcc,
                                 style = MaterialTheme.typography.bodyMedium
                             )
+                        }
+                    }
+                    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                        Text(
+                            text = stringResource(R.string.details_size),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.width(110.dp)
+                        )
+                        Text(
+                            text = formatFileSize(msgSize),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                        Text(
+                            text = stringResource(R.string.details_encryption),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.width(110.dp)
+                        )
+                        Text(
+                            text = stringResource(
+                                if (msg.isEncrypted) R.string.secure_encrypted else R.string.encryption_none
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (msg.isEncrypted) Color(0xFF4CAF50) else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    if (msg.isSpam) {
+                        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                            Text(
+                                text = stringResource(R.string.details_spam),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.width(110.dp)
+                            )
+                            Text(
+                                text = when (msg.spamCategory) {
+                                    "phishing" -> stringResource(R.string.spam_phishing)
+                                    "unwanted_ad" -> stringResource(R.string.spam_unwanted)
+                                    "newsletter" -> stringResource(R.string.spam_newsletter)
+                                    else -> stringResource(R.string.spam)
+                                },
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                    }
+                    if (msgAttachments.isNotEmpty()) {
+                        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                            Text(
+                                text = stringResource(R.string.details_attachments),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.width(110.dp)
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                msgAttachments.forEach { att ->
+                                    Text(
+                                        text = att.fileName,
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                }
+                            }
                         }
                     }
                     Spacer(modifier = Modifier.height(8.dp))

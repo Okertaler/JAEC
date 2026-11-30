@@ -202,18 +202,18 @@ fun ChatBubble(
                         )
                     }
                 }
-                // Email authentication warning (SPF/DKIM/DMARC): shown for incoming mail when the
-                // server reported a failure ("failed") or when no mechanism passed at all
-                // ("unverified"). Null = no warning (all pass, or no auth info available).
-                val authWarning = if (!message.isIncoming || message.isStickyNote) null
-                    else if (com.mailchat.util.EmailAuth.hasFailure(message.authStatus)) "failed"
-                    else if (com.mailchat.util.EmailAuth.isUnauthenticated(message.authStatus)) "unverified"
-                    else null
+                // Email authentication badge (SPF/DKIM/DMARC): a green "Authenticated" badge for
+                // incoming mail when at least one mechanism passed and none failed. No badge
+                // otherwise (failed / unverified / unknown) — the full status is in the details.
+                val authVerified = message.isIncoming && !message.isStickyNote &&
+                    message.authStatus.isNotBlank() &&
+                    !com.mailchat.util.EmailAuth.hasFailure(message.authStatus) &&
+                    !com.mailchat.util.EmailAuth.isUnauthenticated(message.authStatus)
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier
                         .align(if (isOutgoing) Alignment.End else Alignment.Start)
-                        .then(if (message.isSpam || message.summary.isNotBlank() || message.customTag.isNotBlank() || isEncrypted || message.isStickyNote || authWarning != null) Modifier.padding(bottom = 2.dp) else Modifier)
+                        .then(if (message.isSpam || message.summary.isNotBlank() || message.customTag.isNotBlank() || isEncrypted || message.isStickyNote || authVerified) Modifier.padding(bottom = 2.dp) else Modifier)
                 ) {
                     // Sticky note (Notizzettel): local note, never sent as an email.
                     if (message.isStickyNote) {
@@ -296,26 +296,25 @@ fun ChatBubble(
                             }
                         }
                     }
-                    // Authentication warning badge (SPF/DKIM/DMARC).
-                    if (authWarning != null) {
+                    // Authentication badge (SPF/DKIM/DMARC): green "Authenticated" when at least
+                    // one mechanism passed and none failed. No badge otherwise.
+                    if (authVerified) {
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(4.dp))
-                                .background(if (authWarning == "failed") Color(0xFFD32F2F) else Color(0xFFF9A825))
+                                .background(Color(0xFF4CAF50))
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
-                                    imageVector = Icons.Default.Warning,
+                                    imageVector = Icons.Default.CheckCircle,
                                     contentDescription = null,
                                     modifier = Modifier.size(10.dp),
                                     tint = Color.White
                                 )
                                 Spacer(modifier = Modifier.width(3.dp))
                                 Text(
-                                    text = stringResource(
-                                        if (authWarning == "failed") R.string.auth_failed else R.string.auth_unverified
-                                    ),
+                                    text = stringResource(R.string.auth_verified),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = Color.White
                                 )

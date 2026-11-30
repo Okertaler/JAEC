@@ -1481,6 +1481,12 @@
     <string name="details_tags">Tags</string>
     <string name="details_no_tags">No tags</string>
     <string name="details_authentication">Authentication</string>
+    <string name="details_to">To</string>
+    <string name="details_size">Size</string>
+    <string name="details_encryption">Encryption</string>
+    <string name="details_spam">Spam</string>
+    <string name="details_attachments">Attachments</string>
+    <string name="encryption_none">Not encrypted</string>
     <string name="widget_no_emails">No emails yet</string>
     <string name="widget_description">Shows your latest emails. Tap one to open it in JAEC.</string>
     <string name="widget_title">Home-screen widget</string>
