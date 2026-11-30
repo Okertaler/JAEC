@@ -7,8 +7,8 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.fragment.app.FragmentActivity
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -44,7 +44,16 @@ import androidx.lifecycle.lifecycleScope
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
+    companion object {
+        /**
+         * True while the app is unlocked (security feature "device lock for the app").
+         * Reset in [onStop] so the device lock is asked again whenever the app is opened
+         * from the background.
+         */
+        var appUnlocked = false
+    }
+
     @Inject lateinit var smtpService: SmtpService
     @Inject lateinit var chatRepository: ChatRepository
     @Inject lateinit var messageRepository: MessageRepository
@@ -58,6 +67,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Security feature "block screenshots": no screenshots, no screen recording and no
+        // app preview in the recent-apps list. This blocks other apps and AI systems from
+        // reading the screen content.
+        if (com.mailchat.util.SettingsUtils.isBlockScreenshotsEnabled(this)) {
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        }
         // Enable edge-to-edge so the status bar is transparent and its icon
         // appearance adapts to the theme. This fixes Samsung devices where the
         // fixed theme status-bar color was being overridden.
@@ -169,6 +184,18 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        // Security feature "device lock for the app": ask for the device lock (PIN, pattern,
+        // biometrics) when the app is opened. A cancelled lock closes the app.
+        if (com.mailchat.util.SettingsUtils.isLockAppEnabled(this) && !appUnlocked) {
+            com.mailchat.util.DeviceLock.showLockPrompt(
+                this,
+                getString(R.string.lock_prompt_title),
+                getString(R.string.lock_prompt_app_desc),
+                getString(R.string.cancel),
+                onSuccess = { appUnlocked = true },
+                onCancel = { finish() }
+            )
+        }
         // Clean up stale email notifications whenever the app comes to the foreground:
         // dismiss the notification of any chat that no longer has unread emails, and update
         // (or dismiss) the "N new emails" summary so it always reflects the current state.
@@ -203,5 +230,12 @@ class MainActivity : ComponentActivity() {
                 android.util.Log.w("Mailchat", "Notification cleanup failed", e)
             }
         }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // The app went to the background: re-lock it so the device lock is asked again
+        // the next time the app is opened.
+        appUnlocked = false
     }
 }

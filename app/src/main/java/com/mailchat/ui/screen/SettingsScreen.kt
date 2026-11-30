@@ -213,6 +213,12 @@ fun SettingsScreen(
     var autoLookupEnabled by remember { mutableStateOf(com.mailchat.crypto.OpenPgpKeyService.isAutoLookupEnabled(context)) }
     var isScanningContacts by remember { mutableStateOf(false) }
 
+    // Security features (Settings -> Security)
+    var securityExpanded by remember { mutableStateOf(false) }
+    var blockScreenshots by remember { mutableStateOf(SettingsUtils.isBlockScreenshotsEnabled(context)) }
+    var lockSettingsEnabled by remember { mutableStateOf(SettingsUtils.isLockSettingsEnabled(context)) }
+    var lockAppEnabled by remember { mutableStateOf(SettingsUtils.isLockAppEnabled(context)) }
+
     // Private key export/import (.asc)
     var showImportPassphraseDialog by remember { mutableStateOf(false) }
     var importKeyContent by remember { mutableStateOf("") }
@@ -316,6 +322,34 @@ fun SettingsScreen(
             widgetExpanded = true
         }
     }
+
+    // Security feature "device lock for settings": ask for the device lock (PIN, pattern,
+    // biometrics) before the settings content is shown. A cancelled lock goes back to the
+    // previous screen. The content stays hidden until the unlock succeeds.
+    val lockSettingsRequired = SettingsUtils.isLockSettingsEnabled(context)
+    var settingsUnlocked by remember { mutableStateOf(!lockSettingsRequired) }
+    val lockPromptTitle = stringResource(R.string.lock_prompt_title)
+    val lockPromptSettingsDesc = stringResource(R.string.lock_prompt_settings_desc)
+    val lockPromptCancel = stringResource(R.string.cancel)
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (lockSettingsRequired) {
+            val act = activity as? androidx.fragment.app.FragmentActivity
+            if (act != null) {
+                com.mailchat.util.DeviceLock.showLockPrompt(
+                    act,
+                    lockPromptTitle,
+                    lockPromptSettingsDesc,
+                    lockPromptCancel,
+                    onSuccess = { settingsUnlocked = true },
+                    onCancel = { onBack() }
+                )
+            } else {
+                // Not a FragmentActivity (e.g. a Compose preview): skip the lock.
+                settingsUnlocked = true
+            }
+        }
+    }
+    if (!settingsUnlocked) return
 
     Scaffold(
         topBar = {
@@ -1904,6 +1938,64 @@ fun SettingsScreen(
                     .clickable(enabled = hasPgpKey) {
                         showSecureConnectionDialog = true
                     }
+            )
+            }
+
+            SectionDivider()
+
+            CollapsibleSectionHeader(
+                title = "🛡️ " + stringResource(R.string.security_settings_title),
+                expanded = securityExpanded,
+                onToggle = { securityExpanded = !securityExpanded },
+                helpTitle = stringResource(R.string.help_security_title),
+                helpText = stringResource(R.string.help_security_text)
+            )
+
+            if (securityExpanded) {
+
+            ListItem(
+                headlineContent = { Text("📷 " + stringResource(R.string.security_block_screenshots)) },
+                supportingContent = { Text(stringResource(R.string.security_block_screenshots_hint)) },
+                trailingContent = {
+                    Switch(
+                        checked = blockScreenshots,
+                        onCheckedChange = {
+                            blockScreenshots = it
+                            SettingsUtils.setBlockScreenshotsEnabled(context, it)
+                            // Apply immediately so the effect is visible right away.
+                            activity?.window?.let { w ->
+                                if (it) w.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+                                else w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+                            }
+                        }
+                    )
+                }
+            )
+            ListItem(
+                headlineContent = { Text("🔐 " + stringResource(R.string.security_lock_settings)) },
+                supportingContent = { Text(stringResource(R.string.security_lock_settings_hint)) },
+                trailingContent = {
+                    Switch(
+                        checked = lockSettingsEnabled,
+                        onCheckedChange = {
+                            lockSettingsEnabled = it
+                            SettingsUtils.setLockSettingsEnabled(context, it)
+                        }
+                    )
+                }
+            )
+            ListItem(
+                headlineContent = { Text("🔒 " + stringResource(R.string.security_lock_app)) },
+                supportingContent = { Text(stringResource(R.string.security_lock_app_hint)) },
+                trailingContent = {
+                    Switch(
+                        checked = lockAppEnabled,
+                        onCheckedChange = {
+                            lockAppEnabled = it
+                            SettingsUtils.setLockAppEnabled(context, it)
+                        }
+                    )
+                }
             )
             }
 

@@ -98,6 +98,48 @@ object SettingsUtils {
             .apply()
     }
 
+    // --- Device security features (Settings -> Security -> Device security) ---
+
+    /**
+     * When enabled, the app window gets FLAG_SECURE: no screenshots, no screen recording and
+     * the app is hidden from the recent-apps switcher. This blocks other apps and AI systems
+     * from reading the screen content.
+     */
+    fun isBlockScreenshotsEnabled(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean("block_screenshots", false)
+
+    fun setBlockScreenshotsEnabled(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean("block_screenshots", enabled)
+            .apply()
+    }
+
+    /** When enabled, the device lock (PIN/pattern/biometrics) is asked before the settings open. */
+    fun isLockSettingsEnabled(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean("lock_settings", false)
+
+    fun setLockSettingsEnabled(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean("lock_settings", enabled)
+            .apply()
+    }
+
+    /** When enabled, the device lock (PIN/pattern/biometrics) is asked when the app is opened. */
+    fun isLockAppEnabled(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean("lock_app", false)
+
+    fun setLockAppEnabled(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean("lock_app", enabled)
+            .apply()
+    }
+
     fun getSignature(context: Context): String =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .getString(KEY_SIGNATURE, "Sent by JAEC") ?: "Sent by JAEC"
