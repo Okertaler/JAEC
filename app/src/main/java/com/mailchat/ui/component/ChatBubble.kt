@@ -19,6 +19,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Flag
@@ -30,13 +31,16 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,6 +82,9 @@ fun ChatBubble(
     isSummarizing: Boolean = false,
     isEncrypted: Boolean = false,
     onImportKey: (() -> Unit)? = null,
+    /** When set, this message is a scheduled (delayed) send: show a countdown + stop button. */
+    pendingSend: com.mailchat.util.PendingSend? = null,
+    onStopSend: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -562,9 +569,68 @@ fun ChatBubble(
                             color = if (darkTheme) WhatsAppDarkTextSecondary else WhatsAppTextSecondary
                         )
                     }
+
+                    // Delayed send: countdown pinned below the message until the email goes out.
+                    pendingSend?.let { pending ->
+                        SendCountdown(
+                            scheduledTime = pending.scheduledTime,
+                            onStop = { onStopSend?.invoke() }
+                        )
+                    }
                 }
                 }
             }
+        }
+    }
+}
+
+/**
+ * Countdown for a scheduled (delayed) send, pinned below the message bubble:
+ * "Wird in 0:45 gesendet" + a stop button. Ticks twice a second so the label stays accurate.
+ */
+@Composable
+private fun SendCountdown(scheduledTime: Long, onStop: () -> Unit) {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(scheduledTime) {
+        while (true) {
+            now = System.currentTimeMillis()
+            delay(500)
+        }
+    }
+    val remainingMs = (scheduledTime - now).coerceAtLeast(0L)
+    val totalSeconds = (remainingMs + 999L) / 1000L
+    val minutes = totalSeconds / 60
+    val seconds = totalSeconds % 60
+    val label = if (minutes > 0) {
+        String.format(java.util.Locale.getDefault(), "%d:%02d", minutes, seconds)
+    } else {
+        String.format(java.util.Locale.getDefault(), "%02d", seconds)
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp),
+        horizontalArrangement = Arrangement.End,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = Icons.Default.AccessTime,
+            contentDescription = null,
+            tint = Color(0xFF1565C0),
+            modifier = Modifier.size(14.dp)
+        )
+        Spacer(modifier = Modifier.width(4.dp))
+        Text(
+            text = stringResource(com.mailchat.R.string.send_countdown, label),
+            style = MaterialTheme.typography.labelSmall,
+            color = Color(0xFF1565C0)
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        TextButton(onClick = onStop) {
+            Text(
+                text = stringResource(com.mailchat.R.string.stop_send),
+                color = Color(0xFFD32F2F)
+            )
         }
     }
 }

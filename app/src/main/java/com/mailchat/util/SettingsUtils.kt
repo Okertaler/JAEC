@@ -19,6 +19,11 @@ object SettingsUtils {
     const val DEFAULT_SYNC_PERIOD_DAYS = 30
     const val DEFAULT_SYNC_INTERVAL_MINUTES = 15
 
+    // Delayed send modes (Settings -> Mail -> Delayed send).
+    const val DELAYED_SEND_OFF = "off"
+    const val DELAYED_SEND_ONE_MINUTE = "one_minute"
+    const val DELAYED_SEND_ASK = "ask"
+
     fun getActiveChatId(context: Context): Long =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .getLong("active_chat_id", 0L)
@@ -74,6 +79,22 @@ object SettingsUtils {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit()
             .putInt(KEY_SYNC_INTERVAL_MINUTES, minutes)
+            .apply()
+    }
+
+    /**
+     * Delayed-send mode: [DELAYED_SEND_OFF] (default, send immediately),
+     * [DELAYED_SEND_ONE_MINUTE] (every send is delayed by one minute) or
+     * [DELAYED_SEND_ASK] (a dialog asks for the delay before every send).
+     */
+    fun getDelayedSendMode(context: Context): String =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString("delayed_send_mode", DELAYED_SEND_OFF) ?: DELAYED_SEND_OFF
+
+    fun setDelayedSendMode(context: Context, mode: String) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putString("delayed_send_mode", mode)
             .apply()
     }
 

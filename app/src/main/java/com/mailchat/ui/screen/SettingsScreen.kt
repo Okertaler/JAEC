@@ -641,6 +641,42 @@ fun SettingsScreen(
                     }
                 )
             }
+
+            SectionDivider()
+            // Delayed send: send emails later instead of immediately. "one_minute" delays every
+            // send by one minute; "ask" shows a dialog before each send to pick the delay.
+            var delayedSendMode by remember { mutableStateOf(SettingsUtils.getDelayedSendMode(context)) }
+            var showDelayedSendDropdown by remember { mutableStateOf(false) }
+            val delayedSendLabels = mapOf(
+                SettingsUtils.DELAYED_SEND_OFF to stringResource(R.string.delayed_send_off),
+                SettingsUtils.DELAYED_SEND_ONE_MINUTE to stringResource(R.string.delayed_send_one_minute),
+                SettingsUtils.DELAYED_SEND_ASK to stringResource(R.string.delayed_send_ask)
+            )
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.delayed_send)) },
+                supportingContent = { Text(stringResource(R.string.delayed_send_desc)) },
+                trailingContent = {
+                    androidx.compose.material3.DropdownMenu(
+                        expanded = showDelayedSendDropdown,
+                        onDismissRequest = { showDelayedSendDropdown = false }
+                    ) {
+                        delayedSendLabels.forEach { (mode, label) ->
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(label) },
+                                onClick = {
+                                    showDelayedSendDropdown = false
+                                    delayedSendMode = mode
+                                    SettingsUtils.setDelayedSendMode(context, mode)
+                                }
+                            )
+                        }
+                    }
+                    TextButton(onClick = { showDelayedSendDropdown = true }) {
+                        Text(delayedSendLabels[delayedSendMode] ?: stringResource(R.string.delayed_send_off))
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
             }
 
             SectionDivider()

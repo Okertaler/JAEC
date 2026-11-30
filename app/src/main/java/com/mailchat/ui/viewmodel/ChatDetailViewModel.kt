@@ -88,7 +88,14 @@ data class ChatDetailUiState(
     val chatSenderEmail: String? = null,
     val rawSource: String? = null,
     val rawSourceLoading: Boolean = false,
-    val replyTargetMessageId: Long? = null
+    val replyTargetMessageId: Long? = null,
+    /**
+     * Delayed sends of this chat, keyed by the local message id of the chat copy. The UI shows
+     * a countdown below each of these messages until the email actually goes out.
+     */
+    val pendingSends: Map<Long, com.mailchat.util.PendingSend> = emptyMap(),
+    /** True while the "when should this be sent?" dialog is shown (delayed-send mode "ask"). */
+    val showDelayedSendDialog: Boolean = false
 )
 
 @HiltViewModel
@@ -116,6 +123,10 @@ class ChatDetailViewModel @Inject constructor(
     private var pendingSendSubject: String? = null
     // Retry action for the encryption error dialog (send or forward flow).
     private var encryptionErrorRetry: (() -> Unit)? = null
+    // to/subject of the send that is waiting for the delayed-send dialog (mode "ask"), so the
+    // confirmed send keeps the selected recipient and subject.
+    private var delayedSendTo: String? = null
+    private var delayedSendSubject: String? = null
     private data class ForwardParams(
         val recipient: String,
         val message: Message,
@@ -145,6 +156,9 @@ class ChatDetailViewModel @Inject constructor(
     val uiState: StateFlow<ChatDetailUiState> = _uiState.asStateFlow()
 
     init {
+        // The delayed-send manager does the DB cleanup (Message-ID update, message deletion)
+        // itself so it works even when no ViewModel is alive; it needs the repository for that.
+        com.mailchat.util.DelayedSendManager.setMessageRepository(messageRepository)
         viewModelScope.launch {
             chatRepository.getChatById(chatId)?.let { chat ->
                 val account = accountRepository.getAccountById(chat.accountId)
@@ -191,6 +205,59 @@ class ChatDetailViewModel @Inject constructor(
                 loadAttachments(messages)
                 repairUndecryptedPgpMime(messages)
                 repairMissingAttachments(messages)
+            }
+        }
+        // Delayed sends: keep the countdown state in sync and clean up the local chat copy
+        // when a scheduled send is sent, fails or is stopped by the user.
+        viewModelScope.launch {
+            com.mailchat.util.DelayedSendManager.pending.collect {
+                val mine = com.mailchat.util.DelayedSendManager.pendingForChat(chatId)
+                    .values.associateBy { it.localMessageId }
+                _uiState.update { it.copy(pendingSends = mine) }
+            }
+        }
+        // The DB cleanup (Message-ID update on send, message deletion on cancel) is done by the
+        // manager itself; here we only handle the UI-specific follow-ups.
+        viewModelScope.launch {
+            com.mailchat.util.DelayedSendManager.events.collect { event ->
+                when (event) {
+                    is com.mailchat.util.PendingSendEvent.Sent -> {
+                        // Encrypted send: replace the copy in the Sent folder with the decrypted
+                        // version (same as the immediate path, with retries because the message
+                        // may not be in the Sent folder yet).
+                        if (event.send.isEncrypted && event.messageId.isNotBlank() &&
+                            com.mailchat.crypto.OpenPgpKeyService.isAutoWriteBackEnabled(appContext)
+                        ) {
+                            val acc = event.send.account
+                            val mid = event.messageId
+                            viewModelScope.launch {
+                                kotlinx.coroutines.delay(5000)
+                                for (attempt in 1..4) {
+                                    val ok = runCatching { imapService.replaceSentMessageWithDecrypted(acc, mid) }
+                                        .getOrDefault(false)
+                                    if (ok) break
+                                    kotlinx.coroutines.delay(10000)
+                                }
+                            }
+                        }
+                    }
+                    is com.mailchat.util.PendingSendEvent.Failed -> {
+                        if (event.send.chatId == chatId) {
+                            _uiState.update {
+                                it.copy(sendError = "${appContext.getString(com.mailchat.R.string.delayed_send_failed)}: ${event.error}")
+                            }
+                        }
+                    }
+                    is com.mailchat.util.PendingSendEvent.Cancelled -> {
+                        // The user stopped the send: restore the compose text so it can be
+                        // edited and sent again (the local chat copy is deleted by the manager).
+                        if (event.send.chatId == chatId) {
+                            _uiState.update {
+                                it.copy(composeText = event.send.composeText, sendError = null)
+                            }
+                        }
+                    }
+                }
             }
         }
         // Fetch new emails for this chat from the server when the chat is opened. The chat detail
@@ -2300,7 +2367,56 @@ class ChatDetailViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Sends the current compose text. Depending on the delayed-send setting
+     * (Settings -> Mail -> Delayed send) the email goes out immediately, is delayed by one
+     * minute, or a dialog first asks when it should be sent. A scheduled send can be stopped
+     * from the countdown below the message in the chat.
+     */
     fun send(to: String? = null, subject: String? = null, forceUnencrypted: Boolean = false) {
+        val mode = com.mailchat.util.SettingsUtils.getDelayedSendMode(appContext)
+        // A retry after the encryption error dialog (forceUnencrypted) always goes through
+        // directly — the user is actively confirming the send.
+        if (mode == com.mailchat.util.SettingsUtils.DELAYED_SEND_ASK && !forceUnencrypted) {
+            delayedSendTo = to
+            delayedSendSubject = subject
+            _uiState.update { it.copy(showDelayedSendDialog = true) }
+            return
+        }
+        val delayMs = if (mode == com.mailchat.util.SettingsUtils.DELAYED_SEND_ONE_MINUTE && !forceUnencrypted) {
+            60_000L
+        } else {
+            0L
+        }
+        doSend(to, subject, forceUnencrypted, delayMs)
+    }
+
+    /** Continues a send confirmed in the delayed-send dialog (0 = send immediately). */
+    fun sendWithDelay(delayMs: Long) {
+        _uiState.update { it.copy(showDelayedSendDialog = false) }
+        val to = delayedSendTo
+        val subject = delayedSendSubject
+        delayedSendTo = null
+        delayedSendSubject = null
+        doSend(to, subject, false, delayMs)
+    }
+
+    /** Closes the delayed-send dialog without sending (the compose text is kept). */
+    fun dismissDelayedSendDialog() {
+        _uiState.update { it.copy(showDelayedSendDialog = false) }
+    }
+
+    /**
+     * Stops a scheduled (delayed) send before it goes out: the SMTP send is cancelled, the
+     * local chat copy is deleted and the compose text is restored (see the event collector in
+     * init). No-op when the message has no pending send.
+     */
+    fun stopDelayedSend(localMessageId: Long) {
+        val pending = com.mailchat.util.DelayedSendManager.forLocalMessage(localMessageId) ?: return
+        com.mailchat.util.DelayedSendManager.cancel(pending.id)
+    }
+
+    private fun doSend(to: String? = null, subject: String? = null, forceUnencrypted: Boolean = false, delayMs: Long = 0L) {
         viewModelScope.launch {
             val state = _uiState.value
             val chat = state.chat ?: return@launch
@@ -2506,6 +2622,72 @@ class ChatDetailViewModel @Inject constructor(
                     }
                 }
                 com.mailchat.ai.AppLogger.log(appContext, "sendEmail: final isEncrypted=$isEncryptedMsg")
+                val bodyFormat = if (isEncryptedMsg) com.mailchat.network.BodyFormat.PLAIN
+                    else if (com.mailchat.network.SmtpService.looksLikeHtml(body)) com.mailchat.network.BodyFormat.HTML
+                    else com.mailchat.network.BodyFormat.PLAIN_AS_HTML
+                if (delayMs > 0) {
+                    // Delayed send: insert the local chat copy now (Message-ID is still empty)
+                    // and schedule the SMTP send for later. A countdown is shown below the
+                    // message; the user can stop the send before it goes out.
+                    val pendingMessage = Message(
+                        chatId = chat.id,
+                        accountId = account.id,
+                        from = account.emailAddress,
+                        subject = replySubject,
+                        body = body,
+                        bodyFull = body,
+                        timestamp = System.currentTimeMillis(),
+                        isRead = true,
+                        isIncoming = false,
+                        messageId = "",
+                        isEncrypted = isEncryptedMsg
+                    )
+                    val pendingLocalId = messageRepository.insertMessage(pendingMessage)
+                    insertComposeAttachments(pendingLocalId, state.composeAttachments)
+                    com.mailchat.util.DelayedSendManager.schedule(
+                        com.mailchat.util.PendingSend(
+                            id = com.mailchat.util.DelayedSendManager.newId(),
+                            chatId = chat.id,
+                            localMessageId = pendingLocalId,
+                            account = account,
+                            to = recipient,
+                            subject = finalSubject,
+                            body = finalBody,
+                            attachments = finalAttachments,
+                            extraHeaders = extraHeaders,
+                            cc = _uiState.value.composeCc,
+                            bcc = _uiState.value.composeBcc,
+                            bodyFormat = bodyFormat,
+                            isEncrypted = isEncryptedMsg,
+                            scheduledTime = System.currentTimeMillis() + delayMs,
+                            composeText = rawBody
+                        ),
+                        smtpService
+                    )
+                    chatRepository.updateChat(
+                        chat.copy(
+                            lastMessageTimestamp = System.currentTimeMillis(),
+                            lastMessageBody = body
+                        )
+                    )
+                    draftDao.deleteDraft(chatId)
+                    currentSubject = ""
+                    pendingSendSubject = null
+                    _uiState.update {
+                        it.copy(
+                            isSending = false,
+                            composeText = "",
+                            composeAttachments = emptyList(),
+                            draftSubject = null,
+                            replyQuote = null,
+                            quoteEnabled = false,
+                            composeCc = "",
+                            composeBcc = "",
+                            fullComposeOpen = false
+                        )
+                    }
+                    return@launch
+                }
                 val sentMessageId = smtpService.sendEmail(
                     account = account,
                     to = recipient,
@@ -2515,9 +2697,7 @@ class ChatDetailViewModel @Inject constructor(
                     extraHeaders = extraHeaders,
                     cc = _uiState.value.composeCc,
                     bcc = _uiState.value.composeBcc,
-                    bodyFormat = if (isEncryptedMsg) com.mailchat.network.BodyFormat.PLAIN
-                        else if (com.mailchat.network.SmtpService.looksLikeHtml(body)) com.mailchat.network.BodyFormat.HTML
-                        else com.mailchat.network.BodyFormat.PLAIN_AS_HTML
+                    bodyFormat = bodyFormat
                 )
                 val message = Message(
                     chatId = chat.id,
@@ -2599,6 +2779,33 @@ class ChatDetailViewModel @Inject constructor(
             } catch (e: Exception) {
                 _uiState.update { it.copy(isSending = false, sendError = e.message) }
             }
+        }
+    }
+
+    /** Stores the compose attachments for a locally inserted message (same MIME mapping as the send flow). */
+    private suspend fun insertComposeAttachments(messageId: Long, attachments: List<java.io.File>) {
+        val imageExtensions = listOf(".jpg", ".jpeg", ".png", ".gif", ".webp")
+        for ((index, file) in attachments.withIndex()) {
+            val lowerName = file.name.lowercase()
+            val mime = when {
+                lowerName.endsWith(".png") -> "image/png"
+                lowerName.endsWith(".jpg") || lowerName.endsWith(".jpeg") -> "image/jpeg"
+                lowerName.endsWith(".gif") -> "image/gif"
+                lowerName.endsWith(".webp") -> "image/webp"
+                lowerName.endsWith(".pdf") -> "application/pdf"
+                else -> "application/octet-stream"
+            }
+            messageRepository.insertAttachment(
+                Attachment(
+                    messageId = messageId,
+                    fileName = file.name,
+                    mimeType = mime,
+                    uri = file.absolutePath,
+                    isImage = imageExtensions.any { lowerName.endsWith(it) },
+                    sizeBytes = file.length(),
+                    sortOrder = index
+                )
+            )
         }
     }
 

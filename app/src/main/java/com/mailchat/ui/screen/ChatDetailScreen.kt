@@ -59,6 +59,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
@@ -1694,6 +1695,8 @@ fun ChatDetailScreen(
                                         isGroup = isGroupChat,
                                         isSummarizing = uiState.currentSummarizingMessageId == message.id,
                                         isEncrypted = message.isEncrypted,
+                                        pendingSend = uiState.pendingSends[message.id],
+                                        onStopSend = { viewModel.stopDelayedSend(message.id) },
                                         onImportKey = {
                                             val parsed = com.mailchat.crypto.KeyExchangeService.parseQrScanResult(message.bodyFull)
                                             if (parsed != null) {
@@ -1760,6 +1763,32 @@ fun ChatDetailScreen(
                                     text = if (com.mailchat.util.EmailRating.isValid(actionMessage.rating))
                                         "${stringResource(R.string.rate_email)}: ${actionMessage.rating}"
                                     else stringResource(R.string.rate_email),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                            // Mark (Markieren): opens the multi-select mode with this message
+                            // already selected, so further messages can be added to the selection.
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        messageMenuFor = null
+                                        messageSelectionMode = true
+                                        selectedMessageIds = setOf(actionMessage.id)
+                                    }
+                                    .padding(horizontal = 24.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Checklist,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(22.dp),
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                                Spacer(modifier = Modifier.width(16.dp))
+                                Text(
+                                    text = stringResource(R.string.mark_message),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
@@ -2225,6 +2254,119 @@ fun ChatDetailScreen(
                 }
             }
         )
+    }
+
+    // Delayed-send dialog (Settings -> Mail -> Delayed send = "Ask before each send"):
+    // lets the user pick when the email should go out. Dismissing it keeps the compose text.
+    if (uiState.showDelayedSendDialog) {
+        var showSendDatePicker by remember { mutableStateOf(false) }
+        var showSendTimePicker by remember { mutableStateOf(false) }
+        var sendDate by remember { mutableStateOf(java.time.LocalDate.now().toString()) }
+        var sendTime by remember { mutableStateOf("20:00") }
+        AlertDialog(
+            onDismissRequest = { viewModel.dismissDelayedSendDialog() },
+            title = { Text(stringResource(R.string.delayed_send_dialog_title)) },
+            text = {
+                Column {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { viewModel.sendWithDelay(0) }
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Send,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(Modifier.width(16.dp))
+                        Text(stringResource(R.string.delayed_send_now))
+                    }
+                    listOf(1, 5, 10, 30, 60).forEach { minutes ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { viewModel.sendWithDelay(minutes * 60_000L) }
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.AccessTime,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(Modifier.width(16.dp))
+                            Text(stringResource(R.string.delayed_send_in_minutes, minutes))
+                        }
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showSendDatePicker = true }
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.DateRange,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(Modifier.width(16.dp))
+                        Text(stringResource(R.string.delayed_send_at_time))
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { viewModel.dismissDelayedSendDialog() }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+        if (showSendDatePicker) {
+            val state = androidx.compose.material3.rememberDatePickerState(
+                initialSelectedDateMillis = apptDateToMillis(sendDate)
+            )
+            androidx.compose.material3.DatePickerDialog(
+                onDismissRequest = { showSendDatePicker = false },
+                confirmButton = {
+                    TextButton(onClick = {
+                        state.selectedDateMillis?.let { sendDate = apptMillisToDate(it) }
+                        showSendDatePicker = false
+                        showSendTimePicker = true
+                    }) { Text(stringResource(R.string.ok)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showSendDatePicker = false }) { Text(stringResource(R.string.cancel)) }
+                }
+            ) {
+                androidx.compose.material3.DatePicker(state = state)
+            }
+        }
+        if (showSendTimePicker) {
+            ApptTimePickerDialog(
+                initialTime = sendTime,
+                onDismiss = { showSendTimePicker = false },
+                onConfirm = { time ->
+                    showSendTimePicker = false
+                    val (h, m) = apptTimeParts(time)
+                    val selected = try {
+                        java.time.LocalDate.parse(sendDate)
+                            .atTime(h, m)
+                            .atZone(java.time.ZoneId.systemDefault())
+                            .toInstant()
+                            .toEpochMilli()
+                    } catch (_: Exception) {
+                        System.currentTimeMillis()
+                    }
+                    viewModel.sendWithDelay((selected - System.currentTimeMillis()).coerceAtLeast(0L))
+                }
+            )
+        }
     }
 
     if (showSpamCategoryDialog) {
