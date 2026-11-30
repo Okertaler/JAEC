@@ -1324,6 +1324,7 @@
     <string name="security_lock_app_hint">Ask for the device lock (PIN, pattern, biometrics) when the app is opened.</string>
     <string name="lock_prompt_title">Unlock JAEC</string>
     <string name="lock_prompt_settings_desc">Unlock to open the settings.</string>
+    <string name="lock_error_title">Lock error</string>
     <string name="lock_prompt_app_desc">Unlock to open JAEC.</string>
     <string name="secure_nfc_setting">NFC Key Exchange</string>
     <string name="secure_qr_setting">QR Code Key Exchange</string>

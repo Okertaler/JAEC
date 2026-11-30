@@ -45,21 +45,19 @@ import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : FragmentActivity() {
-    companion object {
-        /**
-         * True while the app is unlocked (security feature "device lock for the app").
-         * Reset in [onStop] so the device lock is asked again whenever the app is opened
-         * from the background.
-         */
-        var appUnlocked = false
-    }
-
     @Inject lateinit var smtpService: SmtpService
     @Inject lateinit var chatRepository: ChatRepository
     @Inject lateinit var messageRepository: MessageRepository
     private val pendingChatId = mutableStateOf<Long?>(null)
     private val pendingShare = mutableStateOf<com.mailchat.ui.navigation.ShareData?>(null)
     private val pendingSettings = mutableStateOf(false)
+    /**
+     * True while the app is unlocked (security feature "device lock for the app").
+     * Reset in [onStop] so the device lock is asked again whenever the app is opened
+     * from the background. Observable so the UI can hide the app content (and show the
+     * neutral splash screen) while the app is locked.
+     */
+    private val appUnlocked = mutableStateOf(false)
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LanguageUtils.applyLanguage(newBase))
@@ -107,7 +105,11 @@ class MainActivity : FragmentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    if (showSplash) {
+                    // While the app is locked (device lock for the app), keep showing the
+                    // neutral splash screen so the app content (chats) is not visible
+                    // behind the unlock prompt.
+                    val locked = com.mailchat.util.SettingsUtils.isLockAppEnabled(this) && !appUnlocked.value
+                    if (showSplash || locked) {
                         val splashScale = remember { mutableStateOf(0.3f) }
                         LaunchedEffect(Unit) {
                             val start = System.currentTimeMillis()
@@ -186,13 +188,12 @@ class MainActivity : FragmentActivity() {
         super.onResume()
         // Security feature "device lock for the app": ask for the device lock (PIN, pattern,
         // biometrics) when the app is opened. A cancelled lock closes the app.
-        if (com.mailchat.util.SettingsUtils.isLockAppEnabled(this) && !appUnlocked) {
+        if (com.mailchat.util.SettingsUtils.isLockAppEnabled(this) && !appUnlocked.value) {
             com.mailchat.util.DeviceLock.showLockPrompt(
                 this,
                 getString(R.string.lock_prompt_title),
                 getString(R.string.lock_prompt_app_desc),
-                getString(R.string.cancel),
-                onSuccess = { appUnlocked = true },
+                onSuccess = { appUnlocked.value = true },
                 onCancel = { finish() }
             )
         }
@@ -236,6 +237,6 @@ class MainActivity : FragmentActivity() {
         super.onStop()
         // The app went to the background: re-lock it so the device lock is asked again
         // the next time the app is opened.
-        appUnlocked = false
+        appUnlocked.value = false
     }
 }

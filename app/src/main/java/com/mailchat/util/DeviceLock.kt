@@ -31,7 +31,6 @@ object DeviceLock {
      *
      * @param title Title of the prompt.
      * @param description Subtitle of the prompt.
-     * @param cancelText Text of the negative (cancel) button.
      * @param onSuccess Called when the user unlocked successfully.
      * @param onCancel Called when the user cancelled or the prompt failed for any other reason.
      *
@@ -42,7 +41,6 @@ object DeviceLock {
         activity: FragmentActivity,
         title: String,
         description: String,
-        cancelText: String,
         onSuccess: () -> Unit,
         onCancel: () -> Unit
     ) {
@@ -61,21 +59,23 @@ object DeviceLock {
             ContextCompat.getMainExecutor(activity),
             object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    android.util.Log.i("Mailchat", "DeviceLock: authentication succeeded")
                     onSuccess()
                 }
 
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                     // Any error (user cancel, negative button, timeout, …) is treated as a cancel
                     // so the protected content is never shown without a successful unlock.
+                    android.util.Log.w("Mailchat", "DeviceLock: authentication error code=$errorCode msg=$errString")
                     onCancel()
                 }
             }
         )
+        // No negative (cancel) button: it is not allowed when device credential
+        // authentication is enabled (the system provides its own cancel / back).
         val builder = BiometricPrompt.PromptInfo.Builder()
             .setTitle(title)
             .setSubtitle(description)
-            .setNegativeButtonText(cancelText)
-            .setConfirmationRequired(false)
         if (Build.VERSION.SDK_INT >= 30) {
             // API 30+: allow biometrics and the device credential (PIN / pattern / password).
             builder.setAllowedAuthenticators(

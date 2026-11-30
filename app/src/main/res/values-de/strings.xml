@@ -1324,6 +1324,7 @@
     <string name="security_lock_app_hint">Fragt bei Öffnen der App nach der Gerätesperre (PIN, Muster, Biometrie).</string>
     <string name="lock_prompt_title">JAEC entsperren</string>
     <string name="lock_prompt_settings_desc">Entsperren, um die Einstellungen zu öffnen.</string>
+    <string name="lock_error_title">Sperre-Fehler</string>
     <string name="lock_prompt_app_desc">Entsperren, um JAEC zu öffnen.</string>
     <string name="secure_nfc_setting">NFC-Schlüsselaustausch</string>
     <string name="secure_qr_setting">QR-Code-Schlüsselaustausch</string>

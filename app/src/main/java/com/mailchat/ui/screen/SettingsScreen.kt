@@ -328,26 +328,54 @@ fun SettingsScreen(
     // previous screen. The content stays hidden until the unlock succeeds.
     val lockSettingsRequired = SettingsUtils.isLockSettingsEnabled(context)
     var settingsUnlocked by remember { mutableStateOf(!lockSettingsRequired) }
+    var lockError by remember { mutableStateOf<String?>(null) }
     val lockPromptTitle = stringResource(R.string.lock_prompt_title)
     val lockPromptSettingsDesc = stringResource(R.string.lock_prompt_settings_desc)
-    val lockPromptCancel = stringResource(R.string.cancel)
     androidx.compose.runtime.LaunchedEffect(Unit) {
         if (lockSettingsRequired) {
             val act = activity as? androidx.fragment.app.FragmentActivity
             if (act != null) {
-                com.mailchat.util.DeviceLock.showLockPrompt(
-                    act,
-                    lockPromptTitle,
-                    lockPromptSettingsDesc,
-                    lockPromptCancel,
-                    onSuccess = { settingsUnlocked = true },
-                    onCancel = { onBack() }
-                )
+                android.util.Log.i("Mailchat", "SettingsLock: showing lock prompt (activity=$act)")
+                try {
+                    com.mailchat.util.DeviceLock.showLockPrompt(
+                        act,
+                        lockPromptTitle,
+                        lockPromptSettingsDesc,
+                        onSuccess = {
+                            android.util.Log.i("Mailchat", "SettingsLock: unlocked")
+                            settingsUnlocked = true
+                        },
+                        onCancel = {
+                            android.util.Log.i("Mailchat", "SettingsLock: cancelled -> onBack()")
+                            onBack()
+                        }
+                    )
+                } catch (e: Throwable) {
+                    // Never crash the app because of the lock prompt: show the error so the
+                    // problem can be diagnosed (the app would otherwise close silently).
+                    android.util.Log.e("Mailchat", "SettingsLock: prompt failed", e)
+                    lockError = "${e.javaClass.simpleName}: ${e.message}"
+                }
             } else {
                 // Not a FragmentActivity (e.g. a Compose preview): skip the lock.
+                android.util.Log.w("Mailchat", "SettingsLock: activity is not a FragmentActivity, skipping lock")
                 settingsUnlocked = true
             }
         }
+    }
+    // If the lock prompt could not be shown, report the error instead of crashing or
+    // silently going back, so the problem can be diagnosed.
+    if (lockError != null) {
+        AlertDialog(
+            onDismissRequest = { onBack() },
+            title = { Text(stringResource(R.string.lock_error_title)) },
+            text = { Text(lockError ?: "") },
+            confirmButton = {
+                TextButton(onClick = { onBack() }) {
+                    Text(stringResource(R.string.ok))
+                }
+            }
+        )
     }
     if (!settingsUnlocked) return
 
