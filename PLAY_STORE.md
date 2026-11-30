@@ -21,14 +21,14 @@ JAEC – Just Another Email Client – but it's a chat client.
 
 In der Play Console unter **Release → What's new** eintragen.
 
-### Englisch (495 Zeichen)
+### Englisch (372 Zeichen)
 ```
-Renamed to JAEC – Just Another Email Client, but it's a chat client. New: auto-reply restructured – "Away" (fixed text), "Location" & "Weather" (for "Where are you?") with own contact lists, selectable in chat. DataChat: read-only SQL on the local DB for AI queries. Smiley rating: rate emails & sticky notes with 8 smileys (long-press). Image editing: pen icon in the full-screen image viewer. Green checkmark + per-chat sender account. Fixed: recipient dialog hides sticky notes/own addresses.
+New: delayed send — schedule emails to go out later (after 1 minute, or pick a time before each send: now / 1–60 min / specific date & time) with a countdown below the message and a stop button. Message details (long-press → (i)): all tags of the message plus its authentication status (SPF/DKIM/DMARC). Mark (long-press): opens multi-select with the message pre-selected.
 ```
 
-### Deutsch (494 Zeichen)
+### Deutsch (409 Zeichen)
 ```
-Umbenannt in JAEC – Just Another Email Client, aber ein Chat-Client. Neu: Auto-Antwort neu strukturiert – „Away" (Festtext), „Standort" & „Wetter" (auf „Wo bist du?") mit eigenen Kontaktlisten, wählbar im Chat. DataChat: read-only SQL auf die lokale DB für KI-Abfragen. Smiley-Bewertung: E-Mails & Notizzettel per Langdruck mit 8 Smileys. Bildbearbeitung: Stift-Icon im Vollbild-Bildbetrachter. Grüner Haken + Absender-Konto pro Chat. Behoben: Empfänger-Dialog ohne Notizzettel/eigene Adressen.
+Neu: Verzögertes Senden – E-Mails später senden lassen (nach 1 Minute oder vor jedem Senden einen Zeitpunkt wählen: sofort / 1–60 Min. / bestimmtes Datum & Uhrzeit) mit Countdown unter der Nachricht und Stop-Button. Nachrichten-Details (Langdruck → (i)): alle Tags der Nachricht plus Authentifizierungsstatus (SPF/DKIM/DMARC). Markieren (Langdruck): öffnet die Mehrfachauswahl mit der Nachricht vorselektiert.
 ```
 
 > Hinweis: In der Play Console unter **Release → What's new** wird der Text **ohne** die `<de-DE>`/`<en-GB>`-Tags eingetragen (die Tags sind nur für `version.md` im Repo). Pro Sprache ein eigener Eintrag, jeweils ≤ 500 Zeichen.
@@ -77,6 +77,7 @@ JAEC turns your email into private, chat-style conversations — with encryption
 • Sticky notes: local notes in the chat in four colors (yellow, pink, orange, purple; never sent), tap a note to edit it, own filter plus per-color filters.
 • Attachment circles show the file type (PDF, TXT, DOCX…).
 • Chat-list filters are kept between sessions; "Clear filters" resets everything.
+• Delayed send: schedule emails to go out later — after 1 minute, or pick a time before each send (now / 1–60 min / specific date & time). A countdown is pinned below the message and the send can be stopped before it goes out.
 
 🛡️ SECURITY
 • OpenPGP (RFC 4880) with key management and optional key-server lookup.
@@ -96,6 +97,8 @@ JAEC turns your email into private, chat-style conversations — with encryption
 • Appointment polls (date/time, all-day, location) with Yes/No/Maybe answers, live responses and a graphical result; add the appointment to your calendar.
 • Image mosaic in the chat bubble (up to 4 images) with a full-screen zoom viewer (pinch-to-zoom) and image editing (the pencil icon opens the visible image area in the drawing window; drawings are saved to the Pictures folder).
 • Smiley rating: rate any email or sticky note with one of eight smileys (😄 😂 😭 👍 🚀 💩 😉 ❤️) via long-press. Email ratings are sent to yourself as a plain-text system email (hidden in the app, readable in your regular mail client); sticky notes are rated locally without any email.
+• Message details (long-press → (i)): all tags of the message plus its authentication status (SPF/DKIM/DMARC: authenticated / not authenticated / failed).
+• Mark (long-press): opens the multi-select mode with the message pre-selected, so further messages can be added.
 • Home-screen widget showing your latest or unread emails (adjustable font size).
 • Image blocking for spam (anti tracking pixels).
 • Compress attachments (optional password-protected ZIP).
@@ -109,8 +112,6 @@ Source code: https://github.com/Okertaler/JAEC/
 ```
 JAEC – Just Another Email Client – but it's a chat client.
 
-Fast jeder besitzt eine E-mail Adresse. Die Serverstrucktur ist vorhanden. IMAP Push ist schnell, aber nicht Echtzeit (kommt später mit der Integration von SMS). 
-Ich benötige Feedback für Fehler und neue Funktionen für die Weiterentwicklung.
 JAEC verwandelt deine E-Mails in private, chatartige Gespräche — mit Verschlüsselung, die jeder einfach einrichten kann und KI, die komplett auf deinem Gerät läuft.
 
 🔒 PRIVATHEIT VOR ALLEM
@@ -133,6 +134,7 @@ JAEC verwandelt deine E-Mails in private, chatartige Gespräche — mit Verschl�
 • Notizzettel: lokale Notizen im Chat in vier Farben (gelb, pink, orange, lila; nie gesendet), per Tipp bearbeiten, eigener Filter plus Farbfilter.
 • Anhang-Kreise zeigen das Dateiformat (PDF, TXT, DOCX…).
 • Chat-Filter bleiben zwischen den Sitzungen erhalten; "Filter löschen" setzt alles zurück.
+• Verzögertes Senden: E-Mails später senden lassen – nach 1 Minute oder vor jedem Senden einen Zeitpunkt wählen (sofort / 1–60 Min. / bestimmtes Datum & Uhrzeit). Ein Countdown wird unter der Nachricht gepinnt; der Versand kann gestoppt werden.
 
 🛡️ SICHERHEIT
 • OpenPGP (RFC 4880) mit Schlüsselverwaltung und optionalem Key-Server-Lookup.
@@ -152,6 +154,8 @@ JAEC verwandelt deine E-Mails in private, chatartige Gespräche — mit Verschl�
 • Terminabfragen (Datum/Zeit, ganztägig, Ort) mit Ja/Nein/Vielleicht-Antworten, live Antworten und graphischem Ergebnis; Termin in den Kalender übernehmen.
 • Bild-Mosaik in der Chatblase (bis zu 4 Bilder) mit Vollbild-Zoom-Viewer (Pinch-to-Zoom) und Bildbearbeitung (das Stift-Icon öffnet den sichtbaren Bildausschnitt im Zeichenfenster; Zeichnungen werden im Bilder-Ordner gespeichert).
 • Smiley-Bewertung: Jede E-Mail oder jeden Notizzettel per Langdruck mit einem von acht Smileys bewerten (😄 😂 😭 👍 🚀 💩 😉 ❤️). E-Mail-Bewertungen werden als System-E-Mail im Klartext an sich selbst gesendet (in der App unsichtbar, im normalen E-Mail-Programm lesbar); Notizzettel werden lokal bewertet, ohne E-Mail.
+• Nachrichten-Details (Langdruck → (i)): alle Tags der Nachricht plus Authentifizierungsstatus (SPF/DKIM/DMARC: authentifiziert / nicht authentifiziert / fehlgeschlagen).
+• Markieren (Langdruck): öffnet die Mehrfachauswahl mit der Nachricht vorselektiert, um weitere Nachrichten hinzuzufügen.
 • Startbildschirm-Widget mit deinen letzten oder ungelesenen E-Mails (Schriftgröße einstellbar).
 • Bild-Blockierung für Spam (Anti-Tracking-Pixel).
 • Anhänge komprimieren (optional passwortgeschütztes ZIP).
