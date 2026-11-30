@@ -637,6 +637,13 @@
         <item>New emails can be sent to multiple recipients (comma separated)</item>
         <item>Replies in a group chat are sent to all members</item>
     </string-array>
+    <string-array name="version_3_1_changes">
+        <item>New: Security settings – block screenshots and screen recording, and ask for the device lock (PIN, pattern, biometrics) when the app or the settings are opened; the app content is hidden (splash screen) while the app is locked</item>
+        <item>Improved: Message details (long-press → Details) now show the recipient, the size (text + attachments), the encryption status, the spam category and the attachment names</item>
+        <item>Improved: A green "Authenticated" badge in the chat bubble when the email passed SPF/DKIM/DMARC (instead of warning tags); the full authentication status is in the details</item>
+        <item>New: Help icons in the message details (explains the fields) and next to the authentication status (explains SPF/DKIM/DMARC)</item>
+        <item>Fixed: The subject is restored to the compose field when a delayed send is stopped</item>
+    </string-array>
     <string-array name="version_3_0_changes">
         <item>Renamed to JAEC – Just Another Email Client, but it\'s a chat client</item>
         <item>New: Auto-reply restructured – "Away" (fixed message), "Location" and "Weather" (reply to "Where are you?") with their own contact lists; central contact lists instead of per-contact booleans; new option "Auto-reply Away" in the chat under "Select recipient"</item>
@@ -1488,6 +1495,8 @@
     <string name="details_spam">Spam</string>
     <string name="details_attachments">Attachments</string>
     <string name="encryption_none">Not encrypted</string>
+    <string name="help_details_text">Shows the details of the message: sender, recipient (your own address for incoming mail, the chat participant for outgoing mail; a group chat shows the group\'s address list), date, Cc/Bcc, size (text + attachments), encryption, spam category and the attachment names. The tags and the authentication status are listed below.</string>
+    <string name="help_auth_text">Checks whether the email really comes from the stated sender (SPF, DKIM, DMARC). \"Authenticated\": at least one mechanism passed and none failed. \"Not authenticated\": no mechanism passed. \"Failed\": at least one mechanism failed – possible spoofing. \"Unknown\": no authentication headers were present. The green \"Authenticated\" badge in the chat bubble only appears when the email is authenticated.</string>
     <string name="widget_no_emails">No emails yet</string>
     <string name="widget_description">Shows your latest emails. Tap one to open it in JAEC.</string>
     <string name="widget_title">Home-screen widget</string>

@@ -2219,7 +2219,16 @@ fun ChatDetailScreen(
         val msgSize = msg.bodyFull.toByteArray().size.toLong() + msgAttachments.sumOf { it.sizeBytes }
         AlertDialog(
             onDismissRequest = { detailsMessage = null },
-            title = { Text(stringResource(R.string.message_details)) },
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.message_details))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    com.mailchat.ui.component.HelpIcon(
+                        title = stringResource(R.string.message_details),
+                        text = stringResource(R.string.help_details_text)
+                    )
+                }
+            },
             text = {
                 Column(
                     modifier = Modifier
@@ -2378,11 +2387,18 @@ fun ChatDetailScreen(
                         }
                     }
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = stringResource(R.string.details_authentication),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = stringResource(R.string.details_authentication),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        com.mailchat.ui.component.HelpIcon(
+                            title = stringResource(R.string.details_authentication),
+                            text = stringResource(R.string.help_auth_text)
+                        )
+                    }
                     Text(
                         text = authLabel,
                         style = MaterialTheme.typography.bodyMedium,

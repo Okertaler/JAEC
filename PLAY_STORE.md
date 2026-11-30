@@ -21,14 +21,14 @@ JAEC – Just Another Email Client – but it's a chat client.
 
 In der Play Console unter **Release → What's new** eintragen.
 
-### Englisch (372 Zeichen)
+### Englisch (401 Zeichen)
 ```
-New: delayed send — schedule emails to go out later (after 1 minute, or pick a time before each send: now / 1–60 min / specific date & time) with a countdown below the message and a stop button. Message details (long-press → (i)): all tags of the message plus its authentication status (SPF/DKIM/DMARC). Mark (long-press): opens multi-select with the message pre-selected.
+New: Security settings – block screenshots & screen recording, device lock (PIN/pattern/biometrics) for app & settings (content hidden while locked). Message details (long-press → Details) now show recipient, size, encryption, spam category & attachment names. Green "Authenticated" badge in the chat bubble when SPF/DKIM/DMARC passed. Help icons in the details & auth status. Fixed: subject restored when a delayed send is stopped.
 ```
 
-### Deutsch (409 Zeichen)
+### Deutsch (438 Zeichen)
 ```
-Neu: Verzögertes Senden – E-Mails später senden lassen (nach 1 Minute oder vor jedem Senden einen Zeitpunkt wählen: sofort / 1–60 Min. / bestimmtes Datum & Uhrzeit) mit Countdown unter der Nachricht und Stop-Button. Nachrichten-Details (Langdruck → (i)): alle Tags der Nachricht plus Authentifizierungsstatus (SPF/DKIM/DMARC). Markieren (Langdruck): öffnet die Mehrfachauswahl mit der Nachricht vorselektiert.
+Neu: Sicherheits-Einstellungen – Screenshots & Bildschirmaufnahmen blockieren, Gerätesperre (PIN/Muster/Biometrie) für App & Einstellungen (Content bleibt beim Sperren verborgen). Nachrichten-Details (Langdruck → Details) zeigen jetzt Empfänger, Größe, Verschlüsselung, Spam-Kategorie & Anhangsnamen. Grünes „Authentifiziert"-Badge in der Chatblase bei bestandener SPF/DKIM/DMARC-Prüfung. Help-Icons in Details & Auth-Status. Behoben: Betreff wird beim Stoppen des verzögerten Sendens wiederhergestellt.
 ```
 
 > Hinweis: In der Play Console unter **Release → What's new** wird der Text **ohne** die `<de-DE>`/`<en-GB>`-Tags eingetragen (die Tags sind nur für `version.md` im Repo). Pro Sprache ein eigener Eintrag, jeweils ≤ 500 Zeichen.
@@ -84,6 +84,7 @@ JAEC turns your email into private, chat-style conversations — with encryption
 • Digital signatures: sign your emails and verify the sender's signature (✓ / ✗ / ⚠).
 • Private key protected by a passphrase in the Android Keystore.
 • Encrypted backups of your accounts and settings.
+• Device security: block screenshots & screen recording, and a device lock (PIN/pattern/biometrics) for the app and the settings.
 
 📱 FEATURES
 • Spam & phishing classification with probability scores.
@@ -141,6 +142,7 @@ JAEC verwandelt deine E-Mails in private, chatartige Gespräche — mit Verschl�
 • Digitale Signatur: Signiere deine E-Mails und prüfe die Signatur des Absenders (✓ / ✗ / ⚠).
 • Privater Schlüssel durch Passphrase im Android Keystore geschützt.
 • Verschlüsselte Backups deiner Konten und Einstellungen.
+• Gerätesicherheit: Screenshots & Bildschirmaufnahmen blockieren und Gerätesperre (PIN/Muster/Biometrie) für App und Einstellungen.
 
 📱 FUNKTIONEN
 • Spam- & Phishing-Klassifizierung mit Wahrscheinlichkeitswerten.
@@ -283,7 +285,7 @@ Die Play Console verlangt eine **öffentliche Privacy-Policy-URL**.
 - ✅ Release-AAB: `app/build/outputs/bundle/release/app-release.aab` (signiert)
 - ✅ Source: `https://github.com/Okertaler/JAEC`
 - ✅ Legal-Dokumente: in der App + `legal/`-Ordner
-- ✅ Version: 3.0 (versionCode 93, targetSdk 36 / Android 16)
+- ✅ Version: 3.1 (versionCode 94, targetSdk 36 / Android 16)
 
 ---
 

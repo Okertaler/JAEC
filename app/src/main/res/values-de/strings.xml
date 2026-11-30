@@ -637,6 +637,13 @@
         <item>Neue E-Mails können an mehrere Empfänger (kommagetrennt) gesendet werden</item>
         <item>Antworten in einem Gruppenchat gehen an alle Mitglieder</item>
     </string-array>
+    <string-array name="version_3_1_changes">
+        <item>Neu: Sicherheits-Einstellungen – Screenshots und Bildschirmaufnahmen blockieren und nach der Gerätesperre (PIN, Muster, Biometrie) fragen, wenn die App oder die Einstellungen geöffnet werden; der App-Content wird beim Sperren ausgeblendet (Splash-Screen)</item>
+        <item>Verbessert: Nachrichten-Details (Langdruck → Details) zeigen jetzt den Empfänger, die Größe (Text + Anhänge), den Verschlüsselungsstatus, die Spam-Kategorie und die Anhangsnamen</item>
+        <item>Verbessert: Grünes „Authentifiziert"-Badge in der Chatblase, wenn die E-Mail SPF/DKIM/DMARC bestanden hat (statt Warn-Tags); der volle Authentifizierungsstatus steht in den Details</item>
+        <item>Neu: Help-Icons in den Nachrichten-Details (erklären die Felder) und neben dem Authentifizierungsstatus (erklärt SPF/DKIM/DMARC)</item>
+        <item>Behoben: Der Betreff wird beim Stoppen des verzögerten Sendens wieder in das Betreff-Feld übernommen</item>
+    </string-array>
     <string-array name="version_3_0_changes">
         <item>In JAEC umbenannt – Just Another Email Client, aber ein Chat-Client</item>
         <item>Neu: Auto-Antwort umstrukturiert – „Abwesenheit" (feste Nachricht), „Standort" und „Wetter" (Antwort auf „Wo bist Du?") mit je eigener Kontaktliste; zentrale Kontaktlisten statt pro-Kontakt-Booleans; im Chat unter „Empfänger auswählen" neue Option „Auto-antwort Abwesenheit"</item>
@@ -1488,6 +1495,8 @@
     <string name="details_spam">Spam</string>
     <string name="details_attachments">Anhänge</string>
     <string name="encryption_none">Nicht verschlüsselt</string>
+    <string name="help_details_text">Zeigt die Details der Nachricht: Absender, Empfänger (bei eingehenden Mails deine eigene Adresse, bei ausgehenden der Chat-Partner; ein Gruppen-Chat zeigt die Adressliste der Gruppe), Datum, Cc/Bcc, Größe (Text + Anhänge), Verschlüsselung, Spam-Kategorie und die Anhangsnamen. Die Tags und der Authentifizierungsstatus werden unten aufgelistet.</string>
+    <string name="help_auth_text">Prüft, ob die E-Mail wirklich vom angegebenen Absender stammt (SPF, DKIM, DMARC). „Authentifiziert": mindestens ein Mechanismus bestanden, keiner fehlgeschlagen. „Nicht authentifiziert": keine Mechanismen bestanden. „Fehlgeschlagen": mindestens ein Mechanismus fehlgeschlagen – mögliche Fälschung. „Unbekannt": keine Authentifizierungs-Header vorhanden. Das grüne „Authentifiziert"-Badge in der Chatblase erscheint nur, wenn die Mail authentifiziert ist.</string>
     <string name="widget_no_emails">Noch keine E-Mails</string>
     <string name="widget_description">Zeigt deine letzten E-Mails. Tippe auf eine, um sie in JAEC zu öffnen.</string>
     <string name="widget_title">Startbildschirm-Widget</string>
