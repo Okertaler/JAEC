@@ -541,6 +541,8 @@
     <string name="help_ai_settings_text">Available AI features: spam/phishing classification, custom tag detection, message summaries, reply suggestions (formal/informal), real name extraction, appointment extraction and the assistant (chat with your data).\n\nOn-Device: fully local and private, but limited by the small model size (2–4B) — lower accuracy, slower, higher battery use.\n\nOpenAI API: better quality, but email content is sent to your configured server.\n\nNot yet available: streaming/real-time answers, translation, and rewriting/editing of existing text. On-device models cannot match cloud-model quality for complex tasks.\n\nThe purple "AI" tag appears on individual emails in the chat view when an AI summary has been generated. In the chat list overview, the highest spam category tag (Phishing, Unwanted, Newsletter) is shown instead.</string>
     <string name="help_subject_title">Subject selection</string>
     <string name="help_subject_text">The subject field above the compose bar lets you pick a subject from the conversation or type your own. Use the dropdown arrow to see all subjects from this chat.</string>
+    <string name="help_delayed_send_title">Delayed send</string>
+    <string name="help_delayed_send_text">In the settings you can choose how your emails are sent: "Send immediately" (default), "Send after 1 minute" or "Ask before each send". With "Ask before each send" a dialog appears before every send where you pick when the email goes out: now, in 1–60 minutes, or at a specific date and time. While a send is scheduled, a countdown is shown below the message with a stop button; stopping it restores the subject to the compose field.</string>
     <string name="help_star_filter_title">Star filter</string>
     <string name="help_star_filter_text">Tap the star icon in the chat list top bar to show only your favorite and important chats. The star turns yellow when the filter is active. Tap again to show all chats.</string>
     <string name="help_smtp_title2">Sending (SMTP)</string>
@@ -638,6 +640,8 @@
         <item>Replies in a group chat are sent to all members</item>
     </string-array>
     <string-array name="version_3_1_changes">
+        <item>New: Delayed send – schedule emails to go out later: "Send after 1 minute" delays every send by one minute, "Ask before each send" shows a dialog before each send (send now, in 1–60 minutes, or at a specific date &amp; time); a countdown is shown below the message with a stop button</item>
+        <item>New: "Mark" in the message long-press menu – opens the multi-select mode with the message pre-selected</item>
         <item>New: Security settings – block screenshots and screen recording, and ask for the device lock (PIN, pattern, biometrics) when the app or the settings are opened; the app content is hidden (splash screen) while the app is locked</item>
         <item>Improved: Message details (long-press → Details) now show the recipient, the size (text + attachments), the encryption status, the spam category and the attachment names</item>
         <item>Improved: A green "Authenticated" badge in the chat bubble when the email passed SPF/DKIM/DMARC (instead of warning tags); the full authentication status is in the details</item>

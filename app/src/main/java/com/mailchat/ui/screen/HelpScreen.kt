@@ -117,6 +117,10 @@ fun HelpScreen(
                 text = stringResource(R.string.help_subject_text)
             )
             HelpSection(
+                title = stringResource(R.string.help_delayed_send_title),
+                text = stringResource(R.string.help_delayed_send_text)
+            )
+            HelpSection(
                 title = stringResource(R.string.help_embedded_images_title),
                 text = stringResource(R.string.help_embedded_images_text)
             )
