@@ -346,6 +346,16 @@ fun ChatDetailScreen(
         }
     }
 
+    // Stopped delayed send: move the subject back into the subject field so the message can be
+    // edited and sent again (the body is restored directly into composeText by the ViewModel).
+    LaunchedEffect(uiState.restoredSubject) {
+        uiState.restoredSubject?.let { subject ->
+            selectedSubject = subject
+            viewModel.onSubjectChange(subject)
+            viewModel.clearRestoredSubject()
+        }
+    }
+
     val recordPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->

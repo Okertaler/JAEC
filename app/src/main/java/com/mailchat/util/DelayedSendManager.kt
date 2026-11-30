@@ -44,7 +44,9 @@ data class PendingSend(
     /** Epoch millis when the email should be sent. */
     val scheduledTime: Long,
     /** The raw compose text (without quote/signature), restored when the send is stopped. */
-    val composeText: String
+    val composeText: String,
+    /** The plain subject (before encryption), restored to the subject field when the send is stopped. */
+    val composeSubject: String
 )
 
 /** What happened to a pending send (observed by the ViewModels for DB/UI cleanup). */

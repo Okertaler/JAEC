@@ -76,6 +76,11 @@ data class ChatDetailUiState(
     val followUps: List<com.mailchat.ai.GeminiService.FollowUp> = emptyList(),
     val isGeneratingFollowUps: Boolean = false,
     val draftSubject: String? = null,
+    /**
+     * Subject to fill into the subject field (one-shot). Set when a delayed send is stopped so
+     * the message can be edited and sent again. Consumed (and cleared) by the screen.
+     */
+    val restoredSubject: String? = null,
     val selectedRecipient: String? = null,
     val replyQuote: String? = null,
     val composeCc: String = "",
@@ -249,11 +254,16 @@ class ChatDetailViewModel @Inject constructor(
                         }
                     }
                     is com.mailchat.util.PendingSendEvent.Cancelled -> {
-                        // The user stopped the send: restore the compose text so it can be
-                        // edited and sent again (the local chat copy is deleted by the manager).
+                        // The user stopped the send: move the message back into the compose
+                        // fields (body + subject) so it can be edited and sent again (the local
+                        // chat copy is deleted by the manager).
                         if (event.send.chatId == chatId) {
                             _uiState.update {
-                                it.copy(composeText = event.send.composeText, sendError = null)
+                                it.copy(
+                                    composeText = event.send.composeText,
+                                    restoredSubject = event.send.composeSubject,
+                                    sendError = null
+                                )
                             }
                         }
                     }
@@ -1094,6 +1104,11 @@ class ChatDetailViewModel @Inject constructor(
     fun onSubjectChange(subject: String) {
         currentSubject = subject
         scheduleDraftSave()
+    }
+
+    /** Clears the one-shot [ChatDetailUiState.restoredSubject] after the screen consumed it. */
+    fun clearRestoredSubject() {
+        _uiState.update { it.copy(restoredSubject = null) }
     }
 
     fun toggleQuote() {
@@ -2660,7 +2675,8 @@ class ChatDetailViewModel @Inject constructor(
                             bodyFormat = bodyFormat,
                             isEncrypted = isEncryptedMsg,
                             scheduledTime = System.currentTimeMillis() + delayMs,
-                            composeText = rawBody
+                            composeText = rawBody,
+                            composeSubject = replySubject
                         ),
                         smtpService
                     )
