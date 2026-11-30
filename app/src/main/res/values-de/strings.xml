@@ -1459,6 +1459,16 @@
     <string name="sig_no_key">Kein Absender-Key</string>
     <string name="auth_failed">Authentifizierung fehlgeschlagen</string>
     <string name="auth_unverified">Nicht authentifiziert</string>
+    <string name="auth_verified">Authentifiziert</string>
+    <string name="auth_unknown">Unbekannt</string>
+    <string name="message_details">Details</string>
+    <string name="details_from">Von</string>
+    <string name="details_date">Datum</string>
+    <string name="details_cc">Cc</string>
+    <string name="details_bcc">Bcc</string>
+    <string name="details_tags">Tags</string>
+    <string name="details_no_tags">Keine Tags</string>
+    <string name="details_authentication">Authentifizierung</string>
     <string name="widget_no_emails">Noch keine E-Mails</string>
     <string name="widget_description">Zeigt deine letzten E-Mails. Tippe auf eine, um sie in JAEC zu öffnen.</string>
     <string name="widget_title">Startbildschirm-Widget</string>

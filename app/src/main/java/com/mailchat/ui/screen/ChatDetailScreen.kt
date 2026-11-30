@@ -72,6 +72,7 @@ import androidx.compose.material.icons.automirrored.filled.Forward
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Create
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Label
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LocationOn
@@ -221,6 +222,8 @@ fun ChatDetailScreen(
     var selectedMessage by remember { mutableStateOf<Message?>(null) }
     var messageToDelete by remember { mutableStateOf<Message?>(null) }
     var messageMenuFor by remember { mutableStateOf<Message?>(null) }
+    // Message whose details (tags + authentication) are shown in a dialog.
+    var detailsMessage by remember { mutableStateOf<Message?>(null) }
     // Message pending a smiley rating (one of EmailRating.ALL). Shown in a dialog with the smileys.
     var ratingMessage by remember { mutableStateOf<Message?>(null) }
     var customTagMessage by remember { mutableStateOf<Message?>(null) }
@@ -2028,6 +2031,31 @@ fun ChatDetailScreen(
                                     )
                                 }
                             }
+                            // Details: shows the email details (all tags + authentication status)
+                            // in a dialog. Second-to-last item of the menu, (i) icon.
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        messageMenuFor = null
+                                        detailsMessage = actionMessage
+                                    }
+                                    .padding(horizontal = 24.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Info,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(22.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Spacer(modifier = Modifier.width(16.dp))
+                                Text(
+                                    text = stringResource(R.string.message_details),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -2119,6 +2147,156 @@ fun ChatDetailScreen(
             dismissButton = {
                 TextButton(onClick = { ratingMessage = null }) {
                     Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
+
+    // Details dialog: shows the email details — all tags of the message and the
+    // authentication status (SPF/DKIM/DMARC). Opened from the long-press menu ((i) item).
+    detailsMessage?.let { msg ->
+        // All tags currently set on the message (the same tags as the badges below the bubble).
+        val tags = mutableListOf<String>()
+        if (msg.isProcessed) tags.add(stringResource(R.string.mark_processed))
+        if (msg.isTodo) tags.add(stringResource(R.string.mark_todo))
+        if (msg.isSpam) {
+            tags.add(
+                when (msg.spamCategory) {
+                    "phishing" -> stringResource(R.string.spam_phishing)
+                    "unwanted_ad" -> stringResource(R.string.spam_unwanted)
+                    "newsletter" -> stringResource(R.string.spam_newsletter)
+                    else -> stringResource(R.string.spam)
+                }
+            )
+        }
+        if (com.mailchat.util.EmailRating.isValid(msg.rating)) {
+            tags.add("${stringResource(R.string.rate_email)}: ${msg.rating}")
+        }
+        if (msg.isEncrypted) tags.add(stringResource(R.string.secure_encrypted))
+        if (msg.signatureStatus.isNotBlank()) {
+            tags.add(
+                when (msg.signatureStatus) {
+                    "VERIFIED" -> stringResource(R.string.sig_verified)
+                    "INVALID" -> stringResource(R.string.sig_invalid)
+                    "NOT_SIGNED" -> stringResource(R.string.sig_not_signed)
+                    else -> stringResource(R.string.sig_no_key)
+                }
+            )
+        }
+        if (!msg.isStickyNote && msg.summary.isNotBlank()) tags.add("AI")
+        if (msg.customTag.isNotBlank()) tags.add(msg.customTag)
+        if (msg.isStickyNote) tags.add(stringResource(R.string.sticky_note_not_sent))
+        // Authentication status: "Authentifiziert" when at least one mechanism (SPF/DKIM/DMARC)
+        // passed, "Nicht authentifiziert" when info is available but nothing passed,
+        // "Unbekannt" when no authentication headers were present at all.
+        val (authLabel, authColor) = when {
+            msg.authStatus.isBlank() ->
+                stringResource(R.string.auth_unknown) to MaterialTheme.colorScheme.onSurfaceVariant
+            com.mailchat.util.EmailAuth.hasFailure(msg.authStatus) ->
+                stringResource(R.string.auth_failed) to Color(0xFFD32F2F)
+            com.mailchat.util.EmailAuth.isUnauthenticated(msg.authStatus) ->
+                stringResource(R.string.auth_unverified) to Color(0xFFF9A825)
+            else ->
+                stringResource(R.string.auth_verified) to Color(0xFF4CAF50)
+        }
+        AlertDialog(
+            onDismissRequest = { detailsMessage = null },
+            title = { Text(stringResource(R.string.message_details)) },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                        Text(
+                            text = stringResource(R.string.details_from),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.width(110.dp)
+                        )
+                        Text(
+                            text = msg.from,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                        Text(
+                            text = stringResource(R.string.details_date),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.width(110.dp)
+                        )
+                        Text(
+                            text = DateUtils.formatFull(msg.timestamp),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                    if (msg.cc.isNotBlank()) {
+                        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                            Text(
+                                text = stringResource(R.string.details_cc),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.width(110.dp)
+                            )
+                            Text(
+                                text = msg.cc,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                    }
+                    if (msg.bcc.isNotBlank()) {
+                        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                            Text(
+                                text = stringResource(R.string.details_bcc),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.width(110.dp)
+                            )
+                            Text(
+                                text = msg.bcc,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.details_tags),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (tags.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.details_no_tags),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        tags.forEach { tag ->
+                            Text(
+                                text = tag,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(vertical = 1.dp)
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.details_authentication),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = authLabel,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = authColor
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { detailsMessage = null }) {
+                    Text(stringResource(R.string.close))
                 }
             }
         )
