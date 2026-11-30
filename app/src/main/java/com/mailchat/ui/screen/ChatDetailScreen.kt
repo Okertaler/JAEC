@@ -5585,6 +5585,9 @@ private fun FullEmailView(
             // Nur externe Bild-Referenzen (Download nötig) entfernen, cid-/data-Bilder bleiben
             h = h.replace(Regex("<img[^>]*src\\s*=\\s*[\"'](?!cid:|data:)[^\"']*['\"][^>]*>", RegexOption.IGNORE_CASE), "")
         }
+        // Safe message view: strip scripts, iframes, event handlers and dangerous URLs/CSS so
+        // the (JS-disabled) WebView can never execute attacker code from the email.
+        h = com.mailchat.util.HtmlSanitizer.sanitize(h)
         if (h.contains("<")) {
             selectionCss + h
         } else {
@@ -5950,7 +5953,9 @@ private fun FullEmailView(
                             isFocusableInTouchMode = true
                             isHapticFeedbackEnabled = true
                             settings.apply {
-                                javaScriptEnabled = true
+                                // Safe message view: JavaScript is never enabled for email
+                                // content (the HTML is sanitized in HtmlSanitizer).
+                                javaScriptEnabled = false
                                 blockNetworkImage = !loadImages
                                 builtInZoomControls = true
                                 displayZoomControls = false

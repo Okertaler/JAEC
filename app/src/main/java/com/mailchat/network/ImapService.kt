@@ -389,6 +389,55 @@ class ImapService @Inject constructor(
         }
     }
 
+    /**
+     * Sets (or clears) the \Seen flag of the messages with the given Message-IDs on the IMAP
+     * server, so the read status is synchronized two-way (e.g. Thunderbird shows the message
+     * as read too). Searches all incoming sync folders; folders where the message is not found
+     * are skipped silently. Failures are logged, never thrown (read-status sync is best-effort).
+     */
+    suspend fun setMessageSeen(
+        account: EmailAccount,
+        messageIds: List<String>,
+        seen: Boolean
+    ) = withContext(Dispatchers.IO) {
+        val validIds = messageIds.filter { it.isNotBlank() }
+        if (validIds.isEmpty()) return@withContext
+        try {
+            val store = connectStore(account)
+            try {
+                val terms = validIds.map { MessageIDTerm(it) }
+                val search = if (terms.size == 1) terms[0]
+                    else javax.mail.search.OrTerm(terms.toTypedArray())
+
+                val folders = getSyncFolders(account).filter { !isOutgoingFolder(it) }
+                for (folderName in folders) {
+                    try {
+                        val folder = store.getFolder(folderName)
+                        if (!folder.exists()) continue
+                        folder.open(Folder.READ_WRITE)
+                        try {
+                            val found = folder.search(search)
+                            for (msg in found) {
+                                msg.setFlag(Flags.Flag.SEEN, seen)
+                            }
+                            // close(true) saves the flag changes to the server.
+                            folder.close(true)
+                            if (found.isNotEmpty()) return@withContext
+                        } finally {
+                            try { if (folder.isOpen) folder.close(false) } catch (_: Exception) {}
+                        }
+                    } catch (e: Exception) {
+                        android.util.Log.w("MailchatSync", "setSeen in $folderName failed", e)
+                    }
+                }
+            } finally {
+                store.close()
+            }
+        } catch (e: Exception) {
+            android.util.Log.w("MailchatSync", "setSeen failed", e)
+        }
+    }
+
     private fun findSentFolder(store: Store): String? {
         val sentFolders = listOf("Sent", "Sent Messages", "INBOX.Sent", "INBOX/Sent", "Sent Items")
         for (name in sentFolders) {
@@ -962,6 +1011,10 @@ class ImapService @Inject constructor(
             val cc = parseAddressListHeader(mail, "Cc")
             val bcc = parseAddressListHeader(mail, "Bcc")
 
+            // Email authentication (SPF/DKIM/DMARC) from the server-written headers. Only
+            // meaningful for incoming mail; "" = unknown (no warning shown in the UI).
+            val authStatus = if (isIncoming) com.mailchat.util.EmailAuth.parse(mail) else ""
+
             val message = Message(
                 from = normalizedFrom,
                 subject = subject,
@@ -973,7 +1026,8 @@ class ImapService @Inject constructor(
                 cc = cc,
                 bcc = bcc,
                 isEncrypted = isEncryptedMsg,
-                signatureStatus = signatureStatus
+                signatureStatus = signatureStatus,
+                authStatus = authStatus
             )
 
             val toRecipients = (mail.getRecipients(javax.mail.Message.RecipientType.TO) ?: emptyArray())

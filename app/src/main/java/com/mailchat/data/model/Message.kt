@@ -53,6 +53,13 @@ data class Message(
     val customTag: String = "",
     val isEncrypted: Boolean = false,
     val signatureStatus: String = "",
+    /**
+     * Email authentication result (incoming mail only), parsed from the Authentication-Results /
+     * Received-SPF headers. Compact form: "spf=pass;dkim=fail;dmarc=pass" (only the mechanisms
+     * that were reported). Empty = unknown (no headers, outgoing mail, sticky notes).
+     * See [com.mailchat.util.EmailAuth].
+     */
+    val authStatus: String = "",
     /** The poll ID when this message is a poll or a poll answer ("" otherwise). */
     val pollId: String = "",
     /** True when this message is a poll answer (hidden in the chat, counted in the poll). */

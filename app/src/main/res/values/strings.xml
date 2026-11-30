@@ -1443,6 +1443,8 @@
     <string name="sig_invalid">Invalid signature</string>
     <string name="sig_not_signed">Not signed</string>
     <string name="sig_no_key">No sender key</string>
+    <string name="auth_failed">Authentication failed</string>
+    <string name="auth_unverified">Not authenticated</string>
     <string name="widget_no_emails">No emails yet</string>
     <string name="widget_description">Shows your latest emails. Tap one to open it in JAEC.</string>
     <string name="widget_title">Home-screen widget</string>

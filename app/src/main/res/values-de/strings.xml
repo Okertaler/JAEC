@@ -1443,6 +1443,8 @@
     <string name="sig_invalid">Signatur ungültig</string>
     <string name="sig_not_signed">Nicht signiert</string>
     <string name="sig_no_key">Kein Absender-Key</string>
+    <string name="auth_failed">Authentifizierung fehlgeschlagen</string>
+    <string name="auth_unverified">Nicht authentifiziert</string>
     <string name="widget_no_emails">Noch keine E-Mails</string>
     <string name="widget_description">Zeigt deine letzten E-Mails. Tippe auf eine, um sie in JAEC zu öffnen.</string>
     <string name="widget_title">Startbildschirm-Widget</string>

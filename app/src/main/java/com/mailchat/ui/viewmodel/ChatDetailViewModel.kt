@@ -572,7 +572,28 @@ class ChatDetailViewModel @Inject constructor(
 
     fun markAsRead() {
         viewModelScope.launch {
+            // Collect the messages that are about to become read (incoming, with a Message-ID)
+            // so their \Seen flag can be synchronized to the IMAP server (two-way sync: the
+            // message shows as read in other clients, e.g. Thunderbird, too).
+            val chat = chatRepository.getChatById(chatId)
+            val toSync = if (chat != null) {
+                messageRepository.getMessagesByChatSync(chatId)
+                    .filter { it.isIncoming && !it.isRead && it.messageId.isNotBlank() && !it.isStickyNote }
+                    .map { it.messageId }
+            } else emptyList()
             messageRepository.markAllRead(chatId)
+            if (toSync.isNotEmpty()) {
+                chat?.let { c ->
+                    val account = accountRepository.getAccountById(c.accountId)
+                    if (account != null) {
+                        try {
+                            imapService.setMessageSeen(account, toSync, seen = true)
+                        } catch (e: Exception) {
+                            com.mailchat.ai.AppLogger.log(appContext, "setSeen sync failed: ${e.message}")
+                        }
+                    }
+                }
+            }
             chatRepository.getChatById(chatId)?.let { chat ->
                 chatRepository.updateChat(chat.copy(unreadCount = 0))
             }
