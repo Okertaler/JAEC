@@ -21,14 +21,14 @@ JAEC – Just Another Email Client – but it's a chat client.
 
 In der Play Console unter **Release → What's new** eintragen.
 
-### Englisch (401 Zeichen)
+### Englisch (487 Zeichen)
 ```
-New: Security settings – block screenshots & screen recording, device lock (PIN/pattern/biometrics) for app & settings (content hidden while locked). Message details (long-press → Details) now show recipient, size, encryption, spam category & attachment names. Green "Authenticated" badge in the chat bubble when SPF/DKIM/DMARC passed. Help icons in the details & auth status. Fixed: subject restored when a delayed send is stopped.
+New: delayed send (1 min or a time you pick) with countdown & stop; security settings (block screenshots, device lock, content hidden while locked); safe message view (email HTML without JavaScript, sanitized); read status synced to the IMAP server; extended message details (recipient, size, encryption, spam, attachments); green "Authenticated" badge + warning on failed SPF/DKIM/DMARC; help icons; "Mark" in the long-press menu. Fixed: subject restored when a delayed send is stopped.
 ```
 
-### Deutsch (438 Zeichen)
+### Deutsch (492 Zeichen)
 ```
-Neu: Sicherheits-Einstellungen – Screenshots & Bildschirmaufnahmen blockieren, Gerätesperre (PIN/Muster/Biometrie) für App & Einstellungen (Content bleibt beim Sperren verborgen). Nachrichten-Details (Langdruck → Details) zeigen jetzt Empfänger, Größe, Verschlüsselung, Spam-Kategorie & Anhangsnamen. Grünes „Authentifiziert"-Badge in der Chatblase bei bestandener SPF/DKIM/DMARC-Prüfung. Help-Icons in Details & Auth-Status. Behoben: Betreff wird beim Stoppen des verzögerten Sendens wiederhergestellt.
+Neu: Verzögertes Senden (1 Min. oder Zeitpunkt) mit Countdown & Stop; Sicherheits-Einstellungen (Screenshots blockieren, Gerätesperre, Content beim Sperren verborgen); sichere HTML-Ansicht (ohne JavaScript, bereinigt); Gelesen-Status-Sync zum IMAP-Server; erweiterte Nachrichten-Details (Empfänger, Größe, Verschlüsselung, Spam); grünes „Authentifiziert"-Badge + Warnung bei fehlgeschlagener Prüfung; „Markieren" im Langdruck-Menü. Behoben: Betreff-Restore beim Stopp des verzögerten Sendens.
 ```
 
 > Hinweis: In der Play Console unter **Release → What's new** wird der Text **ohne** die `<de-DE>`/`<en-GB>`-Tags eingetragen (die Tags sind nur für `version.md` im Repo). Pro Sprache ein eigener Eintrag, jeweils ≤ 500 Zeichen.

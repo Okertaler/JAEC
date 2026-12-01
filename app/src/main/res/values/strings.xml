@@ -643,8 +643,10 @@
         <item>New: Delayed send – schedule emails to go out later: "Send after 1 minute" delays every send by one minute, "Ask before each send" shows a dialog before each send (send now, in 1–60 minutes, or at a specific date &amp; time); a countdown is shown below the message with a stop button</item>
         <item>New: "Mark" in the message long-press menu – opens the multi-select mode with the message pre-selected</item>
         <item>New: Security settings – block screenshots and screen recording, and ask for the device lock (PIN, pattern, biometrics) when the app or the settings are opened; the app content is hidden (splash screen) while the app is locked</item>
+        <item>New: Safe message view – email HTML is rendered with JavaScript disabled and sanitized (scripts, iframes, event handlers and dangerous URLs/CSS are stripped)</item>
+        <item>New: Read status is now synchronized to the IMAP server – marking a chat as read also marks the messages as read in other clients (e.g. Thunderbird)</item>
         <item>Improved: Message details (long-press → Details) now show the recipient, the size (text + attachments), the encryption status, the spam category and the attachment names</item>
-        <item>Improved: A green "Authenticated" badge in the chat bubble when the email passed SPF/DKIM/DMARC (instead of warning tags); the full authentication status is in the details</item>
+        <item>Improved: A green "Authenticated" badge in the chat bubble when the email passed SPF/DKIM/DMARC (instead of warning tags); a warning when the authentication failed; the full authentication status is in the details</item>
         <item>New: Help icons in the message details (explains the fields) and next to the authentication status (explains SPF/DKIM/DMARC)</item>
         <item>Fixed: The subject is restored to the compose field when a delayed send is stopped</item>
     </string-array>

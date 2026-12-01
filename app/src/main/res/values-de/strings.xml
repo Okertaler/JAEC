@@ -643,8 +643,10 @@
         <item>Neu: Verzögertes Senden – E-Mails später senden lassen: „Nach 1 Minute senden" verzögert jedes Senden um eine Minute, „Vor jedem Senden fragen" zeigt vor jedem Senden einen Dialog (sofort senden, in 1–60 Minuten oder zu einem bestimmten Datum &amp; Uhrzeit); unter der Nachricht erscheint ein Countdown mit Stop-Button</item>
         <item>Neu: „Markieren" im Langdruck-Menü der Nachricht – öffnet die Mehrfachauswahl mit der Nachricht vorselektiert</item>
         <item>Neu: Sicherheits-Einstellungen – Screenshots und Bildschirmaufnahmen blockieren und nach der Gerätesperre (PIN, Muster, Biometrie) fragen, wenn die App oder die Einstellungen geöffnet werden; der App-Content wird beim Sperren ausgeblendet (Splash-Screen)</item>
+        <item>Neu: Sichere Nachrichtenansicht – E-Mail-HTML wird ohne JavaScript gerendert und bereinigt (Scripts, iframes, Event-Handler und gefährliche URLs/CSS werden entfernt)</item>
+        <item>Neu: Der Gelesen-Status wird jetzt an den IMAP-Server synchronisiert – ein Chat als gelesen zu markieren, markiert die Nachrichten auch in anderen Clients (z. B. Thunderbird) als gelesen</item>
         <item>Verbessert: Nachrichten-Details (Langdruck → Details) zeigen jetzt den Empfänger, die Größe (Text + Anhänge), den Verschlüsselungsstatus, die Spam-Kategorie und die Anhangsnamen</item>
-        <item>Verbessert: Grünes „Authentifiziert"-Badge in der Chatblase, wenn die E-Mail SPF/DKIM/DMARC bestanden hat (statt Warn-Tags); der volle Authentifizierungsstatus steht in den Details</item>
+        <item>Verbessert: Grünes „Authentifiziert"-Badge in der Chatblase, wenn die E-Mail SPF/DKIM/DMARC bestanden hat (statt Warn-Tags); eine Warnung, wenn die Authentifizierung fehlgeschlagen ist; der volle Authentifizierungsstatus steht in den Details</item>
         <item>Neu: Help-Icons in den Nachrichten-Details (erklären die Felder) und neben dem Authentifizierungsstatus (erklärt SPF/DKIM/DMARC)</item>
         <item>Behoben: Der Betreff wird beim Stoppen des verzögerten Sendens wieder in das Betreff-Feld übernommen</item>
     </string-array>
