@@ -255,58 +255,16 @@ fun ComposeEmailScreen(
                 modifier = Modifier.fillMaxWidth()
             )
             if (contactPickerOpen) {
-                Dialog(
-                    onDismissRequest = { contactPickerOpen = false },
-                    properties = DialogProperties(usePlatformDefaultWidth = false)
-                ) {
-                    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface) {
-                        Column(modifier = Modifier.fillMaxSize().padding(12.dp)) {
-                            Text(stringResource(R.string.select_contact), style = MaterialTheme.typography.titleMedium)
-                            Spacer(modifier = Modifier.height(8.dp))
-                            LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                items(uiState.contacts) { contact ->
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .clickable {
-                                                if (contact.email.isNotBlank() && contact.email !in recipientList) {
-                                                    to = if (to.isBlank()) contact.email else "$to, ${contact.email}"
-                                                }
-                                                contactPickerOpen = false
-                                            }
-                                            .padding(8.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        if (!contact.photoUri.isNullOrBlank()) {
-                                            AsyncImage(
-                                                model = contact.photoUri,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(36.dp).clip(CircleShape),
-                                                contentScale = ContentScale.Crop
-                                            )
-                                        } else {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(36.dp)
-                                                    .clip(CircleShape)
-                                                    .background(MaterialTheme.colorScheme.primaryContainer),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Icon(Icons.Default.Person, contentDescription = null, modifier = Modifier.size(20.dp))
-                                            }
-                                        }
-                                        Spacer(modifier = Modifier.width(10.dp))
-                                        Column {
-                                            Text(contact.name.ifBlank { contact.email }, style = MaterialTheme.typography.bodyMedium)
-                                            Text(contact.email, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        }
-                                    }
-                                }
-                            }
+                com.mailchat.ui.component.ContactPickerDialog(
+                    contacts = uiState.contacts,
+                    onSelect = { contact ->
+                        if (contact.email.isNotBlank() && contact.email !in recipientList) {
+                            to = if (to.isBlank()) contact.email else "$to, ${contact.email}"
                         }
-                    }
-                }
+                        contactPickerOpen = false
+                    },
+                    onDismiss = { contactPickerOpen = false }
+                )
             }
             // CC/BCC (optional, collapsed by default).
             TextButton(onClick = { showCcBcc = !showCcBcc }) {

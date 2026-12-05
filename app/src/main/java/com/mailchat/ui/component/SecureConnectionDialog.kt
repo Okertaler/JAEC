@@ -658,72 +658,15 @@ fun SecureConnectionDialog(
     )
 
     if (showContactPicker) {
-        androidx.compose.ui.window.Dialog(
-            onDismissRequest = { showContactPicker = false },
-            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
-        ) {
-            Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface) {
-                Column(modifier = Modifier.fillMaxSize().padding(12.dp)) {
-                    Text(stringResource(R.string.select_contact), style = MaterialTheme.typography.titleMedium)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    androidx.compose.foundation.lazy.LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        items(contacts) { contact ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .clickable {
-                                        targetEmail = contact.email.lowercase()
-                                        emailInput = contact.email.lowercase()
-                                        showContactPicker = false
-                                    }
-                                    .padding(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                val contactBitmap = remember(contact.photoUri) {
-                                    if (!contact.photoUri.isNullOrBlank()) {
-                                        try {
-                                            val uri = android.net.Uri.parse(contact.photoUri)
-                                            val inputStream = context.contentResolver.openInputStream(uri)
-                                            if (inputStream != null) {
-                                                val bitmap = android.graphics.BitmapFactory.decodeStream(inputStream)
-                                                inputStream.close()
-                                                bitmap?.asImageBitmap()
-                                            } else null
-                                        } catch (_: Exception) { null }
-                                    } else null
-                                }
-                                if (contactBitmap != null) {
-                                    androidx.compose.foundation.Image(
-                                        bitmap = contactBitmap,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(36.dp).clip(CircleShape),
-                                        contentScale = androidx.compose.ui.layout.ContentScale.Crop
-                                    )
-                                } else {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(36.dp)
-                                            .clip(androidx.compose.foundation.shape.CircleShape)
-                                            .background(MaterialTheme.colorScheme.primaryContainer),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(Icons.Default.Person, contentDescription = null, modifier = Modifier.size(20.dp))
-                                    }
-                                }
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Column {
-                                    Text(contact.name.ifBlank { contact.email }, style = MaterialTheme.typography.bodyMedium)
-                                    Text(contact.email, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        com.mailchat.ui.component.ContactPickerDialog(
+            contacts = contacts.map { com.mailchat.service.Contact(it.name, it.email, it.photoUri) },
+            onSelect = { contact ->
+                targetEmail = contact.email.lowercase()
+                emailInput = contact.email.lowercase()
+                showContactPicker = false
+            },
+            onDismiss = { showContactPicker = false }
+        )
     }
 }
 

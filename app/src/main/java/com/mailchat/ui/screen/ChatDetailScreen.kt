@@ -3442,61 +3442,19 @@ fun ChatDetailScreen(
                 }
             }
         )
-        // New contact picker (same as new email / share): full-screen dialog with photos.
+        // New contact picker (same as new email / share): full-screen dialog with photos + search.
         if (showForwardContactPicker) {
-            Dialog(
-                onDismissRequest = { showForwardContactPicker = false },
-                properties = DialogProperties(usePlatformDefaultWidth = false)
-            ) {
-                Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface) {
-                    Column(modifier = Modifier.fillMaxSize().padding(12.dp)) {
-                        Text(stringResource(R.string.select_contact), style = MaterialTheme.typography.titleMedium)
-                        Spacer(modifier = Modifier.height(8.dp))
-                        LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            items(uiState.contacts) { contact ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .clickable {
-                                            if (contact.email.isNotBlank()) {
-                                                forwardTo = contact.email
-                                                forwardContactName = contact.name
-                                            }
-                                            showForwardContactPicker = false
-                                        }
-                                        .padding(8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    if (!contact.photoUri.isNullOrBlank()) {
-                                        AsyncImage(
-                                            model = contact.photoUri,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(36.dp).clip(CircleShape),
-                                            contentScale = ContentScale.Crop
-                                        )
-                                    } else {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(36.dp)
-                                                .clip(CircleShape)
-                                                .background(MaterialTheme.colorScheme.primaryContainer),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(Icons.Default.Person, contentDescription = null, modifier = Modifier.size(20.dp))
-                                        }
-                                    }
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Column {
-                                        Text(contact.name.ifBlank { contact.email }, style = MaterialTheme.typography.bodyMedium)
-                                        Text(contact.email, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    }
-                                }
-                            }
-                        }
+            com.mailchat.ui.component.ContactPickerDialog(
+                contacts = uiState.contacts,
+                onSelect = { contact ->
+                    if (contact.email.isNotBlank()) {
+                        forwardTo = contact.email
+                        forwardContactName = contact.name
                     }
-                }
-            }
+                    showForwardContactPicker = false
+                },
+                onDismiss = { showForwardContactPicker = false }
+            )
         }
     }
 
@@ -3820,6 +3778,13 @@ fun ChatDetailScreen(
                         }
                     }
                     Spacer(modifier = Modifier.height(12.dp))
+                    // Heading above the recipient block (the list of recipient addresses).
+                    Text(
+                        text = stringResource(R.string.recipient_address),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
                     if (isGroup) {
                         Row(
                             modifier = Modifier
@@ -4268,56 +4233,14 @@ private fun FullComposeOverlay(
 
     if (contactPickerFor != null) {
         val field = contactPickerFor!!
-        Dialog(
-            onDismissRequest = { contactPickerFor = null },
-            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
-        ) {
-            Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface) {
-                Column(modifier = Modifier.fillMaxSize().padding(12.dp)) {
-                    Text(stringResource(R.string.select_contact), style = MaterialTheme.typography.titleMedium)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        items(contacts) { contact ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .clickable {
-                                        appendContact(field, contact.email)
-                                        contactPickerFor = null
-                                    }
-                                    .padding(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                if (!contact.photoUri.isNullOrBlank()) {
-                                    AsyncImage(
-                                        model = contact.photoUri,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(36.dp).clip(CircleShape),
-                                        contentScale = ContentScale.Crop
-                                    )
-                                } else {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(36.dp)
-                                            .clip(CircleShape)
-                                            .background(MaterialTheme.colorScheme.primaryContainer),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(Icons.Default.Person, contentDescription = null, modifier = Modifier.size(20.dp))
-                                    }
-                                }
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Column {
-                                    Text(contact.name.ifBlank { contact.email }, style = MaterialTheme.typography.bodyMedium)
-                                    Text(contact.email, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        com.mailchat.ui.component.ContactPickerDialog(
+            contacts = contacts,
+            onSelect = { contact ->
+                appendContact(field, contact.email)
+                contactPickerFor = null
+            },
+            onDismiss = { contactPickerFor = null }
+        )
     }
     if (showCompressDialog) {
         CompressPasswordDialog(

@@ -150,6 +150,7 @@
     <string name="format_help_title">Formatting toolbar</string>
     <string name="format_help_text">The formatting toolbar only affects the message field. It can be scrolled horizontally to reveal more functions. If no text is selected, the formatting is applied to the entire text.\n\nFunctions:\n• Compress: attach the message as an encrypted ZIP archive\n• Mic: voice recording (long-press)\n• AI: AI reply suggestion\n• Bold / Italic / Underline\n• Text color / Highlight color\n• Align left / Center / Right\n• A− / A+: decrease / increase font size\n• Font: choose font family\n• Bullet list / Numbered list</string>
     <string name="select_recipient">Select recipient</string>
+    <string name="recipient_address">Recipient address</string>
     <string name="contact_name">Contact name</string>
     <string name="filter_favorites">Favorites</string>
     <string name="filter_unread">Unread</string>
@@ -1278,6 +1279,7 @@
         <item>Attachments and background images</item>
     </string-array>
     <string name="select_contact">Select contact</string>
+    <string name="search_contacts">Search contacts</string>
     <string name="mark_important">Mark as important</string>
     <string name="hide_quote">Hide quote</string>
     <string name="show_quote">Show quote</string>

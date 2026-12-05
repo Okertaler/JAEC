@@ -150,6 +150,7 @@
     <string name="format_help_title">Formatierungsleiste</string>
     <string name="format_help_text">Die Formatierungsleiste wirkt nur im Nachrichtenfeld. Sie lässt sich horizontal verschieben, um weitere Funktionen zu sehen. Wenn kein Text markiert ist, wird die Formatierung auf den gesamten Text angewendet.\n\nFunktionen:\n• Komprimieren: Nachricht als verschlüsseltes ZIP-Archiv anhängen\n• Mikrofon: Sprachaufnahme (gedrückt halten)\n• KI: Antwortvorschlag per KI\n• Fett / Kursiv / Unterstrichen\n• Schriftfarbe / Hintergrundfarbe\n• Linksbündig / Zentriert / Rechtsbündig\n• A− / A+: Schriftgröße verkleinern / vergrößern\n• Schriftart: Schriftart wählen\n• Aufzählung / Nummerierung</string>
     <string name="select_recipient">Empfänger auswählen</string>
+    <string name="recipient_address">Empfänger-Adresse</string>
     <string name="contact_name">Kontaktname</string>
     <string name="filter_favorites">Favoriten</string>
     <string name="filter_unread">Ungelesen</string>
@@ -1278,6 +1279,7 @@
         <item>Anhänge und Hintergrundbilder</item>
     </string-array>
     <string name="select_contact">Kontakt auswählen</string>
+    <string name="search_contacts">Kontakte durchsuchen</string>
     <string name="mark_important">Als wichtig markieren</string>
     <string name="hide_quote">Zitat ausblenden</string>
     <string name="show_quote">Zitat anzeigen</string>

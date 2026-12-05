@@ -76,7 +76,14 @@ object GeminiService {
         if (openAiApiKey.isNotBlank()) this.openAiApiKey = openAiApiKey
         if (openAiModel.isNotBlank()) this.openAiModel = openAiModel
         OpenAiService.setContext(context)
-        AppLogger.log(context, "Provider set to: $provider, endpoint=$openAiEndpoint, model=$openAiModel")
+        // Only log the API endpoint / OpenAI model for the API provider. For the on-device
+        // provider these are irrelevant and only confuse (the user sees an "endpoint" even
+        // though nothing is sent to any server).
+        if (provider == PROVIDER_OPENAI) {
+            AppLogger.log(context, "Provider set to: $provider, endpoint=$openAiEndpoint, model=$openAiModel")
+        } else {
+            AppLogger.log(context, "Provider set to: $provider")
+        }
     }
 
     fun isApiProvider(): Boolean = provider == PROVIDER_OPENAI

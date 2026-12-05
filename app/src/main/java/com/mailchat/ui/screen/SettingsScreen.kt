@@ -2030,114 +2030,6 @@ fun SettingsScreen(
             SectionDivider()
 
             CollapsibleSectionHeader(
-                title = "📋 " + stringResource(R.string.general),
-                expanded = generalExpanded,
-                onToggle = { generalExpanded = !generalExpanded },
-                helpTitle = stringResource(R.string.help_contact_title),
-                helpText = stringResource(R.string.help_contact_text)
-            )
-
-            if (generalExpanded) {
-
-            ListItem(
-                headlineContent = { Text("👤 " + stringResource(R.string.manage_contacts)) },
-                supportingContent = { Text(stringResource(R.string.manage_contacts_desc)) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = {
-                        try {
-                            val intent = android.content.Intent(
-                                android.content.Intent.ACTION_VIEW,
-                                android.provider.ContactsContract.Contacts.CONTENT_URI
-                            )
-                            context.startActivity(intent)
-                        } catch (_: Exception) {
-                        }
-                    })
-            )
-
-            SectionDivider()
-
-            var showLangDropdown by remember { mutableStateOf(false) }
-            val langOptions = listOf(
-                LanguageUtils.SYSTEM to stringResource(R.string.language_system),
-                LanguageUtils.GERMAN to stringResource(R.string.language_german),
-                LanguageUtils.ENGLISH to stringResource(R.string.language_english)
-            )
-            // firstOrNull + fallback: a stored value that is not in the list (e.g. from an
-            // older app version) must not crash the screen.
-            val currentLangLabel = langOptions.firstOrNull { it.first == selectedLanguage }?.second
-                ?: stringResource(R.string.language_system)
-            ListItem(
-                headlineContent = { Text("🌐 " + stringResource(R.string.language)) },
-                supportingContent = { Text(currentLangLabel) },
-                trailingContent = {
-                    androidx.compose.material3.DropdownMenu(
-                        expanded = showLangDropdown,
-                        onDismissRequest = { showLangDropdown = false }
-                    ) {
-                        langOptions.forEach { (value, label) ->
-                            androidx.compose.material3.DropdownMenuItem(
-                                text = { Text(label) },
-                                onClick = {
-                                    showLangDropdown = false
-                                    selectedLanguage = value
-                                    LanguageUtils.setLanguage(context, value)
-                                    activity?.recreate()
-                                }
-                            )
-                        }
-                    }
-                    TextButton(onClick = { showLangDropdown = true }) {
-                        Text(currentLangLabel)
-                    }
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            SectionDivider()
-
-            var showDisplayDropdown by remember { mutableStateOf(false) }
-            val displayOptions = listOf(
-                SettingsUtils.DARK_MODE_SYSTEM to stringResource(R.string.dark_mode_system),
-                SettingsUtils.DARK_MODE_LIGHT to stringResource(R.string.dark_mode_light),
-                SettingsUtils.DARK_MODE_DARK to stringResource(R.string.dark_mode_dark)
-            )
-            // firstOrNull + fallback: a stored value that is not in the list (e.g. from an
-            // older app version) must not crash the screen.
-            val currentDisplayLabel = displayOptions.firstOrNull { it.first == selectedDarkMode }?.second
-                ?: stringResource(R.string.dark_mode_system)
-            ListItem(
-                headlineContent = { Text("🌙 " + stringResource(R.string.display)) },
-                supportingContent = { Text(currentDisplayLabel) },
-                trailingContent = {
-                    androidx.compose.material3.DropdownMenu(
-                        expanded = showDisplayDropdown,
-                        onDismissRequest = { showDisplayDropdown = false }
-                    ) {
-                        displayOptions.forEach { (value, label) ->
-                            androidx.compose.material3.DropdownMenuItem(
-                                text = { Text(label) },
-                                onClick = {
-                                    showDisplayDropdown = false
-                                    selectedDarkMode = value
-                                    SettingsUtils.setDarkMode(context, value)
-                                    activity?.recreate()
-                                }
-                            )
-                        }
-                    }
-                    TextButton(onClick = { showDisplayDropdown = true }) {
-                        Text(currentDisplayLabel)
-                    }
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-            }
-
-            SectionDivider()
-
-            CollapsibleSectionHeader(
                 title = "💾 " + stringResource(R.string.backup_restore),
                 expanded = backupExpanded,
                 onToggle = { backupExpanded = !backupExpanded },
@@ -2439,6 +2331,114 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(stringResource(R.string.add_tag))
             }
+            }
+
+            SectionDivider()
+
+            CollapsibleSectionHeader(
+                title = "📋 " + stringResource(R.string.general),
+                expanded = generalExpanded,
+                onToggle = { generalExpanded = !generalExpanded },
+                helpTitle = stringResource(R.string.help_contact_title),
+                helpText = stringResource(R.string.help_contact_text)
+            )
+
+            if (generalExpanded) {
+
+            ListItem(
+                headlineContent = { Text("👤 " + stringResource(R.string.manage_contacts)) },
+                supportingContent = { Text(stringResource(R.string.manage_contacts_desc)) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = {
+                        try {
+                            val intent = android.content.Intent(
+                                android.content.Intent.ACTION_VIEW,
+                                android.provider.ContactsContract.Contacts.CONTENT_URI
+                            )
+                            context.startActivity(intent)
+                        } catch (_: Exception) {
+                        }
+                    })
+            )
+
+            SectionDivider()
+
+            var showLangDropdown by remember { mutableStateOf(false) }
+            val langOptions = listOf(
+                LanguageUtils.SYSTEM to stringResource(R.string.language_system),
+                LanguageUtils.GERMAN to stringResource(R.string.language_german),
+                LanguageUtils.ENGLISH to stringResource(R.string.language_english)
+            )
+            // firstOrNull + fallback: a stored value that is not in the list (e.g. from an
+            // older app version) must not crash the screen.
+            val currentLangLabel = langOptions.firstOrNull { it.first == selectedLanguage }?.second
+                ?: stringResource(R.string.language_system)
+            ListItem(
+                headlineContent = { Text("🌐 " + stringResource(R.string.language)) },
+                supportingContent = { Text(currentLangLabel) },
+                trailingContent = {
+                    androidx.compose.material3.DropdownMenu(
+                        expanded = showLangDropdown,
+                        onDismissRequest = { showLangDropdown = false }
+                    ) {
+                        langOptions.forEach { (value, label) ->
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(label) },
+                                onClick = {
+                                    showLangDropdown = false
+                                    selectedLanguage = value
+                                    LanguageUtils.setLanguage(context, value)
+                                    activity?.recreate()
+                                }
+                            )
+                        }
+                    }
+                    TextButton(onClick = { showLangDropdown = true }) {
+                        Text(currentLangLabel)
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            SectionDivider()
+
+            var showDisplayDropdown by remember { mutableStateOf(false) }
+            val displayOptions = listOf(
+                SettingsUtils.DARK_MODE_SYSTEM to stringResource(R.string.dark_mode_system),
+                SettingsUtils.DARK_MODE_LIGHT to stringResource(R.string.dark_mode_light),
+                SettingsUtils.DARK_MODE_DARK to stringResource(R.string.dark_mode_dark)
+            )
+            // firstOrNull + fallback: a stored value that is not in the list (e.g. from an
+            // older app version) must not crash the screen.
+            val currentDisplayLabel = displayOptions.firstOrNull { it.first == selectedDarkMode }?.second
+                ?: stringResource(R.string.dark_mode_system)
+            ListItem(
+                headlineContent = { Text("🌙 " + stringResource(R.string.display)) },
+                supportingContent = { Text(currentDisplayLabel) },
+                trailingContent = {
+                    androidx.compose.material3.DropdownMenu(
+                        expanded = showDisplayDropdown,
+                        onDismissRequest = { showDisplayDropdown = false }
+                    ) {
+                        displayOptions.forEach { (value, label) ->
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(label) },
+                                onClick = {
+                                    showDisplayDropdown = false
+                                    selectedDarkMode = value
+                                    SettingsUtils.setDarkMode(context, value)
+                                    activity?.recreate()
+                                }
+                            )
+                        }
+                    }
+                    TextButton(onClick = { showDisplayDropdown = true }) {
+                        Text(currentDisplayLabel)
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
             }
 
             SectionDivider()
