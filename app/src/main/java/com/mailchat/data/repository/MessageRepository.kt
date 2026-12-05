@@ -71,6 +71,8 @@ class MessageRepository @Inject constructor(
 
     suspend fun searchAll(q: String, since: Long, limit: Int): List<Message> = messageDao.searchAll(q, since, limit)
 
+    suspend fun getRecentMessages(since: Long, limit: Int): List<Message> = messageDao.getRecentMessages(since, limit)
+
     suspend fun getFlaggedMessages(since: Long, limit: Int): List<Message> = messageDao.getFlaggedMessages(since, limit)
 
     suspend fun getRatingEmails(): List<Message> = messageDao.getRatingEmails()

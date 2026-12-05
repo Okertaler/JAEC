@@ -49,52 +49,91 @@ class AssistantViewModel @Inject constructor(
             try {
                 val since = AssistantQuery.sinceTimestamp(q)
                 val keywords = AssistantQuery.extractKeywords(q)
-                val retrieved = mutableListOf<Message>()
-                val seen = mutableSetOf<Long>()
-                // Meta-Fragen (Spam/ToDo-Markierungen) zuerst: passende Messages holen - ohne Zeitlimit
                 val intents = com.mailchat.util.AssistantQuery.detectIntents(q)
-                if (intents.isNotEmpty()) {
-                    messageRepository.getFlaggedMessages(0L, 60).forEach { m ->
-                        val relevant = (intents.contains("spam") && m.isSpam) || (intents.contains("todo") && m.isTodo)
-                        if (relevant && seen.add(m.id)) retrieved.add(m)
-                    }
-                }
-                for (kw in keywords) {
-                    messageRepository.searchAll(kw, since, 8).forEach { m ->
-                        if (seen.add(m.id)) retrieved.add(m)
-                    }
-                }
-                var semanticUsed = false
-                val topRaw = if (intents.isEmpty() && com.mailchat.ai.EmbeddingService.isAvailable(appContext)) {
-                    val ranked = semanticRank(q, retrieved, since)
-                    if (ranked != null) {
-                        semanticUsed = true
-                        ranked
-                    } else {
-                        if (retrieved.isEmpty()) {
-                            messageRepository.searchAll("", System.currentTimeMillis() - 30L * 24 * 60 * 60 * 1000, 15).forEach { m ->
-                                if (seen.add(m.id)) retrieved.add(m)
-                            }
+                // Internal (on-device) models: compact, deterministic pipeline. Emails are
+                // pre-selected via SQL (keyword hits, else the whole time range) BEFORE
+                // evaluation, and only their short summaries are passed to the model — no body
+                // snippets, no SQL/schema prompt noise. Keeps small-model prompts short and
+                // focused, so overview questions ("all emails of the last 24h") work reliably.
+                val isOnDevice = SettingsUtils.getAiProvider(appContext) == SettingsUtils.AI_PROVIDER_ON_DEVICE
+
+                val top: List<Message>
+                val allHits: List<Message>
+                if (isOnDevice) {
+                    val pool = mutableListOf<Message>()
+                    val seenIds = mutableSetOf<Long>()
+                    // Meta-Fragen (Spam/ToDo-Markierungen) zuerst: passende Messages holen - ohne Zeitlimit
+                    if (intents.isNotEmpty()) {
+                        messageRepository.getFlaggedMessages(0L, 60).forEach { m ->
+                            val relevant = (intents.contains("spam") && m.isSpam) || (intents.contains("todo") && m.isTodo)
+                            if (relevant && seenIds.add(m.id)) pool.add(m)
                         }
+                    }
+                    // Uebersichts-Fragen ("alle E-Mails der letzten 24h") werden nicht nach
+                    // Keywords gefiltert - sonst goegen die meisten Mails verloren oder
+                    // Fuellwoerter wie "letzten" trueten an.
+                    val strongKw = if (AssistantQuery.isOverviewQuestion(q)) emptyList() else keywords.filter { it.length >= 5 }
+                    for (kw in strongKw) {
+                        messageRepository.searchAll(kw, since, 10).forEach { m ->
+                            if (seenIds.add(m.id)) pool.add(m)
+                        }
+                    }
+                    // Uebersichts-Frage oder keine Keyword-Treffer:
+                    // alle E-Mails des Zeitfensters per SQL vorauswaehlen.
+                    if (pool.isEmpty()) {
+                        messageRepository.getRecentMessages(since, 30).forEach { m ->
+                            if (seenIds.add(m.id)) pool.add(m)
+                        }
+                    }
+                    allHits = pool
+                    top = pool.sortedByDescending { it.timestamp }.take(30)
+                } else {
+                    val retrieved = mutableListOf<Message>()
+                    val seen = mutableSetOf<Long>()
+                    if (intents.isNotEmpty()) {
+                        messageRepository.getFlaggedMessages(0L, 60).forEach { m ->
+                            val relevant = (intents.contains("spam") && m.isSpam) || (intents.contains("todo") && m.isTodo)
+                            if (relevant && seen.add(m.id)) retrieved.add(m)
+                        }
+                    }
+                    for (kw in keywords) {
+                        messageRepository.searchAll(kw, since, 8).forEach { m ->
+                            if (seen.add(m.id)) retrieved.add(m)
+                        }
+                    }
+                    var semanticUsed = false
+                    val topRaw = if (intents.isEmpty() && com.mailchat.ai.EmbeddingService.isAvailable(appContext)) {
+                        val ranked = semanticRank(q, retrieved, since)
+                        if (ranked != null) {
+                            semanticUsed = true
+                            ranked
+                        } else {
+                            if (retrieved.isEmpty()) {
+                                messageRepository.searchAll("", System.currentTimeMillis() - 30L * 24 * 60 * 60 * 1000, 15).forEach { m ->
+                                    if (seen.add(m.id)) retrieved.add(m)
+                                }
+                            }
+                            retrieved.sortedByDescending { it.timestamp }.take(40)
+                        }
+                    } else if (intents.isNotEmpty()) {
+                        retrieved.sortedWith(
+                            compareByDescending<Message> { m ->
+                                (intents.contains("spam") && m.isSpam) || (intents.contains("todo") && m.isTodo)
+                            }.thenByDescending { it.timestamp }
+                        ).take(40)
+                    } else {
                         retrieved.sortedByDescending { it.timestamp }.take(40)
                     }
-                } else if (intents.isNotEmpty()) {
-                    retrieved.sortedWith(
-                        compareByDescending<Message> { m ->
-                            (intents.contains("spam") && m.isSpam) || (intents.contains("todo") && m.isTodo)
-                        }.thenByDescending { it.timestamp }
-                    ).take(40)
-                } else {
-                    retrieved.sortedByDescending { it.timestamp }.take(40)
+                    // Relevanz-Gate: LIKE-Treffer auf Fuellwoerter sind Rauschen - ohne echten Keyword-Treffer wie "kein Kontext" behandeln
+                    top = if (intents.isEmpty() && !semanticUsed) {
+                        val strongKw = keywords.filter { it.length >= 5 }
+                        if (strongKw.isEmpty()) emptyList() else topRaw.filter { m ->
+                            val hay = "${m.subject} ${m.from} ${m.bodyFull.take(2000)}".lowercase()
+                            strongKw.any { k -> hay.contains(k) }
+                        }
+                    } else topRaw
+                    allHits = retrieved
                 }
-                // Relevanz-Gate: LIKE-Treffer auf Fuellwoerter sind Rauschen - ohne echten Keyword-Treffer wie "kein Kontext" behandeln
-                val top = if (intents.isEmpty() && !semanticUsed) {
-                    val strongKw = keywords.filter { it.length >= 5 }
-                    if (strongKw.isEmpty()) emptyList() else topRaw.filter { m ->
-                        val hay = "${m.subject} ${m.from} ${m.bodyFull.take(2000)}".lowercase()
-                        strongKw.any { k -> hay.contains(k) }
-                    }
-                } else topRaw
                 // Keine relevanten Datenbanktreffer: trotzdem antworten, dann aus eigenem Wissen des Modells
                 val hasContext = top.isNotEmpty()
 
@@ -107,7 +146,7 @@ class AssistantViewModel @Inject constructor(
                 val summaryBlock = if (intents.isNotEmpty()) {
                     buildString {
                         if (intents.contains("spam")) {
-                            val spamMsgs = retrieved.filter { it.isSpam }
+                            val spamMsgs = allHits.filter { it.isSpam }
                             append(if (spamMsgs.isEmpty()) "MARKIERTE SPAM-EMAILS: keine\n" else {
                                 append("MARKIERTE SPAM-EMAILS (${spamMsgs.size} Stueck):\n")
                                 spamMsgs.groupBy { it.from }.forEach { (sender, msgs) ->
@@ -117,7 +156,7 @@ class AssistantViewModel @Inject constructor(
                             })
                         }
                         if (intents.contains("todo")) {
-                            val todoMsgs = retrieved.filter { it.isTodo }
+                            val todoMsgs = allHits.filter { it.isTodo }
                             append(if (todoMsgs.isEmpty()) "TODO-MARKIERUNGEN: keine\n" else {
                                 append("TODO-MARKIERUNGEN (${todoMsgs.size} Stueck):\n")
                                 todoMsgs.forEach { append("- ${it.from}: ${it.subject.ifBlank { "(ohne Betreff)" }} (${dateFmt.format(java.util.Date(it.timestamp))})\n") }
@@ -128,14 +167,23 @@ class AssistantViewModel @Inject constructor(
 
                 val contextBlock = buildString {
                     if (summaryBlock.isNotBlank()) append(summaryBlock).append('\n')
-                    var budget = promptCap - 8000
+                    // On-device: only the (short) summary of each email — small models get
+                    // confused by long body snippets. Fall back to a short snippet when no
+                    // summary exists, so the email is not lost entirely.
+                    var budget = if (isOnDevice) promptCap - 4000 else promptCap - 8000
                     for (m in top) {
-                        val snippet = m.bodyFull.stripHtml().normalizeWhitespace().take(800)
-                        val flags = buildString {
+                        val content = if (isOnDevice) {
+                            val summary = m.summary.stripHtml().normalizeWhitespace().trim()
+                            if (summary.isNotBlank()) summary.take(400)
+                            else m.bodyFull.stripHtml().normalizeWhitespace().take(150)
+                        } else {
+                            m.bodyFull.stripHtml().normalizeWhitespace().take(800)
+                        }
+                        val flags = if (isOnDevice) "" else buildString {
                             if (m.isSpam) append(" | FLAG: ALS SPAM MARKIERT (${m.spamCategory.ifBlank { "spam" }})")
                             if (m.isTodo) append(" | FLAG: TODO")
                         }
-                        val line = """[${m.id}] ${java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale.getDefault()).format(java.util.Date(m.timestamp))} | Von: ${m.from} | Betreff: ${m.subject}${flags}\n$snippet\n"""
+                        val line = """[${m.id}] ${java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale.getDefault()).format(java.util.Date(m.timestamp))} | Von: ${m.from} | Betreff: ${m.subject}${flags}\n$content\n"""
                         if (budget - line.length < 0) break
                         budget -= line.length
                         append(line)
@@ -167,10 +215,12 @@ class AssistantViewModel @Inject constructor(
                     }
                     return@launch
                 }
-                // Data access: the model may answer from the context OR emit a single read-only
-                // SQL query against the local database (contact names, counts, lists, ...).
-                val dataAccess = com.mailchat.util.AssistantSql.promptBlock(System.currentTimeMillis())
-                val first = com.mailchat.ai.GeminiService.askWithContext(q, contextBlock, historyBlock, hasContext, promptCap, dataAccess = dataAccess, allowSql = true)
+                // Data access (cloud models): the model may answer from the context OR emit a
+                // single read-only SQL query against the local database (contact names, counts,
+                // lists, ...). On-device models get NO schema/SQL prompt block — their emails
+                // were already pre-selected via SQL above, so they just answer from the context.
+                val dataAccess = if (isOnDevice) "" else com.mailchat.util.AssistantSql.promptBlock(System.currentTimeMillis())
+                val first = com.mailchat.ai.GeminiService.askWithContext(q, contextBlock, historyBlock, hasContext, promptCap, dataAccess = dataAccess, allowSql = !isOnDevice)
                 val answer: String
                 if (first.trim().startsWith("SQL:", ignoreCase = true)) {
                     _uiState.update { it.copy(statusMessage = appContext.getString(com.mailchat.R.string.assistant_querying_db)) }

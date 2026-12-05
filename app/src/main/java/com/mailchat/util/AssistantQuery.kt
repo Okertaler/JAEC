@@ -63,22 +63,35 @@ object AssistantQuery {
             q.contains("diesen monat") -> { addDays(cal, -30); return cal.timeInMillis }
             q.contains("letztes jahr") || q.contains("letzten monat") -> { addDays(cal, -365); return cal.timeInMillis }
         }
-        val m = Regex("(\\d+)\\s*(tag|tage|woche|wochen|monat|monate|jahr|jahre)").find(q)
+        // Relative ranges like "letzte 24h", "3 tage", "2 wochen". The "h" alternative uses a
+        // word boundary so "24h" matches but e.g. "5 himmel" does not.
+        val m = Regex("(\\d+)\\s*(stunden?|wochen?|monaten?|jahren?|tagen?|h\\b)").find(q)
         if (m != null) {
             val n = m.groupValues[1].toIntOrNull() ?: 0
-            addDays(cal, -(n * unitDays(m.groupValues[2])))
-            return cal.timeInMillis
+            val unit = m.groupValues[2].lowercase()
+            val offsetMs = when {
+                unit == "h" || unit.startsWith("stunde") -> n * 3_600_000L
+                unit.startsWith("tag") -> n * 86_400_000L
+                unit.startsWith("woche") -> n * 7 * 86_400_000L
+                unit.startsWith("monat") -> n * 30 * 86_400_000L
+                unit.startsWith("jahr") -> n * 365 * 86_400_000L
+                else -> 7 * 86_400_000L
+            }
+            return cal.timeInMillis - offsetMs
         }
         addDays(cal, -90)
         return cal.timeInMillis
     }
 
-    private fun unitDays(unit: String): Int = when (unit) {
-        "tag", "tage" -> 1
-        "woche", "wochen" -> 7
-        "monat", "monate" -> 30
-        "jahr", "jahre" -> 365
-        else -> 7
+    /**
+     * True for overview/all-questions ("Übersicht aller E-Mails", "alle Nachrichten", "Liste ...").
+     * For these the data assistant selects the whole time range via SQL instead of filtering by
+     * keywords — keyword matching would otherwise drop most emails (or match filler words).
+     */
+    fun isOverviewQuestion(question: String): Boolean {
+        val q = question.lowercase()
+        return Regex("\\b(alle|aller|alles|übersicht|uebersicht|overview|liste|gesamt|complete)\\b")
+            .containsMatchIn(q)
     }
 
     private fun addDays(cal: Calendar, days: Int) { cal.add(Calendar.DAY_OF_YEAR, days) }

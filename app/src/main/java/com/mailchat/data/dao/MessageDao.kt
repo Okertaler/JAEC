@@ -88,6 +88,14 @@ interface MessageDao {
     )
     suspend fun searchAll(q: String, since: Long, limit: Int): List<Message>
 
+    /**
+     * All emails within a time range, newest first. Used by the data assistant to
+     * pre-select emails via SQL BEFORE evaluation (e.g. "overview of the last 24h"),
+     * so the model only ever sees the selected (summarized) emails.
+     */
+    @Query("SELECT * FROM messages WHERE timestamp >= :since ORDER BY timestamp DESC LIMIT :limit")
+    suspend fun getRecentMessages(since: Long, limit: Int): List<Message>
+
     @Query(
         "SELECT * FROM messages WHERE timestamp >= :since AND (isSpam = 1 OR isTodo = 1) " +
             "ORDER BY timestamp DESC LIMIT :limit"
