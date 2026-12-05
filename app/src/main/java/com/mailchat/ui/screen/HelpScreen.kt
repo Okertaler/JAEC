@@ -159,6 +159,10 @@ fun HelpScreen(
                 text = stringResource(R.string.help_ai_provider_text)
             )
             HelpSection(
+                title = stringResource(R.string.help_ai_npu_title),
+                text = stringResource(R.string.help_ai_npu_text)
+            )
+            HelpSection(
                 title = stringResource(R.string.help_ai_reply_title),
                 text = stringResource(R.string.help_ai_reply_text)
             )
