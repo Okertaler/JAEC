@@ -20,6 +20,14 @@ object GeminiService {
 
     enum class Kind { CHAT, EMBEDDING }
 
+    /**
+     * On-device execution backend.
+     *  - [AICORE]: Android's AICore system service runs Gemma 4 on the device NPU
+     *    (system-managed, no model download, low power). Preferred when available.
+     *  - [LITERT]: the in-app LiteRT-LM engine (GPU backend). Universal fallback.
+     */
+    enum class BackendKind { AICORE, LITERT }
+
     enum class Model(
         val id: String,
         val label: String,
@@ -52,6 +60,8 @@ object GeminiService {
     const val ASSISTANT_CONTEXT_TOKENS = 100_000
     const val MAX_PROMPT_CHARS = 26_000
     const val MAX_PROMPT_CHARS_ASSISTANT = 400_000
+    /** AICore's context window (input + output combined), typically ~4k tokens. */
+    const val AICORE_CONTEXT_TOKENS = 4_000
 
     private var engine: Engine? = null
     // The LiteRT engine is NOT thread-safe. All access (create / use / close) must be
@@ -66,6 +76,7 @@ object GeminiService {
     private var openAiApiKey: String = ""
     private var appContext: Context? = null
     private var openAiModel: String = "gpt-4o-mini"
+    private var activeBackend: BackendKind = BackendKind.LITERT
     private val _downloadState = MutableStateFlow<DownloadState>(DownloadState.Idle)
     val downloadState: StateFlow<DownloadState> = _downloadState.asStateFlow()
 
@@ -88,6 +99,16 @@ object GeminiService {
 
     fun isApiProvider(): Boolean = provider == PROVIDER_OPENAI
 
+    /** The active on-device backend (AICORE or LITERT). Only meaningful when provider == on_device. */
+    fun getActiveBackend(): BackendKind = activeBackend
+
+    /** Short human-readable label of the active backend, for the settings UI / logs. */
+    fun getActiveBackendLabel(): String = when {
+        provider == PROVIDER_OPENAI -> "API"
+        activeBackend == BackendKind.AICORE -> "AICore NPU"
+        else -> "LiteRT GPU"
+    }
+
     fun getAvailableModels(): List<Model> = Model.entries.filter { it.kind == Kind.CHAT }
 
     fun getEmbeddingModel(): Model = Model.EMBEDDING_GEMMA_2
@@ -95,6 +116,8 @@ object GeminiService {
     /** Modellgerechtes Assistenten-Kontextfenster (API: groesse egal, on-device: RAM-limitiert). */
     fun getAssistantContextTokens(modelId: String): Int {
         if (provider == PROVIDER_OPENAI) return ASSISTANT_CONTEXT_TOKENS
+        // AICore has a small system-managed context window (~4k tokens, input + output).
+        if (activeBackend == BackendKind.AICORE) return AicoreService.getTokenLimit()
         return getModelById(modelId)?.assistantContextTokens ?: 32_000
     }
 
@@ -220,7 +243,7 @@ object GeminiService {
         }
 
     fun isEngineReady(): Boolean =
-        provider == PROVIDER_OPENAI || (engine != null && currentModelId.isNotEmpty())
+        provider == PROVIDER_OPENAI || activeBackend == BackendKind.AICORE || (engine != null && currentModelId.isNotEmpty())
 
     suspend fun initialize(context: Context, modelId: String, contextTokens: Int = CONTEXT_TOKENS): Boolean = withContext(Dispatchers.IO) {
         try {
@@ -228,60 +251,83 @@ object GeminiService {
                 _downloadState.value = DownloadState.Ready("openai")
                 return@withContext true
             }
-            // Serialize engine creation with generate()/closeEngine() so a concurrent
-            // generation never races with a close+recreate of the native engine.
-            synchronized(engineLock) {
-                if (engine != null && currentModelId == modelId && currentContextTokens >= contextTokens) return@withContext true
-                if (getModelById(modelId) == null) {
-                    _downloadState.value = DownloadState.Error("Modell nicht verfuegbar")
-                    return@withContext false
+            // Preferred backend: AICore (system NPU). Runs Gemma 4 system-managed — no model
+            // download, no QNN libraries in the APK, and significantly lower power draw than the
+            // in-app LiteRT-LM engine. This is the same path the AI Edge Gallery uses for its
+            // "Gemma 4 (Gemini Nano via AICore)" models.
+            if (AicoreService.isAvailable()) {
+                synchronized(engineLock) {
+                    closeEngine() // release the LiteRT engine if one was loaded before
+                    activeBackend = BackendKind.AICORE
+                    currentModelId = modelId
+                    currentContextTokens = AicoreService.getTokenLimit()
+                    _downloadState.value = DownloadState.Ready(modelId)
                 }
-                closeEngine()
-                val file = getModelFile(context, modelId)
-                if (!file.exists() || file.length() == 0L) {
-                    _downloadState.value = DownloadState.Error("Model not downloaded")
-                    return@withContext false
-                }
-                // Natives Kontextfenster des Modells respektieren: darueber bricht die native Engine ab
-                val nativeCap = getModelById(modelId)?.nativeContextTokens ?: contextTokens
-                val requested = contextTokens.coerceAtLeast(CONTEXT_TOKENS).coerceAtMost(nativeCap)
-                // KV-Cache-Schutz: maximal ein zweiter Versuch mit kleinerem Fenster; bei harten
-                // Fehlern (Error/OOM) NICHT neu initialisieren, sonst droht ein nativer Crash
-                val candidates = if (requested > CONTEXT_TOKENS) listOf(requested, CONTEXT_TOKENS.coerceAtMost(nativeCap)) else listOf(requested)
-                var lastError: Throwable? = null
-                for ((index, tokens) in candidates.withIndex()) {
-                    try {
-                        val engineConfig = EngineConfig(
-                            modelPath = file.absolutePath,
-                            backend = Backend.GPU(),
-                            maxNumTokens = tokens,
-                            cacheDir = context.cacheDir.path
-                        )
-                        engine = Engine(engineConfig)
-                        engine!!.initialize()
-                        currentModelId = modelId
-                        currentContextTokens = tokens
-                        _downloadState.value = DownloadState.Ready(modelId)
-                        return@withContext true
-                    } catch (t: Throwable) {
-                        if (t is kotlinx.coroutines.CancellationException) throw t
-                        closeEngine()
-                        lastError = t
-                        val hardFailure = t is Error
-                        if (!hardFailure && index < candidates.size - 1) {
-                            AppLogger.log(context, "Engine init failed at $tokens tokens, retrying smaller")
-                        } else {
-                            break
-                        }
-                    }
-                }
-                _downloadState.value = DownloadState.Error(lastError?.message ?: "Init failed")
-                false
+                AppLogger.log(context, "AI backend: AICORE (${AicoreService.getActiveTrack()}), token limit ${AicoreService.getTokenLimit()}")
+                AicoreService.warmup()
+                return@withContext true
             }
+            // Fallback: in-app LiteRT-LM engine (GPU backend).
+            activeBackend = BackendKind.LITERT
+            return@withContext initLiteRtEngine(context, modelId, contextTokens)
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
             AppLogger.log(context, "Engine init failed: ${e.message}")
             _downloadState.value = DownloadState.Error(e.message ?: "Init failed")
+            false
+        }
+    }
+
+    /** Initializes the in-app LiteRT-LM engine (GPU backend) for the given model. */
+    private suspend fun initLiteRtEngine(context: Context, modelId: String, contextTokens: Int): Boolean = withContext(Dispatchers.IO) {
+        // Serialize engine creation with generate()/closeEngine() so a concurrent
+        // generation never races with a close+recreate of the native engine.
+        synchronized(engineLock) {
+            if (engine != null && currentModelId == modelId && currentContextTokens >= contextTokens) return@withContext true
+            if (getModelById(modelId) == null) {
+                _downloadState.value = DownloadState.Error("Modell nicht verfuegbar")
+                return@withContext false
+            }
+            closeEngine()
+            val file = getModelFile(context, modelId)
+            if (!file.exists() || file.length() == 0L) {
+                _downloadState.value = DownloadState.Error("Model not downloaded")
+                return@withContext false
+            }
+            // Natives Kontextfenster des Modells respektieren: darueber bricht die native Engine ab
+            val nativeCap = getModelById(modelId)?.nativeContextTokens ?: contextTokens
+            val requested = contextTokens.coerceAtLeast(CONTEXT_TOKENS).coerceAtMost(nativeCap)
+            // KV-Cache-Schutz: maximal ein zweiter Versuch mit kleinerem Fenster; bei harten
+            // Fehlern (Error/OOM) NICHT neu initialisieren, sonst droht ein nativer Crash
+            val candidates = if (requested > CONTEXT_TOKENS) listOf(requested, CONTEXT_TOKENS.coerceAtMost(nativeCap)) else listOf(requested)
+            var lastError: Throwable? = null
+            for ((index, tokens) in candidates.withIndex()) {
+                try {
+                    val engineConfig = EngineConfig(
+                        modelPath = file.absolutePath,
+                        backend = Backend.GPU(),
+                        maxNumTokens = tokens,
+                        cacheDir = context.cacheDir.path
+                    )
+                    engine = Engine(engineConfig)
+                    engine!!.initialize()
+                    currentModelId = modelId
+                    currentContextTokens = tokens
+                    _downloadState.value = DownloadState.Ready(modelId)
+                    return@withContext true
+                } catch (t: Throwable) {
+                    if (t is kotlinx.coroutines.CancellationException) throw t
+                    closeEngine()
+                    lastError = t
+                    val hardFailure = t is Error
+                    if (!hardFailure && index < candidates.size - 1) {
+                        AppLogger.log(context, "Engine init failed at $tokens tokens, retrying smaller")
+                    } else {
+                        break
+                    }
+                }
+            }
+            _downloadState.value = DownloadState.Error(lastError?.message ?: "Init failed")
             false
         }
     }
@@ -298,6 +344,27 @@ object GeminiService {
     private suspend fun generate(prompt: String, systemPrompt: String = "", maxOutputToken: Int = 512, maxChars: Int = MAX_PROMPT_CHARS): String {
         if (provider == PROVIDER_OPENAI) {
             return OpenAiService.chat(openAiEndpoint, openAiApiKey, openAiModel, prompt.take(maxChars), systemPrompt)
+        }
+        // AICore path: system NPU, small context window. Cap the prompt to fit input + output.
+        if (activeBackend == BackendKind.AICORE) {
+            val effTokens = if (currentContextTokens > 0) currentContextTokens else AICORE_CONTEXT_TOKENS
+            val inputCapTokens = (effTokens - maxOutputToken - 256).coerceAtLeast(512)
+            val capChars = minOf(maxChars, inputCapTokens * 3)
+            val cappedPrompt = if (prompt.length > capChars) prompt.take(capChars) else prompt
+            try {
+                return AicoreService.generate(cappedPrompt, systemPrompt, maxOutputToken)
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                // AICore failed (quota / BUSY / safety / model error). Fall back to the in-app
+                // LiteRT-LM engine (GPU) so on-device AI keeps working.
+                appContext?.let { AppLogger.log(it, "AICORE generate failed (${e.message}), falling back to LiteRT GPU") }
+                activeBackend = BackendKind.LITERT
+                val ctx = appContext
+                if (ctx != null && currentModelId.isNotEmpty()) {
+                    initLiteRtEngine(ctx, currentModelId, CONTEXT_TOKENS)
+                }
+            }
         }
         // Hold the engine lock for the whole generation: the LiteRT engine/conversation is not
         // thread-safe, and a concurrent initialize() (which closes the engine) must not run while
@@ -696,6 +763,8 @@ Regeln:
 
     fun release() {
         closeEngine()
+        AicoreService.release()
+        activeBackend = BackendKind.LITERT
         _downloadState.value = DownloadState.Idle
     }
 }

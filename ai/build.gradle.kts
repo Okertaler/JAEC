@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 plugins {
     id("com.android.library")
     id("org.jetbrains.kotlin.android")
@@ -15,10 +17,12 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+}
 
-    kotlinOptions {
-        jvmTarget = "17"
-        freeCompilerArgs += "-Xskip-metadata-version-check"
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
+        freeCompilerArgs.add("-Xskip-metadata-version-check")
     }
 }
 
@@ -36,4 +40,9 @@ dependencies {
         exclude(group = "org.jetbrains.kotlinx", module = "kotlinx-coroutines-android")
     }
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+    // ML Kit GenAI Prompt API: access to Android's AICore system service, which runs
+    // Gemma 4 (E2B/E4B) on the device NPU, system-managed (no model download, low power).
+    // Used as the preferred on-device backend when available (e.g. AICore Developer Preview
+    // devices); LiteRT-LM (GPU) remains the universal fallback.
+    implementation("com.google.mlkit:genai-prompt:1.0.0-beta5")
 }
