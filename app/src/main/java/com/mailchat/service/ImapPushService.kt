@@ -127,10 +127,15 @@ class ImapPushService : Service() {
         // Fallback: poll periodically in case IDLE misses mail (stale connection, server not
         // sending EXISTS updates). This guarantees mail is picked up even when the IDLE loop is
         // not detecting it, so emails load in every screen (chat, settings) and in the background.
+        // The FIRST sync runs immediately on start (not after the first 60s tick): the IDLE loop
+        // only reacts to NEW mail and never fetches messages that already arrived while the
+        // service was stopped. Without this immediate catch-up, mail that came in overnight
+        // (app killed / phone off) would stay un-fetched — and therefore un-summarized and
+        // un-classified (no phishing warning) — for up to a minute after the app is opened.
         scope.launch {
             while (running) {
-                delay(PERIODIC_SYNC_INTERVAL_MS)
                 triggerSync()
+                delay(PERIODIC_SYNC_INTERVAL_MS)
             }
         }
     }

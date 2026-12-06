@@ -178,7 +178,10 @@ fun MailchatNavHost(
             val configuration = LocalConfiguration.current
             val isWide = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE ||
                 configuration.screenWidthDp >= 600
-            if (isWide) {
+            // The split (two-pane) layout is used on large displays, but the user can
+            // collapse it back to a single pane via the toggle icon in the top bar.
+            val splitActive = isWide && SplitModeStore.splitEnabled
+            if (splitActive) {
                 val detailNavController = rememberNavController()
                 Row(modifier = Modifier.fillMaxSize()) {
                     ChatListScreen(
@@ -195,7 +198,9 @@ fun MailchatNavHost(
                         onComposeNewEmail = {
                             ComposeDataStore.pending = PendingCompose(recipient = "", subject = "", body = "")
                             navController.navigate(Routes.COMPOSE)
-                        }
+                        },
+                        onToggleSplit = { SplitModeStore.setSplit(false) },
+                        splitActive = true
                     )
                     Box(
                         modifier = Modifier
@@ -222,7 +227,13 @@ fun MailchatNavHost(
                                 val chatId = backStackEntry.arguments?.getLong("chatId") ?: 0L
                                 ChatDetailScreen(
                                     chatId = chatId,
-                                    onBack = { detailNavController.popBackStack() }
+                                    onBack = { detailNavController.popBackStack() },
+                                    onToggleSplit = {
+                                        // Collapse the split and keep this chat open full-screen.
+                                        SplitModeStore.setSplit(false)
+                                        navController.navigate(Routes.chatDetail(chatId))
+                                    },
+                                    splitActive = true
                                 )
                             }
                         }
@@ -244,7 +255,9 @@ fun MailchatNavHost(
                     onComposeNewEmail = {
                         ComposeDataStore.pending = PendingCompose(recipient = "", subject = "", body = "")
                         navController.navigate(Routes.COMPOSE)
-                    }
+                    },
+                    onToggleSplit = if (isWide) ({ SplitModeStore.setSplit(true) }) else null,
+                    splitActive = false
                 )
             }
         }

@@ -1330,6 +1330,8 @@
     <string name="secure_generate_key_for_account">Generate a PGP key pair for %1$s</string>
     <string name="secure_key_passphrase">Passphrase (min. 12 characters)</string>
     <string name="secure_key_passphrase_too_short">The passphrase must be at least 12 characters long</string>
+    <string name="split_view_on">Turn on split view</string>
+    <string name="split_view_off">Turn off split view</string>
     <string name="secure_pin_set">Set PIN (4-6 digits)</string>
     <string name="secure_pin_confirm">Confirm PIN</string>
     <string name="secure_pin_mismatch">PINs do not match</string>

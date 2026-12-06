@@ -57,6 +57,7 @@ import androidx.compose.material.icons.filled.MarkEmailRead
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Splitscreen
 import androidx.compose.material.icons.filled.StickyNote2
 import androidx.compose.material.icons.automirrored.filled.StarHalf
 import androidx.compose.material.icons.filled.Star
@@ -136,6 +137,8 @@ fun ChatListScreen(
     onHelp: () -> Unit = {},
     onAssistant: () -> Unit = {},
     onComposeNewEmail: () -> Unit = {},
+    onToggleSplit: (() -> Unit)? = null,
+    splitActive: Boolean = false,
     modifier: Modifier = Modifier,
     viewModel: ChatListViewModel = hiltViewModel()
 ) {
@@ -589,6 +592,19 @@ fun ChatListScreen(
                             }
                         }
                     } else {
+                        // Split-view toggle: only shown on large displays (onToggleSplit != null).
+                        // Tapping it collapses/expands the two-pane layout.
+                        if (onToggleSplit != null) {
+                            IconButton(onClick = { onToggleSplit() }) {
+                                Icon(
+                                    Icons.Default.Splitscreen,
+                                    contentDescription = stringResource(
+                                        if (splitActive) R.string.split_view_off else R.string.split_view_on
+                                    ),
+                                    tint = if (splitActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
                         // Comic-style "NEW" button: shown whenever there are unread emails.
                         // Tapping it smoothly scrolls the list to the newest unread chat.
                         if (uiState.chats.any { it.unreadCount > 0 }) {

@@ -92,6 +92,7 @@ import androidx.compose.material.icons.filled.Reply
 import androidx.compose.material.icons.filled.Report
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Splitscreen
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.StickyNote2
 import androidx.compose.material.icons.filled.Subject
@@ -213,6 +214,8 @@ import java.io.File
 fun ChatDetailScreen(
     chatId: Long,
     onBack: () -> Unit,
+    onToggleSplit: (() -> Unit)? = null,
+    splitActive: Boolean = false,
     viewModel: ChatDetailViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -766,6 +769,30 @@ fun ChatDetailScreen(
                                         }
                                     )
                                     androidx.compose.material3.HorizontalDivider()
+                                    // Smiley rating (Bewerten): rate the selected email. Only
+                                    // available when exactly one message is selected (the rating
+                                    // is per-message). This replaces the rating entry that used to
+                                    // live in the long-press action menu.
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.rate_email)) },
+                                        leadingIcon = { Text("😄", fontSize = 20.sp) },
+                                        enabled = isSingle,
+                                        onClick = {
+                                            singleMsg?.let { ratingMessage = it }
+                                        }
+                                    )
+                                    // Message details (all tags + authentication status): only
+                                    // available when exactly one message is selected. This
+                                    // replaces the details entry that used to live in the
+                                    // long-press action menu.
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.message_details)) },
+                                        leadingIcon = { Icon(Icons.Default.Info, null) },
+                                        enabled = isSingle,
+                                        onClick = {
+                                            singleMsg?.let { detailsMessage = it }
+                                        }
+                                    )
                                     val isNoReply = uiState.chat?.participantEmail
                                         ?.let { com.mailchat.util.EmailGrouping.isNoReplyEmail(it) } ?: false
                                     val isPhishing = selectedMsgs.any { it.spamCategory == "phishing" }
@@ -913,6 +940,19 @@ fun ChatDetailScreen(
                             }
                         }
                     } else {
+                        // Split-view toggle: only shown when this screen is a pane of the
+                        // two-pane layout (onToggleSplit != null). Collapses the split.
+                        if (onToggleSplit != null) {
+                            IconButton(onClick = { onToggleSplit() }) {
+                                Icon(
+                                    Icons.Default.Splitscreen,
+                                    contentDescription = stringResource(
+                                        if (splitActive) R.string.split_view_off else R.string.split_view_on
+                                    ),
+                                    tint = if (splitActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
                         // Manual sync for this chat (spins while running).
                         SpinningRefreshButton(isSpinning = uiState.isSyncing, onClick = { viewModel.syncChat() })
                         // "Nachrichten auswählen" (multi-select mode) – back in the header row.
@@ -1682,10 +1722,11 @@ fun ChatDetailScreen(
                                             if (messageSelectionMode) {
                                                 selectedMessageIds = if (isSelected) selectedMessageIds - message.id else selectedMessageIds + message.id
                                             } else {
-                                                // Long-press selects the email: open its action menu (smiley rating,
-                                                // processed, to-do, delete, AI actions …) instead of entering
-                                                // multi-select mode (that is still available via the header button).
-                                                messageMenuFor = message
+                                                // Long-press enters multi-select mode with only this
+                                                // message pre-selected, so further messages can be
+                                                // added to the selection right away.
+                                                messageSelectionMode = true
+                                                selectedMessageIds = setOf(message.id)
                                             }
                                         },
                                         onAttachmentClick = { attachment ->
