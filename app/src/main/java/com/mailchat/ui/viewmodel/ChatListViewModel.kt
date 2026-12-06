@@ -1018,7 +1018,15 @@ class ChatListViewModel @Inject constructor(
                     .filter { it.isNotBlank() && it != targetEmail }
                     .distinct()
                 val updatedAliases = (target.aliasList + mergedAliases).distinct()
-                var updatedChat = target.copy(lastMessageTimestamp = latest, aliasEmails = updatedAliases.joinToString(";"))
+                // Record every involved account id so the overview avatar/ring can be drawn as a
+                // "pie" with one segment (account color) per account the contact spans.
+                val mergedAccountIds = (selectedChats.flatMap { it.accountIdList + listOf(it.accountId) })
+                    .distinct().sorted()
+                var updatedChat = target.copy(
+                    lastMessageTimestamp = latest,
+                    aliasEmails = updatedAliases.joinToString(";"),
+                    mergedAccountIds = mergedAccountIds.joinToString(";")
+                )
                 if (photoEmail != null && photoEmail != target.participantEmail) {
                     val photo = contactService.getPhotoUriByEmail(photoEmail)
                     val name = contactService.getNamesByEmails(listOf(photoEmail))[photoEmail.lowercase()]

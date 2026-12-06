@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -66,6 +67,8 @@ fun ChatListItem(
     isActive: Boolean = false,
     encryptionType: String = "",
     customTag: String = "",
+    /** Account colors of all accounts this contact spans (merged). >1 entry draws a pie avatar/ring. */
+    avatarColors: List<Int> = emptyList(),
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -108,26 +111,37 @@ fun ChatListItem(
                 onLongClick?.invoke()
             }
         ) {
+            // Pie colors: only when the contact spans more than one account (merged addresses).
+            val pieColors = if (avatarColors.size > 1) avatarColors else emptyList()
             if (isGroup) {
                 GroupAvatar(
                     color = avatarColor,
                     size = 48
                 )
             } else if (photoUri != null) {
-                AsyncImage(
-                    model = photoUri,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .border(2.dp, Color(avatarColor), CircleShape)
-                )
+                Box(modifier = Modifier.size(48.dp)) {
+                    AsyncImage(
+                        model = photoUri,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape)
+                            .then(
+                                if (pieColors.isNotEmpty()) Modifier
+                                else Modifier.border(2.dp, Color(avatarColor), CircleShape)
+                            )
+                    )
+                    if (pieColors.isNotEmpty()) {
+                        PieRingBorder(colors = pieColors, modifier = Modifier.fillMaxSize())
+                    }
+                }
             } else {
                 AccountAvatar(
                     name = shownName,
                     color = avatarColor,
-                    size = 48
+                    size = 48,
+                    colors = pieColors
                 )
             }
             if (noReply) {

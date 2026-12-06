@@ -979,6 +979,13 @@ fun ChatListScreen(
                             key = { it.id }
                         ) { chat ->
                             val account = uiState.accounts.find { it.id == chat.accountId }
+                            // Pie colors: every account this contact spans (merged addresses), in a
+                            // stable accountId order. Empty/single => solid ring (normal chat).
+                            val involvedAccountIds = (if (chat.accountIdList.isNotEmpty()) chat.accountIdList else listOf(chat.accountId))
+                                .distinct().sorted()
+                            val pieAccountColors = involvedAccountIds.mapNotNull { id ->
+                                uiState.accounts.find { it.id == id }?.avatarColor
+                            }
                             val dismissState = androidx.compose.material3.rememberSwipeToDismissBoxState(
                                 positionalThreshold = { total -> total * 0.3f },
                                 confirmValueChange = { value ->
@@ -1076,7 +1083,8 @@ fun ChatListScreen(
                                         .any { it.email.lowercase() == chat.participantEmail.lowercase() && it.pinVerified } -> "legacy"
                                     else -> ""
                                 },
-                                customTag = chat.customTag.ifBlank { uiState.chatCustomTags[chat.id] ?: "" }
+                                customTag = chat.customTag.ifBlank { uiState.chatCustomTags[chat.id] ?: "" },
+                                avatarColors = pieAccountColors
                             )
                             }
                             }

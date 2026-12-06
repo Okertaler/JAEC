@@ -43,9 +43,20 @@ data class Chat(
      * When chats are merged, the participant addresses of the removed chats are stored here so
      * that incoming mail from any of them keeps landing in this chat instead of creating a new one.
      */
-    val aliasEmails: String = ""
+    val aliasEmails: String = "",
+    /**
+     * Semicolon-separated list of the email-account ids that were merged into this chat. When a
+     * contact's addresses come from different accounts, the overview avatar/ring is drawn as a
+     * "pie" with one segment (account color) per involved account. Empty for normal (single-account)
+     * chats, which fall back to their own [accountId].
+     */
+    val mergedAccountIds: String = ""
 ) {
     /** [aliasEmails] as a normalized (trimmed, lowercased) list. */
     val aliasList: List<String>
         get() = aliasEmails.split(";").map { it.trim().lowercase() }.filter { it.isNotBlank() }
+
+    /** [mergedAccountIds] as a list of account ids (empty when the chat was never merged). */
+    val accountIdList: List<Long>
+        get() = mergedAccountIds.split(";").mapNotNull { it.trim().toLongOrNull() }.distinct()
 }

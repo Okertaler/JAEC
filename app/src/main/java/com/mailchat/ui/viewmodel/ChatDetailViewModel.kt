@@ -1891,8 +1891,12 @@ class ChatDetailViewModel @Inject constructor(
                 // Refresh the current chat's last message preview and drop the split address from
                 // the chat's aliases (it now has its own chat again).
                 val remaining = messageRepository.getMessagesByChatSync(chat.id)
+                // Recompute the merged account ids from the remaining messages so the overview pie
+                // avatar reflects the accounts the contact still spans after the split.
+                val remainingAccountIds = remaining.map { it.accountId }.distinct().sorted()
                 val updatedChat = chat.copy(
-                    aliasEmails = chat.aliasList.filter { it != targetEmail }.distinct().joinToString(";")
+                    aliasEmails = chat.aliasList.filter { it != targetEmail }.distinct().joinToString(";"),
+                    mergedAccountIds = remainingAccountIds.joinToString(";")
                 )
                 if (remaining.isNotEmpty()) {
                     val latest = remaining.maxOf { it.timestamp }
