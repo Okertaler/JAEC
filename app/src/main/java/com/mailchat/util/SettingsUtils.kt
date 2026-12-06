@@ -174,16 +174,22 @@ object SettingsUtils {
 
     /**
      * Builds the second signature for encrypted emails based on the key-signature setting.
-     * Returns "" when the setting is off or no key/fingerprint is available.
+     * Returns "" when the setting is off or no key/fingerprint is available. When [accountEmail]
+     * is given and that account has its own key pair, the account's key is used (per-account
+     * keys); otherwise the legacy global identity is used.
      */
-    fun getEncryptedKeySignatureText(context: Context): String {
+    fun getEncryptedKeySignatureText(context: Context, accountEmail: String? = null): String {
+        val useAccount = !accountEmail.isNullOrBlank() &&
+            com.mailchat.crypto.OpenPgpKeyService.hasIdentityForAccount(context, accountEmail)
         return when (getEncryptedKeySignature(context)) {
             KEY_SIG_KEY -> {
-                val key = com.mailchat.crypto.OpenPgpKeyService.getPublicKeyArmored(context)
+                val key = if (useAccount) com.mailchat.crypto.OpenPgpKeyService.getPublicKeyArmoredForAccount(context, accountEmail!!)
+                else com.mailchat.crypto.OpenPgpKeyService.getPublicKeyArmored(context)
                 if (key.isBlank()) "" else context.getString(com.mailchat.R.string.key_sig_heading_key) + "\n" + key
             }
             KEY_SIG_LINK -> {
-                val fp = com.mailchat.crypto.OpenPgpKeyService.getFingerprint(context)
+                val fp = if (useAccount) com.mailchat.crypto.OpenPgpKeyService.getFingerprintForAccount(context, accountEmail!!)
+                else com.mailchat.crypto.OpenPgpKeyService.getFingerprint(context)
                 if (fp.isBlank()) "" else context.getString(com.mailchat.R.string.key_sig_heading_link) + "\n" +
                     "https://keys.openpgp.org/vks/v1/by-fingerprint/${fp.replace(" ", "")}"
             }

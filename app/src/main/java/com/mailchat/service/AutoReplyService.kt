@@ -198,9 +198,9 @@ class AutoReplyService @Inject constructor(
                         if (!pubKey.isNullOrBlank()) {
                             // Optionally append the key signature (own public key or a link to
                             // it) so the recipient can reply encrypted.
-                            val keySig = SettingsUtils.getEncryptedKeySignatureText(appContext)
+                            val keySig = SettingsUtils.getEncryptedKeySignatureText(appContext, account.emailAddress)
                             val bodyToEncrypt = if (keySig.isNotBlank()) "$plainBody\n\n$keySig" else plainBody
-                            finalBody = com.mailchat.crypto.OpenPgpKeyService.signAndEncryptForRecipient(appContext, bodyToEncrypt, pubKey)
+                            finalBody = com.mailchat.crypto.OpenPgpKeyService.signAndEncryptForRecipient(appContext, bodyToEncrypt, pubKey, account.emailAddress)
                             isEncryptedMsg = true
                             extraHeaders["X-MailChat-Encryption"] = "OpenPGP"
                             com.mailchat.ai.AppLogger.log(appContext, "Auto-reply: signed+encrypted with OpenPGP")
@@ -377,9 +377,9 @@ class AutoReplyService @Inject constructor(
                     try {
                         val pubKey = com.mailchat.crypto.OpenPgpKeyService.currentPeerKey(appContext, sender)
                         if (!pubKey.isNullOrBlank()) {
-                            val keySig = SettingsUtils.getEncryptedKeySignatureText(appContext)
+                            val keySig = SettingsUtils.getEncryptedKeySignatureText(appContext, account.emailAddress)
                             val bodyToEncrypt = if (keySig.isNotBlank()) "$replyText\n\n$keySig" else replyText
-                            finalBody = com.mailchat.crypto.OpenPgpKeyService.signAndEncryptForRecipient(appContext, bodyToEncrypt, pubKey)
+                            finalBody = com.mailchat.crypto.OpenPgpKeyService.signAndEncryptForRecipient(appContext, bodyToEncrypt, pubKey, account.emailAddress)
                             isEncryptedMsg = true
                             extraHeaders["X-MailChat-Encryption"] = "OpenPGP"
                             com.mailchat.ai.AppLogger.log(appContext, "Away auto-reply: signed+encrypted with OpenPGP")

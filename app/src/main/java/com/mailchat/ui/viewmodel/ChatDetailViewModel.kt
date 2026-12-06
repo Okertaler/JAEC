@@ -2214,9 +2214,9 @@ class ChatDetailViewModel @Inject constructor(
                                 // Optionally append the key signature (own public key or a
                                 // link to it) so the recipient can reply encrypted. Only part
                                 // of the sent (encrypted) body, not the local display copy.
-                                val keySig = com.mailchat.util.SettingsUtils.getEncryptedKeySignatureText(appContext)
+                                val keySig = com.mailchat.util.SettingsUtils.getEncryptedKeySignatureText(appContext, account.emailAddress)
                                 val bodyToEncrypt = if (keySig.isNotBlank()) "$body\n\n$keySig" else body
-                                finalBody = com.mailchat.crypto.OpenPgpKeyService.signAndEncryptForRecipient(appContext, bodyToEncrypt, pubKey)
+                                finalBody = com.mailchat.crypto.OpenPgpKeyService.signAndEncryptForRecipient(appContext, bodyToEncrypt, pubKey, account.emailAddress)
                                 isEncryptedMsg = true
                                 extraHeaders["X-MailChat-Encryption"] = "OpenPGP"
                                 com.mailchat.ai.AppLogger.log(appContext, "forwardTo: signed+encrypted with OpenPGP (keySig=${keySig.isNotBlank()})")
@@ -2562,12 +2562,12 @@ class ChatDetailViewModel @Inject constructor(
                                 // Optionally append the key signature (own public key or a
                                 // link to it) so the recipient can reply encrypted. Only part
                                 // of the sent (encrypted) body, not the local display copy.
-                                val keySig = com.mailchat.util.SettingsUtils.getEncryptedKeySignatureText(appContext)
+                                val keySig = com.mailchat.util.SettingsUtils.getEncryptedKeySignatureText(appContext, account.emailAddress)
                                 val bodyToEncrypt = if (keySig.isNotBlank()) "$body\n\n$keySig" else body
                                 finalBody = if (pubKeys.size > 1) {
-                                    com.mailchat.crypto.OpenPgpKeyService.signAndEncryptForRecipients(appContext, bodyToEncrypt, pubKeys)
+                                    com.mailchat.crypto.OpenPgpKeyService.signAndEncryptForRecipients(appContext, bodyToEncrypt, pubKeys, account.emailAddress)
                                 } else {
-                                    com.mailchat.crypto.OpenPgpKeyService.signAndEncryptForRecipient(appContext, bodyToEncrypt, pubKeys.first())
+                                    com.mailchat.crypto.OpenPgpKeyService.signAndEncryptForRecipient(appContext, bodyToEncrypt, pubKeys.first(), account.emailAddress)
                                 }
                                 isEncryptedMsg = true
                                 extraHeaders["X-MailChat-Encryption"] = "OpenPGP"
@@ -2866,9 +2866,9 @@ class ChatDetailViewModel @Inject constructor(
                         try {
                             val pubKey = com.mailchat.crypto.OpenPgpKeyService.currentPeerKey(appContext, firstRecipient)
                             if (!pubKey.isNullOrBlank()) {
-                                val keySig = com.mailchat.util.SettingsUtils.getEncryptedKeySignatureText(appContext)
+                                val keySig = com.mailchat.util.SettingsUtils.getEncryptedKeySignatureText(appContext, account.emailAddress)
                                 val bodyToEncrypt = if (keySig.isNotBlank()) "$body\n\n$keySig" else body
-                                finalBody = com.mailchat.crypto.OpenPgpKeyService.signAndEncryptForRecipient(appContext, bodyToEncrypt, pubKey)
+                                finalBody = com.mailchat.crypto.OpenPgpKeyService.signAndEncryptForRecipient(appContext, bodyToEncrypt, pubKey, account.emailAddress)
                                 isEncryptedMsg = true
                                 extraHeaders["X-MailChat-Encryption"] = "OpenPGP"
                                 com.mailchat.ai.AppLogger.log(appContext, "Location request: signed+encrypted with OpenPGP")
@@ -3215,7 +3215,7 @@ class ChatDetailViewModel @Inject constructor(
                     val pollId = PollFormat.newPollId()
                     val body = PollFormat.buildPollBody(title, question, options, multi, pollId, choiceLabel, instruction, numberMode, personMode)
                     val enc = com.mailchat.crypto.EncryptionHelper.encryptForRecipients(
-                        appContext, body, listOf(recipient.trim().lowercase()), isGroupChat, chat.isEncrypted, forceUnencrypted, subject
+                        appContext, body, listOf(recipient.trim().lowercase()), isGroupChat, chat.isEncrypted, forceUnencrypted, subject, account.emailAddress
                     )
                     prepared.add(Prepared(recipient, pollId, body, enc))
                 }
@@ -3387,7 +3387,7 @@ class ChatDetailViewModel @Inject constructor(
                         apptId, startISO, endISO, allDay
                     )
                     val enc = com.mailchat.crypto.EncryptionHelper.encryptForRecipients(
-                        appContext, body, listOf(recipient.trim().lowercase()), isGroupChat, chat.isEncrypted, forceUnencrypted, subject
+                        appContext, body, listOf(recipient.trim().lowercase()), isGroupChat, chat.isEncrypted, forceUnencrypted, subject, account.emailAddress
                     )
                     prepared.add(Prepared(recipient, apptId, body, enc))
                 }
@@ -3546,7 +3546,7 @@ class ChatDetailViewModel @Inject constructor(
                 val recipients = recipient.split(",").map { it.trim().lowercase() }.filter { it.isNotBlank() }
                 val isGroupChat = EmailGrouping.isGroupKey(chat.participantEmail)
                 val enc = com.mailchat.crypto.EncryptionHelper.encryptForRecipients(
-                    appContext, body, recipients, isGroupChat, chat.isEncrypted, forceUnencrypted, subject
+                    appContext, body, recipients, isGroupChat, chat.isEncrypted, forceUnencrypted, subject, account.emailAddress
                 )
                 val extraHeaders = mutableMapOf("X-MailChat-Appt-Answer" to actualPollId)
                 extraHeaders.putAll(enc.headers)
@@ -3760,7 +3760,7 @@ class ChatDetailViewModel @Inject constructor(
                 val recipients = recipient.split(",").map { it.trim().lowercase() }.filter { it.isNotBlank() }
                 val isGroupChat = EmailGrouping.isGroupKey(chat.participantEmail)
                 val enc = com.mailchat.crypto.EncryptionHelper.encryptForRecipients(
-                    appContext, body, recipients, isGroupChat, chat.isEncrypted, forceUnencrypted, subject
+                    appContext, body, recipients, isGroupChat, chat.isEncrypted, forceUnencrypted, subject, account.emailAddress
                 )
                 val extraHeaders = mutableMapOf("X-MailChat-Poll-Answer" to actualPollId)
                 extraHeaders.putAll(enc.headers)

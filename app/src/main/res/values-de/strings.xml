@@ -485,6 +485,7 @@
     <string name="key_sig_heading_key">Mein öffentlicher Schlüssel zur Verschlüsselung:</string>
     <string name="key_sig_heading_link">Mein Link zum öffentlichen Schlüssel zur Verschlüsselung:</string>
     <string name="key_export_title">Privaten Schlüssel exportieren</string>
+    <string name="key_export_title_for">Privaten Schlüssel für %1$s exportieren</string>
     <string name="key_export_hint">Als .asc-Datei speichern (Passphrase wählst du)</string>
     <string name="key_export_passphrase_hint">Wähle eine Passphrase zum Schutz der exportierten Schlüsseldatei. Du brauchst sie, wenn du den Schlüssel auf einem anderen Gerät importierst.</string>
     <string name="key_export_passphrase">Passphrase (leer = ohne Schutz)</string>
@@ -1325,6 +1326,10 @@
     <string name="secure_generate_key_for">für %1$s</string>
     <string name="secure_key_generated">PGP-Schlüssel generiert</string>
     <string name="secure_key_generated_for">PGP-Schlüssel für %1$s generiert</string>
+    <string name="secure_no_key_yet">Noch kein Schlüssel – zum Generieren tippen</string>
+    <string name="secure_generate_key_for_account">PGP-Schlüsselpaar für %1$s generieren</string>
+    <string name="secure_key_passphrase">Passphrase (mind. 12 Zeichen)</string>
+    <string name="secure_key_passphrase_too_short">Die Passphrase muss mindestens 12 Zeichen lang sein</string>
     <string name="secure_pin_set">PIN festlegen (4-6 Stellen)</string>
     <string name="secure_pin_confirm">PIN bestätigen</string>
     <string name="secure_pin_mismatch">PINs stimmen nicht überein</string>

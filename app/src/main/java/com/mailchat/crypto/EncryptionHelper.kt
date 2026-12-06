@@ -50,7 +50,8 @@ object EncryptionHelper {
         isGroupChat: Boolean,
         chatEncrypted: Boolean,
         forceUnencrypted: Boolean = false,
-        subject: String? = null
+        subject: String? = null,
+        accountEmail: String? = null
     ): Result {
         if (!forceUnencrypted) {
             // --- OpenPGP (primary) ---
@@ -67,13 +68,13 @@ object EncryptionHelper {
                     try {
                         // Optionally append the key signature (own public key or a link to it)
                         // so the recipient can reply encrypted. Only part of the sent body.
-                        val keySig = SettingsUtils.getEncryptedKeySignatureText(context)
+                        val keySig = SettingsUtils.getEncryptedKeySignatureText(context, accountEmail)
                         val bodyToEncrypt = if (keySig.isNotBlank()) "$body\n\n$keySig" else body
                         val encrypted = withContext(Dispatchers.IO) {
                             if (pubKeys.size > 1) {
-                                OpenPgpKeyService.signAndEncryptForRecipients(context, bodyToEncrypt, pubKeys)
+                                OpenPgpKeyService.signAndEncryptForRecipients(context, bodyToEncrypt, pubKeys, accountEmail)
                             } else {
-                                OpenPgpKeyService.signAndEncryptForRecipient(context, bodyToEncrypt, pubKeys.first())
+                                OpenPgpKeyService.signAndEncryptForRecipient(context, bodyToEncrypt, pubKeys.first(), accountEmail)
                             }
                         }
                         // Optionally encrypt the subject as well (never fails the send).

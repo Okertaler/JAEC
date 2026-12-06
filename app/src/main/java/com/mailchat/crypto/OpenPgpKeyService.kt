@@ -78,6 +78,13 @@ object OpenPgpKeyService {
     private const val KEY_PUBLIC = "openpgp_public_key"
     private const val KEY_FINGERPRINT = "openpgp_fingerprint"
     private const val KEY_PASSPHRASE = "openpgp_passphrase"
+    /**
+     * Per-account identities: a JSON object mapping a lowercased email address to that account's
+     * key ring (`{"public":..., "secret":..., "fingerprint":..., "pass":...}`). Lets every email
+     * account have its own key pair so encrypted mail addressed to each account can be decrypted.
+     * The legacy single identity (KEY_SECRET/...) remains as a fallback.
+     */
+    private const val KEY_IDENTITIES = "openpgp_identities"
     private const val KEY_PEERS = "openpgp_peers"
     private const val KEY_AUTO_LOOKUP = "openpgp_auto_lookup"
     private const val KEY_AUTO_WRITEBACK = "openpgp_auto_writeback"
@@ -225,8 +232,12 @@ object OpenPgpKeyService {
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
+    /**
+     * True when the app can decrypt: either the legacy global identity exists or at least one
+     * account has its own key pair (see [generateIdentityForAccount]).
+     */
     fun hasIdentity(context: Context): Boolean =
-        prefs(context).getString(KEY_SECRET, null) != null
+        prefs(context).getString(KEY_SECRET, null) != null || listIdentityEmails(context).isNotEmpty()
 
     fun getFingerprint(context: Context): String =
         prefs(context).getString(KEY_FINGERPRINT, "") ?: ""
@@ -325,6 +336,165 @@ object OpenPgpKeyService {
             .remove(KEY_FINGERPRINT)
             .remove(KEY_PASSPHRASE)
             .apply()
+    }
+
+    // ------------------------------------------------------------------
+    // Per-account identities (one key pair per email account)
+    // ------------------------------------------------------------------
+
+    /** The stored per-account identity map (email -> key ring), or an empty object. */
+    private fun identitiesJson(context: Context): JSONObject {
+        val raw = prefs(context).getString(KEY_IDENTITIES, null) ?: return JSONObject()
+        return try {
+            JSONObject(raw)
+        } catch (_: Exception) {
+            JSONObject()
+        }
+    }
+
+    private fun saveIdentitiesJson(context: Context, json: JSONObject) {
+        prefs(context).edit().putString(KEY_IDENTITIES, json.toString()).apply()
+    }
+
+    /** One stored per-account identity (armored rings + Keystore-encrypted passphrase). */
+    private data class IdentityEntry(
+        val publicKeyArmored: String,
+        val privateKeyArmored: String,
+        val fingerprint: String,
+        val passphraseEncrypted: String
+    )
+
+    private fun getIdentityEntry(context: Context, email: String): IdentityEntry? {
+        val key = email.trim().lowercase()
+        if (key.isBlank()) return null
+        val obj = identitiesJson(context).optJSONObject(key) ?: return null
+        val secret = obj.optString("secret", "")
+        if (secret.isBlank()) return null
+        return IdentityEntry(
+            publicKeyArmored = obj.optString("public", ""),
+            privateKeyArmored = secret,
+            fingerprint = obj.optString("fingerprint", ""),
+            passphraseEncrypted = obj.optString("pass", "")
+        )
+    }
+
+    /** All email addresses that have their own key pair (sorted). */
+    fun listIdentityEmails(context: Context): List<String> {
+        val json = identitiesJson(context)
+        val keys = mutableListOf<String>()
+        val it = json.keys()
+        while (it.hasNext()) keys.add(it.next())
+        return keys.sorted()
+    }
+
+    /** Whether [email] has its own key pair. */
+    fun hasIdentityForAccount(context: Context, email: String): Boolean =
+        getIdentityEntry(context, email) != null
+
+    fun getSecretKeyArmoredForAccount(context: Context, email: String): String =
+        getIdentityEntry(context, email)?.privateKeyArmored ?: ""
+
+    fun getPublicKeyArmoredForAccount(context: Context, email: String): String =
+        getIdentityEntry(context, email)?.publicKeyArmored ?: ""
+
+    fun getFingerprintForAccount(context: Context, email: String): String =
+        getIdentityEntry(context, email)?.fingerprint ?: ""
+
+    /** The passphrase protecting [email]'s key pair ("" if the account has no key). */
+    fun getPassphraseForAccount(context: Context, email: String): String =
+        getIdentityEntry(context, email)?.let { decryptPassphrase(it.passphraseEncrypted) } ?: ""
+
+    /**
+     * Generate a fresh OpenPGP key pair for the account [userId] and store it under that address
+     * (in addition to the legacy global identity, which stays untouched). Returns the new identity.
+     */
+    fun generateIdentityForAccount(context: Context, userId: String, passphrase: String): OpenPgpIdentity {
+        val identity = generate(userId, passphrase)
+        val key = userId.trim().lowercase()
+        val json = identitiesJson(context)
+        json.put(
+            key,
+            JSONObject().apply {
+                put("public", identity.publicKeyArmored)
+                put("secret", identity.privateKeyArmored)
+                put("fingerprint", identity.fingerprint)
+                put("pass", encryptPassphrase(passphrase))
+            }
+        )
+        saveIdentitiesJson(context, json)
+        return identity
+    }
+
+    /** Remove the key pair stored for [email] (no-op if it has none). */
+    fun deleteIdentityForAccount(context: Context, email: String) {
+        val key = email.trim().lowercase()
+        val json = identitiesJson(context)
+        if (json.remove(key) != null) saveIdentitiesJson(context, json)
+    }
+
+    /**
+     * Raw JSON of all per-account identities (for config backup). Empty string when no account
+     * has a key. The stored passphrases are Keystore-encrypted, so a backup restored on another
+     * device may not be able to decrypt them (same limitation as the global identity).
+     */
+    fun exportIdentitiesJson(context: Context): String {
+        val json = identitiesJson(context)
+        return if (json.length() == 0) "" else json.toString()
+    }
+
+    /** Restore per-account identities from [json] (see [exportIdentitiesJson]). No-op when blank. */
+    fun importIdentitiesJson(context: Context, json: String) {
+        if (json.isBlank()) return
+        try {
+            JSONObject(json)
+            saveIdentitiesJson(context, JSONObject(json))
+        } catch (_: Exception) {
+            // Ignore malformed backup data.
+        }
+    }
+
+    /**
+     * Every (secret key, passphrase) pair available for decryption: all per-account identities
+     * followed by the legacy global identity. Decryption tries them in order and uses the first
+     * one the message was encrypted for, so mail addressed to any of the user's accounts decrypts
+     * without the caller having to know which account received it.
+     */
+    private fun allDecryptionKeys(context: Context): List<Pair<String, CharArray>> {
+        val pairs = mutableListOf<Pair<String, CharArray>>()
+        val json = identitiesJson(context)
+        val it = json.keys()
+        while (it.hasNext()) {
+            val obj = json.optJSONObject(it.next()) ?: continue
+            val secret = obj.optString("secret", "")
+            if (secret.isNotBlank()) {
+                pairs.add(secret to decryptPassphrase(obj.optString("pass", "")).toCharArray())
+            }
+        }
+        val globalSecret = prefs(context).getString(KEY_SECRET, null)
+        if (!globalSecret.isNullOrBlank()) {
+            pairs.add(globalSecret to getPassphrase(context).toCharArray())
+        }
+        return pairs
+    }
+
+    /**
+     * Resolves the (secret key, passphrase) used for signing outgoing mail: the key pair of
+     * [accountEmail] when given and present, otherwise the legacy global identity, otherwise the
+     * first per-account key (so signing keeps working when only per-account keys exist).
+     */
+    private fun resolveSigningKey(context: Context, accountEmail: String?): Pair<String, CharArray> {
+        if (!accountEmail.isNullOrBlank()) {
+            val entry = getIdentityEntry(context, accountEmail)
+            if (entry != null) {
+                return entry.privateKeyArmored to decryptPassphrase(entry.passphraseEncrypted).toCharArray()
+            }
+        }
+        val globalSecret = prefs(context).getString(KEY_SECRET, null)
+        if (!globalSecret.isNullOrBlank()) {
+            return globalSecret to getPassphrase(context).toCharArray()
+        }
+        return allDecryptionKeys(context).firstOrNull()
+            ?: throw IllegalStateException("No OpenPGP identity")
     }
 
     /**
@@ -753,11 +923,23 @@ object OpenPgpKeyService {
     // ------------------------------------------------------------------
 
     /**
-     * Decrypt an armored PGP MESSAGE using the stored identity. Uses the passphrase stored at
-     * key-generation time.
+     * Decrypt an armored PGP MESSAGE using the stored identity. Tries every available key pair
+     * (all per-account identities plus the legacy global one) and returns the plaintext of the
+     * first identity the message was encrypted for.
      */
-    fun decrypt(context: Context, armoredMessage: String): String =
-        decrypt(context, armoredMessage, getPassphrase(context).toCharArray())
+    fun decrypt(context: Context, armoredMessage: String): String {
+        val keys = allDecryptionKeys(context)
+        if (keys.isEmpty()) throw IllegalStateException("No OpenPGP identity")
+        var lastError: Exception? = null
+        for ((secret, pass) in keys) {
+            try {
+                return decrypt(armoredMessage, secret, pass)
+            } catch (e: Exception) {
+                lastError = e
+            }
+        }
+        throw lastError ?: IllegalStateException("Decryption failed")
+    }
 
     fun decrypt(context: Context, armoredMessage: String, passphrase: CharArray): String {
         val secretKeyArmored = prefs(context).getString(KEY_SECRET, "")
@@ -778,11 +960,20 @@ object OpenPgpKeyService {
      * (the original name), or an empty string if unavailable.
      */
     fun decryptFile(inputFile: java.io.File, outputFile: java.io.File, context: Context): String {
-        val secretKeyArmored = prefs(context).getString(KEY_SECRET, "")
-            ?: throw IllegalStateException("No OpenPGP identity")
-        val (content, originalName) = decryptData(inputFile.readBytes(), secretKeyArmored, getPassphrase(context).toCharArray())
-        outputFile.writeBytes(content)
-        return originalName
+        val keys = allDecryptionKeys(context)
+        if (keys.isEmpty()) throw IllegalStateException("No OpenPGP identity")
+        val data = inputFile.readBytes()
+        var lastError: Exception? = null
+        for ((secret, pass) in keys) {
+            try {
+                val (content, originalName) = decryptData(data, secret, pass)
+                outputFile.writeBytes(content)
+                return originalName
+            } catch (e: Exception) {
+                lastError = e
+            }
+        }
+        throw lastError ?: IllegalStateException("Decryption failed")
     }
 
     /**
@@ -927,26 +1118,35 @@ object OpenPgpKeyService {
     /**
      * Sign [plaintext] with the stored identity and encrypt it for the recipient identified by
      * [recipientPublicKeyArmored]. Convenience wrapper around [signAndEncrypt] that reads the
-     * secret key and passphrase from the stored identity.
+     * secret key and passphrase from the stored identity. When [accountEmail] is given and has
+     * its own key pair, that key signs (see [resolveSigningKey]).
      */
-    fun signAndEncryptForRecipient(context: Context, plaintext: String, recipientPublicKeyArmored: String): String {
-        val secretKeyArmored = prefs(context).getString(KEY_SECRET, "")
-            ?: throw IllegalStateException("No OpenPGP identity")
-        return signAndEncrypt(plaintext, recipientPublicKeyArmored, secretKeyArmored, getPassphrase(context).toCharArray())
+    fun signAndEncryptForRecipient(
+        context: Context,
+        plaintext: String,
+        recipientPublicKeyArmored: String,
+        accountEmail: String? = null
+    ): String {
+        val (secretKeyArmored, pass) = resolveSigningKey(context, accountEmail)
+        return signAndEncrypt(plaintext, recipientPublicKeyArmored, secretKeyArmored, pass)
     }
 
     /**
      * Sign [plaintext] with the stored identity and encrypt it for ALL the given recipients
      * (multi-recipient OpenPGP). Every recipient whose public key is in [recipientPublicKeys]
      * can decrypt the message. Used for group chats so each member with a key receives an
-     * encrypted email.
+     * encrypted email. When [accountEmail] is given and has its own key pair, that key signs.
      */
-    fun signAndEncryptForRecipients(context: Context, plaintext: String, recipientPublicKeys: List<String>): String {
-        val secretKeyArmored = prefs(context).getString(KEY_SECRET, "")
-            ?: throw IllegalStateException("No OpenPGP identity")
+    fun signAndEncryptForRecipients(
+        context: Context,
+        plaintext: String,
+        recipientPublicKeys: List<String>,
+        accountEmail: String? = null
+    ): String {
+        val (secretKeyArmored, pass) = resolveSigningKey(context, accountEmail)
         val keys = recipientPublicKeys.filter { it.isNotBlank() }
         if (keys.isEmpty()) throw IllegalArgumentException("No recipient public keys")
-        return signAndEncryptMulti(plaintext, keys, secretKeyArmored, getPassphrase(context).toCharArray())
+        return signAndEncryptMulti(plaintext, keys, secretKeyArmored, pass)
     }
 
     private fun signAndEncryptMulti(
@@ -1052,9 +1252,17 @@ object OpenPgpKeyService {
         armoredMessage: String,
         senderPublicKeyArmored: String?
     ): DecryptResult {
-        val secretKeyArmored = prefs(context).getString(KEY_SECRET, "")
-            ?: throw IllegalStateException("No OpenPGP identity")
-        return decryptAndVerify(armoredMessage, secretKeyArmored, getPassphrase(context).toCharArray(), senderPublicKeyArmored)
+        val keys = allDecryptionKeys(context)
+        if (keys.isEmpty()) throw IllegalStateException("No OpenPGP identity")
+        var lastError: Exception? = null
+        for ((secret, pass) in keys) {
+            try {
+                return decryptAndVerify(armoredMessage, secret, pass, senderPublicKeyArmored)
+            } catch (e: Exception) {
+                lastError = e
+            }
+        }
+        throw lastError ?: IllegalStateException("Decryption failed")
     }
 
     /**
@@ -1293,8 +1501,13 @@ object OpenPgpKeyService {
     // ------------------------------------------------------------------
 
     fun getPublicKeyForQr(context: Context, email: String): String {
-        val pubKey = getPublicKeyArmored(context)
-        val fp = getFingerprint(context)
+        // Prefer the account's own key pair (per-account keys) so the shared QR/NFC key matches
+        // the account the recipient will send encrypted mail to; fall back to the legacy global
+        // identity when the account has no key of its own.
+        val pubKey = if (hasIdentityForAccount(context, email)) getPublicKeyArmoredForAccount(context, email)
+        else getPublicKeyArmored(context)
+        val fp = if (hasIdentityForAccount(context, email)) getFingerprintForAccount(context, email)
+        else getFingerprint(context)
         return "MAILCHAT_OG:$email:$fp:$pubKey"
     }
 

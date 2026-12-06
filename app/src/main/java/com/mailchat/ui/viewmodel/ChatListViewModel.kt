@@ -548,9 +548,9 @@ class ChatListViewModel @Inject constructor(
                                 // Optionally append the key signature (own public key or a
                                 // link to it) so the recipient can reply encrypted. Only part
                                 // of the sent (encrypted) body, not the local display copy.
-                                val keySig = com.mailchat.util.SettingsUtils.getEncryptedKeySignatureText(appContext)
+                                val keySig = com.mailchat.util.SettingsUtils.getEncryptedKeySignatureText(appContext, account.emailAddress)
                                 val bodyToEncrypt = if (keySig.isNotBlank()) "$fullBody\n\n$keySig" else fullBody
-                                finalBody = com.mailchat.crypto.OpenPgpKeyService.signAndEncryptForRecipient(appContext, bodyToEncrypt, pubKey)
+                                finalBody = com.mailchat.crypto.OpenPgpKeyService.signAndEncryptForRecipient(appContext, bodyToEncrypt, pubKey, account.emailAddress)
                                 isEncryptedMsg = true
                                 extraHeaders["X-MailChat-Encryption"] = "OpenPGP"
                                 com.mailchat.ai.AppLogger.log(appContext, "sendNewEmail: signed+encrypted with OpenPGP (keySig=${keySig.isNotBlank()})")

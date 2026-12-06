@@ -281,6 +281,9 @@ object ConfigBackupUtils {
             }
             openpgp.put("peers", ogPeersArr)
         }
+        // Per-account key pairs (one key pair per email account).
+        val ogIdentities = com.mailchat.crypto.OpenPgpKeyService.exportIdentitiesJson(context)
+        if (ogIdentities.isNotBlank()) openpgp.put("identities", ogIdentities)
         if (openpgp.length() > 0) root.put("openpgp", openpgp)
 
         return root
@@ -544,6 +547,12 @@ object ConfigBackupUtils {
             if (ogFp.isNotBlank()) ogEditor.putString("openpgp_fingerprint", ogFp)
             if (ogPass.isNotBlank()) ogEditor.putString("openpgp_passphrase", ogPass)
             ogEditor.apply()
+
+            // Per-account key pairs (one key pair per email account).
+            val ogIdentities = openpgp.optString("identities", "")
+            if (ogIdentities.isNotBlank()) {
+                com.mailchat.crypto.OpenPgpKeyService.importIdentitiesJson(context, ogIdentities)
+            }
 
             val ogPeersArr = openpgp.optJSONArray("peers")
             if (ogPeersArr != null) {

@@ -485,6 +485,7 @@
     <string name="key_sig_heading_key">My public key for encryption:</string>
     <string name="key_sig_heading_link">My link to the public key for encryption:</string>
     <string name="key_export_title">Export private key</string>
+    <string name="key_export_title_for">Export private key for %1$s</string>
     <string name="key_export_hint">Save as a .asc file (you choose the passphrase)</string>
     <string name="key_export_passphrase_hint">Choose a passphrase to protect the exported key file. You will need it when importing the key on another device.</string>
     <string name="key_export_passphrase">Passphrase (empty = no protection)</string>
@@ -1325,6 +1326,10 @@
     <string name="secure_generate_key_for">for %1$s</string>
     <string name="secure_key_generated">PGP key generated</string>
     <string name="secure_key_generated_for">PGP key generated for %1$s</string>
+    <string name="secure_no_key_yet">No key yet — tap to generate</string>
+    <string name="secure_generate_key_for_account">Generate a PGP key pair for %1$s</string>
+    <string name="secure_key_passphrase">Passphrase (min. 12 characters)</string>
+    <string name="secure_key_passphrase_too_short">The passphrase must be at least 12 characters long</string>
     <string name="secure_pin_set">Set PIN (4-6 digits)</string>
     <string name="secure_pin_confirm">Confirm PIN</string>
     <string name="secure_pin_mismatch">PINs do not match</string>
