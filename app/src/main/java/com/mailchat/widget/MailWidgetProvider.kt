@@ -143,17 +143,18 @@ class MailWidgetProvider : AppWidgetProvider() {
             val fontScale = SettingsUtils.getWidgetFontScale(context)
             fun scaledSp(baseSp: Int): Float = (baseSp * fontScale).toFloat()
 
-            // Empty view text depends on the content mode (latest vs. unread).
+            // Privacy mode: when notification masking is on, the widget must not reveal sender,
+            // subject or preview. Instead of the email list it shows a single neutral message that
+            // only states that mail has arrived (the item slots are hidden below via showCount = 0).
+            val masked = SettingsUtils.isNotificationMaskingEnabled(context)
+            // Empty view text depends on the content mode (latest vs. unread), or the masked notice.
             val contentMode = SettingsUtils.getWidgetContentMode(context)
-            views.setTextViewText(
-                R.id.widget_empty,
-                context.getString(
-                    if (contentMode == SettingsUtils.WIDGET_CONTENT_UNREAD)
-                        R.string.widget_no_unread_emails
-                    else
-                        R.string.widget_no_emails
-                )
-            )
+            val emptyText = when {
+                masked && messages.isNotEmpty() -> context.getString(R.string.notification_masked_title)
+                contentMode == SettingsUtils.WIDGET_CONTENT_UNREAD -> context.getString(R.string.widget_no_unread_emails)
+                else -> context.getString(R.string.widget_no_emails)
+            }
+            views.setTextViewText(R.id.widget_empty, emptyText)
             views.setTextViewTextSize(R.id.widget_empty, android.util.TypedValue.COMPLEX_UNIT_SP, scaledSp(13))
 
             // Tapping the header only brings the app to the foreground (NEW_TASK + CLEAR_TOP
@@ -189,8 +190,8 @@ class MailWidgetProvider : AppWidgetProvider() {
             )
             views.setOnClickPendingIntent(R.id.widget_empty, emptyPendingIntent)
 
-            // Show the empty view only when there are no emails.
-            views.setViewVisibility(R.id.widget_empty, if (messages.isEmpty()) View.VISIBLE else View.GONE)
+            // Show the empty view when there are no emails, or in privacy mode (masked notice).
+            views.setViewVisibility(R.id.widget_empty, if (masked || messages.isEmpty()) View.VISIBLE else View.GONE)
 
             // Populate the static item slots. Each slot gets its own PendingIntent (the same
             // mechanism as the header, which is known to work). The number of visible slots
@@ -209,7 +210,8 @@ class MailWidgetProvider : AppWidgetProvider() {
                 .takeIf { it > 0 }
                 ?: (options?.getInt("appWidgetMinHeight", 0) ?: 0)
             val fitCount = computeVisibleCount(heightDp)
-            val showCount = minOf(messages.size, fitCount, MAX_ITEM_SLOTS)
+            // In privacy mode no email slots are shown at all (the masked notice replaces the list).
+            val showCount = if (masked) 0 else minOf(messages.size, fitCount, MAX_ITEM_SLOTS)
             android.util.Log.i("MailchatWidget", "buildWidget: heightDp=$heightDp fitCount=$fitCount showCount=$showCount appWidgetId=$appWidgetId")
             for (i in 0 until MAX_ITEM_SLOTS) {
                 val rootId = slotId(context, "widget_item", i)

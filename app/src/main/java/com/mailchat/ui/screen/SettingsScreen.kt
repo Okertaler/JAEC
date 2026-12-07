@@ -221,6 +221,7 @@ fun SettingsScreen(
     var blockScreenshots by remember { mutableStateOf(SettingsUtils.isBlockScreenshotsEnabled(context)) }
     var lockSettingsEnabled by remember { mutableStateOf(SettingsUtils.isLockSettingsEnabled(context)) }
     var lockAppEnabled by remember { mutableStateOf(SettingsUtils.isLockAppEnabled(context)) }
+    var notificationMaskingEnabled by remember { mutableStateOf(SettingsUtils.isNotificationMaskingEnabled(context)) }
 
     // Private key export/import (.asc)
     var showImportPassphraseDialog by remember { mutableStateOf(false) }
@@ -315,6 +316,16 @@ fun SettingsScreen(
     var tagEditDesc by remember { mutableStateOf("") }
     var showTagDeleteDialog by remember { mutableStateOf(false) }
     var tagDeleteIndex by remember { mutableStateOf(-1) }
+
+    // Inline assistant ("Chat with your data") prompt editing
+    var assistantPromptsExpanded by remember { mutableStateOf(false) }
+    var assistantPrompts by remember { mutableStateOf(SettingsUtils.getAssistantPrompts(context)) }
+    var showPromptEditDialog by remember { mutableStateOf(false) }
+    var promptEditIndex by remember { mutableStateOf(-1) }
+    var promptEditName by remember { mutableStateOf("") }
+    var promptEditText by remember { mutableStateOf("") }
+    var showPromptDeleteDialog by remember { mutableStateOf(false) }
+    var promptDeleteIndex by remember { mutableStateOf(-1) }
 
     androidx.compose.runtime.LaunchedEffect(Unit) {
         viewModel.loadContacts()
@@ -2072,6 +2083,19 @@ fun SettingsScreen(
                     )
                 }
             )
+            ListItem(
+                headlineContent = { Text("🙈 " + stringResource(R.string.security_mask_notifications)) },
+                supportingContent = { Text(stringResource(R.string.security_mask_notifications_hint)) },
+                trailingContent = {
+                    Switch(
+                        checked = notificationMaskingEnabled,
+                        onCheckedChange = {
+                            notificationMaskingEnabled = it
+                            SettingsUtils.setNotificationMaskingEnabled(context, it)
+                        }
+                    )
+                }
+            )
             }
 
             SectionDivider()
@@ -2377,6 +2401,68 @@ fun SettingsScreen(
                 Icon(Icons.Default.Add, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(stringResource(R.string.add_tag))
+            }
+            }
+
+            SectionDivider()
+
+            CollapsibleSectionHeader(
+                title = "🤖 " + stringResource(R.string.assistant_title),
+                expanded = assistantPromptsExpanded,
+                onToggle = { assistantPromptsExpanded = !assistantPromptsExpanded },
+                helpTitle = stringResource(R.string.help_assistant_prompts_title),
+                helpText = stringResource(R.string.help_assistant_prompts_text)
+            )
+
+            if (assistantPromptsExpanded) {
+            assistantPrompts.forEachIndexed { index, p ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = p.name,
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text = p.prompt,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    IconButton(onClick = {
+                        promptDeleteIndex = index
+                        showPromptDeleteDialog = true
+                    }) {
+                        Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                    }
+                    IconButton(onClick = {
+                        promptEditIndex = index
+                        promptEditName = p.name
+                        promptEditText = p.prompt
+                        showPromptEditDialog = true
+                    }) {
+                        Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.edit))
+                    }
+                }
+            }
+            Button(
+                onClick = {
+                    promptEditIndex = -1
+                    promptEditName = ""
+                    promptEditText = ""
+                    showPromptEditDialog = true
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+            ) {
+                Icon(Icons.Default.Add, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(R.string.add_prompt))
             }
             }
 
@@ -2745,6 +2831,79 @@ fun SettingsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showTagDeleteDialog = false }) { Text(stringResource(R.string.cancel)) }
+            }
+        )
+    }
+
+    if (showPromptEditDialog) {
+        AlertDialog(
+            onDismissRequest = { showPromptEditDialog = false },
+            title = { Text(if (promptEditIndex >= 0) stringResource(R.string.edit_prompt) else stringResource(R.string.add_prompt)) },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = promptEditName,
+                        onValueChange = { promptEditName = it },
+                        label = { Text(stringResource(R.string.prompt_name)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = promptEditText,
+                        onValueChange = { promptEditText = it },
+                        label = { Text(stringResource(R.string.prompt_text)) },
+                        minLines = 2,
+                        maxLines = 4,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (promptEditName.isNotBlank()) {
+                            val newPrompts = assistantPrompts.toMutableList()
+                            // If the prompt text is left empty, fall back to the name so the chip
+                            // always sends a meaningful question to the AI.
+                            val promptText = promptEditText.trim().ifBlank { promptEditName.trim() }
+                            if (promptEditIndex >= 0) {
+                                newPrompts[promptEditIndex] = SettingsUtils.AssistantPrompt(promptEditName.trim(), promptText)
+                            } else {
+                                newPrompts.add(SettingsUtils.AssistantPrompt(promptEditName.trim(), promptText))
+                            }
+                            assistantPrompts = newPrompts
+                            SettingsUtils.saveAssistantPrompts(context, assistantPrompts)
+                        }
+                        showPromptEditDialog = false
+                    },
+                    enabled = promptEditName.isNotBlank()
+                ) { Text(stringResource(R.string.ok)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPromptEditDialog = false }) { Text(stringResource(R.string.cancel)) }
+            }
+        )
+    }
+
+    if (showPromptDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { showPromptDeleteDialog = false },
+            title = { Text(stringResource(R.string.delete_prompt)) },
+            text = { Text(stringResource(R.string.delete_prompt_confirm, assistantPrompts.getOrNull(promptDeleteIndex)?.name ?: "")) },
+            confirmButton = {
+                TextButton(onClick = {
+                    val newPrompts = assistantPrompts.toMutableList()
+                    if (promptDeleteIndex in newPrompts.indices) {
+                        newPrompts.removeAt(promptDeleteIndex)
+                        assistantPrompts = newPrompts
+                        SettingsUtils.saveAssistantPrompts(context, assistantPrompts)
+                    }
+                    showPromptDeleteDialog = false
+                }) { Text(stringResource(R.string.delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPromptDeleteDialog = false }) { Text(stringResource(R.string.cancel)) }
             }
         )
     }

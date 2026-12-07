@@ -539,6 +539,91 @@ object SettingsUtils {
             .apply()
     }
 
+    // ---------------------------------------------------------------------------
+    // Assistant ("Chat with your data") prompt suggestions
+    // ---------------------------------------------------------------------------
+
+    /**
+     * A suggested question shown as a chip in the assistant's empty state. [name] is the short
+     * label displayed on the chip (localized); [prompt] is the text actually sent to the AI when
+     * the chip is tapped. Users can edit and add these in Settings, mirroring the custom-tag model
+     * (a name plus a description/prompt).
+     */
+    data class AssistantPrompt(val name: String, val prompt: String)
+
+    // Default prompt definitions. The NAME is localized (German/English) so the chip shows a clean
+    // short label; the PROMPT is always English because the on-device AI understands English best
+    // (same reasoning as the custom-tag descriptions). Users can override both in Settings.
+    private data class PromptDef(val nameEn: String, val nameDe: String, val prompt: String)
+
+    private val PROMPT_DEFS = listOf(
+        PromptDef("Last 24 hours", "Letzte 24 Stunden", "Create an overview of all emails from the last 24 hours"),
+        PromptDef("This month", "Dieser Monat", "Summarize the latest emails from this month"),
+        PromptDef("Last invoice", "Letzte Rechnung", "When was my last invoice?"),
+        PromptDef("Spam senders", "Spam-Absender", "Which senders were marked as spam?")
+    )
+
+    /** The default assistant prompts in the given language (name localized, prompt always English). */
+    fun defaultAssistantPrompts(german: Boolean): List<AssistantPrompt> =
+        PROMPT_DEFS.map { if (german) AssistantPrompt(it.nameDe, it.prompt) else AssistantPrompt(it.nameEn, it.prompt) }
+
+    // Bumped when the default prompts are redesigned so existing installs pick up the new set.
+    private const val PROMPTS_VERSION = 1
+
+    fun getAssistantPrompts(context: Context): List<AssistantPrompt> {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val defaults = defaultAssistantPrompts(isGermanUi(context))
+        val storedVersion = prefs.getInt("assistant_prompts_version", 0)
+        if (storedVersion < PROMPTS_VERSION) {
+            // Prompts were (re)designed or never stored — seed the defaults once.
+            saveAssistantPrompts(context, defaults)
+            return defaults
+        }
+        val json = prefs.getString("assistant_prompts_json", null) ?: return defaults
+        return try {
+            val arr = org.json.JSONArray(json)
+            (0 until arr.length()).map { i ->
+                val obj = arr.getJSONObject(i)
+                AssistantPrompt(obj.getString("name"), obj.getString("prompt"))
+            }
+        } catch (_: Exception) {
+            defaults
+        }
+    }
+
+    fun saveAssistantPrompts(context: Context, prompts: List<AssistantPrompt>) {
+        val arr = org.json.JSONArray()
+        prompts.forEach { p ->
+            val obj = org.json.JSONObject()
+            obj.put("name", p.name)
+            obj.put("prompt", p.prompt)
+            arr.put(obj)
+        }
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putString("assistant_prompts_json", arr.toString())
+            .putInt("assistant_prompts_version", PROMPTS_VERSION)
+            .apply()
+    }
+
+    // ---------------------------------------------------------------------------
+    // Notification masking (privacy): when enabled, new-email notifications and the home-screen
+    // widget only reveal THAT mail arrived — never sender, subject or preview.
+    // ---------------------------------------------------------------------------
+
+    private const val KEY_NOTIFICATION_MASKING = "notification_masking_enabled"
+
+    fun isNotificationMaskingEnabled(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean(KEY_NOTIFICATION_MASKING, false)
+
+    fun setNotificationMaskingEnabled(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_NOTIFICATION_MASKING, enabled)
+            .apply()
+    }
+
     /**
      * One-time flag: the old bilingual default tag names ("Rechnung / Invoice") have been renamed
      * to single-language names on already-tagged messages and chats (see

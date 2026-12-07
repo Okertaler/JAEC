@@ -170,16 +170,14 @@ fun ChatAssistantScreen(
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(20.dp))
+                    // Suggested questions are user-editable (Settings → "Chat with your data"):
+                    // each entry has a short chip NAME and the PROMPT actually sent to the AI.
+                    val prompts = SettingsUtils.getAssistantPrompts(context)
                     Column(horizontalAlignment = Alignment.Start) {
-                        listOf(
-                            stringResource(R.string.assistant_q1),
-                            stringResource(R.string.assistant_q2),
-                            stringResource(R.string.assistant_q3),
-                            stringResource(R.string.assistant_q4)
-                        ).forEach { q ->
+                        prompts.forEach { p ->
                             AssistChip(
-                                onClick = { viewModel.ask(q); input = "" },
-                                label = { Text(q, style = MaterialTheme.typography.labelSmall) },
+                                onClick = { viewModel.ask(p.prompt.ifBlank { p.name }); input = "" },
+                                label = { Text(p.name, style = MaterialTheme.typography.labelSmall) },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(vertical = 2.dp)

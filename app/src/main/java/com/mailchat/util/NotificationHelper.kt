@@ -127,14 +127,19 @@ object NotificationHelper {
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(sender)
-            .setContentText(subject.ifBlank { preview })
-            .setStyle(NotificationCompat.BigTextStyle().bigText(preview))
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
-            .build()
+        if (SettingsUtils.isNotificationMaskingEnabled(context)) {
+            // Privacy mode: only reveal THAT a mail arrived — no sender, subject or preview.
+            builder.setContentTitle(context.getString(R.string.notification_masked_title))
+        } else {
+            builder.setContentTitle(sender)
+                .setContentText(subject.ifBlank { preview })
+                .setStyle(NotificationCompat.BigTextStyle().bigText(preview))
+        }
+        val notification = builder.build()
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.notify(chatId.toInt(), notification)
     }
@@ -195,13 +200,7 @@ object NotificationHelper {
      */
     private fun postNewEmailsSummary(context: Context, count: Int, emails: List<NewEmailInfo>) {
         if (emails.isEmpty()) return
-        val sorted = emails.sortedByDescending { it.timestamp }
-        val lineFor = { e: NewEmailInfo ->
-            val subj = e.subject.ifBlank { e.preview.take(60) }
-            "${e.sender}: $subj"
-        }
         val title = context.getString(R.string.new_emails_count, count)
-        val bigText = sorted.take(5).joinToString("\n") { lineFor(it) }
         val intent = Intent(context, MainActivity::class.java).apply {
             action = Intent.ACTION_VIEW
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -212,15 +211,25 @@ object NotificationHelper {
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
-            .setContentText(lineFor(sorted.first()))
-            .setStyle(NotificationCompat.BigTextStyle().bigText(bigText))
             .setNumber(count)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
-            .build()
+        if (!SettingsUtils.isNotificationMaskingEnabled(context)) {
+            // Privacy mode off: show the most recent senders/subjects in the collapsed + expanded view.
+            val sorted = emails.sortedByDescending { it.timestamp }
+            val lineFor = { e: NewEmailInfo ->
+                val subj = e.subject.ifBlank { e.preview.take(60) }
+                "${e.sender}: $subj"
+            }
+            val bigText = sorted.take(5).joinToString("\n") { lineFor(it) }
+            builder.setContentText(lineFor(sorted.first()))
+                .setStyle(NotificationCompat.BigTextStyle().bigText(bigText))
+        }
+        // Privacy mode on: the title keeps only the COUNT (no content); no sender/subject/preview.
+        val notification = builder.build()
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.notify(SUMMARY_NOTIFICATION_ID, notification)
     }
