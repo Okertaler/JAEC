@@ -486,7 +486,6 @@
     <string name="key_sig_heading_link">My link to the public key for encryption:</string>
     <string name="key_export_title">Export private key</string>
     <string name="key_export_title_for">Export private key for %1$s</string>
-    <string name="key_export_hint">Save as a .asc file (you choose the passphrase)</string>
     <string name="key_export_passphrase_hint">Choose a passphrase to protect the exported key file. You will need it when importing the key on another device.</string>
     <string name="key_export_passphrase">Passphrase (empty = no protection)</string>
     <string name="key_export_unprotected_warning">Warning: without a passphrase, anyone who gets the file can use your key.</string>
@@ -494,7 +493,6 @@
     <string name="key_export_failed">Export failed</string>
     <string name="key_import_title">Import private key</string>
     <string name="key_import_title_for">Import private key for %1$s</string>
-    <string name="key_import_hint">From a .asc file (replaces the current key)</string>
     <string name="key_import_passphrase_hint">Enter the passphrase that protects the key. Leave empty if the key is not protected.</string>
     <string name="key_import_passphrase">Passphrase</string>
     <string name="key_import_confirm">Import</string>
@@ -1470,14 +1468,12 @@
     <string name="secure_writeback_success">Decrypted version saved in Sent</string>
     <string name="secure_writeback_failed">Could not replace the message in Sent (not found yet or not PGP-encrypted)</string>
     <string name="secure_publish_key">Publish key to keys.openpgp.org</string>
-    <string name="secure_publish_key_hint">Make your public key findable by your email address</string>
     <string name="secure_publish_key_warning">This uploads your PUBLIC key (not your private key) to keys.openpgp.org, so other people can find it by your email address. Your private key never leaves your device.</string>
     <string name="secure_publish_key_confirm">Publish</string>
     <string name="secure_publish_key_success">Public key published to keys.openpgp.org. A verification email was sent to the address in your key – please click the link in it so the key becomes findable by email.</string>
     <string name="secure_publish_key_uploaded">Public key uploaded to keys.openpgp.org, but the verification email could not be sent. Please try again.</string>
     <string name="secure_publish_key_failed">Could not publish key. Check your connection and try again.</string>
     <string name="key_delete_title">Delete key from keys.openpgp.org</string>
-    <string name="key_delete_hint">Remove your public key from the keys.openpgp.org directory</string>
     <string name="secure_directory_account_hint">Publish or delete this key on keys.openpgp.org</string>
     <string name="key_delete_warning">This removes your PUBLIC key from the keys.openpgp.org directory. People will no longer be able to find your key by your email address. Your private key on this device is NOT affected.</string>
     <string name="key_delete_confirm">Delete</string>

@@ -486,7 +486,6 @@
     <string name="key_sig_heading_link">Mein Link zum öffentlichen Schlüssel zur Verschlüsselung:</string>
     <string name="key_export_title">Privaten Schlüssel exportieren</string>
     <string name="key_export_title_for">Privaten Schlüssel für %1$s exportieren</string>
-    <string name="key_export_hint">Als .asc-Datei speichern (Passphrase wählst du)</string>
     <string name="key_export_passphrase_hint">Wähle eine Passphrase zum Schutz der exportierten Schlüsseldatei. Du brauchst sie, wenn du den Schlüssel auf einem anderen Gerät importierst.</string>
     <string name="key_export_passphrase">Passphrase (leer = ohne Schutz)</string>
     <string name="key_export_unprotected_warning">Warnung: Ohne Passphrase kann jeder, der die Datei bekommt, deinen Schlüssel nutzen.</string>
@@ -494,7 +493,6 @@
     <string name="key_export_failed">Export fehlgeschlagen</string>
     <string name="key_import_title">Privaten Schlüssel importieren</string>
     <string name="key_import_title_for">Privaten Schlüssel für %1$s importieren</string>
-    <string name="key_import_hint">Aus .asc-Datei (ersetzt den aktuellen Schlüssel)</string>
     <string name="key_import_passphrase_hint">Gib die Passphrase ein, mit der der Schlüssel geschützt ist. Leer lassen, wenn der Schlüssel nicht geschützt ist.</string>
     <string name="key_import_passphrase">Passphrase</string>
     <string name="key_import_confirm">Importieren</string>
@@ -1470,14 +1468,12 @@
     <string name="secure_writeback_success">Entschlüsselte Version im Postausgang gespeichert</string>
     <string name="secure_writeback_failed">Nachricht im Postausgang konnte nicht ersetzt werden (noch nicht gefunden oder nicht PGP-verschlüsselt)</string>
     <string name="secure_publish_key">Schlüssel zu keys.openpgp.org hochladen</string>
-    <string name="secure_publish_key_hint">Deinen öffentlichen Schlüssel über deine E-Mail-Adresse auffindbar machen</string>
     <string name="secure_publish_key_warning">Dies lädt deinen ÖFFENTLICHEN Schlüssel (nicht deinen privaten Schlüssel) zu keys.openpgp.org hoch, damit andere ihn über deine E-Mail-Adresse finden können. Dein privater Schlüssel verlässt dein Gerät nie.</string>
     <string name="secure_publish_key_confirm">Hochladen</string>
     <string name="secure_publish_key_success">Öffentlicher Schlüssel zu keys.openpgp.org hochgeladen. Eine Bestätigungs-E-Mail wurde an die Adresse in deinem Schlüssel gesendet – bitte den Link darin klicken, damit der Schlüssel per E-Mail auffindbar wird.</string>
     <string name="secure_publish_key_uploaded">Öffentlicher Schlüssel zu keys.openpgp.org hochgeladen, aber die Bestätigungs-E-Mail konnte nicht gesendet werden. Bitte erneut versuchen.</string>
     <string name="secure_publish_key_failed">Schlüssel konnte nicht hochgeladen werden. Bitte Verbindung prüfen und erneut versuchen.</string>
     <string name="key_delete_title">Schlüssel auf keys.openpgp.org löschen</string>
-    <string name="key_delete_hint">Entfernt deinen öffentlichen Schlüssel aus dem Verzeichnis keys.openpgp.org</string>
     <string name="secure_directory_account_hint">Schlüssel auf keys.openpgp.org hochladen oder löschen</string>
     <string name="key_delete_warning">Dies entfernt deinen ÖFFENTLICHEN Schlüssel aus dem Verzeichnis keys.openpgp.org. Andere können deinen Schlüssel nicht mehr über deine E-Mail-Adresse finden. Dein privater Schlüssel auf diesem Gerät bleibt davon UNBETROFFEN.</string>
     <string name="key_delete_confirm">Löschen</string>

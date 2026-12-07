@@ -232,7 +232,7 @@ fun SettingsScreen(
     var importKeyError by remember { mutableStateOf("") }
     var isImportingKey by remember { mutableStateOf(false) }
     /** The account whose key pair is imported (null = the legacy global identity). */
-    var importKeyAccountEmail by remember { mutableStateOf<String?>(null) }
+    var importKeyAccountEmail by remember { mutableStateOf("") }
 
     // Export: the user chooses the passphrase of the exported file (or none).
     var showExportPassphraseDialog by remember { mutableStateOf(false) }
@@ -1495,11 +1495,6 @@ fun SettingsScreen(
             if (secureSettingsExpanded) {
 
             val hasPgpKey = remember(pgpKeyVersion) { com.mailchat.crypto.OpenPgpKeyService.hasIdentity(context) }
-            // The export/import features operate on the legacy global identity; only offer export
-            // when that global identity actually exists (per-account keys are managed above).
-            val hasGlobalKey = remember(pgpKeyVersion) {
-                com.mailchat.crypto.OpenPgpKeyService.getSecretKeyArmored(context).isNotBlank()
-            }
             SecureGroupHeader(
                 title = "🔑 " + stringResource(R.string.secure_group_key),
                 helpTitle = stringResource(R.string.help_secure_title),
@@ -1595,32 +1590,11 @@ fun SettingsScreen(
                     }
                 )
             }
-            // Export the private key as a .asc file (only if the global identity exists).
-            // The user chooses the passphrase of the exported file in a dialog first,
-            // because the key stored in the app is protected by an internal passphrase
-            // the user never saw (auto-generated at key creation).
-            if (hasGlobalKey) {
-                ListItem(
-                    headlineContent = { Text("📤 " + stringResource(R.string.key_export_title)) },
-                    supportingContent = { Text(stringResource(R.string.key_export_hint)) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            exportKeyAccountEmail = ""
-                            exportPassphrase = ""
-                            exportPassphraseConfirm = ""
-                            showExportPassphraseDialog = true
-                        }
-                )
-            }
             if (showExportPassphraseDialog) {
                 AlertDialog(
                     onDismissRequest = { if (!isExportingKey) showExportPassphraseDialog = false },
                     title = {
-                        Text(
-                            if (exportKeyAccountEmail.isNotBlank()) stringResource(R.string.key_export_title_for, exportKeyAccountEmail)
-                            else stringResource(R.string.key_export_title)
-                        )
+                        Text(stringResource(R.string.key_export_title_for, exportKeyAccountEmail))
                     },
                     text = {
                         Column {
@@ -1671,19 +1645,11 @@ fun SettingsScreen(
                                     // the stored key as-is (previous behavior).
                                     val ok = withContext(Dispatchers.IO) {
                                         try {
-                                            // Export the per-account key when one was chosen, else the
-                                            // legacy global identity. Re-armor with the user-chosen
+                                            // Re-armor the account's key with the user-chosen
                                             // passphrase; fall back to the stored key if the internal
                                             // passphrase is unavailable (e.g. restored on another device).
-                                            val forAccount = exportKeyAccountEmail.isNotBlank()
-                                            val stored = if (forAccount)
-                                                com.mailchat.crypto.OpenPgpKeyService.getSecretKeyArmoredForAccount(context, exportKeyAccountEmail)
-                                            else
-                                                com.mailchat.crypto.OpenPgpKeyService.getSecretKeyArmored(context)
-                                            val internalPassphrase = if (forAccount)
-                                                com.mailchat.crypto.OpenPgpKeyService.getPassphraseForAccount(context, exportKeyAccountEmail)
-                                            else
-                                                com.mailchat.crypto.OpenPgpKeyService.getPassphrase(context)
+                                            val stored = com.mailchat.crypto.OpenPgpKeyService.getSecretKeyArmoredForAccount(context, exportKeyAccountEmail)
+                                            val internalPassphrase = com.mailchat.crypto.OpenPgpKeyService.getPassphraseForAccount(context, exportKeyAccountEmail)
                                             exportKeyContent = if (internalPassphrase.isNotEmpty()) {
                                                 com.mailchat.crypto.OpenPgpKeyService.reArmorSecretKey(
                                                     stored, internalPassphrase, exportPassphrase
@@ -1694,20 +1660,14 @@ fun SettingsScreen(
                                             true
                                         } catch (e: Exception) {
                                             com.mailchat.ai.AppLogger.log(context, "Key export re-armor failed: ${e.message}")
-                                            exportKeyContent = if (exportKeyAccountEmail.isNotBlank())
-                                                com.mailchat.crypto.OpenPgpKeyService.getSecretKeyArmoredForAccount(context, exportKeyAccountEmail)
-                                            else
-                                                com.mailchat.crypto.OpenPgpKeyService.getSecretKeyArmored(context)
+                                            exportKeyContent = com.mailchat.crypto.OpenPgpKeyService.getSecretKeyArmoredForAccount(context, exportKeyAccountEmail)
                                             true
                                         }
                                     }
                                     isExportingKey = false
                                     showExportPassphraseDialog = false
                                     if (ok) {
-                                        val fileName = if (exportKeyAccountEmail.isNotBlank())
-                                            "mailchat_private_key_${exportKeyAccountEmail}.asc"
-                                        else
-                                            "mailchat_private_key.asc"
+                                        val fileName = "mailchat_private_key_${exportKeyAccountEmail}.asc"
                                         exportKeyLauncher.launch(fileName)
                                     } else {
                                         android.widget.Toast.makeText(context, R.string.key_export_failed, android.widget.Toast.LENGTH_LONG).show()
@@ -1731,27 +1691,11 @@ fun SettingsScreen(
                     }
                 )
             }
-            // Import a private key from a .asc file into the legacy global identity
-            // (replaces the current global key). Per-account imports use the download icon
-            // in the key list above.
-            ListItem(
-                headlineContent = { Text("📥 " + stringResource(R.string.key_import_title)) },
-                supportingContent = { Text(stringResource(R.string.key_import_hint)) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        importKeyAccountEmail = null
-                        importKeyLauncher.launch(arrayOf("application/pgp-keys", "application/octet-stream", "text/plain"))
-                    }
-            )
             if (showImportPassphraseDialog) {
                 AlertDialog(
                     onDismissRequest = { if (!isImportingKey) showImportPassphraseDialog = false },
                     title = {
-                        Text(
-                            if (importKeyAccountEmail != null) stringResource(R.string.key_import_title_for, importKeyAccountEmail!!)
-                            else stringResource(R.string.key_import_title)
-                        )
+                        Text(stringResource(R.string.key_import_title_for, importKeyAccountEmail))
                     },
                     text = {
                         Column {
@@ -1781,15 +1725,9 @@ fun SettingsScreen(
                                 isImportingKey = true
                                 MainScope().launch {
                                     val ok = withContext(Dispatchers.IO) {
-                                        val acct = importKeyAccountEmail
-                                        if (acct != null)
-                                            com.mailchat.crypto.OpenPgpKeyService.importSecretKeyForAccount(
-                                                context, acct, importKeyContent, importPassphrase
-                                            )
-                                        else
-                                            com.mailchat.crypto.OpenPgpKeyService.importSecretKey(
-                                                context, importKeyContent, importPassphrase
-                                            )
+                                        com.mailchat.crypto.OpenPgpKeyService.importSecretKeyForAccount(
+                                            context, importKeyAccountEmail, importKeyContent, importPassphrase
+                                        )
                                     }
                                     isImportingKey = false
                                     showImportPassphraseDialog = false
@@ -1840,19 +1778,9 @@ fun SettingsScreen(
 
             var showPublishKeyDialog by remember { mutableStateOf(false) }
             var isPublishing by remember { mutableStateOf(false) }
-            /** The account whose public key is published/deleted from the directory (null = the legacy global identity). */
-            var publishKeyAccountEmail by remember { mutableStateOf<String?>(null) }
-            var deleteDirKeyAccountEmail by remember { mutableStateOf<String?>(null) }
-            ListItem(
-                headlineContent = { Text("📤 " + stringResource(R.string.secure_publish_key)) },
-                supportingContent = { Text(stringResource(R.string.secure_publish_key_hint)) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(enabled = hasGlobalKey) {
-                        publishKeyAccountEmail = null
-                        showPublishKeyDialog = true
-                    }
-            )
+            /** The account whose public key is published/deleted from the directory. */
+            var publishKeyAccountEmail by remember { mutableStateOf("") }
+            var deleteDirKeyAccountEmail by remember { mutableStateOf("") }
             if (showPublishKeyDialog) {
                 AlertDialog(
                     onDismissRequest = { if (!isPublishing) showPublishKeyDialog = false },
@@ -1864,11 +1792,7 @@ fun SettingsScreen(
                                 isPublishing = true
                                 MainScope().launch {
                                     val result = withContext(Dispatchers.IO) {
-                                        val acct = publishKeyAccountEmail
-                                        if (acct != null)
-                                            com.mailchat.crypto.OpenPgpKeyService.publishKeyForAccount(context, acct)
-                                        else
-                                            com.mailchat.crypto.OpenPgpKeyService.publishKey(context)
+                                        com.mailchat.crypto.OpenPgpKeyService.publishKeyForAccount(context, publishKeyAccountEmail)
                                     }
                                     isPublishing = false
                                     showPublishKeyDialog = false
@@ -1904,16 +1828,6 @@ fun SettingsScreen(
 
             var showDeleteDirKeyDialog by remember { mutableStateOf(false) }
             var isDeletingDirKey by remember { mutableStateOf(false) }
-            ListItem(
-                headlineContent = { Text("🗑️ " + stringResource(R.string.key_delete_title)) },
-                supportingContent = { Text(stringResource(R.string.key_delete_hint)) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(enabled = hasGlobalKey) {
-                        deleteDirKeyAccountEmail = null
-                        showDeleteDirKeyDialog = true
-                    }
-            )
             if (showDeleteDirKeyDialog) {
                 AlertDialog(
                     onDismissRequest = { if (!isDeletingDirKey) showDeleteDirKeyDialog = false },
@@ -1925,11 +1839,7 @@ fun SettingsScreen(
                                 isDeletingDirKey = true
                                 MainScope().launch {
                                     val ok = withContext(Dispatchers.IO) {
-                                        val acct = deleteDirKeyAccountEmail
-                                        if (acct != null)
-                                            com.mailchat.crypto.OpenPgpKeyService.deleteKeyFromDirectoryForAccount(context, acct)
-                                        else
-                                            com.mailchat.crypto.OpenPgpKeyService.deleteKeyFromDirectory(context)
+                                        com.mailchat.crypto.OpenPgpKeyService.deleteKeyFromDirectoryForAccount(context, deleteDirKeyAccountEmail)
                                     }
                                     isDeletingDirKey = false
                                     showDeleteDirKeyDialog = false
