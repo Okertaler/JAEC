@@ -558,7 +558,9 @@
     <string name="help_ai_reply_title">AI reply</string>
     <string name="help_ai_reply_text">Use "AI reply" (in the "+" menu next to the subject or in the message menu via long press) to write a reply. You choose between a formal (you) or a personal (you) tone. The AI creates a fitting subject and uses any text already in the reply field as a starting point.</string>
     <string name="help_two_pane_title">Two-pane view</string>
-    <string name="help_two_pane_text">In landscape mode and on tablets the screen is split: the chat list is shown on the left and the selected chat on the right. In portrait mode on a phone the usual single-screen navigation is used.</string>
+    <string name="help_two_pane_text">In landscape mode and on tablets the screen is split: the chat list is shown on the left and the selected chat on the right. In portrait mode on a phone the usual single-screen navigation is used. On large displays, the split-view button in the top bar collapses or expands the two-pane layout.</string>
+    <string name="help_mask_notifications_title">Mask notifications</string>
+    <string name="help_mask_notifications_text">When enabled (Settings → Security), notifications for new emails only reveal that mail has arrived — no sender, subject or preview is shown. The home-screen widget is masked the same way. Useful for privacy when the screen is visible to others.</string>
     <string name="help_embedded_images_title">Embedded images</string>
     <string name="help_embedded_images_text">Emails with embedded images (e.g. from Deutsche Post) show the text in the chat bubble. Open the email (tap the bubble) and use the "Load images" button to display the embedded images on the detail page.</string>
     <string name="help_image_mosaic_title">Images in the chat</string>
@@ -648,6 +650,19 @@
         <item>Group chats: emails with multiple recipients are collected in one chat</item>
         <item>New emails can be sent to multiple recipients (comma separated)</item>
         <item>Replies in a group chat are sent to all members</item>
+    </string-array>
+    <string-array name="version_3_2_changes">
+        <item>New: On-device AI acceleration – on supported devices (e.g. Galaxy S25/S26, Pixel 9/10/11) the AI model runs on the NPU via AICore: faster responses, lower battery use and no model download</item>
+        <item>New: Per-account PGP key pairs – each account can have its own PGP key, protected with a passphrase you choose</item>
+        <item>New: Split-view toggle – the split-screen button in the top bar collapses or expands the two-pane layout on large displays</item>
+        <item>New: Long-press multi-select in the chat list – long-press a chat to start selecting, then use batch actions</item>
+        <item>New: Editable assistant prompts – add, edit and remove the suggested questions ("Chat with your data") in Settings</item>
+        <item>New: Notification masking – when enabled, notifications only reveal that mail arrived (no sender, subject or preview), also for the home-screen widget</item>
+        <item>New: Pie-colored contact avatars – contacts spanning multiple accounts get an avatar colored by account</item>
+        <item>Improved: Data assistant – compact SQL-first pipeline for better results with on-device models</item>
+        <item>Improved: AI summaries – now generated for emails without a summary or longer than 5 lines</item>
+        <item>Improved: Overnight sync catch-up – the app syncs immediately when it is started</item>
+        <item>Fixed: The splash/scale animation no longer replays when the device is rotated</item>
     </string-array>
     <string-array name="version_3_1_changes">
         <item>New: Delayed send – schedule emails to go out later: "Send after 1 minute" delays every send by one minute, "Ask before each send" shows a dialog before each send (send now, in 1–60 minutes, or at a specific date &amp; time); a countdown is shown below the message with a stop button</item>
@@ -1345,7 +1360,7 @@
     <string name="secure_settings_title">Encryption</string>
     <string name="security_settings_title">Security</string>
     <string name="help_security_title">Security</string>
-    <string name="help_security_text">Device security features: block screenshots and screen recording, and ask for the device lock (PIN, pattern, biometrics) when the app or the settings are opened.</string>
+    <string name="help_security_text">Device security features: block screenshots and screen recording, ask for the device lock (PIN, pattern, biometrics) when the app or the settings are opened, and mask notifications so they only reveal that mail has arrived.</string>
     <string name="security_block_screenshots">Block screenshots</string>
     <string name="security_block_screenshots_hint">No screenshots, no screen recording and no app preview in the recent-apps list. This blocks other apps and AI systems from reading the screen content.</string>
     <string name="security_lock_settings">Device lock for settings</string>

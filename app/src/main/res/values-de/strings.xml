@@ -558,7 +558,9 @@
     <string name="help_ai_reply_title">KI-Antwort</string>
     <string name="help_ai_reply_text">Nutze „KI-Antwort" (im „+"-Menü neben dem Betreff oder im Nachrichtenmenü per langem Druck), um eine Antwort zu schreiben. Du wählst zwischen formellem (Sie) und persönlichem (Du) Ton. Die KI erstellt einen passenden Betreff und nutzt vorhandenen Text im Antwortfeld als Ausgangspunkt.</string>
     <string name="help_two_pane_title">Zwei-Spalten-Ansicht</string>
-    <string name="help_two_pane_text">Im Querformat und auf Tablets wird der Bildschirm geteilt: links die Chatübersicht und rechts der ausgewählte Chat. Im Hochformat auf dem Handy wird die übliche Einzelbildschirm-Navigation verwendet.</string>
+    <string name="help_two_pane_text">Im Querformat und auf Tablets wird der Bildschirm geteilt: links die Chatübersicht und rechts der ausgewählte Chat. Im Hochformat auf dem Handy wird die übliche Einzelbildschirm-Navigation verwendet. Auf großen Displays klappt der Split-View-Button in der Top-Bar das Zweispalten-Layout ein oder aus.</string>
+    <string name="help_mask_notifications_title">Benachrichtigungen maskieren</string>
+    <string name="help_mask_notifications_text">Wenn aktiviert (Einstellungen → Sicherheit), zeigen Benachrichtigungen über neue E-Mails nur an, dass eine Mail angekommen ist — kein Absender, Betreff oder Vorschau. Auch das Home-Screen-Widget wird genauso maskiert. Praktisch für die Privatsphäre, wenn der Bildschirm für andere sichtbar ist.</string>
     <string name="help_embedded_images_title">Eingebettete Bilder</string>
     <string name="help_embedded_images_text">E-Mails mit eingebetteten Bildern (z. B. von der Deutschen Post) zeigen in der Chatblase den Text. Öffne die E-Mail (Tippen auf die Blase) und nutze den Button „Bilder laden", um die eingebetteten Bilder auf der Detailseite anzuzeigen.</string>
     <string name="help_image_mosaic_title">Bilder im Chat</string>
@@ -648,6 +650,19 @@
         <item>Gruppenchats: E-Mails mit mehreren Empfängern werden in einem Chat gesammelt</item>
         <item>Neue E-Mails können an mehrere Empfänger (kommagetrennt) gesendet werden</item>
         <item>Antworten in einem Gruppenchat gehen an alle Mitglieder</item>
+    </string-array>
+    <string-array name="version_3_2_changes">
+        <item>Neu: KI-Beschleunigung auf der NPU – auf unterstützten Geräten (z. B. Galaxy S25/S26, Pixel 9/10/11) läuft das KI-Modell über AICore auf der NPU: schnellere Antworten, weniger Stromverbrauch und kein Modell-Download</item>
+        <item>Neu: PGP-Schlüsselpaare pro Konto – jedes Konto kann einen eigenen PGP-Schlüssel mit einer selbst gewählten Passphrase haben</item>
+        <item>Neu: Split-View-Umschalter – der Splitscreen-Button in der Top-Bar klappt auf großen Displays das Zweispalten-Layout ein oder aus</item>
+        <item>Neu: Langdruck-Mehrfachauswahl in der Chat-Liste – Chat lang drücken, um die Auswahl zu starten, dann Sammelaktionen nutzen</item>
+        <item>Neu: Editierbare Assistenten-Prompts – die vorgeschlagenen Fragen im Assistenten lassen sich in den Einstellungen hinzufügen, bearbeiten und entfernen</item>
+        <item>Neu: Benachrichtigungs-Maskierung – wenn aktiviert, zeigen Benachrichtigungen nur an, dass eine Mail angekommen ist (kein Absender, Betreff oder Vorschau), auch fürs Home-Screen-Widget</item>
+        <item>Neu: Kontakt-Avatare in Tortenfarben – Kontakte über mehrere Konten erhalten einen nach Konten eingefärbten Avatar</item>
+        <item>Verbessert: Daten-Assistent – kompakte SQL-first-Pipeline für bessere Ergebnisse mit On-Device-Modellen</item>
+        <item>Verbessert: KI-Zusammenfassungen – werden jetzt für E-Mails ohne Zusammenfassung oder mit mehr als 5 Zeilen erzeugt</item>
+        <item>Verbessert: Nacht-Sync-Catch-up – die App synct sofort beim Start</item>
+        <item>Behoben: Die Splash-/Scale-Animation wird bei der Rotation nicht erneut abgespielt</item>
     </string-array>
     <string-array name="version_3_1_changes">
         <item>Neu: Verzögertes Senden – E-Mails später senden lassen: „Nach 1 Minute senden" verzögert jedes Senden um eine Minute, „Vor jedem Senden fragen" zeigt vor jedem Senden einen Dialog (sofort senden, in 1–60 Minuten oder zu einem bestimmten Datum &amp; Uhrzeit); unter der Nachricht erscheint ein Countdown mit Stop-Button</item>
@@ -1345,7 +1360,7 @@
     <string name="secure_settings_title">Verschlüsselung</string>
     <string name="security_settings_title">Sicherheit</string>
     <string name="help_security_title">Sicherheit</string>
-    <string name="help_security_text">Gerätesicherheits-Funktionen: Screenshots und Bildschirmaufnahmen blockieren und nach der Gerätesperre (PIN, Muster, Biometrie) fragen, wenn die App oder die Einstellungen geöffnet werden.</string>
+    <string name="help_security_text">Gerätesicherheits-Funktionen: Screenshots und Bildschirmaufnahmen blockieren, nach der Gerätesperre (PIN, Muster, Biometrie) fragen, wenn die App oder die Einstellungen geöffnet werden, und Benachrichtigungen maskieren, damit nur angezeigt wird, dass eine Mail angekommen ist.</string>
     <string name="security_block_screenshots">Screenshots blockieren</string>
     <string name="security_block_screenshots_hint">Keine Screenshots, keine Bildschirmaufnahme und keine App-Vorschau in der App-Übersicht. Blockiert andere Apps und KI-Systeme daran, den Bildschirminhalt zu lesen.</string>
     <string name="security_lock_settings">Gerätesperre für Einstellungen</string>

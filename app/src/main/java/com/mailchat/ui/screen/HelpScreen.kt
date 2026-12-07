@@ -260,6 +260,10 @@ fun HelpScreen(
                 title = stringResource(R.string.help_widget_title),
                 text = stringResource(R.string.help_widget_text)
             )
+            HelpSection(
+                title = stringResource(R.string.help_mask_notifications_title),
+                text = stringResource(R.string.help_mask_notifications_text)
+            )
         }
     }
 }
