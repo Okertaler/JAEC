@@ -72,12 +72,12 @@ JAEC turns your email into private, chat-style conversations — with encryption
 • Group chats for multiple recipients.
 • Quick replies, voice messages and file attachments.
 • Rich text formatting in replies: bold, italic, underline, alignment, font size, font family and lists — sent as clean HTML.
-• Smart auto-replies (e.g. "Where are you?" shares your location, an optional OpenStreetMap map image and the current weather).
+• Smart auto-replies (e.g. "Where are you?" shares your location, an optional map image and the current weather).
 • "My Location" (plus menu): attach an OpenStreetMap map image of your position plus map links.
-• Sticky notes: local notes in the chat in four colors (yellow, pink, orange, purple; never sent), tap a note to edit it, own filter plus per-color filters.
+• Sticky notes: local notes in the chat in four colors (never sent), with own filter plus per-color filters.
 • Attachment circles show the file type (PDF, TXT, DOCX…).
 • Chat-list filters are kept between sessions; "Clear filters" resets everything.
-• Delayed send: schedule emails to go out later — after 1 minute, or pick a time before each send (now / 1–60 min / specific date & time). A countdown is pinned below the message and the send can be stopped before it goes out.
+• Delayed send: schedule emails to go out later (1–60 min or a specific date & time). A countdown is pinned below the message and the send can be stopped before it goes out.
 
 🛡️ SECURITY
 • OpenPGP (RFC 4880) with key management and optional key-server lookup.
@@ -94,12 +94,12 @@ JAEC turns your email into private, chat-style conversations — with encryption
 • Reply suggestions (formal / informal).
 • Real-name & appointment extraction.
 • AI assistant (chat with your data).
-• Polls in chat (single/multiple choice, number mode, person-related) with a bar chart or table and a result email; works with regular email clients.
-• Appointment polls (date/time, all-day, location) with Yes/No/Maybe answers, live responses and a graphical result; add the appointment to your calendar.
-• Image mosaic in the chat bubble (up to 4 images) with a full-screen zoom viewer (pinch-to-zoom) and image editing (the pencil icon opens the visible image area in the drawing window; drawings are saved to the Pictures folder).
-• Smiley rating: rate any email or sticky note with one of eight smileys (😄 😂 😭 👍 🚀 💩 😉 ❤️) via long-press. Email ratings are sent to yourself as a plain-text system email (hidden in the app, readable in your regular mail client); sticky notes are rated locally without any email.
-• Message details (long-press → (i)): all tags of the message plus its authentication status (SPF/DKIM/DMARC: authenticated / not authenticated / failed).
-• Mark (long-press): opens the multi-select mode with the message pre-selected, so further messages can be added.
+• Polls in chat (single/multiple choice, number mode, person-related) with a bar chart or table and a result email.
+• Appointment polls (date/time, all-day, location) with Yes/No/Maybe answers and a graphical result; add the appointment to your calendar.
+• Image mosaic in the chat bubble (up to 4 images) with full-screen zoom and image editing (drawings are saved to the Pictures folder).
+• Smiley rating: rate any email or sticky note with one of eight smileys (😄 😂 😭 👍 🚀 💩 😉 ❤️) via long-press. Email ratings go to yourself as a plain-text system email; sticky notes are rated locally.
+• Message details (long-press → (i)): all tags plus authentication status (SPF/DKIM/DMARC).
+• Mark (long-press): opens the multi-select mode with the message pre-selected.
 • Home-screen widget showing your latest or unread emails (adjustable font size).
 • Image blocking for spam (anti tracking pixels).
 • Compress attachments (optional password-protected ZIP).
@@ -113,7 +113,7 @@ Source code: https://github.com/Okertaler/JAEC/
 ```
 JAEC – Just Another Email Client – but it's a chat client.
 
-JAEC verwandelt deine E-Mails in private, chatartige Gespräche — mit Verschlüsselung, die jeder einfach einrichten kann und KI, die komplett auf deinem Gerät läuft.
+JAEC verwandelt deine E-Mails in private, chatartige Gespräche — mit einfacher Verschlüsselung und KI, die komplett auf deinem Gerät läuft.
 
 🔒 PRIVATHEIT VOR ALLEM
 • Deine E-Mails werden lokal gespeichert und direkt mit deinem Provider synchronisiert (IMAP/SMTP, TLS).
@@ -130,12 +130,12 @@ JAEC verwandelt deine E-Mails in private, chatartige Gespräche — mit Verschl�
 • Gruppenchats für mehrere Empfänger.
 • Schnelle Antworten, Sprachnachrichten und Dateianhänge.
 • Text-Formatierung in Antworten: fett, kursiv, unterstreichen, Ausrichtung, Schriftgröße, Schriftart und Listen — als sauberes HTML gesendet.
-• Clevere Auto-Antworten (z. B. "Wo bist Du?" teilt deinen Standort, ein optionales OpenStreetMap-Kartenbild und das aktuelle Wetter).
+• Clevere Auto-Antworten (z. B. "Wo bist Du?" teilt deinen Standort, ein optionales Kartenbild und das aktuelle Wetter).
 • "Mein Standort" (Plus-Menü): OpenStreetMap-Kartenbild deines Standorts plus Karten-Links anhängen.
-• Notizzettel: lokale Notizen im Chat in vier Farben (gelb, pink, orange, lila; nie gesendet), per Tipp bearbeiten, eigener Filter plus Farbfilter.
+• Notizzettel: lokale Notizen im Chat in vier Farben (nie gesendet), mit eigener Filter plus Farbfilter.
 • Anhang-Kreise zeigen das Dateiformat (PDF, TXT, DOCX…).
 • Chat-Filter bleiben zwischen den Sitzungen erhalten; "Filter löschen" setzt alles zurück.
-• Verzögertes Senden: E-Mails später senden lassen – nach 1 Minute oder vor jedem Senden einen Zeitpunkt wählen (sofort / 1–60 Min. / bestimmtes Datum & Uhrzeit). Ein Countdown wird unter der Nachricht gepinnt; der Versand kann gestoppt werden.
+• Verzögertes Senden: E-Mails später senden lassen (1–60 Min. oder bestimmtes Datum & Uhrzeit). Ein Countdown wird unter der Nachricht gepinnt; der Versand kann gestoppt werden.
 
 🛡️ SICHERHEIT
 • OpenPGP (RFC 4880) mit Schlüsselverwaltung und optionalem Key-Server-Lookup.
@@ -152,12 +152,12 @@ JAEC verwandelt deine E-Mails in private, chatartige Gespräche — mit Verschl�
 • Antwortvorschläge (formell / locker).
 • Name- & Termin-Erkennung.
 • KI-Assistent (Chat mit deinen Daten).
-• Umfragen im Chat (Einzel-/Mehrfachauswahl, Zahlen-Modus, personenbezogen) mit Balkendiagramm oder Tabelle und Ergebnis per E-Mail; funktioniert auch mit normalen E-Mail-Programmen.
-• Terminabfragen (Datum/Zeit, ganztägig, Ort) mit Ja/Nein/Vielleicht-Antworten, live Antworten und graphischem Ergebnis; Termin in den Kalender übernehmen.
-• Bild-Mosaik in der Chatblase (bis zu 4 Bilder) mit Vollbild-Zoom-Viewer (Pinch-to-Zoom) und Bildbearbeitung (das Stift-Icon öffnet den sichtbaren Bildausschnitt im Zeichenfenster; Zeichnungen werden im Bilder-Ordner gespeichert).
-• Smiley-Bewertung: Jede E-Mail oder jeden Notizzettel per Langdruck mit einem von acht Smileys bewerten (😄 😂 😭 👍 🚀 💩 😉 ❤️). E-Mail-Bewertungen werden als System-E-Mail im Klartext an sich selbst gesendet (in der App unsichtbar, im normalen E-Mail-Programm lesbar); Notizzettel werden lokal bewertet, ohne E-Mail.
-• Nachrichten-Details (Langdruck → (i)): alle Tags der Nachricht plus Authentifizierungsstatus (SPF/DKIM/DMARC: authentifiziert / nicht authentifiziert / fehlgeschlagen).
-• Markieren (Langdruck): öffnet die Mehrfachauswahl mit der Nachricht vorselektiert, um weitere Nachrichten hinzuzufügen.
+• Umfragen im Chat (Einzel-/Mehrfachauswahl, Zahlen-Modus, personenbezogen) mit Balkendiagramm oder Tabelle und Ergebnis per E-Mail.
+• Terminabfragen (Datum/Zeit, ganztägig, Ort) mit Ja/Nein/Vielleicht-Antworten und graphischem Ergebnis; Termin in den Kalender übernehmen.
+• Bild-Mosaik in der Chatblase (bis zu 4 Bilder) mit Vollbild-Zoom und Bildbearbeitung (Zeichnungen werden im Bilder-Ordner gespeichert).
+• Smiley-Bewertung: Jede E-Mail oder jeden Notizzettel per Langdruck mit einem von acht Smileys bewerten (😄 😂 😭 👍 🚀 💩 😉 ❤️). E-Mail-Bewertungen gehen als Klartext-System-E-Mail an sich selbst; Notizzettel werden lokal bewertet.
+• Nachrichten-Details (Langdruck → (i)): alle Tags plus Authentifizierungsstatus (SPF/DKIM/DMARC).
+• Markieren (Langdruck): öffnet die Mehrfachauswahl mit der Nachricht vorselektiert.
 • Startbildschirm-Widget mit deinen letzten oder ungelesenen E-Mails (Schriftgröße einstellbar).
 • Bild-Blockierung für Spam (Anti-Tracking-Pixel).
 • Anhänge komprimieren (optional passwortgeschütztes ZIP).
