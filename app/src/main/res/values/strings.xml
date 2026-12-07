@@ -493,6 +493,7 @@
     <string name="key_export_success">Private key exported</string>
     <string name="key_export_failed">Export failed</string>
     <string name="key_import_title">Import private key</string>
+    <string name="key_import_title_for">Import private key for %1$s</string>
     <string name="key_import_hint">From a .asc file (replaces the current key)</string>
     <string name="key_import_passphrase_hint">Enter the passphrase that protects the key. Leave empty if the key is not protected.</string>
     <string name="key_import_passphrase">Passphrase</string>
@@ -1477,6 +1478,7 @@
     <string name="secure_publish_key_failed">Could not publish key. Check your connection and try again.</string>
     <string name="key_delete_title">Delete key from keys.openpgp.org</string>
     <string name="key_delete_hint">Remove your public key from the keys.openpgp.org directory</string>
+    <string name="secure_directory_account_hint">Publish or delete this key on keys.openpgp.org</string>
     <string name="key_delete_warning">This removes your PUBLIC key from the keys.openpgp.org directory. People will no longer be able to find your key by your email address. Your private key on this device is NOT affected.</string>
     <string name="key_delete_confirm">Delete</string>
     <string name="key_delete_success">Your public key was deleted from keys.openpgp.org.</string>

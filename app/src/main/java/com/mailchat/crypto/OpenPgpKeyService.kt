@@ -528,6 +528,43 @@ object OpenPgpKeyService {
     }
 
     /**
+     * Imports a passphrase-protected OpenPGP secret key (armored, e.g. from a .asc file) and
+     * stores it as the key pair of the account [email], replacing any key that account already
+     * has. The [passphrase] is verified by extracting the private key; if it is wrong the import
+     * fails and nothing is changed. Returns true on success.
+     */
+    fun importSecretKeyForAccount(context: Context, email: String, armored: String, passphrase: String): Boolean {
+        return try {
+            val secretKeyRing = parseSecretKeyRing(armored)
+            // Verify the passphrase by extracting the primary key's private key. If the
+            // passphrase is wrong this throws and nothing is changed.
+            secretKeyRing.secretKey.extractPrivateKey(
+                JcePBESecretKeyDecryptorBuilder().build(passphrase.toCharArray())
+            )
+            // Derive the public key and fingerprint from the secret key ring.
+            val pubKey = secretKeyRing.publicKey
+            val pubArmored = armorEncode(pubKey.encoded)
+            val fingerprint = fingerprintHex(pubKey.getFingerprint())
+            val key = email.trim().lowercase()
+            val json = identitiesJson(context)
+            json.put(
+                key,
+                JSONObject().apply {
+                    put("public", pubArmored)
+                    put("secret", armored)
+                    put("fingerprint", fingerprint)
+                    put("pass", encryptPassphrase(passphrase))
+                }
+            )
+            saveIdentitiesJson(context, json)
+            true
+        } catch (e: Exception) {
+            com.mailchat.ai.AppLogger.log(context, "OpenPGP key import for account failed: ${e.message}")
+            false
+        }
+    }
+
+    /**
      * Re-protects a secret key ring with a new passphrase and returns the re-armed armored
      * key ring. Used for export: the user chooses the passphrase of the exported file
      * (or removes protection entirely with a blank [newPassphrase]).
@@ -625,8 +662,21 @@ object OpenPgpKeyService {
      * The key is only findable by email address after the user clicks the link in the
      * verification email. Returns a [PublishResult]. Must be called off the main thread.
      */
-    fun publishKey(context: Context): PublishResult {
-        val publicKey = getPublicKeyArmored(context)
+    fun publishKey(context: Context): PublishResult =
+        publishPublicKey(context, getPublicKeyArmored(context), getKeyEmail(context))
+
+    /**
+     * Publish the public key of the account [email] to keys.openpgp.org so others can find it
+     * by email address. See [publishKey] for the details of the VKS flow.
+     */
+    fun publishKeyForAccount(context: Context, email: String): PublishResult =
+        publishPublicKey(context, getPublicKeyArmoredForAccount(context, email), email)
+
+    /**
+     * Publish [publicKey] to keys.openpgp.org. [accountEmail] is only used for a diagnostic log
+     * line when it differs from the addresses contained in the key.
+     */
+    private fun publishPublicKey(context: Context, publicKey: String, accountEmail: String): PublishResult {
         if (publicKey.isBlank()) return PublishResult.FAILED
 
         // 1. Upload the key (JSON body, per the VKS API).
@@ -645,7 +695,6 @@ object OpenPgpKeyService {
             com.mailchat.ai.AppLogger.log(context, "Publish: key has no email in its User ID – cannot request verification")
             return PublishResult.UPLOADED
         }
-        val accountEmail = getKeyEmail(context)
         if (accountEmail.isNotBlank() && keyEmails.none { it.equals(accountEmail, ignoreCase = true) }) {
             com.mailchat.ai.AppLogger.log(
                 context,
@@ -680,8 +729,17 @@ object OpenPgpKeyService {
      * Returns true if the server accepted the deletion (HTTP 2xx), false otherwise.
      * Must be called off the main thread.
      */
-    fun deleteKeyFromDirectory(context: Context): Boolean {
-        val publicKey = getPublicKeyArmored(context)
+    fun deleteKeyFromDirectory(context: Context): Boolean =
+        deletePublicKeyFromDirectory(context, getPublicKeyArmored(context))
+
+    /**
+     * Delete the public key of the account [email] from keys.openpgp.org.
+     * See [deleteKeyFromDirectory] for the details of the VKS flow.
+     */
+    fun deleteKeyFromDirectoryForAccount(context: Context, email: String): Boolean =
+        deletePublicKeyFromDirectory(context, getPublicKeyArmoredForAccount(context, email))
+
+    private fun deletePublicKeyFromDirectory(context: Context, publicKey: String): Boolean {
         if (publicKey.isBlank()) return false
         val response = postJson(
             "https://keys.openpgp.org/vks/v1/delete",

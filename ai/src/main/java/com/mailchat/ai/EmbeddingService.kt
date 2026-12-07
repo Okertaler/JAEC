@@ -25,20 +25,26 @@ object EmbeddingService {
         engine = null
         val file = GeminiService.getModelFile(context, model.id)
         if (!file.exists() || file.length() == 0L) return@withContext false
-        try {
-            val config = EmbeddingEngineConfig(
-                modelPath = file.absolutePath,
-                backend = Backend.GPU(),
-                cacheDir = context.cacheDir.path
-            )
-            engine = EmbeddingEngine(config).also { it.initialize() }
-            currentModelId = model.id
-            true
-        } catch (e: Exception) {
-            AppLogger.log(context, "Embedding init failed: ${e.message}")
-            engine = null
-            false
+        // GPU first (fast); CPU as the universal fallback. The delegate actually in use is
+        // written to the log, so it is visible whether embeddings run on GPU or CPU.
+        val backends = listOf("GPU" to Backend.GPU(), "CPU" to Backend.CPU())
+        for ((backendName, backend) in backends) {
+            try {
+                val config = EmbeddingEngineConfig(
+                    modelPath = file.absolutePath,
+                    backend = backend,
+                    cacheDir = context.cacheDir.path
+                )
+                engine = EmbeddingEngine(config).also { it.initialize() }
+                currentModelId = model.id
+                AppLogger.log(context, "Embedding backend: $backendName via LiteRT-LM")
+                return@withContext true
+            } catch (e: Exception) {
+                AppLogger.log(context, "Embedding init failed ($backendName): ${e.message}")
+                engine = null
+            }
         }
+        false
     }
 
     suspend fun embedBatch(context: Context, texts: List<String>): List<FloatArray> = withContext(Dispatchers.IO) {

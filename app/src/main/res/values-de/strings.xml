@@ -493,6 +493,7 @@
     <string name="key_export_success">Privater Schlüssel exportiert</string>
     <string name="key_export_failed">Export fehlgeschlagen</string>
     <string name="key_import_title">Privaten Schlüssel importieren</string>
+    <string name="key_import_title_for">Privaten Schlüssel für %1$s importieren</string>
     <string name="key_import_hint">Aus .asc-Datei (ersetzt den aktuellen Schlüssel)</string>
     <string name="key_import_passphrase_hint">Gib die Passphrase ein, mit der der Schlüssel geschützt ist. Leer lassen, wenn der Schlüssel nicht geschützt ist.</string>
     <string name="key_import_passphrase">Passphrase</string>
@@ -1477,6 +1478,7 @@
     <string name="secure_publish_key_failed">Schlüssel konnte nicht hochgeladen werden. Bitte Verbindung prüfen und erneut versuchen.</string>
     <string name="key_delete_title">Schlüssel auf keys.openpgp.org löschen</string>
     <string name="key_delete_hint">Entfernt deinen öffentlichen Schlüssel aus dem Verzeichnis keys.openpgp.org</string>
+    <string name="secure_directory_account_hint">Schlüssel auf keys.openpgp.org hochladen oder löschen</string>
     <string name="key_delete_warning">Dies entfernt deinen ÖFFENTLICHEN Schlüssel aus dem Verzeichnis keys.openpgp.org. Andere können deinen Schlüssel nicht mehr über deine E-Mail-Adresse finden. Dein privater Schlüssel auf diesem Gerät bleibt davon UNBETROFFEN.</string>
     <string name="key_delete_confirm">Löschen</string>
     <string name="key_delete_success">Dein öffentlicher Schlüssel wurde von keys.openpgp.org gelöscht.</string>

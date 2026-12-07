@@ -25,8 +25,10 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.CloudUpload
 
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
@@ -229,6 +231,8 @@ fun SettingsScreen(
     var importPassphrase by remember { mutableStateOf("") }
     var importKeyError by remember { mutableStateOf("") }
     var isImportingKey by remember { mutableStateOf(false) }
+    /** The account whose key pair is imported (null = the legacy global identity). */
+    var importKeyAccountEmail by remember { mutableStateOf<String?>(null) }
 
     // Export: the user chooses the passphrase of the exported file (or none).
     var showExportPassphraseDialog by remember { mutableStateOf(false) }
@@ -760,6 +764,70 @@ fun SettingsScreen(
             SectionDivider()
 
             CollapsibleSectionHeader(
+                title = "✉️ " + stringResource(R.string.auto_reply_settings_title),
+                expanded = awayAutoReplyExpanded,
+                onToggle = { awayAutoReplyExpanded = !awayAutoReplyExpanded },
+                helpTitle = stringResource(R.string.help_auto_reply_title),
+                helpText = stringResource(R.string.help_auto_reply_text)
+            )
+
+            if (awayAutoReplyExpanded) {
+                // Subsection: Abwesenheit (away)
+                AutoReplySubsectionHeader(stringResource(R.string.auto_reply_subsection_away))
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.away_auto_reply_switch)) },
+                    supportingContent = {
+                        Text(stringResource(R.string.away_auto_reply_desc))
+                    },
+                    trailingContent = {
+                        androidx.compose.material3.Switch(
+                            checked = awayAutoReplyEnabled,
+                            onCheckedChange = {
+                                awayAutoReplyEnabled = it
+                                SettingsUtils.setAwayAutoReplyEnabled(context, it)
+                            }
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                if (awayAutoReplyEnabled) {
+                    OutlinedTextField(
+                        value = awayAutoReplyMessage,
+                        onValueChange = {
+                            awayAutoReplyMessage = it
+                            SettingsUtils.setAwayAutoReplyMessage(context, it)
+                        },
+                        label = { Text(stringResource(R.string.away_auto_reply_message)) },
+                        minLines = 3,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                    )
+                    AutoReplyContactsRow(
+                        contacts = awayAutoReplyContacts,
+                        onPick = { showAwayContactsDialog = true }
+                    )
+                }
+
+                // Subsection: Standort (location)
+                AutoReplySubsectionHeader(stringResource(R.string.auto_reply_subsection_location))
+                AutoReplyContactsRow(
+                    contacts = autoLocationContacts,
+                    onPick = { showLocationContactsDialog = true }
+                )
+
+                // Subsection: Wetter (weather)
+                AutoReplySubsectionHeader(stringResource(R.string.auto_reply_subsection_weather))
+                AutoReplyContactsRow(
+                    contacts = autoWeatherContacts,
+                    onPick = { showWeatherContactsDialog = true }
+                )
+            }
+
+            SectionDivider()
+
+            CollapsibleSectionHeader(
                 title = "✍️ " + stringResource(R.string.signature),
                 expanded = signatureExpanded,
                 onToggle = { signatureExpanded = !signatureExpanded },
@@ -819,6 +887,68 @@ fun SettingsScreen(
                 },
                 modifier = Modifier.fillMaxWidth()
             )
+            }
+
+            SectionDivider()
+
+            CollapsibleSectionHeader(
+                title = "🏷️ " + stringResource(R.string.ai_custom_tags),
+                expanded = customTagsExpanded,
+                onToggle = { customTagsExpanded = !customTagsExpanded },
+                helpTitle = stringResource(R.string.help_custom_tags_title),
+                helpText = stringResource(R.string.help_custom_tags_text)
+            )
+
+            if (customTagsExpanded) {
+            tags.forEachIndexed { index, tag ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = tag.name,
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text = tag.description,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    IconButton(onClick = {
+                        tagDeleteIndex = index
+                        showTagDeleteDialog = true
+                    }) {
+                        Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                    }
+                    IconButton(onClick = {
+                        tagEditIndex = index
+                        tagEditName = tag.name
+                        tagEditDesc = tag.description
+                        showTagEditDialog = true
+                    }) {
+                        Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.edit))
+                    }
+                }
+            }
+            Button(
+                onClick = {
+                    tagEditIndex = -1
+                    tagEditName = ""
+                    tagEditDesc = ""
+                    showTagEditDialog = true
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+            ) {
+                Icon(Icons.Default.Add, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(R.string.add_tag))
+            }
             }
 
             SectionDivider()
@@ -1133,65 +1263,63 @@ fun SettingsScreen(
             SectionDivider()
 
             CollapsibleSectionHeader(
-                title = "✉️ " + stringResource(R.string.auto_reply_settings_title),
-                expanded = awayAutoReplyExpanded,
-                onToggle = { awayAutoReplyExpanded = !awayAutoReplyExpanded },
-                helpTitle = stringResource(R.string.help_auto_reply_title),
-                helpText = stringResource(R.string.help_auto_reply_text)
+                title = "🤖 " + stringResource(R.string.assistant_title),
+                expanded = assistantPromptsExpanded,
+                onToggle = { assistantPromptsExpanded = !assistantPromptsExpanded },
+                helpTitle = stringResource(R.string.help_assistant_prompts_title),
+                helpText = stringResource(R.string.help_assistant_prompts_text)
             )
 
-            if (awayAutoReplyExpanded) {
-                // Subsection: Abwesenheit (away)
-                AutoReplySubsectionHeader(stringResource(R.string.auto_reply_subsection_away))
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.away_auto_reply_switch)) },
-                    supportingContent = {
-                        Text(stringResource(R.string.away_auto_reply_desc))
-                    },
-                    trailingContent = {
-                        androidx.compose.material3.Switch(
-                            checked = awayAutoReplyEnabled,
-                            onCheckedChange = {
-                                awayAutoReplyEnabled = it
-                                SettingsUtils.setAwayAutoReplyEnabled(context, it)
-                            }
+            if (assistantPromptsExpanded) {
+            assistantPrompts.forEachIndexed { index, p ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = p.name,
+                            style = MaterialTheme.typography.titleMedium
                         )
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                if (awayAutoReplyEnabled) {
-                    OutlinedTextField(
-                        value = awayAutoReplyMessage,
-                        onValueChange = {
-                            awayAutoReplyMessage = it
-                            SettingsUtils.setAwayAutoReplyMessage(context, it)
-                        },
-                        label = { Text(stringResource(R.string.away_auto_reply_message)) },
-                        minLines = 3,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp)
-                    )
-                    AutoReplyContactsRow(
-                        contacts = awayAutoReplyContacts,
-                        onPick = { showAwayContactsDialog = true }
-                    )
+                        Text(
+                            text = p.prompt,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    IconButton(onClick = {
+                        promptDeleteIndex = index
+                        showPromptDeleteDialog = true
+                    }) {
+                        Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                    }
+                    IconButton(onClick = {
+                        promptEditIndex = index
+                        promptEditName = p.name
+                        promptEditText = p.prompt
+                        showPromptEditDialog = true
+                    }) {
+                        Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.edit))
+                    }
                 }
-
-                // Subsection: Standort (location)
-                AutoReplySubsectionHeader(stringResource(R.string.auto_reply_subsection_location))
-                AutoReplyContactsRow(
-                    contacts = autoLocationContacts,
-                    onPick = { showLocationContactsDialog = true }
-                )
-
-                // Subsection: Wetter (weather)
-                AutoReplySubsectionHeader(stringResource(R.string.auto_reply_subsection_weather))
-                AutoReplyContactsRow(
-                    contacts = autoWeatherContacts,
-                    onPick = { showWeatherContactsDialog = true }
-                )
+            }
+            Button(
+                onClick = {
+                    promptEditIndex = -1
+                    promptEditName = ""
+                    promptEditText = ""
+                    showPromptEditDialog = true
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+            ) {
+                Icon(Icons.Default.Add, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(R.string.add_prompt))
+            }
             }
 
             SectionDivider()
@@ -1395,8 +1523,19 @@ fun SettingsScreen(
                         )
                     },
                     trailingContent = {
-                        if (hasAccountKey) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            // Import a .asc key for this account (replaces an existing key).
+                            IconButton(onClick = {
+                                importKeyAccountEmail = account.emailAddress
+                                importKeyLauncher.launch(arrayOf("application/pgp-keys", "application/octet-stream", "text/plain"))
+                            }) {
+                                Icon(
+                                    Icons.Default.Download,
+                                    contentDescription = stringResource(R.string.key_import_title),
+                                    tint = Color(0xFF1976D2)
+                                )
+                            }
+                            if (hasAccountKey) {
                                 IconButton(onClick = {
                                     // Export this account's key pair (the user picks the passphrase
                                     // of the exported .asc file in the dialog that follows).
@@ -1592,18 +1731,28 @@ fun SettingsScreen(
                     }
                 )
             }
-            // Import a private key from a .asc file (replaces the current key).
+            // Import a private key from a .asc file into the legacy global identity
+            // (replaces the current global key). Per-account imports use the download icon
+            // in the key list above.
             ListItem(
                 headlineContent = { Text("📥 " + stringResource(R.string.key_import_title)) },
                 supportingContent = { Text(stringResource(R.string.key_import_hint)) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { importKeyLauncher.launch(arrayOf("application/pgp-keys", "application/octet-stream", "text/plain")) }
+                    .clickable {
+                        importKeyAccountEmail = null
+                        importKeyLauncher.launch(arrayOf("application/pgp-keys", "application/octet-stream", "text/plain"))
+                    }
             )
             if (showImportPassphraseDialog) {
                 AlertDialog(
                     onDismissRequest = { if (!isImportingKey) showImportPassphraseDialog = false },
-                    title = { Text(stringResource(R.string.key_import_title)) },
+                    title = {
+                        Text(
+                            if (importKeyAccountEmail != null) stringResource(R.string.key_import_title_for, importKeyAccountEmail!!)
+                            else stringResource(R.string.key_import_title)
+                        )
+                    },
                     text = {
                         Column {
                             if (importKeyError.isNotBlank()) {
@@ -1632,9 +1781,15 @@ fun SettingsScreen(
                                 isImportingKey = true
                                 MainScope().launch {
                                     val ok = withContext(Dispatchers.IO) {
-                                        com.mailchat.crypto.OpenPgpKeyService.importSecretKey(
-                                            context, importKeyContent, importPassphrase
-                                        )
+                                        val acct = importKeyAccountEmail
+                                        if (acct != null)
+                                            com.mailchat.crypto.OpenPgpKeyService.importSecretKeyForAccount(
+                                                context, acct, importKeyContent, importPassphrase
+                                            )
+                                        else
+                                            com.mailchat.crypto.OpenPgpKeyService.importSecretKey(
+                                                context, importKeyContent, importPassphrase
+                                            )
                                     }
                                     isImportingKey = false
                                     showImportPassphraseDialog = false
@@ -1685,12 +1840,18 @@ fun SettingsScreen(
 
             var showPublishKeyDialog by remember { mutableStateOf(false) }
             var isPublishing by remember { mutableStateOf(false) }
+            /** The account whose public key is published/deleted from the directory (null = the legacy global identity). */
+            var publishKeyAccountEmail by remember { mutableStateOf<String?>(null) }
+            var deleteDirKeyAccountEmail by remember { mutableStateOf<String?>(null) }
             ListItem(
                 headlineContent = { Text("📤 " + stringResource(R.string.secure_publish_key)) },
                 supportingContent = { Text(stringResource(R.string.secure_publish_key_hint)) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(enabled = hasGlobalKey) { showPublishKeyDialog = true }
+                    .clickable(enabled = hasGlobalKey) {
+                        publishKeyAccountEmail = null
+                        showPublishKeyDialog = true
+                    }
             )
             if (showPublishKeyDialog) {
                 AlertDialog(
@@ -1703,7 +1864,11 @@ fun SettingsScreen(
                                 isPublishing = true
                                 MainScope().launch {
                                     val result = withContext(Dispatchers.IO) {
-                                        com.mailchat.crypto.OpenPgpKeyService.publishKey(context)
+                                        val acct = publishKeyAccountEmail
+                                        if (acct != null)
+                                            com.mailchat.crypto.OpenPgpKeyService.publishKeyForAccount(context, acct)
+                                        else
+                                            com.mailchat.crypto.OpenPgpKeyService.publishKey(context)
                                     }
                                     isPublishing = false
                                     showPublishKeyDialog = false
@@ -1744,7 +1909,10 @@ fun SettingsScreen(
                 supportingContent = { Text(stringResource(R.string.key_delete_hint)) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(enabled = hasGlobalKey) { showDeleteDirKeyDialog = true }
+                    .clickable(enabled = hasGlobalKey) {
+                        deleteDirKeyAccountEmail = null
+                        showDeleteDirKeyDialog = true
+                    }
             )
             if (showDeleteDirKeyDialog) {
                 AlertDialog(
@@ -1757,7 +1925,11 @@ fun SettingsScreen(
                                 isDeletingDirKey = true
                                 MainScope().launch {
                                     val ok = withContext(Dispatchers.IO) {
-                                        com.mailchat.crypto.OpenPgpKeyService.deleteKeyFromDirectory(context)
+                                        val acct = deleteDirKeyAccountEmail
+                                        if (acct != null)
+                                            com.mailchat.crypto.OpenPgpKeyService.deleteKeyFromDirectoryForAccount(context, acct)
+                                        else
+                                            com.mailchat.crypto.OpenPgpKeyService.deleteKeyFromDirectory(context)
                                     }
                                     isDeletingDirKey = false
                                     showDeleteDirKeyDialog = false
@@ -1783,6 +1955,44 @@ fun SettingsScreen(
                         }
                     }
                 )
+            }
+
+            // Per-account publish/delete: each account with a key can publish its public key
+            // to keys.openpgp.org and delete it again.
+            uiState.accounts.forEach { account ->
+                val hasAccountKey = remember(pgpKeyVersion, account.emailAddress) {
+                    com.mailchat.crypto.OpenPgpKeyService.hasIdentityForAccount(context, account.emailAddress)
+                }
+                if (hasAccountKey) {
+                    ListItem(
+                        headlineContent = { Text("🌐 " + account.emailAddress) },
+                        supportingContent = { Text(stringResource(R.string.secure_directory_account_hint)) },
+                        trailingContent = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(onClick = {
+                                    publishKeyAccountEmail = account.emailAddress
+                                    showPublishKeyDialog = true
+                                }) {
+                                    Icon(
+                                        Icons.Default.CloudUpload,
+                                        contentDescription = stringResource(R.string.secure_publish_key),
+                                        tint = Color(0xFF1976D2)
+                                    )
+                                }
+                                IconButton(onClick = {
+                                    deleteDirKeyAccountEmail = account.emailAddress
+                                    showDeleteDirKeyDialog = true
+                                }) {
+                                    Icon(
+                                        Icons.Default.Delete,
+                                        contentDescription = stringResource(R.string.key_delete_title),
+                                        tint = Color(0xFFD32F2F)
+                                    )
+                                }
+                            }
+                        }
+                    )
+                }
             }
 
             SecureGroupHeader(
@@ -2339,130 +2549,6 @@ fun SettingsScreen(
                         }
                     }
                 }
-            }
-            }
-
-            SectionDivider()
-
-            CollapsibleSectionHeader(
-                title = "🏷️ " + stringResource(R.string.ai_custom_tags),
-                expanded = customTagsExpanded,
-                onToggle = { customTagsExpanded = !customTagsExpanded },
-                helpTitle = stringResource(R.string.help_custom_tags_title),
-                helpText = stringResource(R.string.help_custom_tags_text)
-            )
-
-            if (customTagsExpanded) {
-            tags.forEachIndexed { index, tag ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = tag.name,
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                        Text(
-                            text = tag.description,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    IconButton(onClick = {
-                        tagDeleteIndex = index
-                        showTagDeleteDialog = true
-                    }) {
-                        Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                    }
-                    IconButton(onClick = {
-                        tagEditIndex = index
-                        tagEditName = tag.name
-                        tagEditDesc = tag.description
-                        showTagEditDialog = true
-                    }) {
-                        Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.edit))
-                    }
-                }
-            }
-            Button(
-                onClick = {
-                    tagEditIndex = -1
-                    tagEditName = ""
-                    tagEditDesc = ""
-                    showTagEditDialog = true
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-            ) {
-                Icon(Icons.Default.Add, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.add_tag))
-            }
-            }
-
-            SectionDivider()
-
-            CollapsibleSectionHeader(
-                title = "🤖 " + stringResource(R.string.assistant_title),
-                expanded = assistantPromptsExpanded,
-                onToggle = { assistantPromptsExpanded = !assistantPromptsExpanded },
-                helpTitle = stringResource(R.string.help_assistant_prompts_title),
-                helpText = stringResource(R.string.help_assistant_prompts_text)
-            )
-
-            if (assistantPromptsExpanded) {
-            assistantPrompts.forEachIndexed { index, p ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = p.name,
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                        Text(
-                            text = p.prompt,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    IconButton(onClick = {
-                        promptDeleteIndex = index
-                        showPromptDeleteDialog = true
-                    }) {
-                        Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                    }
-                    IconButton(onClick = {
-                        promptEditIndex = index
-                        promptEditName = p.name
-                        promptEditText = p.prompt
-                        showPromptEditDialog = true
-                    }) {
-                        Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.edit))
-                    }
-                }
-            }
-            Button(
-                onClick = {
-                    promptEditIndex = -1
-                    promptEditName = ""
-                    promptEditText = ""
-                    showPromptEditDialog = true
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-            ) {
-                Icon(Icons.Default.Add, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.add_prompt))
             }
             }
 

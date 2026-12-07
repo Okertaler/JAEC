@@ -77,6 +77,8 @@ object GeminiService {
     private var appContext: Context? = null
     private var openAiModel: String = "gpt-4o-mini"
     private var activeBackend: BackendKind = BackendKind.LITERT
+    /** Name of the LiteRT-LM delegate actually in use ("GPU" or "CPU"), for logs / UI. */
+    private var litertBackendName: String = "GPU"
     private val _downloadState = MutableStateFlow<DownloadState>(DownloadState.Idle)
     val downloadState: StateFlow<DownloadState> = _downloadState.asStateFlow()
 
@@ -106,7 +108,7 @@ object GeminiService {
     fun getActiveBackendLabel(): String = when {
         provider == PROVIDER_OPENAI -> "API"
         activeBackend == BackendKind.AICORE -> "AICore NPU"
-        else -> "LiteRT GPU"
+        else -> "LiteRT $litertBackendName"
     }
 
     fun getAvailableModels(): List<Model> = Model.entries.filter { it.kind == Kind.CHAT }
@@ -263,7 +265,7 @@ object GeminiService {
                     currentContextTokens = AicoreService.getTokenLimit()
                     _downloadState.value = DownloadState.Ready(modelId)
                 }
-                AppLogger.log(context, "AI backend: AICORE (${AicoreService.getActiveTrack()}), token limit ${AicoreService.getTokenLimit()}")
+                AppLogger.log(context, "AI backend: NPU via AICore (track=${AicoreService.getActiveTrack()}), token limit ${AicoreService.getTokenLimit()}")
                 AicoreService.warmup()
                 return@withContext true
             }
@@ -300,31 +302,42 @@ object GeminiService {
             // KV-Cache-Schutz: maximal ein zweiter Versuch mit kleinerem Fenster; bei harten
             // Fehlern (Error/OOM) NICHT neu initialisieren, sonst droht ein nativer Crash
             val candidates = if (requested > CONTEXT_TOKENS) listOf(requested, CONTEXT_TOKENS.coerceAtMost(nativeCap)) else listOf(requested)
+            // GPU first (fast); CPU as the universal fallback (works on every device, but slow).
+            // The delegate actually in use is written to the log, so it is visible whether
+            // on-device inference runs on the GPU or on the CPU.
+            val backends = listOf("GPU" to Backend.GPU(), "CPU" to Backend.CPU())
             var lastError: Throwable? = null
-            for ((index, tokens) in candidates.withIndex()) {
-                try {
-                    val engineConfig = EngineConfig(
-                        modelPath = file.absolutePath,
-                        backend = Backend.GPU(),
-                        maxNumTokens = tokens,
-                        cacheDir = context.cacheDir.path
-                    )
-                    engine = Engine(engineConfig)
-                    engine!!.initialize()
-                    currentModelId = modelId
-                    currentContextTokens = tokens
-                    _downloadState.value = DownloadState.Ready(modelId)
-                    return@withContext true
-                } catch (t: Throwable) {
-                    if (t is kotlinx.coroutines.CancellationException) throw t
-                    closeEngine()
-                    lastError = t
-                    val hardFailure = t is Error
-                    if (!hardFailure && index < candidates.size - 1) {
-                        AppLogger.log(context, "Engine init failed at $tokens tokens, retrying smaller")
-                    } else {
-                        break
+            for ((backendName, backend) in backends) {
+                for ((index, tokens) in candidates.withIndex()) {
+                    try {
+                        val engineConfig = EngineConfig(
+                            modelPath = file.absolutePath,
+                            backend = backend,
+                            maxNumTokens = tokens,
+                            cacheDir = context.cacheDir.path
+                        )
+                        engine = Engine(engineConfig)
+                        engine!!.initialize()
+                        currentModelId = modelId
+                        currentContextTokens = tokens
+                        litertBackendName = backendName
+                        _downloadState.value = DownloadState.Ready(modelId)
+                        AppLogger.log(context, "AI backend: $backendName via LiteRT-LM (model=$modelId, context tokens=$tokens)")
+                        return@withContext true
+                    } catch (t: Throwable) {
+                        if (t is kotlinx.coroutines.CancellationException) throw t
+                        closeEngine()
+                        lastError = t
+                        val hardFailure = t is Error
+                        if (!hardFailure && index < candidates.size - 1) {
+                            AppLogger.log(context, "Engine init failed at $tokens tokens ($backendName), retrying smaller")
+                        } else {
+                            break
+                        }
                     }
+                }
+                if (backendName == "GPU") {
+                    AppLogger.log(context, "GPU backend init failed (${lastError?.message}), falling back to CPU")
                 }
             }
             _downloadState.value = DownloadState.Error(lastError?.message ?: "Init failed")
@@ -358,7 +371,7 @@ object GeminiService {
             } catch (e: Exception) {
                 // AICore failed (quota / BUSY / safety / model error). Fall back to the in-app
                 // LiteRT-LM engine (GPU) so on-device AI keeps working.
-                appContext?.let { AppLogger.log(it, "AICORE generate failed (${e.message}), falling back to LiteRT GPU") }
+                appContext?.let { AppLogger.log(it, "AICORE generate failed (${e.message}), falling back to LiteRT-LM (GPU)") }
                 activeBackend = BackendKind.LITERT
                 val ctx = appContext
                 if (ctx != null && currentModelId.isNotEmpty()) {
@@ -765,6 +778,7 @@ Regeln:
         closeEngine()
         AicoreService.release()
         activeBackend = BackendKind.LITERT
+        litertBackendName = "GPU"
         _downloadState.value = DownloadState.Idle
     }
 }
