@@ -60,6 +60,8 @@ android {
             excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
             excludes += "META-INF/versions/9/module-info.class"
             excludes += "META-INF/versions/11/module-info.class"
+            // BC 1.87 ships an identical META-INF/LICENSE.md in bcprov, bcpg and bcutil
+            excludes += "META-INF/LICENSE.md"
         }
     }
 
@@ -123,8 +125,8 @@ dependencies {
     implementation("androidx.fragment:fragment-ktx:1.8.1")
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
     implementation("net.lingala.zip4j:zip4j:2.11.5")
-    implementation("org.bouncycastle:bcpg-jdk18on:1.78.1")
-    implementation("org.bouncycastle:bcprov-jdk18on:1.78.1")
+    implementation("org.bouncycastle:bcpg-jdk18on:1.87")
+    implementation("org.bouncycastle:bcprov-jdk18on:1.87")
     implementation("com.google.zxing:core:3.5.2")
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     implementation(project(":ai"))
