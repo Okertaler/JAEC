@@ -1325,166 +1325,6 @@ fun SettingsScreen(
             SectionDivider()
 
             CollapsibleSectionHeader(
-                title = "📱 " + stringResource(R.string.widget_title),
-                expanded = widgetExpanded,
-                onToggle = { widgetExpanded = !widgetExpanded },
-                helpTitle = stringResource(R.string.help_widget_title),
-                helpText = stringResource(R.string.help_widget_text)
-            )
-
-            if (widgetExpanded) {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.widget_open_mode)) },
-                    trailingContent = {
-                        androidx.compose.material3.DropdownMenu(
-                            expanded = showWidgetModeDropdown,
-                            onDismissRequest = { showWidgetModeDropdown = false }
-                        ) {
-                            androidx.compose.material3.DropdownMenuItem(
-                                text = { Text(stringResource(R.string.widget_open_chat)) },
-                                onClick = {
-                                    showWidgetModeDropdown = false
-                                    widgetOpenMode = SettingsUtils.WIDGET_MODE_CHAT
-                                    SettingsUtils.setWidgetOpenMode(context, SettingsUtils.WIDGET_MODE_CHAT)
-                                    // Rebuild the widget so its PendingIntents pick up the new mode
-                                    // (detail mode adds a message_id extra to each item).
-                                    com.mailchat.widget.MailWidgetProvider.refreshAll(context)
-                                }
-                            )
-                            androidx.compose.material3.DropdownMenuItem(
-                                text = { Text(stringResource(R.string.widget_open_detail)) },
-                                onClick = {
-                                    showWidgetModeDropdown = false
-                                    widgetOpenMode = SettingsUtils.WIDGET_MODE_DETAIL
-                                    SettingsUtils.setWidgetOpenMode(context, SettingsUtils.WIDGET_MODE_DETAIL)
-                                    // Rebuild the widget so its PendingIntents pick up the new mode
-                                    // (detail mode adds a message_id extra to each item).
-                                    com.mailchat.widget.MailWidgetProvider.refreshAll(context)
-                                }
-                            )
-                        }
-                        TextButton(onClick = { showWidgetModeDropdown = true }) {
-                            Text(
-                                if (widgetOpenMode == SettingsUtils.WIDGET_MODE_DETAIL)
-                                    stringResource(R.string.widget_open_detail)
-                                else
-                                    stringResource(R.string.widget_open_chat)
-                            )
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                // Content mode: latest or unread emails.
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.widget_content_mode)) },
-                    trailingContent = {
-                        androidx.compose.material3.DropdownMenu(
-                            expanded = showWidgetContentDropdown,
-                            onDismissRequest = { showWidgetContentDropdown = false }
-                        ) {
-                            androidx.compose.material3.DropdownMenuItem(
-                                text = { Text(stringResource(R.string.widget_content_latest)) },
-                                onClick = {
-                                    showWidgetContentDropdown = false
-                                    widgetContentMode = SettingsUtils.WIDGET_CONTENT_LATEST
-                                    SettingsUtils.setWidgetContentMode(context, SettingsUtils.WIDGET_CONTENT_LATEST)
-                                    com.mailchat.widget.MailWidgetProvider.refreshAll(context)
-                                }
-                            )
-                            androidx.compose.material3.DropdownMenuItem(
-                                text = { Text(stringResource(R.string.widget_content_unread)) },
-                                onClick = {
-                                    showWidgetContentDropdown = false
-                                    widgetContentMode = SettingsUtils.WIDGET_CONTENT_UNREAD
-                                    SettingsUtils.setWidgetContentMode(context, SettingsUtils.WIDGET_CONTENT_UNREAD)
-                                    com.mailchat.widget.MailWidgetProvider.refreshAll(context)
-                                }
-                            )
-                        }
-                        TextButton(onClick = { showWidgetContentDropdown = true }) {
-                            Text(
-                                if (widgetContentMode == SettingsUtils.WIDGET_CONTENT_UNREAD)
-                                    stringResource(R.string.widget_content_unread)
-                                else
-                                    stringResource(R.string.widget_content_latest)
-                            )
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                // Font size: small / normal / large.
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.widget_font_size)) },
-                    trailingContent = {
-                        androidx.compose.material3.DropdownMenu(
-                            expanded = showWidgetFontDropdown,
-                            onDismissRequest = { showWidgetFontDropdown = false }
-                        ) {
-                            androidx.compose.material3.DropdownMenuItem(
-                                text = { Text(stringResource(R.string.widget_font_small)) },
-                                onClick = {
-                                    showWidgetFontDropdown = false
-                                    widgetFontSize = SettingsUtils.WIDGET_FONT_SMALL
-                                    SettingsUtils.setWidgetFontSize(context, SettingsUtils.WIDGET_FONT_SMALL)
-                                    com.mailchat.widget.MailWidgetProvider.refreshAll(context)
-                                }
-                            )
-                            androidx.compose.material3.DropdownMenuItem(
-                                text = { Text(stringResource(R.string.widget_font_normal)) },
-                                onClick = {
-                                    showWidgetFontDropdown = false
-                                    widgetFontSize = SettingsUtils.WIDGET_FONT_NORMAL
-                                    SettingsUtils.setWidgetFontSize(context, SettingsUtils.WIDGET_FONT_NORMAL)
-                                    com.mailchat.widget.MailWidgetProvider.refreshAll(context)
-                                }
-                            )
-                            androidx.compose.material3.DropdownMenuItem(
-                                text = { Text(stringResource(R.string.widget_font_large)) },
-                                onClick = {
-                                    showWidgetFontDropdown = false
-                                    widgetFontSize = SettingsUtils.WIDGET_FONT_LARGE
-                                    SettingsUtils.setWidgetFontSize(context, SettingsUtils.WIDGET_FONT_LARGE)
-                                    com.mailchat.widget.MailWidgetProvider.refreshAll(context)
-                                }
-                            )
-                        }
-                        TextButton(onClick = { showWidgetFontDropdown = true }) {
-                            Text(
-                                when (widgetFontSize) {
-                                    SettingsUtils.WIDGET_FONT_SMALL -> stringResource(R.string.widget_font_small)
-                                    SettingsUtils.WIDGET_FONT_LARGE -> stringResource(R.string.widget_font_large)
-                                    else -> stringResource(R.string.widget_font_normal)
-                                }
-                            )
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                // Background transparency in percent (scrollable slider).
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.widget_transparency)) },
-                    trailingContent = { Text("${widgetTransparency} %") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                androidx.compose.material3.Slider(
-                    value = widgetTransparency.toFloat(),
-                    onValueChange = { widgetTransparency = it.toInt() },
-                    onValueChangeFinished = {
-                        SettingsUtils.setWidgetTransparency(context, widgetTransparency)
-                        com.mailchat.widget.MailWidgetProvider.refreshAll(context)
-                    },
-                    valueRange = 0f..100f,
-                    steps = 9,
-                    modifier = Modifier.padding(horizontal = 16.dp)
-                )
-            }
-
-            SectionDivider()
-
-            CollapsibleSectionHeader(
                 title = "🔒 " + stringResource(R.string.secure_settings_title),
                 expanded = secureSettingsExpanded,
                 onToggle = { secureSettingsExpanded = !secureSettingsExpanded },
@@ -2460,6 +2300,166 @@ fun SettingsScreen(
                     }
                 }
             }
+            }
+
+            SectionDivider()
+
+            CollapsibleSectionHeader(
+                title = "📱 " + stringResource(R.string.widget_title),
+                expanded = widgetExpanded,
+                onToggle = { widgetExpanded = !widgetExpanded },
+                helpTitle = stringResource(R.string.help_widget_title),
+                helpText = stringResource(R.string.help_widget_text)
+            )
+
+            if (widgetExpanded) {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.widget_open_mode)) },
+                    trailingContent = {
+                        androidx.compose.material3.DropdownMenu(
+                            expanded = showWidgetModeDropdown,
+                            onDismissRequest = { showWidgetModeDropdown = false }
+                        ) {
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(stringResource(R.string.widget_open_chat)) },
+                                onClick = {
+                                    showWidgetModeDropdown = false
+                                    widgetOpenMode = SettingsUtils.WIDGET_MODE_CHAT
+                                    SettingsUtils.setWidgetOpenMode(context, SettingsUtils.WIDGET_MODE_CHAT)
+                                    // Rebuild the widget so its PendingIntents pick up the new mode
+                                    // (detail mode adds a message_id extra to each item).
+                                    com.mailchat.widget.MailWidgetProvider.refreshAll(context)
+                                }
+                            )
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(stringResource(R.string.widget_open_detail)) },
+                                onClick = {
+                                    showWidgetModeDropdown = false
+                                    widgetOpenMode = SettingsUtils.WIDGET_MODE_DETAIL
+                                    SettingsUtils.setWidgetOpenMode(context, SettingsUtils.WIDGET_MODE_DETAIL)
+                                    // Rebuild the widget so its PendingIntents pick up the new mode
+                                    // (detail mode adds a message_id extra to each item).
+                                    com.mailchat.widget.MailWidgetProvider.refreshAll(context)
+                                }
+                            )
+                        }
+                        TextButton(onClick = { showWidgetModeDropdown = true }) {
+                            Text(
+                                if (widgetOpenMode == SettingsUtils.WIDGET_MODE_DETAIL)
+                                    stringResource(R.string.widget_open_detail)
+                                else
+                                    stringResource(R.string.widget_open_chat)
+                            )
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                // Content mode: latest or unread emails.
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.widget_content_mode)) },
+                    trailingContent = {
+                        androidx.compose.material3.DropdownMenu(
+                            expanded = showWidgetContentDropdown,
+                            onDismissRequest = { showWidgetContentDropdown = false }
+                        ) {
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(stringResource(R.string.widget_content_latest)) },
+                                onClick = {
+                                    showWidgetContentDropdown = false
+                                    widgetContentMode = SettingsUtils.WIDGET_CONTENT_LATEST
+                                    SettingsUtils.setWidgetContentMode(context, SettingsUtils.WIDGET_CONTENT_LATEST)
+                                    com.mailchat.widget.MailWidgetProvider.refreshAll(context)
+                                }
+                            )
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(stringResource(R.string.widget_content_unread)) },
+                                onClick = {
+                                    showWidgetContentDropdown = false
+                                    widgetContentMode = SettingsUtils.WIDGET_CONTENT_UNREAD
+                                    SettingsUtils.setWidgetContentMode(context, SettingsUtils.WIDGET_CONTENT_UNREAD)
+                                    com.mailchat.widget.MailWidgetProvider.refreshAll(context)
+                                }
+                            )
+                        }
+                        TextButton(onClick = { showWidgetContentDropdown = true }) {
+                            Text(
+                                if (widgetContentMode == SettingsUtils.WIDGET_CONTENT_UNREAD)
+                                    stringResource(R.string.widget_content_unread)
+                                else
+                                    stringResource(R.string.widget_content_latest)
+                            )
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                // Font size: small / normal / large.
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.widget_font_size)) },
+                    trailingContent = {
+                        androidx.compose.material3.DropdownMenu(
+                            expanded = showWidgetFontDropdown,
+                            onDismissRequest = { showWidgetFontDropdown = false }
+                        ) {
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(stringResource(R.string.widget_font_small)) },
+                                onClick = {
+                                    showWidgetFontDropdown = false
+                                    widgetFontSize = SettingsUtils.WIDGET_FONT_SMALL
+                                    SettingsUtils.setWidgetFontSize(context, SettingsUtils.WIDGET_FONT_SMALL)
+                                    com.mailchat.widget.MailWidgetProvider.refreshAll(context)
+                                }
+                            )
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(stringResource(R.string.widget_font_normal)) },
+                                onClick = {
+                                    showWidgetFontDropdown = false
+                                    widgetFontSize = SettingsUtils.WIDGET_FONT_NORMAL
+                                    SettingsUtils.setWidgetFontSize(context, SettingsUtils.WIDGET_FONT_NORMAL)
+                                    com.mailchat.widget.MailWidgetProvider.refreshAll(context)
+                                }
+                            )
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(stringResource(R.string.widget_font_large)) },
+                                onClick = {
+                                    showWidgetFontDropdown = false
+                                    widgetFontSize = SettingsUtils.WIDGET_FONT_LARGE
+                                    SettingsUtils.setWidgetFontSize(context, SettingsUtils.WIDGET_FONT_LARGE)
+                                    com.mailchat.widget.MailWidgetProvider.refreshAll(context)
+                                }
+                            )
+                        }
+                        TextButton(onClick = { showWidgetFontDropdown = true }) {
+                            Text(
+                                when (widgetFontSize) {
+                                    SettingsUtils.WIDGET_FONT_SMALL -> stringResource(R.string.widget_font_small)
+                                    SettingsUtils.WIDGET_FONT_LARGE -> stringResource(R.string.widget_font_large)
+                                    else -> stringResource(R.string.widget_font_normal)
+                                }
+                            )
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                // Background transparency in percent (scrollable slider).
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.widget_transparency)) },
+                    trailingContent = { Text("${widgetTransparency} %") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                androidx.compose.material3.Slider(
+                    value = widgetTransparency.toFloat(),
+                    onValueChange = { widgetTransparency = it.toInt() },
+                    onValueChangeFinished = {
+                        SettingsUtils.setWidgetTransparency(context, widgetTransparency)
+                        com.mailchat.widget.MailWidgetProvider.refreshAll(context)
+                    },
+                    valueRange = 0f..100f,
+                    steps = 9,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
             }
 
             SectionDivider()
