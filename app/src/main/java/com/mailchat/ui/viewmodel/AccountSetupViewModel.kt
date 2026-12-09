@@ -51,7 +51,8 @@ class AccountSetupViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val accountRepository: AccountRepository,
     private val imapService: ImapService,
-    private val smtpService: com.mailchat.network.SmtpService
+    private val smtpService: com.mailchat.network.SmtpService,
+    private val syncEngine: com.mailchat.service.SyncEngine
 ) : ViewModel() {
 
     private val editingAccountId: Long = savedStateHandle.get<Long>("accountId") ?: -1L
@@ -245,6 +246,14 @@ class AccountSetupViewModel @Inject constructor(
                     accountRepository.updateAccount(account)
                 } else {
                     accountRepository.insertAccount(account)
+                    // Trigger an immediate sync so old emails are fetched right away
+                    // instead of waiting for the next periodic WorkManager run (which can
+                    // be an hour or more with Gmail).
+                    try {
+                        syncEngine.syncAll()
+                    } catch (_: Exception) {
+                        // Sync failure is non-fatal — the periodic worker will retry later.
+                    }
                 }
                 _uiState.update { it.copy(isSaving = false) }
                 onDone()
