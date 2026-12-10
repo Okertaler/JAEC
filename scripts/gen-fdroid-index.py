@@ -165,3 +165,116 @@ verify = subprocess.run([JARSIGNER, '-verify', jar_path],
 vout = (verify.stdout + verify.stderr).strip()
 print('jarsigner verify:', vout.splitlines()[0] if vout else '(no output)')
 print('wrote', jar_path)
+
+
+# --- build index-v2.json + entry.json + code-signed entry.jar ---
+# The official F-Droid client (2.x) uses the v2 index format. It always
+# downloads entry.jar first, verifies its JAR signature, reads entry.json
+# from inside it, then downloads the file named in entry['index']['name']
+# (index-v2.json) and checks its SHA-256 against entry['index']['sha256'].
+
+def file_entry(path):
+    """fdroidserver common.file_entry(): name relative to repo root + sha256 + size."""
+    data = open(path, 'rb').read()
+    return {
+        'name': '/' + os.path.relpath(path, REPO_DIR).replace(os.sep, '/'),
+        'sha256': hashlib.sha256(data).hexdigest(),
+        'size': len(data),
+    }
+
+
+def sign_jar(path):
+    r = subprocess.run(
+        [JARSIGNER, '-keystore', KEYSTORE, '-storepass', KEY_STORE_PASS,
+         '-keypass', KEY_PASS, path, KEY_ALIAS],
+        capture_output=True, text=True)
+    if r.returncode != 0:
+        print('jarsigner stderr:', r.stderr)
+        raise SystemExit(f'jarsigner failed for {path}')
+    v = subprocess.run([JARSIGNER, '-verify', path], capture_output=True, text=True)
+    vo = (v.stdout + v.stderr).strip()
+    print('jarsigner verify', os.path.basename(path) + ':',
+          vo.splitlines()[0] if vo else '(no output)')
+
+
+icon_entry = file_entry(os.path.join(REPO_DIR, ICON))
+
+v2_repo = {
+    'name': {'en-US': REPO_NAME},
+    'description': {'en-US': REPO_DESC},
+    'icon': {'en-US': icon_entry},
+    'address': ADDRESS,
+    'timestamp': now_ms,
+    'categories': {'Internet': {'name': {'en-US': 'Internet'}}},
+}
+
+v2_manifest = {
+    'versionName': vn,
+    'versionCode': int(vc),
+    'usesSdk': {'minSdkVersion': int(mins), 'targetSdkVersion': int(targs)},
+    'signer': {'sha256': [signer]},
+    'usesPermission': [
+        ({'name': p[0], 'maxSdkVersion': p[1]} if p[1] else {'name': p[0]})
+        for p in perms
+    ],
+}
+
+v2_version = {
+    'added': now_ms,
+    'file': {'name': '/' + apks[0], 'sha256': apk_hash, 'size': apk_size},
+    'manifest': v2_manifest,
+}
+
+v2_metadata = {
+    'added': now_ms,
+    'categories': ['Internet'],
+    'issueTracker': ISSUES,
+    'lastUpdated': now_ms,
+    'license': LICENSE,
+    'sourceCode': SOURCE,
+    'webSite': SOURCE,
+    'authorName': AUTHOR,
+    'authorWebSite': SOURCE,
+    'name': {'en-US': 'JAEC'},
+    'summary': {'en-US': APP_SUMMARY},
+    'description': {'en-US': APP_DESC},
+}
+
+v2_index = {
+    'repo': v2_repo,
+    'packages': {
+        PKG: {'metadata': v2_metadata, 'versions': {apk_hash: v2_version}}
+    },
+}
+
+v2_json = json.dumps(v2_index, indent=2, ensure_ascii=False)
+v2_path = os.path.join(REPO_DIR, 'index-v2.json')
+with open(v2_path, 'w', encoding='utf-8') as f:
+    f.write(v2_json)
+print('wrote', v2_path)
+
+# entry.json points the client at index-v2.json (name + sha256 + size).
+v2_data = open(v2_path, 'rb').read()
+entry = {
+    'timestamp': now_ms,
+    'version': 20002,
+    'index': {
+        'name': '/index-v2.json',
+        'sha256': hashlib.sha256(v2_data).hexdigest(),
+        'size': len(v2_data),
+        'numPackages': 1,
+    },
+    'diffs': {},
+}
+entry_json = json.dumps(entry, indent=2, ensure_ascii=False)
+entry_path = os.path.join(REPO_DIR, 'entry.json')
+with open(entry_path, 'w', encoding='utf-8') as f:
+    f.write(entry_json)
+print('wrote', entry_path)
+
+# entry.jar = code-signed JAR carrying entry.json (what the client downloads).
+entry_jar_path = os.path.join(REPO_DIR, 'entry.jar')
+with zipfile.ZipFile(entry_jar_path, 'w', zipfile.ZIP_DEFLATED) as zf:
+    zf.writestr('entry.json', entry_json)
+sign_jar(entry_jar_path)
+print('wrote', entry_jar_path)

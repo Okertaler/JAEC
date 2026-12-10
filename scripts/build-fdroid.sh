@@ -4,8 +4,9 @@
 #
 # Builds the SIGNED release APK (R8-minified, signed with the release key from
 # signing.properties), copies it into docs/fdroid-repo/ and regenerates the
-# F-Droid index (index-v1.json + code-signed index-v1.jar) via
-# scripts/gen-fdroid-index.py.
+# F-Droid indexes via scripts/gen-fdroid-index.py:
+#   - index-v1.json + code-signed index-v1.jar   (legacy / Droid-ify)
+#   - index-v2.json + entry.json + code-signed entry.jar  (official F-Droid 2.x)
 
 set -e
 
@@ -37,8 +38,8 @@ APK_DEST="$REPO_DIR/de.florescu.mailchat_${VC}.apk"
 cp "$APK_SRC" "$APK_DEST"
 echo "APK: $(basename "$APK_DEST") ($(stat -c%s "$APK_DEST") bytes)"
 
-# 3. Generate the F-Droid index (index-v1.json + signed index-v1.jar)
-echo "[3/3] Generating index-v1.json and signed index-v1.jar..."
+# 3. Generate the F-Droid indexes (v1 + v2, both code-signed)
+echo "[3/3] Generating index-v1.json/.jar and index-v2.json/entry.json/entry.jar..."
 python3 scripts/gen-fdroid-index.py "$REPO_DIR"
 
 echo ""
