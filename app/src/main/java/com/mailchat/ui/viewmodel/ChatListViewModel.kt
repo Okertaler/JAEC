@@ -854,6 +854,11 @@ class ChatListViewModel @Inject constructor(
     }
 
     fun processSelectedWithAi() {
+        val state = _uiState.value
+        runAiProcessing(state.chats.filter { it.id in state.selectedChatIds })
+    }
+
+    private fun runAiProcessing(chats: List<Chat>) {
         if (!SettingsUtils.getAiEnabled(appContext)) {
             _uiState.update { it.copy(error = appContext.getString(com.mailchat.R.string.ai_not_enabled)) }
             return
@@ -871,9 +876,7 @@ class ChatListViewModel @Inject constructor(
                     _uiState.update { it.copy(isAiProcessing = false) }
                     return@launch
                 }
-                val state = _uiState.value
-                val selected = state.chats.filter { it.id in state.selectedChatIds }
-                for (chat in selected) {
+                for (chat in chats) {
                     if (coroutineContext[kotlinx.coroutines.Job]?.isActive == false) return@launch
                     val messages = messageRepository.getMessagesByChatSync(chat.id)
                     for (message in messages) {
@@ -908,6 +911,16 @@ class ChatListViewModel @Inject constructor(
     }
 
     fun extractRealNamesForSelected() {
+        val state = _uiState.value
+        runExtractRealNames(state.chats.filter { it.id in state.selectedChatIds })
+    }
+
+    /** Creates display names for every chat that doesn't have one yet (overview AI menu). */
+    fun extractRealNamesForAll() {
+        runExtractRealNames(_uiState.value.chats)
+    }
+
+    private fun runExtractRealNames(chats: List<Chat>) {
         if (!SettingsUtils.getAiEnabled(appContext)) {
             _uiState.update { it.copy(error = appContext.getString(com.mailchat.R.string.ai_not_enabled)) }
             return
@@ -923,10 +936,8 @@ class ChatListViewModel @Inject constructor(
                     _uiState.update { it.copy(isAiProcessing = false) }
                     return@launch
                 }
-                val state = _uiState.value
-                val selected = state.chats.filter { it.id in state.selectedChatIds }
-                val sysNames = state.contactNames
-                for (chat in selected) {
+                val sysNames = _uiState.value.contactNames
+                for (chat in chats) {
                     if (coroutineContext[kotlinx.coroutines.Job]?.isActive == false) return@launch
                     if (chat.participantName != chat.participantEmail) continue
                     val email = chat.participantEmail
@@ -964,6 +975,7 @@ class ChatListViewModel @Inject constructor(
                     chatRepository.updateChat(chat.copy(unreadCount = 0))
                 }
             }
+            refreshNotificationsAfterRead(ids.toList())
             exitSelectionMode()
         }
     }
@@ -972,6 +984,31 @@ class ChatListViewModel @Inject constructor(
         viewModelScope.launch {
             messageRepository.markAllRead(chat.id)
             chatRepository.updateChat(chat.copy(unreadCount = 0))
+            refreshNotificationsAfterRead(listOf(chat.id))
+        }
+    }
+
+    /**
+     * Dismisses the email notifications of the chats that were just read and refreshes (or
+     * dismisses) the "N new emails" summary, so the notification shade matches the read state even
+     * when the chats were read from the list without opening them.
+     */
+    private suspend fun refreshNotificationsAfterRead(chatIds: List<Long>) {
+        for (id in chatIds) {
+            com.mailchat.util.NotificationHelper.cancelChatNotification(appContext, id)
+        }
+        if (com.mailchat.util.NotificationHelper.isSummaryActive(appContext)) {
+            val unreadCount = messageRepository.getTotalUnreadCount()
+            val emails = messageRepository.getUnreadMessages(5).map { msg ->
+                com.mailchat.util.NotificationHelper.NewEmailInfo(
+                    chatId = msg.chatId,
+                    sender = msg.from,
+                    subject = msg.subject,
+                    preview = msg.body,
+                    timestamp = msg.timestamp
+                )
+            }
+            com.mailchat.util.NotificationHelper.updateSummaryNotification(appContext, unreadCount, emails)
         }
     }
 
@@ -1001,49 +1038,111 @@ class ChatListViewModel @Inject constructor(
                 exitSelectionMode()
                 return@launch
             }
-            val target = selectedChats.first()
-            try {
-                for (chat in selectedChats.drop(1)) {
-                    messageRepository.moveMessagesToChat(chat.id, target.id)
-                    chatRepository.deleteChat(chat)
-                }
-                val latest = selectedChats.maxOfOrNull { it.lastMessageTimestamp } ?: System.currentTimeMillis()
-                // Remember the merged addresses as aliases so incoming mail from any of them keeps
-                // landing in this chat (instead of creating a new one). Aliases of already-merged
-                // chats are carried over as well.
-                val targetEmail = target.participantEmail.trim().lowercase()
-                val mergedAliases = selectedChats.drop(1)
-                    .flatMap { listOf(it.participantEmail) + it.aliasList }
-                    .map { it.trim().lowercase() }
-                    .filter { it.isNotBlank() && it != targetEmail }
-                    .distinct()
-                val updatedAliases = (target.aliasList + mergedAliases).distinct()
-                // Record every involved account id so the overview avatar/ring can be drawn as a
-                // "pie" with one segment (account color) per account the contact spans.
-                val mergedAccountIds = (selectedChats.flatMap { it.accountIdList + listOf(it.accountId) })
-                    .distinct().sorted()
-                var updatedChat = target.copy(
-                    lastMessageTimestamp = latest,
-                    aliasEmails = updatedAliases.joinToString(";"),
-                    mergedAccountIds = mergedAccountIds.joinToString(";")
-                )
-                if (photoEmail != null && photoEmail != target.participantEmail) {
-                    val photo = contactService.getPhotoUriByEmail(photoEmail)
-                    val name = contactService.getNamesByEmails(listOf(photoEmail))[photoEmail.lowercase()]
-                    if (photo != null) {
-                        contactService.setCustomPhoto(target.participantEmail, android.net.Uri.parse(photo))
-                    }
-                    if (name != null) {
-                        updatedChat = updatedChat.copy(participantName = name)
-                    }
-                }
-                chatRepository.updateChat(updatedChat)
-                _uiState.update { it.copy(contactPhotos = contactService.getPhotoUrisByEmails(state.chats.map { c -> c.participantEmail })) }
-            } catch (e: Exception) {
-                _uiState.update { it.copy(error = e.message) }
-            }
+            mergeChatsCore(selectedChats, photoEmail)
             exitSelectionMode()
         }
+    }
+
+    /** Merges the chats of a merge-suggestion group (overview AI menu). */
+    fun mergeChatsFromSuggestions(chats: List<Chat>) {
+        if (chats.size < 2) return
+        viewModelScope.launch {
+            mergeChatsCore(chats, null)
+        }
+    }
+
+    /**
+     * Merges [chats] into the first one: moves all messages, deletes the others, remembers the
+     * merged addresses as aliases and records the involved account ids for the pie avatar.
+     */
+    private suspend fun mergeChatsCore(chats: List<Chat>, photoEmail: String?) {
+        if (chats.size < 2) return
+        val target = chats.first()
+        try {
+            for (chat in chats.drop(1)) {
+                messageRepository.moveMessagesToChat(chat.id, target.id)
+                chatRepository.deleteChat(chat)
+            }
+            val latest = chats.maxOfOrNull { it.lastMessageTimestamp } ?: System.currentTimeMillis()
+            // Remember the merged addresses as aliases so incoming mail from any of them keeps
+            // landing in this chat (instead of creating a new one). Aliases of already-merged
+            // chats are carried over as well.
+            val targetEmail = target.participantEmail.trim().lowercase()
+            val mergedAliases = chats.drop(1)
+                .flatMap { listOf(it.participantEmail) + it.aliasList }
+                .map { it.trim().lowercase() }
+                .filter { it.isNotBlank() && it != targetEmail }
+                .distinct()
+            val updatedAliases = (target.aliasList + mergedAliases).distinct()
+            // Record every involved account id so the overview avatar/ring can be drawn as a
+            // "pie" with one segment (account color) per account the contact spans.
+            val mergedAccountIds = (chats.flatMap { it.accountIdList + listOf(it.accountId) })
+                .distinct().sorted()
+            var updatedChat = target.copy(
+                lastMessageTimestamp = latest,
+                aliasEmails = updatedAliases.joinToString(";"),
+                mergedAccountIds = mergedAccountIds.joinToString(";")
+            )
+            if (photoEmail != null && photoEmail != target.participantEmail) {
+                val photo = contactService.getPhotoUriByEmail(photoEmail)
+                val name = contactService.getNamesByEmails(listOf(photoEmail))[photoEmail.lowercase()]
+                if (photo != null) {
+                    contactService.setCustomPhoto(target.participantEmail, android.net.Uri.parse(photo))
+                }
+                if (name != null) {
+                    updatedChat = updatedChat.copy(participantName = name)
+                }
+            }
+            chatRepository.updateChat(updatedChat)
+            _uiState.update { it.copy(contactPhotos = contactService.getPhotoUrisByEmails(_uiState.value.chats.map { c -> c.participantEmail })) }
+        } catch (e: Exception) {
+            _uiState.update { it.copy(error = e.message) }
+        }
+    }
+
+    /**
+     * Groups chats that share an email address (participant or alias, case-insensitive) into merge
+     * candidates. Returns groups of two or more chats, most recently active first; empty when every
+     * address is unique.
+     */
+    fun computeMergeSuggestions(): List<List<Chat>> {
+        val chats = _uiState.value.chats
+        if (chats.size < 2) return emptyList()
+        // Union-find over chat ids: chats sharing any address get unioned into one group.
+        val parent = HashMap<Long, Long>()
+        chats.forEach { parent[it.id] = it.id }
+        fun find(x: Long): Long {
+            var root = x
+            while (parent[root] != root) root = parent[root]!!
+            return root
+        }
+        fun union(a: Long, b: Long) {
+            val ra = find(a)
+            val rb = find(b)
+            if (ra != rb) parent[ra] = rb
+        }
+        val byAddress = HashMap<String, MutableList<Long>>()
+        for (chat in chats) {
+            val addresses = (listOf(chat.participantEmail) + chat.aliasList)
+                .map { it.trim().lowercase() }
+                .filter { it.isNotBlank() }
+            for (addr in addresses) {
+                byAddress.getOrPut(addr) { mutableListOf() }.add(chat.id)
+            }
+        }
+        for ((_, ids) in byAddress) {
+            if (ids.size > 1) {
+                val first = ids.first()
+                for (id in ids.drop(1)) union(first, id)
+            }
+        }
+        val groups = HashMap<Long, MutableList<Chat>>()
+        for (chat in chats) {
+            groups.getOrPut(find(chat.id)) { mutableListOf() }.add(chat)
+        }
+        return groups.values
+            .filter { it.size > 1 }
+            .sortedByDescending { group -> group.maxOf { it.lastMessageTimestamp } }
     }
 
     private suspend fun repairAttachmentPaths() {

@@ -603,6 +603,11 @@
     <string name="ai_embedding_model">Semantic search model</string>
     <string name="ai_embedding_desc">Improves assistant search with semantic matching</string>
     <string name="assistant_title">Chat with your data</string>
+    <string name="ai_menu_title">AI menu</string>
+    <string name="ai_merge_suggestions">AI merge suggestions</string>
+    <string name="ai_merge_suggest_text">The AI found the following chats that share the same email address and can be merged:</string>
+    <string name="ai_merge_suggest_none">No suggestions — all chats have unique addresses.</string>
+    <string name="edit_contact_photo">Edit contact photo</string>
     <string name="assistant_loading_model">Model is loading – this may take a moment…</string>
     <string name="assistant_model_missing">AI model is not available. Please download it in Settings → AI.</string>
     <string name="assistant_ai_off">Enable AI features in settings to chat with your emails.</string>

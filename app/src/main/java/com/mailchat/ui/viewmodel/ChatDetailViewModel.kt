@@ -62,6 +62,11 @@ data class ChatDetailUiState(
     val contacts: List<Contact> = emptyList(),
     val accountEmail: String? = null,
     val accountColor: Int = 0xFF128C7E.toInt(),
+    /**
+     * Avatar colors of every account this chat spans (merged addresses), in a stable accountId
+     * order — the same "pie" the overview avatar draws. Empty or single-entry => solid color.
+     */
+    val accountColors: List<Int> = emptyList(),
     val quoteEnabled: Boolean = false,
     val aiSuggestion: String = "",
     val aiError: String = "",
@@ -177,11 +182,14 @@ class ChatDetailViewModel @Inject constructor(
                 val chatRecipient = com.mailchat.util.SettingsUtils.getChatSelectedRecipient(
                     appContext, chatKey(chat)
                 )
+                // Compute the pie colors outside the update lambda (computeAccountColors is suspend).
+                val accountColors = computeAccountColors(chat)
                 _uiState.update {
                     it.copy(
                         chat = chat,
                         accountEmail = account?.emailAddress,
                         accountColor = account?.avatarColor ?: 0xFF128C7E.toInt(),
+                        accountColors = accountColors,
                         chatSenderAccountId = chatSenderId,
                         chatSenderEmail = chatSender?.emailAddress,
                         selectedRecipient = chatRecipient
@@ -645,6 +653,16 @@ class ChatDetailViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    /**
+     * Avatar colors of every account this chat spans (merged addresses), in a stable accountId
+     * order — the same "pie" the overview avatar draws. Empty or single-entry => solid color.
+     */
+    private suspend fun computeAccountColors(chat: com.mailchat.data.model.Chat): List<Int> {
+        val ids = (if (chat.accountIdList.isNotEmpty()) chat.accountIdList else listOf(chat.accountId))
+            .distinct().sorted()
+        return ids.mapNotNull { accountRepository.getAccountById(it)?.avatarColor }
     }
 
     fun markAsRead() {

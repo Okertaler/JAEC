@@ -196,6 +196,7 @@ import com.mailchat.data.model.Message
 import com.mailchat.ui.component.ChatBubble
 import com.mailchat.ui.component.ZoomableImage
 import com.mailchat.ui.component.AccountAvatar
+import com.mailchat.ui.component.PieRingBorder
 import com.mailchat.ui.component.GroupAvatar
 import com.mailchat.ui.component.SpinningRefreshButton
 import com.mailchat.ui.viewmodel.ChatDetailViewModel
@@ -583,11 +584,30 @@ fun ChatDetailScreen(
                                     com.mailchat.util.SettingsUtils.getAutoLocationReply(context, mainParticipant)
                                 val autoWeatherEnabled = autoLocationEnabled &&
                                     com.mailchat.util.SettingsUtils.getAutoWeather(context, mainParticipant)
-                                Box {
+                                Box(
+                                    modifier = Modifier.clickable {
+                                        // Tap the contact photo to change it — the pen badge marks it.
+                                        photoPickEmail = mainParticipant
+                                        photoPicker.launch("image/*")
+                                    }
+                                ) {
                                     ChatHeaderAvatar(
                                         name = uiState.contactName ?: uiState.chat?.participantName ?: "",
                                         photoUri = uiState.contactPhotoUri,
-                                        accountColor = uiState.accountColor
+                                        accountColor = uiState.accountColor,
+                                        accountColors = uiState.accountColors
+                                    )
+                                    // Pen badge: marks the contact photo as editable.
+                                    Icon(
+                                        Icons.Default.Create,
+                                        contentDescription = stringResource(R.string.edit_contact_photo),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier
+                                            .size(12.dp)
+                                            .align(Alignment.BottomEnd)
+                                            .offset(x = 2.dp, y = 2.dp)
+                                            .background(Color.White, CircleShape)
+                                            .padding(1.5.dp)
                                     )
                                     if (isNoReply) {
                                         Text(
@@ -6970,19 +6990,35 @@ private fun mimeToExtension(mime: String?): String = when {
 }
 
 @Composable
-private fun ChatHeaderAvatar(name: String, photoUri: String?, accountColor: Int) {
+private fun ChatHeaderAvatar(
+    name: String,
+    photoUri: String?,
+    accountColor: Int,
+    accountColors: List<Int> = emptyList()
+) {
+    // Pie colors: only when the contact spans more than one account (merged addresses), matching
+    // the overview avatar. Empty/single => solid ring/fill.
+    val pieColors = if (accountColors.size > 1) accountColors else emptyList()
     if (photoUri != null) {
-        AsyncImage(
-            model = photoUri,
-            contentDescription = name,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .size(36.dp)
-                .clip(CircleShape)
-                .border(2.dp, Color(accountColor), CircleShape)
-        )
+        Box(modifier = Modifier.size(36.dp)) {
+            AsyncImage(
+                model = photoUri,
+                contentDescription = name,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(CircleShape)
+                    .then(
+                        if (pieColors.isNotEmpty()) Modifier
+                        else Modifier.border(2.dp, Color(accountColor), CircleShape)
+                    )
+            )
+            if (pieColors.isNotEmpty()) {
+                PieRingBorder(colors = pieColors, modifier = Modifier.fillMaxSize())
+            }
+        }
     } else {
-        AccountAvatar(name = name, color = accountColor, size = 36)
+        AccountAvatar(name = name, color = accountColor, size = 36, colors = pieColors)
     }
 }
 

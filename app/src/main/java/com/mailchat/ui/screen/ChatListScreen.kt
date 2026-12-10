@@ -179,6 +179,11 @@ fun ChatListScreen(
     var showGroupOnly by remember { mutableStateOf(false) }
     var showFilterSheet by remember { mutableStateOf(false) }
     var showAiWarningDialog by remember { mutableStateOf(false) }
+    // AI menu (overview): when true, the summary warning runs on ALL chats instead of the selection.
+    var aiWarningRunAll by remember { mutableStateOf(false) }
+    var showAiMenu by remember { mutableStateOf(false) }
+    var showMergeSuggestionsDialog by remember { mutableStateOf(false) }
+    var mergeSuggestions by remember { mutableStateOf<List<List<com.mailchat.data.model.Chat>>>(emptyList()) }
     var chatToRename by remember { mutableStateOf<com.mailchat.data.model.Chat?>(null) }
     var showEmptyImportPicker by remember { mutableStateOf(false) }
     var emptyImportPassword by remember { mutableStateOf("") }
@@ -530,7 +535,10 @@ fun ChatListScreen(
                                         DropdownMenuItem(
                                             text = { Text(stringResource(R.string.ai_summarize)) },
                                             leadingIcon = { Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                                            onClick = { showAiWarningDialog = true }
+                                            onClick = {
+                                                aiWarningRunAll = false
+                                                showAiWarningDialog = true
+                                            }
                                         )
                                     }
                                     DropdownMenuItem(
@@ -896,12 +904,56 @@ fun ChatListScreen(
                             text = stringResource(R.string.help_filter_menu_text)
                         )
                         }
-                        IconButton(onClick = onAssistant) {
-                            Icon(
-                                Icons.Outlined.AutoAwesome,
-                                contentDescription = stringResource(R.string.assistant_title),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
+                        Box {
+                            IconButton(onClick = { showAiMenu = true }) {
+                                Icon(
+                                    Icons.Outlined.AutoAwesome,
+                                    contentDescription = stringResource(R.string.ai_menu_title),
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = showAiMenu,
+                                onDismissRequest = { showAiMenu = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.assistant_title)) },
+                                    leadingIcon = { Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                                    onClick = {
+                                        showAiMenu = false
+                                        onAssistant()
+                                    }
+                                )
+                                if (SettingsUtils.getAiEnabled(context)) {
+                                    androidx.compose.material3.HorizontalDivider()
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.ai_merge_suggestions)) },
+                                        leadingIcon = { Icon(Icons.Default.Merge, contentDescription = null) },
+                                        onClick = {
+                                            showAiMenu = false
+                                            mergeSuggestions = viewModel.computeMergeSuggestions()
+                                            showMergeSuggestionsDialog = true
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.real_names)) },
+                                        leadingIcon = { Icon(Icons.Default.Badge, contentDescription = null) },
+                                        onClick = {
+                                            showAiMenu = false
+                                            viewModel.extractRealNamesForAll()
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.ai_summarize)) },
+                                        leadingIcon = { Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                                        onClick = {
+                                            showAiMenu = false
+                                            aiWarningRunAll = true
+                                            showAiWarningDialog = true
+                                        }
+                                    )
+                                }
+                            }
                         }
                         IconButton(onClick = onSettings) {
                             // Three-dot (overflow) icon instead of a hamburger, so it is not
@@ -1336,11 +1388,56 @@ fun ChatListScreen(
                 TextButton(onClick = {
                     showAiWarningDialog = false
                     showEditSheet = false
-                    viewModel.processSelectedWithAi()
+                    if (aiWarningRunAll) viewModel.processAllWithAi() else viewModel.processSelectedWithAi()
+                    aiWarningRunAll = false
                 }) { Text(stringResource(R.string.ok)) }
             },
             dismissButton = {
                 TextButton(onClick = { showAiWarningDialog = false }) { Text(stringResource(R.string.cancel)) }
+            }
+        )
+    }
+
+    if (showMergeSuggestionsDialog) {
+        AlertDialog(
+            onDismissRequest = { showMergeSuggestionsDialog = false },
+            title = { Text(stringResource(R.string.ai_merge_suggestions)) },
+            text = {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    if (mergeSuggestions.isEmpty()) {
+                        Text(stringResource(R.string.ai_merge_suggest_none))
+                    } else {
+                        Text(stringResource(R.string.ai_merge_suggest_text))
+                        Spacer(modifier = Modifier.height(8.dp))
+                        mergeSuggestions.forEach { group ->
+                            val names = group.map { it.participantName.ifBlank { it.participantEmail } }.distinct()
+                            val emails = group.map { it.participantEmail }.distinct()
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(names.joinToString(", "), style = MaterialTheme.typography.bodyMedium)
+                                    Text(
+                                        emails.joinToString(", "),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                TextButton(onClick = {
+                                    showMergeSuggestionsDialog = false
+                                    viewModel.mergeChatsFromSuggestions(group)
+                                }) { Text(stringResource(R.string.merge)) }
+                            }
+                            androidx.compose.material3.HorizontalDivider()
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showMergeSuggestionsDialog = false }) { Text(stringResource(R.string.close)) }
             }
         )
     }

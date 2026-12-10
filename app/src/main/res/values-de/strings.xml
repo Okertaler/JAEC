@@ -603,6 +603,11 @@
     <string name="ai_embedding_model">Semantisches Suchmodell</string>
     <string name="ai_embedding_desc">Verbessert die Assistenten-Suche mit semantischer Ähnlichkeit</string>
     <string name="assistant_title">Chat with your data</string>
+    <string name="ai_menu_title">KI-Menü</string>
+    <string name="ai_merge_suggestions">KI-Zusammenführung</string>
+    <string name="ai_merge_suggest_text">Die KI hat folgende Chats gefunden, die dieselbe E-Mail-Adresse nutzen und zusammengeführt werden können:</string>
+    <string name="ai_merge_suggest_none">Keine Vorschläge — alle Chats haben eindeutige Adressen.</string>
+    <string name="edit_contact_photo">Kontaktbild bearbeiten</string>
     <string name="assistant_loading_model">Modell wird geladen – das kann einen Moment dauern…</string>
     <string name="assistant_model_missing">KI-Modell nicht verfügbar. Bitte in den Einstellungen → KI herunterladen.</string>
     <string name="assistant_ai_off">Aktiviere die KI-Funktionen in den Einstellungen, um mit deinen E-Mails zu chatten.</string>
