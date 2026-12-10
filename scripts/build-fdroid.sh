@@ -6,7 +6,7 @@
 # signing.properties), copies it into docs/fdroid-repo/ and regenerates the
 # F-Droid indexes via scripts/gen-fdroid-index.py:
 #   - index-v1.json + code-signed index-v1.jar   (legacy / Droid-ify)
-#   - index-v2.dat + entry.json + code-signed entry.jar  (official F-Droid 2.x)
+#   - index-v2.jar + entry.json + code-signed entry.jar  (official F-Droid 2.x)
 
 set -e
 
@@ -39,7 +39,7 @@ cp "$APK_SRC" "$APK_DEST"
 echo "APK: $(basename "$APK_DEST") ($(stat -c%s "$APK_DEST") bytes)"
 
 # 3. Generate the F-Droid indexes (v1 + v2, both code-signed)
-echo "[3/3] Generating index-v1.json/.jar and index-v2.dat/entry.json/entry.jar..."
+echo "[3/3] Generating index-v1.json/.jar and index-v2.jar/entry.json/entry.jar..."
 python3 scripts/gen-fdroid-index.py "$REPO_DIR"
 
 echo ""

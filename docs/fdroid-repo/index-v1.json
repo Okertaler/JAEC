@@ -4,7 +4,7 @@
     "icon": "icon/de.florescu.mailchat.png",
     "address": "https://okertaler.github.io/JAEC/fdroid-repo",
     "description": "JAEC - Just Another Email Client - but it's a chat client. A chat-dialog based IMAP/SMTP email client with local AI integration, PGP-compatible encryption, phishing recognition and a tagging system.",
-    "timestamp": 1796929570827,
+    "timestamp": 1796933295686,
     "version": 20002
   },
   "requests": {
@@ -17,8 +17,8 @@
       "name": "JAEC",
       "summary": "Chat-style email client with local AI and PGP encryption",
       "icon": "icon/de.florescu.mailchat.png",
-      "added": 1796929570827,
-      "lastUpdated": 1796929570827,
+      "added": 1796933295686,
+      "lastUpdated": 1796933295686,
       "categories": [
         "Internet"
       ],
@@ -135,7 +135,7 @@
             28
           ]
         ],
-        "added": 1796929570827
+        "added": 1796933295686
       }
     ]
   }
