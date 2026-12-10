@@ -1,19 +1,20 @@
 # JAEC F-Droid Repository
 
-Dieses Verzeichnis (`docs/fdroid-repo/`) enthält das F-Droid-Repositorium für JAEC.
+Dieses Verzeichnis (`docs/fdroid-repo/`) enthält das F-Droid-Repositorium für JAEC
+im **Standardformat** (`index-v1.json`, wie es fdroidserver erzeugt).
 
 > **Wichtig:** GitHub Pages liefert nur den Ordner `docs/` (oder die Root) aus.
 > Deshalb liegt das F-Droid-Repo **unter `docs/`** und ist so unter
-> `https://okertaler.github.io/JAEC/fdroid-repo/repo.json` erreichbar.
+> `https://okertaler.github.io/JAEC/fdroid-repo/` erreichbar.
 
 ## Struktur
 
 ```
 docs/fdroid-repo/
-├── repo.json                          # Repository-Index (App-Metadaten)
-├── de.florescu.mailchat_95.apk        # APK-Datei (wird vom Build-Skript erstellt)
+├── index-v1.json                      # Repository-Index (Standardformat)
+├── de.florescu.mailchat_<code>.apk    # Release-APK (wird vom Build-Skript erstellt)
 ├── icon/
-│   └── de.florescu.mailchat.png       # App-Icon
+│   └── de.florescu.mailchat.png       # App-Icon (512x512 PNG)
 └── screenshots/
     └── en-US/
         └── phone/
@@ -29,84 +30,50 @@ docs/fdroid-repo/
 ```
 
 Das Skript:
-1. Baut die Debug-APK
-2. Kopiert sie in dieses Verzeichnis
-3. Berechnet den SHA256-Hash
-4. Aktualisiert `repo.json`
+1. Baut die signierte **Release**-APK (R8, Release-Key aus `signing.properties`)
+2. Kopiert sie in dieses Verzeichnis (Name mit `versionCode`)
+3. Erzeugt `index-v1.json` über `scripts/gen-fdroid-index.py`
+   (Hash, Größe, Signatur-`sig`/`signer`, min/targetSdk und Berechtigungen
+   werden dabei direkt aus der APK berechnet)
+
+## In F-Droid hinzufügen
+
+**Repository-Adresse** (in den F-Droid-Einstellungen → Repositorien → „+"):
+
+```
+https://okertaler.github.io/JAEC/fdroid-repo
+```
+
+> **Nicht** die `index-v1.json`-URL eintragen — der F-Droid-Client hängt
+> `index-v1.json` selbst an die Verzeichnis-Adresse an.
 
 ## Deployment zu GitHub Pages
 
-### Option 1: GitHub Pages (empfohlen)
-
-1. **GitHub Pages für das Repo aktivieren:**
-   - Gehe zu https://github.com/Okertaler/JAEC/settings/pages
-   - Under "Source", wähle "Deploy from a branch"
-   - Branch: `main`, Ordner: **`/docs`**  ← *nicht* `/fdroid-repo` (das gibt es als Option nicht!)
-   - Klicke "Save"
-
-   > Hinweis: GitHub Pages bietet beim Branch-Deploy nur die Ordner **root** und **/docs** an.
-   > Deshalb liegt das F-Droid-Repo im `docs/`-Ordner.
-
-2. **Die Repository-URL lautet dann:**
-   ```
-   https://okertaler.github.io/JAEC/fdroid-repo/repo.json
-   ```
-
-3. **In F-Droid hinzufügen:**
-   - F-Droid öffnen
-   - Einstellungen → Repositorien
-   - Auf "+" tippen
-   - URL eingeben: `https://okertaler.github.io/JAEC/fdroid-repo/repo.json`
-   - F-Droid fragt nach Bestätigung → bestätigen
-
-### Option 2: Eigener Server
-
-Falls du einen eigenen Server hast:
-1. Lade das gesamte `docs/fdroid-repo/` Verzeichnis auf deinen Server hoch
-2. Stelle sicher, dass `repo.json` und alle APKs über HTTPS erreichbar sind
-3. Nutze die URL: `https://deine-domain.de/fdroid-repo/repo.json`
+1. **GitHub Pages aktivieren:** https://github.com/Okertaler/JAEC/settings/pages
+   - Source: "Deploy from a branch"
+   - Branch: `main`, Ordner: **`/docs`**
+2. Nach dem Push aktualisiert sich die Seite automatisch (ein paar Minuten).
 
 ## Updates veröffentlichen
 
-1. **Code-Änderungen machen und committen**
-2. **F-Droid-Repo aktualisieren:**
-   ```bash
+1. `versionCode`/`versionName` in `app/build.gradle.kts` erhöhen
+2. ```bash
    ./scripts/build-fdroid.sh
-   git add docs/fdroid-repo/
+   git add docs/fdroid-repo scripts
    git commit -m "Update F-Droid repository to version X.Y"
    git push
    ```
-3. **GitHub Pages aktualisiert sich automatisch** (nach ein paar Minuten)
-
-## Icon und Screenshots
-
-**Icon:**
-- Erstelle ein `icon/de.florescu.mailchat.png` (512x512 PNG)
-- Oder nutze das App-Icon aus `app/src/main/res/mipmap-xxxhdpi/ic_launcher.png`
-
-**Screenshots:**
-- Erstelle `screenshots/en-US/phone/1.png`, `2.png`, `3.png`
-- Empfohlene Größe: 1080x1920 (Phone-Screenshots)
-- Zeige die wichtigsten Features der App
-
-## Wichtige Hinweise
-
-- **Debug vs. Release:** Das Skript baut die Debug-APK. Für F-Droid wäre eine Release-APK besser (signiert mit deinem Release-Key).
-- **Signierung:** F-Droid akzeptiert Apps, die mit deinem eigenen Key signiert sind. Der Key muss consistent bleiben über alle Updates.
-- **Versionierung:** Bei jedem Update musst du `versionCode` und `versionName` in `app/build.gradle.kts` erhöhen.
 
 ## Troubleshooting
 
-**"Repository could not be added" in F-Droid:**
-- Prüfe, ob `repo.json` über HTTPS erreichbar ist
-- Prüfe, ob die URL korrekt ist (mit `/repo.json` am Ende)
-- Prüfe, ob das Zertifikat gültig ist (self-signed Zertifikate werden abgelehnt)
-
-**"App not found" nach dem Hinzufügen:**
-- Prüfe, ob die APK-Datei im Verzeichnis ist
-- Prüfe, ob `repo.json` den richtigen Hash und die richtige Größe hat
-- Warte ein paar Minuten (GitHub Pages Cache)
+**"not enough data available, required 10 bytes but only 0 available":**
+- Der Client konnte `index-v1.json` nicht laden oder parsen.
+- Prüfe, ob die Adresse **ohne** `/index-v1.json` und **ohne** `/repo.json`
+  lautet: `https://okertaler.github.io/JAEC/fdroid-repo`
+- Prüfe im Browser, ob `https://okertaler.github.io/JAEC/fdroid-repo/index-v1.json`
+  mit HTTP 200 und JSON-Inhalt antwortet.
+- Warte ein paar Minuten nach dem Push (GitHub-Pages-Cache).
 
 **"Installation failed":**
-- Prüfe, ob die App bereits von einer anderen Quelle installiert ist (mit anderer Signatur)
-- Deinstalliere die alte Version zuerst
+- Die App ist vielleicht schon von einer anderen Quelle installiert
+  (andere Signatur) → alte Version deinstallieren.
