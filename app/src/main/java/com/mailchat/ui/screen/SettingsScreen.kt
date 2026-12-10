@@ -486,6 +486,52 @@ fun SettingsScreen(
             )
 
             if (mailSettingsExpanded) {
+            // Delayed send: send emails later instead of immediately. "ten_seconds" delays every
+            // send by ten seconds, "one_minute" by one minute; "ask" shows a dialog before each
+            // send to pick the delay. First item so it sits directly under the E-Mail header.
+            var delayedSendMode by remember { mutableStateOf(SettingsUtils.getDelayedSendMode(context)) }
+            var showDelayedSendDropdown by remember { mutableStateOf(false) }
+            val delayedSendLabels = mapOf(
+                SettingsUtils.DELAYED_SEND_OFF to stringResource(R.string.delayed_send_off),
+                SettingsUtils.DELAYED_SEND_TEN_SECONDS to stringResource(R.string.delayed_send_ten_seconds),
+                SettingsUtils.DELAYED_SEND_ONE_MINUTE to stringResource(R.string.delayed_send_one_minute),
+                SettingsUtils.DELAYED_SEND_ASK to stringResource(R.string.delayed_send_ask)
+            )
+            ListItem(
+                headlineContent = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.delayed_send))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        com.mailchat.ui.component.HelpIcon(
+                            title = stringResource(R.string.help_delayed_send_title),
+                            text = stringResource(R.string.help_delayed_send_text)
+                        )
+                    }
+                },
+                supportingContent = { Text(stringResource(R.string.delayed_send_desc)) },
+                trailingContent = {
+                    androidx.compose.material3.DropdownMenu(
+                        expanded = showDelayedSendDropdown,
+                        onDismissRequest = { showDelayedSendDropdown = false }
+                    ) {
+                        delayedSendLabels.forEach { (mode, label) ->
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(label) },
+                                onClick = {
+                                    showDelayedSendDropdown = false
+                                    delayedSendMode = mode
+                                    SettingsUtils.setDelayedSendMode(context, mode)
+                                }
+                            )
+                        }
+                    }
+                    TextButton(onClick = { showDelayedSendDropdown = true }) {
+                        Text(delayedSendLabels[delayedSendMode] ?: stringResource(R.string.delayed_send_off))
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+            SectionDivider()
             val smtpAccounts = uiState.accounts.filter { it.smtpHost.isNotBlank() }
             if (smtpAccounts.isNotEmpty()) {
                 var showSenderDropdown by remember { mutableStateOf(false) }
@@ -724,41 +770,6 @@ fun SettingsScreen(
                 )
             }
 
-            SectionDivider()
-            // Delayed send: send emails later instead of immediately. "one_minute" delays every
-            // send by one minute; "ask" shows a dialog before each send to pick the delay.
-            var delayedSendMode by remember { mutableStateOf(SettingsUtils.getDelayedSendMode(context)) }
-            var showDelayedSendDropdown by remember { mutableStateOf(false) }
-            val delayedSendLabels = mapOf(
-                SettingsUtils.DELAYED_SEND_OFF to stringResource(R.string.delayed_send_off),
-                SettingsUtils.DELAYED_SEND_ONE_MINUTE to stringResource(R.string.delayed_send_one_minute),
-                SettingsUtils.DELAYED_SEND_ASK to stringResource(R.string.delayed_send_ask)
-            )
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.delayed_send)) },
-                supportingContent = { Text(stringResource(R.string.delayed_send_desc)) },
-                trailingContent = {
-                    androidx.compose.material3.DropdownMenu(
-                        expanded = showDelayedSendDropdown,
-                        onDismissRequest = { showDelayedSendDropdown = false }
-                    ) {
-                        delayedSendLabels.forEach { (mode, label) ->
-                            androidx.compose.material3.DropdownMenuItem(
-                                text = { Text(label) },
-                                onClick = {
-                                    showDelayedSendDropdown = false
-                                    delayedSendMode = mode
-                                    SettingsUtils.setDelayedSendMode(context, mode)
-                                }
-                            )
-                        }
-                    }
-                    TextButton(onClick = { showDelayedSendDropdown = true }) {
-                        Text(delayedSendLabels[delayedSendMode] ?: stringResource(R.string.delayed_send_off))
-                    }
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
             }
 
             SectionDivider()

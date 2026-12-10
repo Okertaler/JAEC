@@ -363,6 +363,7 @@
     <string name="delayed_send">Delayed send</string>
     <string name="delayed_send_desc">Send emails later instead of immediately. You can stop a scheduled send before it goes out.</string>
     <string name="delayed_send_off">Send immediately</string>
+    <string name="delayed_send_ten_seconds">Send after 10 seconds</string>
     <string name="delayed_send_one_minute">Send after 1 minute</string>
     <string name="delayed_send_ask">Ask before each send</string>
     <string name="delayed_send_dialog_title">When should the email be sent?</string>
@@ -545,7 +546,7 @@
     <string name="help_subject_title">Subject selection</string>
     <string name="help_subject_text">The subject field above the compose bar lets you pick a subject from the conversation or type your own. Use the dropdown arrow to see all subjects from this chat.</string>
     <string name="help_delayed_send_title">Delayed send</string>
-    <string name="help_delayed_send_text">In the settings you can choose how your emails are sent: "Send immediately" (default), "Send after 1 minute" or "Ask before each send". With "Ask before each send" a dialog appears before every send where you pick when the email goes out: now, in 1–60 minutes, or at a specific date and time. While a send is scheduled, a countdown is shown below the message with a stop button; stopping it restores the subject to the compose field.</string>
+    <string name="help_delayed_send_text">In the settings you can choose how your emails are sent: "Send immediately" (default), "Send after 10 seconds", "Send after 1 minute" or "Ask before each send". With "Ask before each send" a dialog appears before every send where you pick when the email goes out: now, in 1–60 minutes, or at a specific date and time. While a send is scheduled, a countdown is shown below the message with a stop button; stopping it restores the subject to the compose field.</string>
     <string name="help_star_filter_title">Star filter</string>
     <string name="help_star_filter_text">Tap the star icon in the chat list top bar to show only your favorite and important chats. The star turns yellow when the filter is active. Tap again to show all chats.</string>
     <string name="help_smtp_title2">Sending (SMTP)</string>

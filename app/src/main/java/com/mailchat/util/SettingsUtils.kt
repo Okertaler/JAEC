@@ -21,6 +21,7 @@ object SettingsUtils {
 
     // Delayed send modes (Settings -> Mail -> Delayed send).
     const val DELAYED_SEND_OFF = "off"
+    const val DELAYED_SEND_TEN_SECONDS = "ten_seconds"
     const val DELAYED_SEND_ONE_MINUTE = "one_minute"
     const val DELAYED_SEND_ASK = "ask"
 
@@ -84,6 +85,7 @@ object SettingsUtils {
 
     /**
      * Delayed-send mode: [DELAYED_SEND_OFF] (default, send immediately),
+     * [DELAYED_SEND_TEN_SECONDS] (every send is delayed by ten seconds),
      * [DELAYED_SEND_ONE_MINUTE] (every send is delayed by one minute) or
      * [DELAYED_SEND_ASK] (a dialog asks for the delay before every send).
      */

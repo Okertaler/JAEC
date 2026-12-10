@@ -2388,9 +2388,9 @@ class ChatDetailViewModel @Inject constructor(
 
     /**
      * Sends the current compose text. Depending on the delayed-send setting
-     * (Settings -> Mail -> Delayed send) the email goes out immediately, is delayed by one
-     * minute, or a dialog first asks when it should be sent. A scheduled send can be stopped
-     * from the countdown below the message in the chat.
+     * (Settings -> Mail -> Delayed send) the email goes out immediately, is delayed by ten
+     * seconds or one minute, or a dialog first asks when it should be sent. A scheduled send
+     * can be stopped from the countdown below the message in the chat.
      */
     fun send(to: String? = null, subject: String? = null, forceUnencrypted: Boolean = false) {
         val mode = com.mailchat.util.SettingsUtils.getDelayedSendMode(appContext)
@@ -2402,10 +2402,11 @@ class ChatDetailViewModel @Inject constructor(
             _uiState.update { it.copy(showDelayedSendDialog = true) }
             return
         }
-        val delayMs = if (mode == com.mailchat.util.SettingsUtils.DELAYED_SEND_ONE_MINUTE && !forceUnencrypted) {
-            60_000L
-        } else {
-            0L
+        val delayMs = when {
+            forceUnencrypted -> 0L
+            mode == com.mailchat.util.SettingsUtils.DELAYED_SEND_TEN_SECONDS -> 10_000L
+            mode == com.mailchat.util.SettingsUtils.DELAYED_SEND_ONE_MINUTE -> 60_000L
+            else -> 0L
         }
         doSend(to, subject, forceUnencrypted, delayMs)
     }
