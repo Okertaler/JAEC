@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate standard F-Droid index-v1.json / index-v2.json for the JAEC repo."""
+"""Generate standard F-Droid index-v1.json / index-v2.dat for the JAEC repo."""
 import json, time, hashlib, os, subprocess, sys, re, binascii, zipfile
 
 REPO_DIR = sys.argv[1] if len(sys.argv) > 1 else '/home/marc/mailchat/docs/fdroid-repo'
@@ -167,11 +167,11 @@ print('jarsigner verify:', vout.splitlines()[0] if vout else '(no output)')
 print('wrote', jar_path)
 
 
-# --- build index-v2.json + entry.json + code-signed entry.jar ---
+# --- build index-v2.dat + entry.json + code-signed entry.jar ---
 # The official F-Droid client (2.x) uses the v2 index format. It always
 # downloads entry.jar first, verifies its JAR signature, reads entry.json
 # from inside it, then downloads the file named in entry['index']['name']
-# (index-v2.json) and checks its SHA-256 against entry['index']['sha256'].
+# (index-v2.dat) and checks its SHA-256 against entry['index']['sha256'].
 
 def file_entry(path):
     """fdroidserver common.file_entry(): name relative to repo root + sha256 + size."""
@@ -248,18 +248,25 @@ v2_index = {
 }
 
 v2_json = json.dumps(v2_index, indent=2, ensure_ascii=False)
-v2_path = os.path.join(REPO_DIR, 'index-v2.json')
+v2_path = os.path.join(REPO_DIR, 'index-v2.dat')
+# Remove the legacy .json name so GitHub Pages stops gzip-compressing the index
+# (Fastly gzips application/json but not application/octet-stream, which broke
+# the F-Droid client's gzip decoder). The client reads the name from entry.json.
+_legacy = os.path.join(REPO_DIR, 'index-v2.json')
+if os.path.exists(_legacy):
+    os.remove(_legacy)
+    print('removed legacy', _legacy)
 with open(v2_path, 'w', encoding='utf-8') as f:
     f.write(v2_json)
 print('wrote', v2_path)
 
-# entry.json points the client at index-v2.json (name + sha256 + size).
+# entry.json points the client at index-v2.dat (name + sha256 + size).
 v2_data = open(v2_path, 'rb').read()
 entry = {
     'timestamp': now_ms,
     'version': 20002,
     'index': {
-        'name': '/index-v2.json',
+        'name': '/index-v2.dat',
         'sha256': hashlib.sha256(v2_data).hexdigest(),
         'size': len(v2_data),
         'numPackages': 1,
