@@ -4,7 +4,7 @@
 
 set -e
 
-REPO_DIR="fdroid-repo"
+REPO_DIR="docs/fdroid-repo"
 APK_SRC="app/build/outputs/apk/debug/app-debug.apk"
 APK_DEST="$REPO_DIR/de.florescu.mailchat_95.apk"
 REPO_JSON="$REPO_DIR/repo.json"
@@ -66,4 +66,4 @@ echo ""
 echo "Next steps:"
 echo "  1. Review the repository: ls -la $REPO_DIR/"
 echo "  2. Commit and push: git add $REPO_DIR && git commit -m 'Update F-Droid repo' && git push"
-echo "  3. Deploy to GitHub Pages (see fdroid-repo/README.md)"
+echo "  3. Deploy to GitHub Pages (see docs/fdroid-repo/README.md)"

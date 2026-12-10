@@ -1,11 +1,15 @@
 # JAEC F-Droid Repository
 
-Dieses Verzeichnis enthält das F-Droid-Repositorium für JAEC.
+Dieses Verzeichnis (`docs/fdroid-repo/`) enthält das F-Droid-Repositorium für JAEC.
+
+> **Wichtig:** GitHub Pages liefert nur den Ordner `docs/` (oder die Root) aus.
+> Deshalb liegt das F-Droid-Repo **unter `docs/`** und ist so unter
+> `https://okertaler.github.io/JAEC/fdroid-repo/repo.json` erreichbar.
 
 ## Struktur
 
 ```
-fdroid-repo/
+docs/fdroid-repo/
 ├── repo.json                          # Repository-Index (App-Metadaten)
 ├── de.florescu.mailchat_95.apk        # APK-Datei (wird vom Build-Skript erstellt)
 ├── icon/
@@ -37,8 +41,11 @@ Das Skript:
 1. **GitHub Pages für das Repo aktivieren:**
    - Gehe zu https://github.com/Okertaler/JAEC/settings/pages
    - Under "Source", wähle "Deploy from a branch"
-   - Branch: `main` / `/fdroid-repo`
+   - Branch: `main`, Ordner: **`/docs`**  ← *nicht* `/fdroid-repo` (das gibt es als Option nicht!)
    - Klicke "Save"
+
+   > Hinweis: GitHub Pages bietet beim Branch-Deploy nur die Ordner **root** und **/docs** an.
+   > Deshalb liegt das F-Droid-Repo im `docs/`-Ordner.
 
 2. **Die Repository-URL lautet dann:**
    ```
@@ -55,7 +62,7 @@ Das Skript:
 ### Option 2: Eigener Server
 
 Falls du einen eigenen Server hast:
-1. Lade das gesamte `fdroid-repo/` Verzeichnis auf deinen Server hoch
+1. Lade das gesamte `docs/fdroid-repo/` Verzeichnis auf deinen Server hoch
 2. Stelle sicher, dass `repo.json` und alle APKs über HTTPS erreichbar sind
 3. Nutze die URL: `https://deine-domain.de/fdroid-repo/repo.json`
 
@@ -65,7 +72,7 @@ Falls du einen eigenen Server hast:
 2. **F-Droid-Repo aktualisieren:**
    ```bash
    ./scripts/build-fdroid.sh
-   git add fdroid-repo/
+   git add docs/fdroid-repo/
    git commit -m "Update F-Droid repository to version X.Y"
    git push
    ```
