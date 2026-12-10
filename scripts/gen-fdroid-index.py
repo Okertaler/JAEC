@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generate standard F-Droid index-v1.json / index-v2.json for the JAEC repo."""
-import json, time, hashlib, os, subprocess, sys, re, binascii
+import json, time, hashlib, os, subprocess, sys, re, binascii, zipfile
 
 REPO_DIR = sys.argv[1] if len(sys.argv) > 1 else '/home/marc/mailchat/docs/fdroid-repo'
 SDK = '/home/marc/Android/Sdk/build-tools/35.0.0'
@@ -30,6 +30,22 @@ SOURCE = 'https://github.com/Okertaler/JAEC'
 ISSUES = 'https://github.com/Okertaler/JAEC/issues'
 AUTHOR = 'Marc Florescu'
 ICON = 'icon/de.florescu.mailchat.png'
+
+# --- jarsigner / keystore for signing index-v1.jar ---
+JARSIGNER = '/home/marc/jdk17/bin/jarsigner'
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+REPO_ROOT = os.path.dirname(SCRIPT_DIR)
+_props = {}
+with open(os.path.join(REPO_ROOT, 'signing.properties'), encoding='utf-8') as _f:
+    for _line in _f:
+        _line = _line.strip()
+        if _line and not _line.startswith('#') and '=' in _line:
+            _k, _v = _line.split('=', 1)
+            _props[_k.strip()] = _v.strip()
+KEYSTORE = os.path.join(REPO_ROOT, _props['storeFile'])
+KEY_ALIAS = _props['keyAlias']
+KEY_STORE_PASS = _props['storePassword']
+KEY_PASS = _props.get('keyPassword', KEY_STORE_PASS)
 
 # --- locate APK ---
 apks = [f for f in os.listdir(REPO_DIR) if f.endswith('.apk')]
@@ -80,13 +96,14 @@ for pm in re.finditer(r"uses-permission: name='([^']+)'(?: maxSdkVersion='(\d+)'
 print(f'versionCode={vc} versionName={vn} minSdk={mins} targetSdk={targs} perms={len(perms)}')
 
 # --- build index-v1.json ---
-now = int(time.time())
+# fdroidserver & Droid-ify expect epoch MILLISECONDS (13 digits) everywhere.
+now_ms = int(time.time() * 1000)
 repo = {
     'name': REPO_NAME,
     'icon': ICON,
     'address': ADDRESS,
     'description': REPO_DESC,
-    'timestamp': now * 1000,
+    'timestamp': now_ms,
     'version': 20002,
 }
 app = {
@@ -94,8 +111,8 @@ app = {
     'name': 'JAEC',
     'summary': APP_SUMMARY,
     'icon': ICON,
-    'added': now,
-    'lastUpdated': now,
+    'added': now_ms,
+    'lastUpdated': now_ms,
     'categories': ['Internet'],
     'license': LICENSE,
     'sourceCode': SOURCE,
@@ -120,11 +137,31 @@ pkg = {
     'minSdkVersion': int(mins),
     'targetSdkVersion': int(targs),
     'uses-permission': perms,
-    'added': now,
+    'added': now_ms,
 }
 index = {'repo': repo, 'requests': {'install': [], 'uninstall': []},
          'apps': [app], 'packages': {PKG: [pkg]}}
+index_json = json.dumps(index, indent=2, ensure_ascii=False)
 out_path = os.path.join(REPO_DIR, 'index-v1.json')
 with open(out_path, 'w', encoding='utf-8') as f:
-    json.dump(index, f, indent=2, ensure_ascii=False)
+    f.write(index_json)
 print('wrote', out_path)
+
+# --- build signed index-v1.jar ---
+# Droid-ify (and the F-Droid client) download index-v1.jar and read
+# index-v1.json from inside it; the JAR must carry a code signature.
+jar_path = os.path.join(REPO_DIR, 'index-v1.jar')
+with zipfile.ZipFile(jar_path, 'w', zipfile.ZIP_DEFLATED) as zf:
+    zf.writestr('index-v1.json', index_json)
+sign = subprocess.run(
+    [JARSIGNER, '-keystore', KEYSTORE, '-storepass', KEY_STORE_PASS,
+     '-keypass', KEY_PASS, jar_path, KEY_ALIAS],
+    capture_output=True, text=True)
+if sign.returncode != 0:
+    print('jarsigner stderr:', sign.stderr)
+    raise SystemExit('jarsigner failed')
+verify = subprocess.run([JARSIGNER, '-verify', jar_path],
+                        capture_output=True, text=True)
+vout = (verify.stdout + verify.stderr).strip()
+print('jarsigner verify:', vout.splitlines()[0] if vout else '(no output)')
+print('wrote', jar_path)
