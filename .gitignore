@@ -19,6 +19,10 @@ out/
 build/
 release/
 
+# ===================== F-Droid repository =====================
+# APKs im F-Droid-Repo MÜSSEN committet werden (werden via GitHub Pages ausgeliefert)
+!docs/fdroid-repo/*.apk
+
 # ===================== Gradle =====================
 .gradle/
 !gradle/wrapper/gradle-wrapper.jar
