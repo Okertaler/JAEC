@@ -19,7 +19,7 @@
       "categories": [
         "Internet"
       ],
-      "lastUpdated": "1796902379189",
+      "lastUpdated": "1796902559727",
       "packageName": "de.florescu.mailchat",
       "icon": "icon/de.florescu.mailchat.png",
       "screenshots": {
@@ -36,8 +36,8 @@
           "file": "de.florescu.mailchat_95.apk",
           "versionName": "3.2",
           "versionCode": 95,
-          "hash": "sha256:3e32f5f8817e704671a5a3e6f374aec77ee4b975ad85735beffe60bb5a4d8162",
-          "size": 59450539
+          "hash": "sha256:2ab694171ee0c000422c0949367960ea6b4484566db7830676acb85785c5ae18",
+          "size": 30262751
         }
       ]
     }

@@ -1,20 +1,23 @@
 #!/bin/bash
-# Build JAEC APK and update F-Droid repository
+# Build JAEC release APK and update F-Droid repository
 # Usage: ./scripts/build-fdroid.sh
+#
+# Builds the SIGNED release APK (R8-minified, signed with the release key from
+# signing.properties) — smaller and properly signed, as required for F-Droid.
 
 set -e
 
 REPO_DIR="docs/fdroid-repo"
-APK_SRC="app/build/outputs/apk/debug/app-debug.apk"
+APK_SRC="app/build/outputs/apk/release/app-release.apk"
 APK_DEST="$REPO_DIR/de.florescu.mailchat_95.apk"
 REPO_JSON="$REPO_DIR/repo.json"
 
-echo "=== JAEC F-Droid Build Script ==="
+echo "=== JAEC F-Droid Build Script (release) ==="
 echo ""
 
-# 1. Build the APK
-echo "[1/4] Building APK..."
-./gradlew :app:assembleDebug
+# 1. Build the release APK
+echo "[1/4] Building release APK..."
+./gradlew :app:assembleRelease
 
 if [ ! -f "$APK_SRC" ]; then
     echo "ERROR: APK not found at $APK_SRC"
