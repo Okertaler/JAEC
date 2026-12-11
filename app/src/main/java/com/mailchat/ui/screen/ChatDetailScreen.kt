@@ -584,30 +584,21 @@ fun ChatDetailScreen(
                                     com.mailchat.util.SettingsUtils.getAutoLocationReply(context, mainParticipant)
                                 val autoWeatherEnabled = autoLocationEnabled &&
                                     com.mailchat.util.SettingsUtils.getAutoWeather(context, mainParticipant)
-                                Box(
-                                    modifier = Modifier.clickable {
-                                        // Tap the contact photo to change it — the pen badge marks it.
-                                        photoPickEmail = mainParticipant
-                                        photoPicker.launch("image/*")
-                                    }
-                                ) {
+                                // Tapping the contact photo opens the recipient settings dialog
+                                // (handled by the parent Row's clickable); the pen badge sits left
+                                // of the photo (in black) and marks it as editable.
+                                Icon(
+                                    Icons.Default.Create,
+                                    contentDescription = stringResource(R.string.edit_contact_photo),
+                                    tint = Color.Black,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Box {
                                     ChatHeaderAvatar(
                                         name = uiState.contactName ?: uiState.chat?.participantName ?: "",
                                         photoUri = uiState.contactPhotoUri,
                                         accountColor = uiState.accountColor,
                                         accountColors = uiState.accountColors
-                                    )
-                                    // Pen badge: marks the contact photo as editable.
-                                    Icon(
-                                        Icons.Default.Create,
-                                        contentDescription = stringResource(R.string.edit_contact_photo),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier
-                                            .size(12.dp)
-                                            .align(Alignment.BottomEnd)
-                                            .offset(x = 2.dp, y = 2.dp)
-                                            .background(Color.White, CircleShape)
-                                            .padding(1.5.dp)
                                     )
                                     if (isNoReply) {
                                         Text(

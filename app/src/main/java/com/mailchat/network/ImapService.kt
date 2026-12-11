@@ -1203,15 +1203,30 @@ class ImapService @Inject constructor(
                     tempFile
                 }
                 isEncryptedExt -> {
-                    // Legacy encrypted file: decrypt with CryptoService.
-                    try {
-                        val decryptedFile = File(dir, "${System.currentTimeMillis()}_dec_${safeName}")
-                        com.mailchat.crypto.CryptoService.decryptFile(tempFile, decryptedFile, context)
-                        tempFile.delete()
-                        decryptedFile
-                    } catch (e: Exception) {
-                        com.mailchat.ai.AppLogger.log(context, "Attachment decrypt failed: ${e.message}")
-                        tempFile
+                    // .enc = legacy MAILCHAT_ENC format (CryptoService). .gpg/.asc = OpenPGP:
+                    // OpenPgpKeyService.decryptFile handles armored AND binary OpenPGP data
+                    // (encryptFile writes binary .gpg, which the armored-head check above misses).
+                    val isLegacyEnc = rawFileName.endsWith(".enc", ignoreCase = true)
+                    if (!isLegacyEnc && com.mailchat.crypto.OpenPgpKeyService.hasIdentity(context)) {
+                        try {
+                            val decFile = File(dir, "${System.currentTimeMillis()}_dec_${safeName}")
+                            com.mailchat.crypto.OpenPgpKeyService.decryptFile(tempFile, decFile, context)
+                            tempFile.delete()
+                            decFile
+                        } catch (e: Exception) {
+                            com.mailchat.ai.AppLogger.log(context, "OpenPGP attachment decrypt failed: ${e.message}")
+                            tempFile
+                        }
+                    } else {
+                        try {
+                            val decFile = File(dir, "${System.currentTimeMillis()}_dec_${safeName}")
+                            com.mailchat.crypto.CryptoService.decryptFile(tempFile, decFile, context)
+                            tempFile.delete()
+                            decFile
+                        } catch (e: Exception) {
+                            com.mailchat.ai.AppLogger.log(context, "Attachment decrypt failed: ${e.message}")
+                            tempFile
+                        }
                     }
                 }
                 else -> tempFile

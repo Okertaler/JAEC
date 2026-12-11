@@ -103,6 +103,18 @@ class ChatListViewModel @Inject constructor(
         _uiState.update { it.copy(isAiProcessing = false) }
     }
 
+    /** (Re)loads contact photos and names for the given chats into the UI state. */
+    private suspend fun refreshContactPhotos(chats: List<Chat>) {
+        if (chats.isEmpty()) return
+        val emails = chats.map { it.participantEmail }
+        val photos = contactService.getPhotoUrisByEmails(emails).toMutableMap()
+        if (chats.any { it.participantEmail == "florescu@web.de" }) {
+            photos["florescu@web.de"] = "android.resource://${appContext.packageName}/drawable/ic_launcher_foreground"
+        }
+        val names = contactService.getNamesByEmails(emails)
+        _uiState.update { it.copy(contactPhotos = photos, contactNames = names) }
+    }
+
     init {
         viewModelScope.launch { repairAttachmentPaths() }
         viewModelScope.launch { cleanupNoReplyNamePrefix() }
@@ -124,12 +136,15 @@ class ChatListViewModel @Inject constructor(
                         processedCounts = items.filter { i -> i.processedCount > 0 }.associate { it.chat.id to it.processedCount }
                     )
                 }
-                val photos = contactService.getPhotoUrisByEmails(chats.map { it.participantEmail }).toMutableMap()
-                if (chats.any { it.participantEmail == "florescu@web.de" }) {
-                    photos["florescu@web.de"] = "android.resource://${appContext.packageName}/drawable/ic_launcher_foreground"
-                }
-                val names = contactService.getNamesByEmails(chats.map { it.participantEmail })
-                _uiState.update { it.copy(contactPhotos = photos, contactNames = names) }
+                refreshContactPhotos(chats)
+            }
+        }
+        // Reload avatars whenever a contact photo is replaced elsewhere (e.g. from the chat
+        // detail screen). A photo swap does not change the chat rows, so the Room flow above
+        // would not refresh the list on its own.
+        viewModelScope.launch {
+            contactService.photoVersion.collect {
+                refreshContactPhotos(_uiState.value.chats)
             }
         }
         viewModelScope.launch {
@@ -202,6 +217,9 @@ class ChatListViewModel @Inject constructor(
                         if (message.bodyFull.isBlank()) continue
                         // Polls (and poll answers) get no AI tagging/spam detection.
                         if (message.pollId.isNotBlank()) continue
+                        // Already AI-processed (has a summary or custom tag) — skip to save
+                        // time/tokens; re-running the AI would produce the same result.
+                        if (message.summary.isNotBlank() || message.customTag.isNotBlank()) continue
                         try {
                             messageRepository.updateMessage(
                                 com.mailchat.util.AiMessageProcessor.processMessage(appContext, message)
@@ -883,6 +901,9 @@ class ChatListViewModel @Inject constructor(
                         if (message.bodyFull.isBlank()) continue
                         // Polls (and poll answers) get no AI tagging/spam detection.
                         if (message.pollId.isNotBlank()) continue
+                        // Already AI-processed (has a summary or custom tag) — skip to save
+                        // time/tokens; re-running the AI would produce the same result.
+                        if (message.summary.isNotBlank() || message.customTag.isNotBlank()) continue
                         try {
                             messageRepository.updateMessage(
                                 com.mailchat.util.AiMessageProcessor.processMessage(appContext, message)

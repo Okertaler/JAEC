@@ -82,7 +82,7 @@
     <string name="done">Fertig</string>
     <string name="delete">Löschen</string>
     <string name="full_email">Ganze E-Mail</string>
-    <string name="create_event">Termin erstellen</string>
+    <string name="create_event">KI-Termin erstellen</string>
     <string name="select_appointment">Termin auswählen</string>
     <string name="undo">Rückgängig</string>
     <string name="redo">Wiederholen</string>
@@ -424,7 +424,7 @@
     <string name="ai_apply">Übernehmen</string>
     <string name="ai_reply">KI-Antwort</string>
     <string name="ai_summarize">KI-Zusammenfassung</string>
-    <string name="ai_translate">Übersetzen</string>
+    <string name="ai_translate">KI-Übersetzen</string>
     <string name="ai_translation">Übersetzung</string>
     <string name="ai_translating">Übersetze…</string>
     <string name="ai_translation_empty">Keine Übersetzung.</string>
@@ -434,7 +434,7 @@
     <string name="ai_quick_replies">Schnell-Antworten</string>
     <string name="ai_quick_replies_setting">Schnell-Antworten</string>
     <string name="ai_quick_replies_setting_desc">Vorschlägt beim Tippen automatisch Ein-Tipp-Antwort-Chips</string>
-    <string name="ai_follow_ups">Aufgaben &amp; To-dos erkennen</string>
+    <string name="ai_follow_ups">KI-Aufgaben&amp;To-dos erkennen</string>
     <string name="follow_up_reminder">Erinnerung anlegen</string>
     <string name="follow_ups_analyzing">KI sucht in der Mail nach Aufgaben &amp; To-dos…</string>
     <string name="follow_ups_found">Gefunden: %1$d</string>

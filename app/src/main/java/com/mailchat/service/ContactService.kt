@@ -7,6 +7,9 @@ import android.provider.ContactsContract
 import androidx.core.content.ContextCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
@@ -30,6 +33,12 @@ class ContactService @Inject constructor(
     private var contactCacheMap: Map<String, Pair<String, String?>> = emptyMap()
 
     private val contactCacheTtlMs = 10 * 60 * 1000L
+
+    /** Bumped whenever a custom contact photo is written. Observers (e.g. the chat list) can
+     *  collect this to reload avatars immediately — replacing a photo does not change the chat
+     *  rows, so a Room flow alone would not refresh the list. */
+    private val _photoVersion = MutableStateFlow(0L)
+    val photoVersion: StateFlow<Long> = _photoVersion.asStateFlow()
 
     fun invalidateContactCache() {
         synchronized(contactLock) {
@@ -100,6 +109,7 @@ class ContactService @Inject constructor(
             context.contentResolver.openInputStream(sourceUri)?.use { input ->
                 file.outputStream().use { output -> input.copyTo(output) }
             } ?: return@withContext false
+            _photoVersion.value = System.currentTimeMillis()
             true
         } catch (_: Exception) {
             false

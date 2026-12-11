@@ -86,7 +86,7 @@ fun ChatBubble(
     /** When set, this message is a scheduled (delayed) send: show a countdown + stop button. */
     pendingSend: com.mailchat.util.PendingSend? = null,
     onStopSend: (() -> Unit)? = null,
-    /** When set, a yellow "Bewerten" (rate) chip is shown in the badge row; tapping it opens the
+    /** When set, a yellow "Bewerten" (rate) chip hangs below the bubble; tapping it opens the
      *  rating dialog. Only passed for chats that allow replies (not for no-reply chats). */
     onRate: (() -> Unit)? = null,
     modifier: Modifier = Modifier
@@ -217,7 +217,7 @@ fun ChatBubble(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier
                         .align(if (isOutgoing) Alignment.End else Alignment.Start)
-                        .then(if (message.isSpam || message.summary.isNotBlank() || message.customTag.isNotBlank() || isEncrypted || message.isStickyNote || authVerified || onRate != null) Modifier.padding(bottom = 2.dp) else Modifier)
+                        .then(if (message.isSpam || message.summary.isNotBlank() || message.customTag.isNotBlank() || isEncrypted || message.isStickyNote || authVerified) Modifier.padding(bottom = 2.dp) else Modifier)
                 ) {
                     // Sticky note (Notizzettel): local note, never sent as an email.
                     if (message.isStickyNote) {
@@ -378,32 +378,6 @@ fun ChatBubble(
                                 style = MaterialTheme.typography.labelSmall,
                                 color = Color.White
                             )
-                        }
-                    }
-                    // Rate (Bewerten): yellow chip that opens the rating dialog. Only shown when
-                    // the chat allows replies (onRate != null), i.e. not for no-reply chats.
-                    if (onRate != null) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(Color(0xFFF9A825))
-                                .clickable { onRate.invoke() }
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Default.Star,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(10.dp),
-                                    tint = Color.White
-                                )
-                                Spacer(modifier = Modifier.width(3.dp))
-                                Text(
-                                    text = stringResource(R.string.rate_email),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Color.White
-                                )
-                            }
                         }
                     }
                 }
@@ -607,6 +581,34 @@ fun ChatBubble(
                         )
                     }
                 }
+                }
+                // Rate (Bewerten): yellow chip hanging below the bubble. Only shown when
+                // the chat allows replies (onRate != null), i.e. not for no-reply chats.
+                if (onRate != null) {
+                    Box(
+                        modifier = Modifier
+                            .align(if (isOutgoing) Alignment.End else Alignment.Start)
+                            .padding(top = 2.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(Color(0xFFF9A825))
+                            .clickable { onRate.invoke() }
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Default.Star,
+                                contentDescription = null,
+                                modifier = Modifier.size(10.dp),
+                                tint = Color.White
+                            )
+                            Spacer(modifier = Modifier.width(3.dp))
+                            Text(
+                                text = stringResource(R.string.rate_email),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White
+                            )
+                        }
+                    }
                 }
             }
         }
