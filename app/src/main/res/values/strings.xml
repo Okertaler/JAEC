@@ -536,7 +536,7 @@
     <string name="attachment_not_found">File not found</string>
     <string name="message">Message</string>
     <string name="help_ai_summary_title">AI Summary</string>
-    <string name="help_ai_summary_text">Use the AI Summarize action in the chat (long-press a message, or select several messages) to summarize emails to 5 lines. It also runs spam classification and custom tag assignment, identical to the overview. The original email remains available in the detail view. The summary is written in your selected language.</string>
+    <string name="help_ai_summary_text">Use the AI Summarize action in the chat (long-press a message, or select several messages) to summarize emails to 5 lines. Only emails with at least 5 lines are summarized; shorter emails keep their original text. It also runs spam classification and custom tag assignment, identical to the overview. The original email remains available in the detail view. The summary is written in your selected language.</string>
     <string name="help_ai_provider_title">AI Provider (On-Device vs OpenAI)</string>
     <string name="help_ai_provider_text">Two AI providers are available:\n\nON-DEVICE (Gemma): The model runs directly on your phone — no email content ever leaves the device. On supported devices it runs on the NPU via the AICore system service (no model download, low battery use); otherwise the LiteRT engine (GPU) is used with a one-time model download (0.5–3 GB). Limitations: the small models (2–4B parameters) are less accurate than cloud models.\n\nOPENAI API (OpenAI-compatible): You configure your own endpoint, API key and model. This usually gives better quality and faster answers, but your email content is sent to that external server.\n\nAll AI features (spam/phishing classification, custom tags, summaries, reply suggestions, real name extraction, appointment extraction, assistant) work with both providers — only the engine behind them changes.</string>
     <string name="help_ai_npu_title">NPU acceleration (AICore)</string>
@@ -666,6 +666,13 @@
         <item>Group chats: emails with multiple recipients are collected in one chat</item>
         <item>New emails can be sent to multiple recipients (comma separated)</item>
         <item>Replies in a group chat are sent to all members</item>
+    </string-array>
+    <string-array name="version_3_3_changes">
+        <item>New: "Rate" chip – a yellow "Rate" chip appears below every chat bubble that allows replies; tap it to rate the email with a smiley</item>
+        <item>New: Email templates – create templates (subject + body) in Settings; mail-merge placeholders such as $NAME, $FIRMA or $ADRESSE_PRIVAT are filled automatically from the address book</item>
+        <item>Improved: AI summaries – only emails with at least 5 lines are summarized; batch processing skips emails that already have a summary or a custom tag</item>
+        <item>Fixed: Encrypted attachments (.gpg/.asc/.enc) are now decrypted correctly when received</item>
+        <item>Fixed: Contact photos refresh immediately after being changed</item>
     </string-array>
     <string-array name="version_3_2_changes">
         <item>New: On-device AI acceleration – on supported devices (e.g. Galaxy S25/S26, Pixel 9/10/11) the AI model runs on the NPU via AICore: faster responses, lower battery use and no model download</item>
@@ -1400,7 +1407,7 @@
     <string name="help_selection_title">Selection Mode</string>
     <string name="help_selection_text">Long-press a chat in the overview to enter selection mode (long-pressing a message inside a chat opens its action menu instead). Use the edit menu (top right) for batch actions: select all, invert, select by direction, mark as processed, set spam category, AI summarize, and more. Swipe right-to-left to deselect, left-to-right to select. The edit menu stays open until you exit selection mode.</string>
     <string name="help_rating_title">Smiley Rating</string>
-    <string name="help_rating_text">Long-press a chat bubble to open its action menu and tap "Rate" to rate the email with a smiley (😄 😂 😭 👍 🚀 💩 😉 ❤️). The smiley is shown below the email in the chat. The rating is forwarded as a plain-text system email to your own address (readable in Thunderbird, invisible in the app): the subject carries the smiley and the original subject, and the body references the original subject, sender and date. Tapping a smiley again updates the rating and sends a new rating email. Sticky notes can be rated too — the smiley is shown below the note, but no email is sent.</string>
+    <string name="help_rating_text">Tap the yellow "Rate" chip below a chat bubble (or long-press the bubble and tap "Rate" in its action menu) to rate the email with a smiley (😄 😂 😭 👍 🚀 💩 😉 ❤️). The smiley is shown below the email in the chat. The rating is forwarded as a plain-text system email to your own address (readable in Thunderbird, invisible in the app): the subject carries the smiley and the original subject, and the body references the original subject, sender and date. Tapping a smiley again updates the rating and sends a new rating email. Sticky notes can be rated too — the smiley is shown below the note, but no email is sent.</string>
     <string name="help_filter_menu_title">Filter Menu</string>
     <string name="help_filter_menu_text">Tap the filter icon (top right) to open the filter dropdown. Toggle filters for favorites, unread, processed, todo, hidden, sticky notes, phishing, unwanted, newsletter, and custom tags. The badge shows the total number of active filters including custom tags. Filters are kept between sessions; the "Clear filters" entry at the top of the menu resets all filters.</string>
     <string name="help_sticky_note_title">Sticky Notes</string>
@@ -1414,7 +1421,7 @@
     <string name="help_pinch_zoom_title">Pinch-to-Zoom</string>
     <string name="help_pinch_zoom_text">In the email detail view, use two fingers to pinch and zoom in/out on the content. This is useful for reading small text or examining images closely.</string>
     <string name="help_ai_summarize_menu_title">AI Summarize (Edit Menu)</string>
-    <string name="help_ai_summarize_menu_text">Select one or more chats, then use Edit → AI Summarize to generate summaries, categorize spam, and assign custom tags to all messages in the selected chats. Note: This takes approx. 30 seconds per email and may drain the battery.</string>
+    <string name="help_ai_summarize_menu_text">Select one or more chats, then use Edit → AI Summarize to generate summaries, categorize spam, and assign custom tags to all messages in the selected chats. Emails that already have a summary or a custom tag are skipped. Note: This takes approx. 30 seconds per email and may drain the battery.</string>
     <string name="help_backup_title">Backup &amp; Restore</string>
     <string name="help_backup_text">Export all your data (accounts, chats, messages, settings) to a password-protected file. Import a backup to restore on a new device. The backup includes all local data but not server-side emails.\n\nNote: The OpenPGP key passphrase is protected by this device\'s secure hardware (Android Keystore) and cannot be transferred to another device. After restoring on a different device, your OpenPGP secret key may not be usable. Workaround: export your private key with your own passphrase (Settings → Encryption → Export private key) and import it on the new device.</string>
     <string name="help_recipient_title">Select Recipient</string>

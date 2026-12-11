@@ -101,6 +101,10 @@ fun HelpScreen(
                 text = stringResource(R.string.help_new_chat_text)
             )
             HelpSection(
+                title = stringResource(R.string.help_templates_title),
+                text = stringResource(R.string.help_templates_text)
+            )
+            HelpSection(
                 title = stringResource(R.string.help_hidden_title),
                 text = stringResource(R.string.help_hidden_text)
             )
