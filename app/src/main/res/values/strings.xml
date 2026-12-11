@@ -591,6 +591,17 @@
     <string name="delete_tag_confirm">Delete tag "%1$s"?</string>
     <string name="tag_name">Name</string>
     <string name="tag_description">Description (what kind of emails belong here)</string>
+    <string name="templates">Templates</string>
+    <string name="help_templates_title">Email Templates</string>
+    <string name="help_templates_text">Create email templates (subject + body). The body can use mail-merge placeholders such as $NAME, $FIRMA or $ADRESSE_PRIVAT — they are filled automatically from the contact\'s address-book data when you apply a template in the compose field. Templates appear in the drop-down menu of the subject field.</string>
+    <string name="add_template">Add Template</string>
+    <string name="edit_template">Edit Template</string>
+    <string name="delete_template">Delete Template</string>
+    <string name="delete_template_confirm">Delete template "%1$s"?</string>
+    <string name="template_subject">Subject</string>
+    <string name="template_body">Body</string>
+    <string name="template_no_subject">(no subject)</string>
+    <string name="template_placeholders_hint">Placeholders: $NAME, $VORNAME, $NACHNAME, $TITEL, $FIRMA, $ABTEILUNG, $BERUF, $EMAIL, $HANDY, $STRASSE_PRIVAT, $PLZ_PRIVAT, $ORT_PRIVAT, $ADRESSE_PRIVAT, $ADRESSE_DIENST and more — filled from the contact data when applied.</string>
     <string name="add_prompt">Add prompt</string>
     <string name="edit_prompt">Edit prompt</string>
     <string name="delete_prompt">Delete prompt</string>

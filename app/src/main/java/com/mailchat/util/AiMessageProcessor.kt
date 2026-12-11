@@ -19,8 +19,8 @@ object AiMessageProcessor {
      * the caller stores it).
      *
      * @param forceSummary when true a summary is generated even for short messages (explicit
-     *                     user request); otherwise a summary is generated when one is missing
-     *                     or the message is long enough (more than 5 lines).
+     *                     user request); otherwise a summary is generated only when the message
+     *                     is long enough (at least 5 non-blank lines).
      */
     suspend fun processMessage(context: Context, message: Message, forceSummary: Boolean = false): Message {
         // Sticky notes (Notizzettel) are local notes, never sent as an email — no AI
@@ -51,9 +51,9 @@ object AiMessageProcessor {
             message.subject
         )
 
-        // Summary: when one is missing, or when the message is long enough (or explicitly requested).
+        // Summary: only when the message is long enough (at least 5 non-blank lines) or explicitly requested.
         val plainLines = originalFull.stripHtml().normalizeWhitespace().lines().count { it.isNotBlank() }
-        val shouldSummarize = forceSummary || message.summary.isBlank() || plainLines > 5
+        val shouldSummarize = forceSummary || plainLines >= 5
         val newSummary = if (shouldSummarize) GeminiService.summarize(originalFull, lang) else ""
         val summary = if (newSummary.isNotBlank()) newSummary else message.summary
 

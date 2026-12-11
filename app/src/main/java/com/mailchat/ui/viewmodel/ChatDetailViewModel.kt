@@ -1124,6 +1124,25 @@ class ChatDetailViewModel @Inject constructor(
         scheduleDraftSave()
     }
 
+    /**
+     * Mail-merge for an email template (Vorlage): replaces the `$PLACEHOLDER` tokens in the
+     * template's subject and body with the contact data of [contactEmail] (system address book).
+     * Returns the merged (subject, body) pair; when the contact has no address-book entry the
+     * template is returned unchanged. The caller applies the result to the compose fields.
+     */
+    suspend fun mergeTemplate(
+        template: com.mailchat.util.SettingsUtils.Template,
+        contactEmail: String
+    ): Pair<String, String> {
+        val details = contactService.getContactDetails(contactEmail)
+        return if (details != null) {
+            com.mailchat.util.TemplateMerge.merge(template.subject, details) to
+                com.mailchat.util.TemplateMerge.merge(template.body, details)
+        } else {
+            template.subject to template.body
+        }
+    }
+
     /** Clears the one-shot [ChatDetailUiState.restoredSubject] after the screen consumed it. */
     fun clearRestoredSubject() {
         _uiState.update { it.copy(restoredSubject = null) }

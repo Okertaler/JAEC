@@ -591,6 +591,17 @@
     <string name="delete_tag_confirm">Tag "%1$s" löschen?</string>
     <string name="tag_name">Name</string>
     <string name="tag_description">Beschreibung (welche E-Mails gehören hierher)</string>
+    <string name="templates">Vorlagen</string>
+    <string name="help_templates_title">E-Mail-Vorlagen</string>
+    <string name="help_templates_text">Lege E-Mail-Vorlagen an (Betreff + Text). Der Text kann Serienbrief-Platzhalter wie $NAME, $FIRMA oder $ADRESSE_PRIVAT enthalten — sie werden beim Anwenden einer Vorlage im Verfassen-Feld automatisch aus den Kontaktdaten des Adressbuchs gefüllt. Vorlagen erscheinen im Aufklappmenü des Betreff-Felds.</string>
+    <string name="add_template">Vorlage hinzufügen</string>
+    <string name="edit_template">Vorlage bearbeiten</string>
+    <string name="delete_template">Vorlage löschen</string>
+    <string name="delete_template_confirm">Vorlage "%1$s" löschen?</string>
+    <string name="template_subject">Betreff</string>
+    <string name="template_body">Text</string>
+    <string name="template_no_subject">(ohne Betreff)</string>
+    <string name="template_placeholders_hint">Platzhalter: $NAME, $VORNAME, $NACHNAME, $TITEL, $FIRMA, $ABTEILUNG, $BERUF, $EMAIL, $HANDY, $STRASSE_PRIVAT, $PLZ_PRIVAT, $ORT_PRIVAT, $ADRESSE_PRIVAT, $ADRESSE_DIENST u. v. m. — werden beim Anwenden aus den Kontaktdaten gefüllt.</string>
     <string name="add_prompt">Prompt hinzufügen</string>
     <string name="edit_prompt">Prompt bearbeiten</string>
     <string name="delete_prompt">Prompt löschen</string>

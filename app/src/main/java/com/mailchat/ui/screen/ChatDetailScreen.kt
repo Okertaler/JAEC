@@ -1707,6 +1707,9 @@ fun ChatDetailScreen(
                             val isGroupChat = com.mailchat.util.EmailGrouping.isGroupKey(uiState.chat?.participantEmail ?: "")
                             val senderEmailLower = message.from.lowercase()
                             val isSelected = message.id in selectedMessageIds
+                            // The "Bewerten" chip is only shown for chats that allow replies
+                            // (i.e. not for no-reply chats, where a reply is prohibited).
+                            val chatAllowsReply = uiState.chat?.let { !com.mailchat.util.EmailGrouping.isNoReply(it) } ?: false
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
@@ -1771,6 +1774,7 @@ fun ChatDetailScreen(
                                         isEncrypted = message.isEncrypted,
                                         pendingSend = uiState.pendingSends[message.id],
                                         onStopSend = { viewModel.stopDelayedSend(message.id) },
+                                        onRate = if (chatAllowsReply) ({ ratingMessage = message }) else null,
                                         onImportKey = {
                                             val parsed = com.mailchat.crypto.KeyExchangeService.parseQrScanResult(message.bodyFull)
                                             if (parsed != null) {
@@ -3027,7 +3031,22 @@ fun ChatDetailScreen(
             contacts = uiState.contacts,
             smtpAccounts = uiState.smtpAccounts,
             fromAccountId = uiState.composeFromAccountId,
-            onFromChange = { viewModel.setComposeFrom(it) }
+            onFromChange = { viewModel.setComposeFrom(it) },
+            templates = com.mailchat.util.SettingsUtils.getTemplates(context),
+            onApplyTemplate = { template ->
+                // Mail-merge the template with the recipient's contact data (system address
+                // book) and fill the subject + body. Falls back to the chat partner when the
+                // recipient field is still empty.
+                val contactEmail = uiState.selectedRecipient?.takeIf { it.isNotBlank() }
+                    ?: uiState.chat?.participantEmail?.takeIf { it.isNotBlank() }
+                    ?: ""
+                scope.launch {
+                    val (subject, body) = viewModel.mergeTemplate(template, contactEmail)
+                    selectedSubject = subject
+                    viewModel.onSubjectChange(subject)
+                    viewModel.onComposeTextChange(body)
+                }
+            }
         )
     }
 
@@ -4274,12 +4293,15 @@ private fun FullComposeOverlay(
     contacts: List<com.mailchat.service.Contact>,
     smtpAccounts: List<com.mailchat.data.model.EmailAccount>,
     fromAccountId: Long,
-    onFromChange: (Long) -> Unit
+    onFromChange: (Long) -> Unit,
+    templates: List<com.mailchat.util.SettingsUtils.Template>,
+    onApplyTemplate: (com.mailchat.util.SettingsUtils.Template) -> Unit
 ) {
     var showCcBcc by remember { mutableStateOf(ccValue.isNotBlank() || bccValue.isNotBlank()) }
     var contactPickerFor by remember { mutableStateOf<String?>(null) }
     var showCompressDialog by remember { mutableStateOf(false) }
     var showToolbarHelp by remember { mutableStateOf(false) }
+    var showTemplateMenu by remember { mutableStateOf(false) }
     // Shared controller so the formatting toolbar (rendered above the keyboard, next to the
     // compress / mic / AI buttons) can drive the rich-text editor.
     val editorController = remember { com.mailchat.ui.component.RichTextEditorController() }
@@ -4552,20 +4574,54 @@ private fun FullComposeOverlay(
                         label = { Text(stringResource(R.string.subject)) },
                         singleLine = true,
                         trailingIcon = {
-                            // KI-Betreff: suggest a subject from the message text (same as the
-                            // inline compose bar).
-                            IconButton(
-                                onClick = onSuggestSubject,
-                                enabled = !isSuggestingSubject
-                            ) {
-                                if (isSuggestingSubject) {
-                                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                                } else {
-                                    Icon(
-                                        Icons.Outlined.AutoAwesome,
-                                        contentDescription = stringResource(R.string.ai_suggest_subject),
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                // Templates (Vorlagen): a drop-down menu with the email templates
+                                // from Settings. Selecting one mail-merges its subject and body
+                                // with the recipient's contact data.
+                                Box {
+                                    IconButton(onClick = { showTemplateMenu = true }) {
+                                        Icon(
+                                            Icons.Default.Description,
+                                            contentDescription = stringResource(R.string.templates),
+                                            tint = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                    DropdownMenu(
+                                        expanded = showTemplateMenu,
+                                        onDismissRequest = { showTemplateMenu = false }
+                                    ) {
+                                        templates.forEach { template ->
+                                            DropdownMenuItem(
+                                                text = {
+                                                    Text(
+                                                        template.subject.ifBlank {
+                                                            stringResource(R.string.template_no_subject)
+                                                        }
+                                                    )
+                                                },
+                                                onClick = {
+                                                    showTemplateMenu = false
+                                                    onApplyTemplate(template)
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+                                // KI-Betreff: suggest a subject from the message text (same as the
+                                // inline compose bar).
+                                IconButton(
+                                    onClick = onSuggestSubject,
+                                    enabled = !isSuggestingSubject
+                                ) {
+                                    if (isSuggestingSubject) {
+                                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                    } else {
+                                        Icon(
+                                            Icons.Outlined.AutoAwesome,
+                                            contentDescription = stringResource(R.string.ai_suggest_subject),
+                                            tint = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
                                 }
                             }
                         },

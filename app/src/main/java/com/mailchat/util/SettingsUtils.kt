@@ -542,6 +542,45 @@ object SettingsUtils {
     }
 
     // ---------------------------------------------------------------------------
+    // Email templates (Vorlagen)
+    // ---------------------------------------------------------------------------
+
+    /**
+     * An email template managed in Settings: a [subject] and a [body]. The body (and subject) may
+     * contain mail-merge placeholders (e.g. `$NAME`, `$FIRMA`, `$ADRESSE_PRIVAT`) which are filled
+     * from the contact data of the chat partner when the template is applied in the compose screen.
+     */
+    data class Template(val subject: String, val body: String)
+
+    fun getTemplates(context: Context): List<Template> {
+        val json = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString("email_templates_json", null) ?: return emptyList()
+        return try {
+            val arr = org.json.JSONArray(json)
+            (0 until arr.length()).map { i ->
+                val obj = arr.getJSONObject(i)
+                Template(obj.getString("subject"), obj.getString("body"))
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun saveTemplates(context: Context, templates: List<Template>) {
+        val arr = org.json.JSONArray()
+        templates.forEach { t ->
+            val obj = org.json.JSONObject()
+            obj.put("subject", t.subject)
+            obj.put("body", t.body)
+            arr.put(obj)
+        }
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putString("email_templates_json", arr.toString())
+            .apply()
+    }
+
+    // ---------------------------------------------------------------------------
     // Assistant ("Chat with your data") prompt suggestions
     // ---------------------------------------------------------------------------
 

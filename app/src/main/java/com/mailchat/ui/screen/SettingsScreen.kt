@@ -321,6 +321,16 @@ fun SettingsScreen(
     var showTagDeleteDialog by remember { mutableStateOf(false) }
     var tagDeleteIndex by remember { mutableStateOf(-1) }
 
+    // Inline email template (Vorlagen) editing
+    var templatesExpanded by remember { mutableStateOf(false) }
+    var templates by remember { mutableStateOf(SettingsUtils.getTemplates(context)) }
+    var showTemplateEditDialog by remember { mutableStateOf(false) }
+    var templateEditIndex by remember { mutableStateOf(-1) }
+    var templateEditSubject by remember { mutableStateOf("") }
+    var templateEditBody by remember { mutableStateOf("") }
+    var showTemplateDeleteDialog by remember { mutableStateOf(false) }
+    var templateDeleteIndex by remember { mutableStateOf(-1) }
+
     // Inline assistant ("Chat with your data") prompt editing
     var assistantPromptsExpanded by remember { mutableStateOf(false) }
     var assistantPrompts by remember { mutableStateOf(SettingsUtils.getAssistantPrompts(context)) }
@@ -959,6 +969,70 @@ fun SettingsScreen(
                 Icon(Icons.Default.Add, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(stringResource(R.string.add_tag))
+            }
+            }
+
+            SectionDivider()
+
+            CollapsibleSectionHeader(
+                title = "📄 " + stringResource(R.string.templates),
+                expanded = templatesExpanded,
+                onToggle = { templatesExpanded = !templatesExpanded },
+                helpTitle = stringResource(R.string.help_templates_title),
+                helpText = stringResource(R.string.help_templates_text)
+            )
+
+            if (templatesExpanded) {
+            templates.forEachIndexed { index, template ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = template.subject.ifBlank { stringResource(R.string.template_no_subject) },
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text = template.body,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        )
+                    }
+                    IconButton(onClick = {
+                        templateDeleteIndex = index
+                        showTemplateDeleteDialog = true
+                    }) {
+                        Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                    }
+                    IconButton(onClick = {
+                        templateEditIndex = index
+                        templateEditSubject = template.subject
+                        templateEditBody = template.body
+                        showTemplateEditDialog = true
+                    }) {
+                        Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.edit))
+                    }
+                }
+            }
+            Button(
+                onClick = {
+                    templateEditIndex = -1
+                    templateEditSubject = ""
+                    templateEditBody = ""
+                    showTemplateEditDialog = true
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+            ) {
+                Icon(Icons.Default.Add, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(R.string.add_template))
             }
             }
 
@@ -2838,6 +2912,82 @@ fun SettingsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showTagDeleteDialog = false }) { Text(stringResource(R.string.cancel)) }
+            }
+        )
+    }
+
+    if (showTemplateEditDialog) {
+        AlertDialog(
+            onDismissRequest = { showTemplateEditDialog = false },
+            title = { Text(if (templateEditIndex >= 0) stringResource(R.string.edit_template) else stringResource(R.string.add_template)) },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = templateEditSubject,
+                        onValueChange = { templateEditSubject = it },
+                        label = { Text(stringResource(R.string.template_subject)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = templateEditBody,
+                        onValueChange = { templateEditBody = it },
+                        label = { Text(stringResource(R.string.template_body)) },
+                        minLines = 4,
+                        maxLines = 8,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.template_placeholders_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (templateEditSubject.isNotBlank() || templateEditBody.isNotBlank()) {
+                            val newTemplates = templates.toMutableList()
+                            val t = SettingsUtils.Template(templateEditSubject.trim(), templateEditBody.trim())
+                            if (templateEditIndex >= 0) {
+                                newTemplates[templateEditIndex] = t
+                            } else {
+                                newTemplates.add(t)
+                            }
+                            templates = newTemplates
+                            SettingsUtils.saveTemplates(context, templates)
+                        }
+                        showTemplateEditDialog = false
+                    }
+                ) { Text(stringResource(R.string.ok)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTemplateEditDialog = false }) { Text(stringResource(R.string.cancel)) }
+            }
+        )
+    }
+
+    if (showTemplateDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { showTemplateDeleteDialog = false },
+            title = { Text(stringResource(R.string.delete_template)) },
+            text = { Text(stringResource(R.string.delete_template_confirm, templates.getOrNull(templateDeleteIndex)?.subject ?: "")) },
+            confirmButton = {
+                TextButton(onClick = {
+                    val newTemplates = templates.toMutableList()
+                    if (templateDeleteIndex in newTemplates.indices) {
+                        newTemplates.removeAt(templateDeleteIndex)
+                        templates = newTemplates
+                        SettingsUtils.saveTemplates(context, templates)
+                    }
+                    showTemplateDeleteDialog = false
+                }) { Text(stringResource(R.string.delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTemplateDeleteDialog = false }) { Text(stringResource(R.string.cancel)) }
             }
         )
     }
