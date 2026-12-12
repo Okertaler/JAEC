@@ -22,6 +22,12 @@ object TemplateMerge {
         }
     }
 
+    /**
+     * All known placeholder tokens (e.g. "$NAME", "$FIRMA") in a stable order. Used by the
+     * template editor to offer clickable placeholder chips.
+     */
+    fun placeholderKeys(): List<String> = buildValues(ContactDetails()).keys.toList()
+
     private fun buildValues(d: ContactDetails): Map<String, String> {
         val name = d.displayName.ifBlank {
             listOf(d.givenName, d.familyName).joinToString(" ").trim().ifBlank { d.email }

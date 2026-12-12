@@ -460,14 +460,29 @@ fun ChatListScreen(
                             drawable?.draw(canvas)
                             bmp.asImageBitmap()
                         }
-                        Image(
-                            bitmap = iconBitmap,
-                            contentDescription = stringResource(R.string.help),
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
-                                .clickable { onHelp() }
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Image(
+                                bitmap = iconBitmap,
+                                contentDescription = stringResource(R.string.help),
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                                    .clickable { onHelp() }
+                            )
+                            // Split-view toggle: right next to the JAEC icon (large displays only,
+                            // onToggleSplit != null). Tapping it collapses/expands the two-pane layout.
+                            if (onToggleSplit != null) {
+                                IconButton(onClick = { onToggleSplit() }) {
+                                    Icon(
+                                        Icons.Default.Splitscreen,
+                                        contentDescription = stringResource(
+                                            if (splitActive) R.string.split_view_off else R.string.split_view_on
+                                        ),
+                                        tint = if (splitActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
                     }
                 },
                 navigationIcon = {
@@ -600,19 +615,6 @@ fun ChatListScreen(
                             }
                         }
                     } else {
-                        // Split-view toggle: only shown on large displays (onToggleSplit != null).
-                        // Tapping it collapses/expands the two-pane layout.
-                        if (onToggleSplit != null) {
-                            IconButton(onClick = { onToggleSplit() }) {
-                                Icon(
-                                    Icons.Default.Splitscreen,
-                                    contentDescription = stringResource(
-                                        if (splitActive) R.string.split_view_off else R.string.split_view_on
-                                    ),
-                                    tint = if (splitActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
                         // Comic-style "NEW" button: shown whenever there are unread emails.
                         // Tapping it smoothly scrolls the list to the newest unread chat.
                         if (uiState.chats.any { it.unreadCount > 0 }) {

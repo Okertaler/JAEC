@@ -5,10 +5,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.focus.onFocusEvent
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -132,6 +137,37 @@ private fun SecureGroupHeader(
                 }
             }
         )
+    }
+}
+
+/**
+ * A row of clickable placeholder chips (e.g. "$NAME", "$FIRMA") for the template editor.
+ * Tapping a chip calls [onInsert] with the token so the caller can insert it at the cursor
+ * position of the field the user is editing.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TemplatePlaceholderChips(onInsert: (String) -> Unit) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        com.mailchat.util.TemplateMerge.placeholderKeys().forEach { key ->
+            Surface(
+                shape = RoundedCornerShape(6.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier
+                    .padding(vertical = 2.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .clickable { onInsert(key) }
+            ) {
+                Text(
+                    text = key,
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                )
+            }
+        }
     }
 }
 
@@ -297,7 +333,6 @@ fun SettingsScreen(
     var secureSettingsExpanded by remember { mutableStateOf(false) }
     var generalExpanded by remember { mutableStateOf(false) }
     var backupExpanded by remember { mutableStateOf(false) }
-    var customTagsExpanded by remember { mutableStateOf(false) }
     var infoExpanded by remember { mutableStateOf(true) }
     var widgetExpanded by remember { mutableStateOf(false) }
     var widgetOpenMode by remember { mutableStateOf(SettingsUtils.getWidgetOpenMode(context)) }
@@ -326,8 +361,13 @@ fun SettingsScreen(
     var templates by remember { mutableStateOf(SettingsUtils.getTemplates(context)) }
     var showTemplateEditDialog by remember { mutableStateOf(false) }
     var templateEditIndex by remember { mutableStateOf(-1) }
-    var templateEditSubject by remember { mutableStateOf("") }
-    var templateEditBody by remember { mutableStateOf("") }
+    // TextFieldValue (not String) so the placeholder chips can insert at the exact cursor
+    // position of the field that currently has focus.
+    var templateEditSubject by remember { mutableStateOf(TextFieldValue("")) }
+    var templateEditBody by remember { mutableStateOf(TextFieldValue("")) }
+    // Tracks which field the user focused last (only set to true, never cleared) so the
+    // placeholder chips know where to insert — the chip click itself moves focus away.
+    var templateEditLastFocusedSubject by remember { mutableStateOf(false) }
     var showTemplateDeleteDialog by remember { mutableStateOf(false) }
     var templateDeleteIndex by remember { mutableStateOf(-1) }
 
@@ -913,68 +953,6 @@ fun SettingsScreen(
             SectionDivider()
 
             CollapsibleSectionHeader(
-                title = "🏷️ " + stringResource(R.string.ai_custom_tags),
-                expanded = customTagsExpanded,
-                onToggle = { customTagsExpanded = !customTagsExpanded },
-                helpTitle = stringResource(R.string.help_custom_tags_title),
-                helpText = stringResource(R.string.help_custom_tags_text)
-            )
-
-            if (customTagsExpanded) {
-            tags.forEachIndexed { index, tag ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = tag.name,
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                        Text(
-                            text = tag.description,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    IconButton(onClick = {
-                        tagDeleteIndex = index
-                        showTagDeleteDialog = true
-                    }) {
-                        Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                    }
-                    IconButton(onClick = {
-                        tagEditIndex = index
-                        tagEditName = tag.name
-                        tagEditDesc = tag.description
-                        showTagEditDialog = true
-                    }) {
-                        Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.edit))
-                    }
-                }
-            }
-            Button(
-                onClick = {
-                    tagEditIndex = -1
-                    tagEditName = ""
-                    tagEditDesc = ""
-                    showTagEditDialog = true
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-            ) {
-                Icon(Icons.Default.Add, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.add_tag))
-            }
-            }
-
-            SectionDivider()
-
-            CollapsibleSectionHeader(
                 title = "📄 " + stringResource(R.string.templates),
                 expanded = templatesExpanded,
                 onToggle = { templatesExpanded = !templatesExpanded },
@@ -1011,8 +989,8 @@ fun SettingsScreen(
                     }
                     IconButton(onClick = {
                         templateEditIndex = index
-                        templateEditSubject = template.subject
-                        templateEditBody = template.body
+                        templateEditSubject = TextFieldValue(template.subject)
+                        templateEditBody = TextFieldValue(template.body)
                         showTemplateEditDialog = true
                     }) {
                         Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.edit))
@@ -1022,8 +1000,8 @@ fun SettingsScreen(
             Button(
                 onClick = {
                     templateEditIndex = -1
-                    templateEditSubject = ""
-                    templateEditBody = ""
+                    templateEditSubject = TextFieldValue("")
+                    templateEditBody = TextFieldValue("")
                     showTemplateEditDialog = true
                 },
                 modifier = Modifier
@@ -2070,6 +2048,63 @@ fun SettingsScreen(
                         showSecureConnectionDialog = true
                     }
             )
+
+            // Custom tags (Eigene Tags): managed here as a sub-block of the encryption section
+            // (moved out of its own top-level section).
+            SecureGroupHeader(
+                title = "🏷️ " + stringResource(R.string.ai_custom_tags),
+                helpTitle = stringResource(R.string.help_custom_tags_title),
+                helpText = stringResource(R.string.help_custom_tags_text)
+            )
+            tags.forEachIndexed { index, tag ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = tag.name,
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text = tag.description,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    IconButton(onClick = {
+                        tagDeleteIndex = index
+                        showTagDeleteDialog = true
+                    }) {
+                        Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                    }
+                    IconButton(onClick = {
+                        tagEditIndex = index
+                        tagEditName = tag.name
+                        tagEditDesc = tag.description
+                        showTagEditDialog = true
+                    }) {
+                        Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.edit))
+                    }
+                }
+            }
+            Button(
+                onClick = {
+                    tagEditIndex = -1
+                    tagEditName = ""
+                    tagEditDesc = ""
+                    showTagEditDialog = true
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+            ) {
+                Icon(Icons.Default.Add, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(R.string.add_tag))
+            }
             }
 
             SectionDivider()
@@ -2917,6 +2952,18 @@ fun SettingsScreen(
     }
 
     if (showTemplateEditDialog) {
+        // Inserts a placeholder token at the cursor position of the field the user focused last
+        // (subject or body). The chip click moves focus away from the text field, so the target
+        // field is remembered via onFocusEvent instead of read from the current focus.
+        fun insertTemplatePlaceholder(placeholder: String) {
+            val target = if (templateEditLastFocusedSubject) templateEditSubject else templateEditBody
+            val pos = target.selection.start.coerceIn(0, target.text.length)
+            val updated = TextFieldValue(
+                text = target.text.substring(0, pos) + placeholder + target.text.substring(pos),
+                selection = TextRange(pos + placeholder.length)
+            )
+            if (templateEditLastFocusedSubject) templateEditSubject = updated else templateEditBody = updated
+        }
         AlertDialog(
             onDismissRequest = { showTemplateEditDialog = false },
             title = { Text(if (templateEditIndex >= 0) stringResource(R.string.edit_template) else stringResource(R.string.add_template)) },
@@ -2927,7 +2974,9 @@ fun SettingsScreen(
                         onValueChange = { templateEditSubject = it },
                         label = { Text(stringResource(R.string.template_subject)) },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onFocusEvent { if (it.isFocused) templateEditLastFocusedSubject = true }
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(
@@ -2936,7 +2985,9 @@ fun SettingsScreen(
                         label = { Text(stringResource(R.string.template_body)) },
                         minLines = 4,
                         maxLines = 8,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onFocusEvent { if (it.isFocused) templateEditLastFocusedSubject = false }
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
@@ -2944,14 +2995,18 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    // Clickable placeholder chips: tapping one inserts the token at the cursor
+                    // position of the last focused field (subject or body).
+                    TemplatePlaceholderChips(onInsert = { insertTemplatePlaceholder(it) })
                 }
             },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        if (templateEditSubject.isNotBlank() || templateEditBody.isNotBlank()) {
+                        if (templateEditSubject.text.isNotBlank() || templateEditBody.text.isNotBlank()) {
                             val newTemplates = templates.toMutableList()
-                            val t = SettingsUtils.Template(templateEditSubject.trim(), templateEditBody.trim())
+                            val t = SettingsUtils.Template(templateEditSubject.text.trim(), templateEditBody.text.trim())
                             if (templateEditIndex >= 0) {
                                 newTemplates[templateEditIndex] = t
                             } else {

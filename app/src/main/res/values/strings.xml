@@ -443,6 +443,7 @@
     <string name="rate_email">Rate</string>
     <string name="rate_email_dialog_title">Rate this email</string>
     <string name="rate_note_dialog_title">Rate this note</string>
+    <string name="rate_email_dialog_contact_hint">The rating is sent to the contact by email immediately.</string>
     <string name="rating_sent">Rating sent: %1$s</string>
     <string name="rating_saved">Rating saved: %1$s</string>
     <string name="rating_send_failed">Could not send the rating email</string>

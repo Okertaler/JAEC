@@ -541,10 +541,18 @@ fun ChatBubble(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         // Smiley rating, shown below the message next to the other status icons.
+                        // Tapping it (when the chat allows replies) re-opens the rating dialog so
+                        // the rating can be changed.
                         if (com.mailchat.util.EmailRating.isValid(message.rating)) {
                             Text(
                                 text = message.rating,
-                                style = MaterialTheme.typography.labelLarge
+                                style = MaterialTheme.typography.labelLarge,
+                                modifier = if (onRate != null) {
+                                    Modifier
+                                        .clip(androidx.compose.foundation.shape.CircleShape)
+                                        .clickable { onRate.invoke() }
+                                        .padding(horizontal = 2.dp)
+                                } else Modifier
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                         }
@@ -567,7 +575,7 @@ fun ChatBubble(
                             Spacer(modifier = Modifier.width(4.dp))
                         }
                         Text(
-                            text = DateUtils.formatRelative(context, message.timestamp),
+                            text = DateUtils.formatChatBubble(context, message.timestamp),
                             style = MaterialTheme.typography.labelSmall,
                             color = if (darkTheme) WhatsAppDarkTextSecondary else WhatsAppTextSecondary
                         )

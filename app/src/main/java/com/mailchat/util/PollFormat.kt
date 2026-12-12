@@ -53,6 +53,10 @@ object PollFormat {
     // The box may contain a space and/or an x — users often write "[ x]" when answering in a
     // regular email program (keeping the original space and adding the x).
     private val CHECKBOX_LINE = Regex("^\\s*(?:>\\s*)*\\[([ xX]*)\\]\\s*(.+)$")
+    // A vote marked with an X written IN FRONT of the checkbox (Thunderbird-style reply):
+    // "X [ ] Option", "x [x] Option", also quoted "> X [ ] Option". The leading X is the vote
+    // marker, so such a line counts as a vote regardless of what the box itself contains.
+    private val CHECKBOX_LINE_X_PREFIX = Regex("^\\s*(?:>\\s*)*[xX]\\s*\\[([ xX]*)\\]\\s*(.+)$")
     // A numeric-answer line: the number is written INSIDE the box, e.g. "[5] Option 1" or
     // "[ 5] Option 1" (also matches quoted "> [5] Option 1"). This is the format shown as an
     // example in the numeric poll email.
@@ -419,13 +423,19 @@ object PollFormat {
 
     /**
      * Returns the option texts that are marked with X in the body (used to parse answers from
-     * regular email programs, where the user X's out the options in the quoted poll).
+     * regular email programs, where the user X's out the options in the quoted poll). Two formats
+     * are recognized: the X inside the box ("[X] Option" / "[x] Option") and the X in front of the
+     * box ("X [ ] Option", Thunderbird-style).
      */
     fun parseXMarkedOptions(body: String): List<String> =
         body.lineSequence()
-            .mapNotNull { CHECKBOX_LINE.find(it) }
-            .filter { it.groupValues[1].contains('x', ignoreCase = true) }
-            .map { it.groupValues[2].trim() }
+            .mapNotNull { line ->
+                CHECKBOX_LINE.find(line)
+                    ?.takeIf { it.groupValues[1].contains('x', ignoreCase = true) }
+                    ?.let { it.groupValues[2].trim() }
+                    // Fallback: an X written in front of the checkbox counts as a vote too.
+                    ?: CHECKBOX_LINE_X_PREFIX.find(line)?.let { it.groupValues[2].trim() }
+            }
             .distinct()
             .toList()
 

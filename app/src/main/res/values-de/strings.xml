@@ -443,6 +443,7 @@
     <string name="rate_email">Bewerten</string>
     <string name="rate_email_dialog_title">E-Mail bewerten</string>
     <string name="rate_note_dialog_title">Notiz bewerten</string>
+    <string name="rate_email_dialog_contact_hint">Die Bewertung wird sofort per E-Mail an den Kontakt gesendet.</string>
     <string name="rating_sent">Bewertung gesendet: %1$s</string>
     <string name="rating_saved">Bewertung gespeichert: %1$s</string>
     <string name="rating_send_failed">Die Bewertungs-E-Mail konnte nicht gesendet werden</string>

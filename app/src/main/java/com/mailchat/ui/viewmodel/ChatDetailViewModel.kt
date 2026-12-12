@@ -533,7 +533,13 @@ class ChatDetailViewModel @Inject constructor(
                         isProcessed = msg.isProcessed,
                         isTodo = msg.isTodo,
                         isStarred = msg.isStarred,
-                        customTag = msg.customTag
+                        customTag = msg.customTag,
+                        // Keep the local-only fields: the freshly fetched copy has the defaults
+                        // ("" / "yellow"), which would otherwise wipe the user's rating (and the
+                        // poll link / note color) when an encrypted PGP/MIME message is repaired.
+                        rating = msg.rating,
+                        pollId = msg.pollId,
+                        stickyNoteColor = msg.stickyNoteColor
                     )
                     messageRepository.updateMessage(updated)
                     messageRepository.deleteAttachmentsByMessage(msg.id)
@@ -1128,19 +1134,32 @@ class ChatDetailViewModel @Inject constructor(
      * Mail-merge for an email template (Vorlage): replaces the `$PLACEHOLDER` tokens in the
      * template's subject and body with the contact data of [contactEmail] (system address book).
      * Returns the merged (subject, body) pair; when the contact has no address-book entry the
-     * template is returned unchanged. The caller applies the result to the compose fields.
+     * name placeholders fall back to the name JAEC shows for the contact (chat display name).
+     * The caller applies the result to the compose fields.
      */
     suspend fun mergeTemplate(
         template: com.mailchat.util.SettingsUtils.Template,
         contactEmail: String
     ): Pair<String, String> {
         val details = contactService.getContactDetails(contactEmail)
-        return if (details != null) {
-            com.mailchat.util.TemplateMerge.merge(template.subject, details) to
-                com.mailchat.util.TemplateMerge.merge(template.body, details)
-        } else {
-            template.subject to template.body
-        }
+            // No address-book entry: fall back to the name JAEC shows for this contact (contact
+            // names map, else the chat display name when this recipient is the chat partner) so
+            // that $NAME is still filled instead of leaving the placeholder untouched.
+            ?: run {
+                val state = _uiState.value
+                val chat = state.chat
+                val emailLower = contactEmail.trim().lowercase()
+                val isChatPartner = chat != null && chat.participantEmail
+                    .split(";").any { it.trim().lowercase() == emailLower && emailLower.isNotEmpty() }
+                val jaecName = state.contactNames[emailLower]?.takeIf { it.isNotBlank() }
+                    ?: chat?.participantName?.takeIf {
+                        isChatPartner && it.isNotBlank() && it.trim().lowercase() != emailLower
+                    }
+                    ?: contactEmail
+                com.mailchat.service.ContactDetails(displayName = jaecName, email = contactEmail)
+            }
+        return com.mailchat.util.TemplateMerge.merge(template.subject, details) to
+            com.mailchat.util.TemplateMerge.merge(template.body, details)
     }
 
     /** Clears the one-shot [ChatDetailUiState.restoredSubject] after the screen consumed it. */
@@ -2975,8 +2994,8 @@ class ChatDetailViewModel @Inject constructor(
 
     /**
      * Rates a message with a smiley (one of [com.mailchat.util.EmailRating.ALL]) and — for emails
-     * only — forwards the rating as a system email to the user's own address. The system email is
-     * plain text (readable in Thunderbird), references the original subject + timestamp, and
+     * only — forwards the rating as a system email to the CONTACT (chat partner). The system email
+     * is plain text (readable in Thunderbird), references the original subject + timestamp, and
      * carries the smiley in its subject line. Sticky notes are rated locally only (no email).
      *
      * The rating is persisted on the message (shown below the message in the chat) and the local
@@ -3003,7 +3022,10 @@ class ChatDetailViewModel @Inject constructor(
                 ).show()
             } else {
                 val account = senderAccountFor(chat) ?: return@launch
-                // 3) Forward the rating as a system email to the user's own address.
+                // The rating is forwarded to the CONTACT (chat partner), not to the user's own
+                // address. Falls back to the user's own address when the chat has no participant.
+                val ratingRecipient = chat.participantEmail.trim().ifBlank { account.emailAddress }
+                // 3) Forward the rating as a system email to the contact.
                 val originalSubject = message.subject.ifBlank { "(ohne Betreff)" }
                 val originalDate = try {
                     java.text.SimpleDateFormat("d.M.yyyy 'um' HH:mm", java.util.Locale.getDefault())
@@ -3036,15 +3058,16 @@ class ChatDetailViewModel @Inject constructor(
                 try {
                     val sentMessageId = smtpService.sendEmail(
                         account = account,
-                        to = account.emailAddress,
+                        to = ratingRecipient,
                         subject = subject,
                         body = body,
                         bodyFormat = com.mailchat.network.BodyFormat.PLAIN,
                         // X-MailChat-Rating marks the email as a rating system email: the sync
-                        // skips it, so it is invisible in the app (but readable in Thunderbird).
+                        // skips it, so it does not clutter the chat (but stays readable in
+                        // Thunderbird / other mail clients).
                         extraHeaders = mapOf("X-MailChat-Rating" to "1")
                     )
-                    com.mailchat.ai.AppLogger.log(appContext, "Rating $rating for '$originalSubject' sent to ${account.emailAddress} (id=$sentMessageId)")
+                    com.mailchat.ai.AppLogger.log(appContext, "Rating $rating for '$originalSubject' sent to $ratingRecipient (id=$sentMessageId)")
                     android.widget.Toast.makeText(
                         appContext,
                         appContext.getString(com.mailchat.R.string.rating_sent, rating),

@@ -2154,7 +2154,7 @@ fun ChatDetailScreen(
 
     // Smiley rating dialog: the eight smileys (EmailRating.ALL). Tapping one rates the message
     // (shown below it in the chat); for emails the rating is forwarded as a system email to the
-    // user's own address, for sticky notes it is stored locally only.
+    // contact (chat partner), for sticky notes it is stored locally only.
     ratingMessage?.let { msg ->
         AlertDialog(
             onDismissRequest = { ratingMessage = null },
@@ -2207,6 +2207,16 @@ fun ChatDetailScreen(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    // Info: the rating is sent to the contact immediately (emails only; sticky
+                    // notes are rated locally).
+                    if (!msg.isStickyNote) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = stringResource(R.string.rate_email_dialog_contact_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             },
             confirmButton = {},
