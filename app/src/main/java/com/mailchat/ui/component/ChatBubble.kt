@@ -603,12 +603,22 @@ fun ChatBubble(
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.Star,
-                                contentDescription = null,
-                                modifier = Modifier.size(10.dp),
-                                tint = Color.White
-                            )
+                            if (com.mailchat.util.EmailRating.isValid(message.rating)) {
+                                // After rating: the chip carries the rating smiley as its icon
+                                // (tapping the chip re-opens the rating dialog to change it).
+                                Text(
+                                    text = message.rating,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color.White
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Default.Star,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(10.dp),
+                                    tint = Color.White
+                                )
+                            }
                             Spacer(modifier = Modifier.width(3.dp))
                             Text(
                                 text = stringResource(R.string.rate_email),

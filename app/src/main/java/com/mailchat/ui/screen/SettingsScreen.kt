@@ -333,6 +333,7 @@ fun SettingsScreen(
     var secureSettingsExpanded by remember { mutableStateOf(false) }
     var generalExpanded by remember { mutableStateOf(false) }
     var backupExpanded by remember { mutableStateOf(false) }
+    var customTagsExpanded by remember { mutableStateOf(false) }
     var infoExpanded by remember { mutableStateOf(true) }
     var widgetExpanded by remember { mutableStateOf(false) }
     var widgetOpenMode by remember { mutableStateOf(SettingsUtils.getWidgetOpenMode(context)) }
@@ -1387,6 +1388,70 @@ fun SettingsScreen(
 
             SectionDivider()
 
+            // Custom tags (Eigene Tags): own section placed directly below the assistant
+            // ("Chat with your data") section — not nested as a sub-block.
+            CollapsibleSectionHeader(
+                title = "🏷️ " + stringResource(R.string.ai_custom_tags),
+                expanded = customTagsExpanded,
+                onToggle = { customTagsExpanded = !customTagsExpanded },
+                helpTitle = stringResource(R.string.help_custom_tags_title),
+                helpText = stringResource(R.string.help_custom_tags_text)
+            )
+
+            if (customTagsExpanded) {
+            tags.forEachIndexed { index, tag ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = tag.name,
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text = tag.description,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    IconButton(onClick = {
+                        tagDeleteIndex = index
+                        showTagDeleteDialog = true
+                    }) {
+                        Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                    }
+                    IconButton(onClick = {
+                        tagEditIndex = index
+                        tagEditName = tag.name
+                        tagEditDesc = tag.description
+                        showTagEditDialog = true
+                    }) {
+                        Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.edit))
+                    }
+                }
+            }
+            Button(
+                onClick = {
+                    tagEditIndex = -1
+                    tagEditName = ""
+                    tagEditDesc = ""
+                    showTagEditDialog = true
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+            ) {
+                Icon(Icons.Default.Add, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(R.string.add_tag))
+            }
+            }
+
+            SectionDivider()
+
             CollapsibleSectionHeader(
                 title = "🔒 " + stringResource(R.string.secure_settings_title),
                 expanded = secureSettingsExpanded,
@@ -2048,63 +2113,6 @@ fun SettingsScreen(
                         showSecureConnectionDialog = true
                     }
             )
-
-            // Custom tags (Eigene Tags): managed here as a sub-block of the encryption section
-            // (moved out of its own top-level section).
-            SecureGroupHeader(
-                title = "🏷️ " + stringResource(R.string.ai_custom_tags),
-                helpTitle = stringResource(R.string.help_custom_tags_title),
-                helpText = stringResource(R.string.help_custom_tags_text)
-            )
-            tags.forEachIndexed { index, tag ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = tag.name,
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                        Text(
-                            text = tag.description,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    IconButton(onClick = {
-                        tagDeleteIndex = index
-                        showTagDeleteDialog = true
-                    }) {
-                        Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                    }
-                    IconButton(onClick = {
-                        tagEditIndex = index
-                        tagEditName = tag.name
-                        tagEditDesc = tag.description
-                        showTagEditDialog = true
-                    }) {
-                        Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.edit))
-                    }
-                }
-            }
-            Button(
-                onClick = {
-                    tagEditIndex = -1
-                    tagEditName = ""
-                    tagEditDesc = ""
-                    showTagEditDialog = true
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-            ) {
-                Icon(Icons.Default.Add, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.add_tag))
-            }
             }
 
             SectionDivider()
@@ -2990,14 +2998,9 @@ fun SettingsScreen(
                             .onFocusEvent { if (it.isFocused) templateEditLastFocusedSubject = false }
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = stringResource(R.string.template_placeholders_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
                     // Clickable placeholder chips: tapping one inserts the token at the cursor
-                    // position of the last focused field (subject or body).
+                    // position of the last focused field (subject or body). The chips replace the
+                    // old static placeholder hint text.
                     TemplatePlaceholderChips(onInsert = { insertTemplatePlaceholder(it) })
                 }
             },
