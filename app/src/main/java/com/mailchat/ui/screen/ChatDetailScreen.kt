@@ -635,15 +635,35 @@ fun ChatDetailScreen(
                                         )
                                     }
                                     if (autoWeatherEnabled) {
+                                        // Cloud icon: bottom-left, above the location icon, transparent background.
                                         Icon(
                                             Icons.Outlined.Cloud,
                                             contentDescription = stringResource(R.string.auto_reply_weather),
                                             tint = Color(0xFF2196F3),
                                             modifier = Modifier
                                                 .size(12.dp)
-                                                .align(Alignment.BottomEnd)
-                                                .offset(x = (-2).dp, y = 2.dp)
-                                                .background(Color.White, CircleShape)
+                                                .align(Alignment.BottomStart)
+                                                .offset(x = 2.dp, y = (-14).dp)
+                                        )
+                                    }
+                                    // Direct connection indicator: bottom-left, below the location icon.
+                                    if (uiState.directConnectionEnabled) {
+                                        val dcState = uiState.directConnectionState
+                                        val dcTint = when (dcState) {
+                                            com.mailchat.direct.DirectConnectionManager.ConnectionState.CONNECTED -> Color(0xFF4CAF50)
+                                            com.mailchat.direct.DirectConnectionManager.ConnectionState.CONNECTING -> Color(0xFFFFC107)
+                                            com.mailchat.direct.DirectConnectionManager.ConnectionState.ERROR -> Color(0xFFF44336)
+                                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                        }
+                                        Icon(
+                                            Icons.Outlined.Wifi,
+                                            contentDescription = stringResource(R.string.direct_connection),
+                                            tint = dcTint,
+                                            modifier = Modifier
+                                                .size(12.dp)
+                                                .align(Alignment.BottomStart)
+                                                .offset(x = 16.dp, y = 2.dp)
+                                                .background(Color.White.copy(alpha = 0.7f), CircleShape)
                                         )
                                     }
                                 }
