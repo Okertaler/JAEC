@@ -1191,10 +1191,30 @@ class ChatDetailViewModel @Inject constructor(
 
     /**
      * Toggles direct connection mode for this chat.
-     * When enabled, messages are sent via P2P when available, with email fallback.
+     * When enabled, sends a consent signal to the peer.
+     * Both sides must enable direct connection for it to work.
      */
     fun toggleDirectConnection() {
-        _uiState.update { it.copy(directConnectionEnabled = !it.directConnectionEnabled) }
+        viewModelScope.launch {
+            val state = _uiState.value
+            val chat = state.chat ?: return@launch
+            val account = senderAccountFor(chat) ?: return@launch
+            
+            val newValue = !state.directConnectionEnabled
+            _uiState.update { it.copy(directConnectionEnabled = newValue) }
+            
+            if (newValue) {
+                // User enabled direct connection: send consent signal to peer
+                val peerEmail = chat.participantEmail
+                if (peerEmail.isNotBlank()) {
+                    directConnectionService.sendConsentSignal(
+                        context = appContext,
+                        account = account,
+                        peerEmail = peerEmail
+                    )
+                }
+            }
+        }
     }
 
     /**
@@ -1228,6 +1248,13 @@ class ChatDetailViewModel @Inject constructor(
                 ) }
             }
         }
+    }
+
+    /**
+     * Checks if the peer has consented to direct connection.
+     */
+    fun isPeerConsented(peerEmail: String): Boolean {
+        return directConnectionService.isMutuallyConsented(peerEmail)
     }
 
     /**

@@ -14,7 +14,7 @@ import javax.inject.Singleton
  * High-level service for managing direct connections in the chat context.
  * 
  * Handles:
- * - Connection requests and consent flow
+ * - Mutual consent flow (both sides must enable direct connection)
  * - Integration with chat message sending
  * - Connection state management
  * - Timeout handling
@@ -32,6 +32,14 @@ class DirectConnectionService @Inject constructor(
     
     private val _activeConnections = MutableStateFlow<Map<String, ActiveConnection>>(emptyMap())
     val activeConnections: StateFlow<Map<String, ActiveConnection>> = _activeConnections.asStateFlow()
+    
+    /** Tracks which peers have consented to direct connection (by email). */
+    private val _consentedPeers = MutableStateFlow<Set<String>>(emptySet())
+    val consentedPeers: StateFlow<Set<String>> = _consentedPeers.asStateFlow()
+    
+    /** Tracks which peers we have sent a consent request to (by email). */
+    private val _requestedPeers = MutableStateFlow<Set<String>>(emptySet())
+    val requestedPeers: StateFlow<Set<String>> = _requestedPeers.asStateFlow()
     
     data class ConnectionRequest(
         val connectionId: String,
@@ -54,8 +62,72 @@ class DirectConnectionService @Inject constructor(
     }
     
     /**
+     * Checks if both sides have consented to direct connection.
+     * Returns true if the peer has consented AND we have consented.
+     */
+    fun isMutuallyConsented(peerEmail: String): Boolean {
+        return _consentedPeers.value.contains(peerEmail.lowercase()) &&
+               _requestedPeers.value.contains(peerEmail.lowercase())
+    }
+    
+    /**
+     * Marks a peer as consented (they enabled direct connection).
+     * Called when we receive a consent signal from a peer.
+     */
+    fun markPeerConsented(peerEmail: String) {
+        val email = peerEmail.lowercase()
+        _consentedPeers.value = _consentedPeers.value + email
+    }
+    
+    /**
+     * Marks that we have sent a consent request to a peer.
+     * Called when we enable direct connection for a chat.
+     */
+    fun markPeerRequested(peerEmail: String) {
+        val email = peerEmail.lowercase()
+        _requestedPeers.value = _requestedPeers.value + email
+    }
+    
+    /**
+     * Sends a consent signal to a peer (they enabled direct connection).
+     * The peer must also enable direct connection for the connection to work.
+     */
+    suspend fun sendConsentSignal(
+        context: Context,
+        account: EmailAccount,
+        peerEmail: String
+    ): Result<Unit> {
+        return try {
+            val connectionId = UUID.randomUUID().toString()
+            
+            // Send consent signal via email
+            val result = signaling.sendConsent(
+                context = context,
+                account = account,
+                to = peerEmail,
+                connectionId = connectionId
+            )
+            
+            result.map {
+                markPeerRequested(peerEmail)
+                Unit
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+    
+    /**
+     * Handles an incoming consent signal from a peer.
+     * Marks the peer as consented.
+     */
+    fun handleIncomingConsent(fromEmail: String) {
+        markPeerConsented(fromEmail)
+    }
+    
+    /**
      * Initiates a direct connection request to a peer.
-     * Opens a server socket and sends connection info via email.
+     * Only works if both sides have consented.
      * Returns the connection ID.
      */
     suspend fun requestConnection(
@@ -67,6 +139,11 @@ class DirectConnectionService @Inject constructor(
             // Check if encryption is enabled (required for direct connections)
             if (!isEncryptionEnabled(context, account)) {
                 return Result.failure(Exception("Encryption must be enabled for direct connections"))
+            }
+            
+            // Check if both sides have consented
+            if (!isMutuallyConsented(peerEmail)) {
+                return Result.failure(Exception("Both sides must enable direct connection first"))
             }
             
             val connectionId = UUID.randomUUID().toString()

@@ -3689,6 +3689,26 @@ fun ChatDetailScreen(
                                 else -> { /* DISCONNECTED - no indicator */ }
                             }
                         }
+                        // Show consent status: whether peer has also enabled direct connection
+                        val peerEmail = uiState.chat?.participantEmail?.trim()?.lowercase() ?: ""
+                        if (peerEmail.isNotBlank()) {
+                            val peerConsented = viewModel.isPeerConsented(peerEmail)
+                            if (uiState.directConnectionEnabled && !peerConsented) {
+                                Text(
+                                    text = stringResource(R.string.direct_connection_waiting_for_peer),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(start = 26.dp, top = 4.dp)
+                                )
+                            } else if (uiState.directConnectionEnabled && peerConsented) {
+                                Text(
+                                    text = stringResource(R.string.direct_connection_mutual_consent),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xFF4CAF50),
+                                    modifier = Modifier.padding(start = 26.dp, top = 4.dp)
+                                )
+                            }
+                        }
                     }
                     // Auto-reply "Wo bist Du?" options (for the chat's main participant, 1:1 chats only).
                     if (!isGroup) {
