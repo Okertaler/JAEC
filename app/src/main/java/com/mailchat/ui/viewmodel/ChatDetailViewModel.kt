@@ -2775,6 +2775,37 @@ class ChatDetailViewModel @Inject constructor(
                 val bodyFormat = if (isEncryptedMsg) com.mailchat.network.BodyFormat.PLAIN
                     else if (com.mailchat.network.SmtpService.looksLikeHtml(body)) com.mailchat.network.BodyFormat.HTML
                     else com.mailchat.network.BodyFormat.PLAIN_AS_HTML
+                
+                // --- Direct connection: send via P2P if available (fast path) ---
+                // When direct connection is enabled and available, send the message via P2P first
+                // (shown immediately), then also send via email for storage/sync.
+                val directConnectEnabled = state.directConnectionEnabled
+                val peerEmail = if (isGroupChat) "" else chat.participantEmail
+                val directConnectAvailable = directConnectEnabled && 
+                    peerEmail.isNotBlank() && 
+                    directConnectionService.isConnectionAvailable(peerEmail)
+                
+                var directConnectSent = false
+                if (directConnectAvailable && peerEmail.isNotBlank()) {
+                    try {
+                        // Send via direct connection (fast path)
+                        val sent = directConnectionService.sendMessage(
+                            context = appContext,
+                            account = account,
+                            peerEmail = peerEmail,
+                            message = body,
+                            emailFallback = { Result.success(Unit) } // No-op, we send email separately
+                        )
+                        if (sent.getOrNull() != null) {
+                            directConnectSent = true
+                            com.mailchat.ai.AppLogger.log(appContext, "sendEmail: sent via direct connection to $peerEmail")
+                        }
+                    } catch (e: Exception) {
+                        com.mailchat.ai.AppLogger.log(appContext, "sendEmail: direct connection send failed: ${e.message}")
+                        // Fall through to email send
+                    }
+                }
+                
                 if (delayMs > 0) {
                     // Delayed send: insert the local chat copy now (Message-ID is still empty)
                     // and schedule the SMTP send for later. A countdown is shown below the
