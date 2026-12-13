@@ -130,6 +130,13 @@ class SyncEngine @Inject constructor(
             )
             return null
         }
+        
+        // Direct connection signaling messages: processed specially (consent, connection-info, etc.)
+        // and not shown as regular chat messages. They are stored but marked as signaling.
+        if (fetchedMsg.isDirectConnectSignaling) {
+            processDirectConnectSignaling(account, fetchedMsg)
+            return null // Don't show as regular message
+        }
         val msgId = fetchedMsg.message.messageId
         if (msgId.isNotBlank() && messageRepository.countByMessageId(msgId) > 0) return null
         val participants = fetchedMsg.participants
@@ -303,6 +310,73 @@ class SyncEngine @Inject constructor(
             }
         } catch (e: Exception) {
             android.util.Log.w("MailchatSync", "rating email cleanup failed", e)
+        }
+    }
+
+    /**
+     * Processes a direct connection signaling message (consent, connection-info, reject, etc.).
+     * These messages are not shown as regular chat messages but trigger direct connection actions.
+     */
+    private suspend fun processDirectConnectSignaling(
+        account: EmailAccount,
+        fetchedMsg: FetchedMessage
+    ) {
+        try {
+            val type = fetchedMsg.directConnectType
+            val connectionId = fetchedMsg.directConnectId
+            val fromEmail = fetchedMsg.directConnectFrom
+            val toEmail = fetchedMsg.directConnectTo
+            
+            com.mailchat.ai.AppLogger.log(
+                context,
+                "Direct connect signaling: type=$type from=$fromEmail to=$toEmail id=${connectionId.take(20)}"
+            )
+            
+            when (type) {
+                "consent" -> {
+                    // Peer has enabled direct connection: mark them as consented.
+                    // The DirectConnectionService will track this.
+                    com.mailchat.ai.AppLogger.log(
+                        context,
+                        "Direct connect consent received from $fromEmail"
+                    )
+                    // TODO: Notify the DirectConnectionService to mark peer as consented
+                    // This requires injecting DirectConnectionService into SyncEngine
+                }
+                "connection-info" -> {
+                    // Peer is offering a direct connection: parse host:port from body.
+                    val body = fetchedMsg.message.bodyFull
+                    val parts = body.split(":")
+                    if (parts.size == 2) {
+                        val host = parts[0].trim()
+                        val port = parts[1].trim().toIntOrNull()
+                        if (port != null) {
+                            com.mailchat.ai.AppLogger.log(
+                                context,
+                                "Direct connect connection-info: $host:$port from $fromEmail"
+                            )
+                            // TODO: Notify the DirectConnectionService to handle the connection request
+                            // This requires injecting DirectConnectionService into SyncEngine
+                        }
+                    }
+                }
+                "reject" -> {
+                    // Peer rejected the connection request.
+                    com.mailchat.ai.AppLogger.log(
+                        context,
+                        "Direct connect rejected by $fromEmail: ${fetchedMsg.message.bodyFull}"
+                    )
+                    // TODO: Notify the DirectConnectionService to handle the rejection
+                }
+                else -> {
+                    com.mailchat.ai.AppLogger.log(
+                        context,
+                        "Unknown direct connect signaling type: $type"
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            android.util.Log.w("MailchatSync", "direct connect signaling processing failed", e)
         }
     }
 }

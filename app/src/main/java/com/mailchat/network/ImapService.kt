@@ -35,7 +35,14 @@ data class FetchedMessage(
     val participants: List<String> = emptyList(),
     // True for the app's own rating system emails (sent to the user's own address): they are
     // invisible in the app and skipped by the sync (they stay in the mailbox for Thunderbird).
-    val isRatingEmail: Boolean = false
+    val isRatingEmail: Boolean = false,
+    // Direct connection signaling: true when this message has X-MailChat-DirectConnect headers.
+    // These are processed specially (consent, connection-info, etc.) and not shown as chat messages.
+    val isDirectConnectSignaling: Boolean = false,
+    val directConnectType: String = "",
+    val directConnectId: String = "",
+    val directConnectFrom: String = "",
+    val directConnectTo: String = ""
 )
 
 data class FetchResult(
@@ -1008,6 +1015,31 @@ class ImapService @Inject constructor(
             val isRatingEmailMsg = ratingHeader.isNotBlank() ||
                 com.mailchat.util.EmailRating.isRatingEmail(subject)
 
+            // Direct connection signaling: X-MailChat-DirectConnect header indicates this is a
+            // signaling message (consent, connection-info, reject, etc.). These are processed
+            // specially and not shown as regular chat messages.
+            val directConnectType = try {
+                mail.getHeader("X-MailChat-DirectConnect")?.firstOrNull() ?: ""
+            } catch (e: Exception) {
+                ""
+            }
+            val directConnectId = try {
+                mail.getHeader("X-MailChat-DirectConnect-Id")?.firstOrNull() ?: ""
+            } catch (e: Exception) {
+                ""
+            }
+            val directConnectFrom = try {
+                mail.getHeader("X-MailChat-DirectConnect-From")?.firstOrNull() ?: ""
+            } catch (e: Exception) {
+                ""
+            }
+            val directConnectTo = try {
+                mail.getHeader("X-MailChat-DirectConnect-To")?.firstOrNull() ?: ""
+            } catch (e: Exception) {
+                ""
+            }
+            val isDirectConnectSignaling = directConnectType.isNotBlank()
+
             val cc = parseAddressListHeader(mail, "Cc")
             val bcc = parseAddressListHeader(mail, "Bcc")
 
@@ -1036,7 +1068,20 @@ class ImapService @Inject constructor(
                 .mapNotNull { (it as? javax.mail.internet.InternetAddress)?.address?.let { a -> EmailGrouping.normalize(a) } }
             val participants = (listOf(normalizedFrom) + toRecipients + ccRecipients).distinct()
 
-            FetchedMessage(message, attachments, firstImageUri, normalizedParticipant, isIncoming, participants, isRatingEmailMsg)
+            FetchedMessage(
+                message = message,
+                attachments = attachments,
+                firstImageUri = firstImageUri,
+                participantEmail = normalizedParticipant,
+                isIncoming = isIncoming,
+                participants = participants,
+                isRatingEmail = isRatingEmailMsg,
+                isDirectConnectSignaling = isDirectConnectSignaling,
+                directConnectType = directConnectType,
+                directConnectId = directConnectId,
+                directConnectFrom = directConnectFrom,
+                directConnectTo = directConnectTo
+            )
         } catch (e: Exception) {
             null
         }
