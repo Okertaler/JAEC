@@ -36,7 +36,8 @@ class SyncEngine @Inject constructor(
     private val chatRepository: ChatRepository,
     private val messageRepository: MessageRepository,
     private val autoReplyService: AutoReplyService,
-    private val pollProcessor: PollProcessor
+    private val pollProcessor: PollProcessor,
+    private val directConnectionService: com.mailchat.direct.DirectConnectionService
 ) {
 
     // Background scope for the inbox write-back (must not block the sync loop).
@@ -335,13 +336,11 @@ class SyncEngine @Inject constructor(
             when (type) {
                 "consent" -> {
                     // Peer has enabled direct connection: mark them as consented.
-                    // The DirectConnectionService will track this.
                     com.mailchat.ai.AppLogger.log(
                         context,
                         "Direct connect consent received from $fromEmail"
                     )
-                    // TODO: Notify the DirectConnectionService to mark peer as consented
-                    // This requires injecting DirectConnectionService into SyncEngine
+                    directConnectionService.handleIncomingConsent(fromEmail)
                 }
                 "connection-info" -> {
                     // Peer is offering a direct connection: parse host:port from body.
@@ -355,8 +354,13 @@ class SyncEngine @Inject constructor(
                                 context,
                                 "Direct connect connection-info: $host:$port from $fromEmail"
                             )
-                            // TODO: Notify the DirectConnectionService to handle the connection request
-                            // This requires injecting DirectConnectionService into SyncEngine
+                            directConnectionService.handleIncomingRequest(
+                                connectionId = connectionId,
+                                fromEmail = fromEmail,
+                                toEmail = toEmail,
+                                host = host,
+                                port = port
+                            )
                         }
                     }
                 }
@@ -366,7 +370,7 @@ class SyncEngine @Inject constructor(
                         context,
                         "Direct connect rejected by $fromEmail: ${fetchedMsg.message.bodyFull}"
                     )
-                    // TODO: Notify the DirectConnectionService to handle the rejection
+                    // TODO: Handle rejection (e.g., show notification or update UI)
                 }
                 else -> {
                     com.mailchat.ai.AppLogger.log(
