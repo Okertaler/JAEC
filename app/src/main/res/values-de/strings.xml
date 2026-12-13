@@ -1613,4 +1613,5 @@
     <string name="direct_connection_mutual_consent">Beide Seiten haben Direktverbindung aktiviert</string>
     <string name="direct_connection_channel_name">Direktverbindung</string>
     <string name="direct_connection_request_from">%1$s möchte eine Direktverbindung</string>
+    <string name="direct_connection_internet_hint">Über das Internet werden Nachrichten verschlüsselt per E-Mail zugestellt (sofort via Push). Direkte P2P-Verbindung wird automatisch genutzt, wenn beide Geräte einander erreichen können.</string>
 </resources>

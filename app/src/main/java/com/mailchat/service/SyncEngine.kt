@@ -203,6 +203,31 @@ class SyncEngine @Inject constructor(
             )
             if (dupCount > 0) return null
         }
+        // Deduplication against direct connection (P2P): when the same message already arrived
+        // via a direct connection within the last 60 seconds (same sender, same body, P2P copy
+        // has a blank Message-ID), skip the email version — the P2P copy is already displayed
+        // and arrived faster. This is what makes direct connection work over the internet too:
+        // the email copy is the guaranteed transport, the P2P copy the fast one, and only one
+        // of them is shown.
+        if (fetchedMsg.isIncoming) {
+            val cutoff = System.currentTimeMillis() - 60_000
+            val normalizedFrom = EmailGrouping.normalize(fetchedMsg.message.from)
+            val normalizedBody = fetchedMsg.message.body.trim()
+            val hasP2PCopy = messageRepository.getMessagesByChatSync(chat.id).any { recent ->
+                recent.timestamp >= cutoff &&
+                recent.isIncoming &&
+                recent.messageId.isBlank() &&
+                EmailGrouping.normalize(recent.from) == normalizedFrom &&
+                recent.body.trim() == normalizedBody
+            }
+            if (hasP2PCopy) {
+                com.mailchat.ai.AppLogger.log(
+                    context,
+                    "Email duplicate of direct connection message, skipping: ${fetchedMsg.message.subject.take(40)}"
+                )
+                return null
+            }
+        }
         // Phishing blacklist: a blacklisted sender is marked as phishing immediately (persists
         // in SharedPreferences, survives chat deletion).
         val blacklisted = fetchedMsg.isIncoming &&
@@ -447,14 +472,18 @@ class SyncEngine @Inject constructor(
                 newChat.copy(id = id)
             }
             
-            // Check for deduplication: is there already a message with the same content
-            // within the last 30 seconds? (The email version may arrive shortly after.)
+            // Check for deduplication: has the same message already arrived via email within
+            // the last 60 seconds? (Email messages have a real Message-ID; P2P messages have
+            // a blank one.) If so, skip the P2P copy — the email version is already displayed.
             val recentMessages = messageRepository.getMessagesByChatSync(chat.id)
-            val thirtySecondsAgo = System.currentTimeMillis() - 30_000
+            val sixtySecondsAgo = System.currentTimeMillis() - 60_000
+            val normalizedFrom = EmailGrouping.normalize(fromEmail)
             val isDuplicate = recentMessages.any { msg ->
-                msg.timestamp >= thirtySecondsAgo &&
+                msg.timestamp >= sixtySecondsAgo &&
                 msg.body.trim() == messageBody.trim() &&
-                !msg.isIncoming // Only check outgoing messages we sent (shouldn't happen, but safety)
+                msg.isIncoming &&
+                msg.messageId.isNotBlank() &&
+                EmailGrouping.normalize(msg.from) == normalizedFrom
             }
             
             if (isDuplicate) {

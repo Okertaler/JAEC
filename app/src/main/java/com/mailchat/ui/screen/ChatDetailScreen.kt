@@ -3708,6 +3708,21 @@ fun ChatDetailScreen(
                                     modifier = Modifier.padding(start = 26.dp, top = 4.dp)
                                 )
                             }
+                            // Internet transport hint: when direct connection is enabled but no
+                            // P2P connection is active (devices in different networks), messages
+                            // are delivered as encrypted emails (guaranteed transport, instant
+                            // via IMAP push). P2P is used as the fast path when both devices
+                            // are reachable directly (same network).
+                            if (uiState.directConnectionEnabled &&
+                                uiState.directConnectionState != com.mailchat.direct.DirectConnectionManager.ConnectionState.CONNECTED
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.direct_connection_internet_hint),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(start = 26.dp, top = 2.dp)
+                                )
+                            }
                         }
                     }
                     // Auto-reply "Wo bist Du?" options (for the chat's main participant, 1:1 chats only).
