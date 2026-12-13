@@ -13,6 +13,7 @@ object NotificationHelper {
     private const val CHANNEL_ID = "new_emails"
     private const val SYNC_CHANNEL_ID = "sync_status"
     private const val POLL_CHANNEL_ID = "poll_reminders"
+    private const val DIRECT_CHANNEL_ID = "direct_connection"
     private const val SYNC_ERROR_NOTIFICATION_ID = 4712
     // Fixed ID for the "N new emails" summary notification, so repeated summaries replace each
     // other instead of stacking up in the notification shade.
@@ -49,10 +50,45 @@ object NotificationHelper {
             context.getString(R.string.poll_reminder_channel_name),
             NotificationManager.IMPORTANCE_DEFAULT
         )
+        val directChannel = NotificationChannel(
+            DIRECT_CHANNEL_ID,
+            context.getString(R.string.direct_connection_channel_name),
+            NotificationManager.IMPORTANCE_HIGH
+        )
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.createNotificationChannel(channel)
         manager.createNotificationChannel(syncChannel)
         manager.createNotificationChannel(pollChannel)
+        manager.createNotificationChannel(directChannel)
+    }
+
+    /**
+     * Notifies the user about an incoming direct connection request. Tapping it opens the chat
+     * with the requesting peer. The notification ID is derived from the connection ID so repeated
+     * requests for the same connection replace each other.
+     */
+    fun postDirectConnectionRequest(context: Context, chatId: Long, fromEmail: String, connectionId: String) {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            action = Intent.ACTION_VIEW
+            putExtra("chat_id", chatId)
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val notificationId = 200_000_000 + (connectionId.hashCode() and 0x7fffffff) % 1_000_000
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            notificationId,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(context, DIRECT_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.getString(R.string.direct_connection_request_title))
+            .setContentText(context.getString(R.string.direct_connection_request_from, fromEmail))
+            .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
+            .build()
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        manager.notify(notificationId, notification)
     }
 
     /**

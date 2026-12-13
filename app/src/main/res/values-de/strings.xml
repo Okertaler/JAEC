@@ -1611,4 +1611,6 @@
     <string name="direct_connection_requires_encryption">Direktverbindung erfordert Verschlüsselung. Bitte aktiviere zuerst die Verschlüsselung.</string>
     <string name="direct_connection_waiting_for_peer">Warte darauf, dass der Kontakt Direktverbindung aktiviert…</string>
     <string name="direct_connection_mutual_consent">Beide Seiten haben Direktverbindung aktiviert</string>
+    <string name="direct_connection_channel_name">Direktverbindung</string>
+    <string name="direct_connection_request_from">%1$s möchte eine Direktverbindung</string>
 </resources>

@@ -375,6 +375,17 @@ class SyncEngine @Inject constructor(
                                 host = host,
                                 port = port
                             )
+                            // Notify the user about the incoming connection request.
+                            val chatEmail = EmailGrouping.normalize(fromEmail)
+                            val chat = chatRepository.findByEmailOrAlias(chatEmail, account.id)
+                            if (chat != null) {
+                                NotificationHelper.postDirectConnectionRequest(
+                                    context = context,
+                                    chatId = chat.id,
+                                    fromEmail = fromEmail,
+                                    connectionId = connectionId
+                                )
+                            }
                         }
                     }
                 }

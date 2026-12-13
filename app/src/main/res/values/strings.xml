@@ -1611,4 +1611,6 @@
     <string name="direct_connection_requires_encryption">Direct connection requires encryption. Please enable encryption first.</string>
     <string name="direct_connection_waiting_for_peer">Waiting for contact to enable direct connection…</string>
     <string name="direct_connection_mutual_consent">Both sides enabled direct connection</string>
+    <string name="direct_connection_channel_name">Direct connection</string>
+    <string name="direct_connection_request_from">%1$s wants a direct connection</string>
 </resources>
