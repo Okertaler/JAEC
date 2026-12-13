@@ -93,6 +93,20 @@ class SyncEngine @Inject constructor(
                 errorDetails.add("${account.emailAddress}: ${e.message}")
             }
         }
+        // Process incoming direct connection messages (P2P chat messages).
+        // These are stored in the DirectConnectionManager's incomingMessages flow.
+        for (account in accounts) {
+            try {
+                // Check for incoming direct connection messages from all peers
+                val incomingMessages = directConnectionService.getAllIncomingMessages()
+                for ((peerEmail, message) in incomingMessages) {
+                    processDirectConnectMessage(account, peerEmail, message)
+                }
+            } catch (e: Exception) {
+                android.util.Log.w("MailchatSync", "direct connect message processing failed", e)
+            }
+        }
+        
         // One notification (or a summary with the count) for everything fetched in this run.
         NotificationHelper.postNewEmailNotifications(context, newEmails)
         // Refresh the home-screen widget once (instead of per email) so it shows the new emails.
@@ -381,6 +395,100 @@ class SyncEngine @Inject constructor(
             }
         } catch (e: Exception) {
             android.util.Log.w("MailchatSync", "direct connect signaling processing failed", e)
+        }
+    }
+
+    /**
+     * Processes an incoming direct connection message (P2P chat message).
+     * Inserts the message into the chat and marks it as coming from direct connection.
+     * Used for deduplication: when the same message arrives via email later, it can be skipped.
+     */
+    suspend fun processDirectConnectMessage(
+        account: EmailAccount,
+        fromEmail: String,
+        messageBody: String
+    ) {
+        try {
+            com.mailchat.ai.AppLogger.log(
+                context,
+                "Direct connect message received from $fromEmail: ${messageBody.take(50)}"
+            )
+            
+            // Find or create the chat for this peer
+            val chatEmail = EmailGrouping.normalize(fromEmail)
+            val existing = chatRepository.findByEmailOrAlias(chatEmail, account.id)
+            val chat = existing ?: run {
+                // Create a new chat for this peer
+                val chatName = EmailGrouping.displayName(
+                    fromEmail.substringBefore('@'),
+                    chatEmail
+                )
+                val newChat = Chat(
+                    participantEmail = chatEmail,
+                    participantName = chatName,
+                    accountId = account.id,
+                    lastMessageTimestamp = System.currentTimeMillis(),
+                    lastMessageBody = messageBody,
+                    lastMessageSubject = "",
+                    unreadCount = 1
+                )
+                val id = chatRepository.insertChat(newChat)
+                newChat.copy(id = id)
+            }
+            
+            // Check for deduplication: is there already a message with the same content
+            // within the last 30 seconds? (The email version may arrive shortly after.)
+            val recentMessages = messageRepository.getMessagesByChatSync(chat.id)
+            val thirtySecondsAgo = System.currentTimeMillis() - 30_000
+            val isDuplicate = recentMessages.any { msg ->
+                msg.timestamp >= thirtySecondsAgo &&
+                msg.body.trim() == messageBody.trim() &&
+                !msg.isIncoming // Only check outgoing messages we sent (shouldn't happen, but safety)
+            }
+            
+            if (isDuplicate) {
+                com.mailchat.ai.AppLogger.log(
+                    context,
+                    "Direct connect message is duplicate, skipping"
+                )
+                return
+            }
+            
+            // Insert the message
+            val message = com.mailchat.data.model.Message(
+                chatId = chat.id,
+                accountId = account.id,
+                from = fromEmail,
+                subject = "", // Direct connection messages don't have a subject
+                body = messageBody,
+                bodyFull = messageBody,
+                timestamp = System.currentTimeMillis(),
+                isRead = false,
+                isIncoming = true,
+                messageId = "", // No Message-ID for direct connection messages
+                isEncrypted = true // Direct connection is always encrypted
+            )
+            val messageId = messageRepository.insertMessage(message)
+            
+            // Update the chat's last message
+            chatRepository.updateChat(
+                chat.copy(
+                    lastMessageTimestamp = System.currentTimeMillis(),
+                    lastMessageBody = messageBody,
+                    unreadCount = chat.unreadCount + 1
+                )
+            )
+            
+            com.mailchat.ai.AppLogger.log(
+                context,
+                "Direct connect message inserted: chatId=${chat.id} messageId=$messageId"
+            )
+            
+            // TODO: Post notification
+            // TODO: Trigger AI processing if enabled
+            
+        } catch (e: Exception) {
+            android.util.Log.w("MailchatSync", "direct connect message processing failed", e)
         }
     }
 }

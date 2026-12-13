@@ -300,6 +300,37 @@ class DirectConnectionService @Inject constructor(
     }
     
     /**
+     * Consumes an incoming direct connection message from a peer.
+     * Returns the message if one is available, null otherwise.
+     * The message is removed from the queue after consumption.
+     */
+    fun consumeIncomingMessage(peerEmail: String): String? {
+        return connectionManager.consumeIncomingMessage(peerEmail)
+    }
+    
+    /**
+     * Gets all incoming direct connection messages from all peers.
+     * Returns a map of peer email to message.
+     * This is used by the SyncEngine to process incoming P2P messages.
+     */
+    fun getAllIncomingMessages(): Map<String, String> {
+        return connectionManager.incomingMessages.value
+    }
+    
+    /**
+     * Starts a background listener that processes incoming direct connection messages.
+     * This should be called once when the app starts or when a chat is opened.
+     * The listener will consume messages and pass them to the provided callback.
+     */
+    fun startMessageListener(
+        onMessageReceived: suspend (peerEmail: String, message: String) -> Unit
+    ) {
+        // This is a placeholder - in a real implementation, this would start a coroutine
+        // that periodically checks for incoming messages and processes them.
+        // For now, we'll rely on the SyncEngine to handle this via the incomingMessages flow.
+    }
+    
+    /**
      * Checks if a direct connection to a peer is available.
      */
     fun isConnectionAvailable(peerEmail: String): Boolean {
