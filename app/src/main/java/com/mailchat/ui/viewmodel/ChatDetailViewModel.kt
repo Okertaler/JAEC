@@ -2541,6 +2541,17 @@ class ChatDetailViewModel @Inject constructor(
         doSend(to, subject, forceUnencrypted, delayMs)
     }
 
+    /**
+     * Tap-to-talk send: sends the current compose content (typically just a voice recording)
+     * immediately with the subject "Tap-to-Talk". Used when direct connection is enabled:
+     * press-and-hold the mic, release, and the message goes out right away (P2P fast path
+     * plus encrypted email copy). Bypasses the delayed-send setting on purpose — tap-to-talk
+     * is meant to be instant.
+     */
+    fun sendTapToTalk() {
+        doSend(null, "Tap-to-Talk", false, 0L)
+    }
+
     /** Continues a send confirmed in the delayed-send dialog (0 = send immediately). */
     fun sendWithDelay(delayMs: Long) {
         _uiState.update { it.copy(showDelayedSendDialog = false) }

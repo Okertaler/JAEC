@@ -1393,9 +1393,15 @@ fun ChatDetailScreen(
                             isRecording = false
                             if (file != null) {
                                 viewModel.addComposeAttachment(file)
+                                // Tap-to-talk: with direct connection enabled, releasing the
+                                // mic sends the recording immediately (subject "Tap-to-Talk").
+                                if (uiState.directConnectionEnabled) {
+                                    viewModel.sendTapToTalk()
+                                }
                             }
                         }
                     },
+                    tapToTalk = uiState.directConnectionEnabled,
                     onRecordCancel = {
                         VoiceRecorder.cancel()
                         isRecording = false
@@ -7329,7 +7335,10 @@ private fun ComposeBar(
     showAttachLog: Boolean = false,
     onCompress: () -> Unit = {},
     onQuoteToggle: () -> Unit = {},
-    quoteEnabled: Boolean = false
+    quoteEnabled: Boolean = false,
+    // Tap-to-talk mode (direct connection enabled): the mic button is press-and-hold to
+    // record and release sends the message immediately with subject "Tap-to-Talk".
+    tapToTalk: Boolean = false
 ) {
     val context = LocalContext.current
     var showAddMenuExpanded by remember { mutableStateOf(false) }
@@ -7456,7 +7465,11 @@ private fun ComposeBar(
                     Icon(
                         imageVector = if (isRecording) Icons.Default.Stop else Icons.Default.Mic,
                         contentDescription = stringResource(R.string.voice_record),
-                        tint = if (isRecording) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                        tint = when {
+                            isRecording -> MaterialTheme.colorScheme.error
+                            tapToTalk -> MaterialTheme.colorScheme.primary
+                            else -> MaterialTheme.colorScheme.onSurface
+                        },
                         modifier = Modifier.scale(scale)
                     )
                 }
