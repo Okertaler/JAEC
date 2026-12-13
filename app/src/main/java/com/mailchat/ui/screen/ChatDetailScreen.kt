@@ -3614,6 +3614,62 @@ fun ChatDetailScreen(
                             }
                         }
                     }
+                    // Direct connection toggle (only for 1:1 chats, requires encryption).
+                    if (!isGroup) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = stringResource(R.string.direct_connection),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { viewModel.toggleDirectConnection() }
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                if (uiState.directConnectionEnabled) Icons.Default.Check else Icons.Default.Email,
+                                contentDescription = null,
+                                tint = if (uiState.directConnectionEnabled) Color(0xFF4CAF50) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.direct_connection_enable),
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f)
+                            )
+                            // Connection status indicator
+                            when (uiState.directConnectionState) {
+                                com.mailchat.direct.DirectConnectionManager.ConnectionState.CONNECTED -> {
+                                    Icon(
+                                        Icons.Outlined.Wifi,
+                                        contentDescription = stringResource(R.string.direct_connection_connected),
+                                        tint = Color(0xFF4CAF50),
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                                com.mailchat.direct.DirectConnectionManager.ConnectionState.CONNECTING -> {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(16.dp),
+                                        strokeWidth = 2.dp
+                                    )
+                                }
+                                com.mailchat.direct.DirectConnectionManager.ConnectionState.ERROR -> {
+                                    Icon(
+                                        Icons.Default.Close,
+                                        contentDescription = stringResource(R.string.direct_connection_error),
+                                        tint = Color(0xFFF44336),
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                                else -> { /* DISCONNECTED - no indicator */ }
+                            }
+                        }
+                    }
                     // Auto-reply "Wo bist Du?" options (for the chat's main participant, 1:1 chats only).
                     if (!isGroup) {
                         val mainParticipant = (uiState.chat?.participantEmail ?: "").trim().lowercase()

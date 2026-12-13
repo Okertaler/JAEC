@@ -105,7 +105,12 @@ data class ChatDetailUiState(
      */
     val pendingSends: Map<Long, com.mailchat.util.PendingSend> = emptyMap(),
     /** True while the "when should this be sent?" dialog is shown (delayed-send mode "ask"). */
-    val showDelayedSendDialog: Boolean = false
+    val showDelayedSendDialog: Boolean = false,
+    /** Direct connection mode: messages are sent via P2P when available, with email fallback. */
+    val directConnectionEnabled: Boolean = false,
+    /** Connection state for the direct connection (DISCONNECTED, CONNECTING, CONNECTED, ERROR). */
+    val directConnectionState: com.mailchat.direct.DirectConnectionManager.ConnectionState = 
+        com.mailchat.direct.DirectConnectionManager.ConnectionState.DISCONNECTED
 )
 
 @HiltViewModel
@@ -122,6 +127,7 @@ class ChatDetailViewModel @Inject constructor(
     private val pollProcessor: com.mailchat.service.PollProcessor,
     private val syncEngine: com.mailchat.service.SyncEngine,
     private val mapImageService: com.mailchat.network.MapImageService,
+    private val directConnectionService: com.mailchat.direct.DirectConnectionService,
     @ApplicationContext private val appContext: Context
 ) : ViewModel() {
 
@@ -1179,6 +1185,47 @@ class ChatDetailViewModel @Inject constructor(
             } else {
                 // Turn on: put the quote back into the message field.
                 state.copy(composeText = appendQuoteBlock(state.composeText, quote), quoteEnabled = true)
+            }
+        }
+    }
+
+    /**
+     * Toggles direct connection mode for this chat.
+     * When enabled, messages are sent via P2P when available, with email fallback.
+     */
+    fun toggleDirectConnection() {
+        _uiState.update { it.copy(directConnectionEnabled = !it.directConnectionEnabled) }
+    }
+
+    /**
+     * Requests a direct connection to the chat participant.
+     * Shows a consent dialog on the recipient's device.
+     */
+    fun requestDirectConnection() {
+        viewModelScope.launch {
+            val state = _uiState.value
+            val chat = state.chat ?: return@launch
+            val account = senderAccountFor(chat) ?: return@launch
+            
+            val peerEmail = chat.participantEmail
+            if (peerEmail.isBlank()) return@launch
+            
+            _uiState.update { it.copy(directConnectionState = com.mailchat.direct.DirectConnectionManager.ConnectionState.CONNECTING) }
+            
+            val result = directConnectionService.requestConnection(
+                context = appContext,
+                account = account,
+                peerEmail = peerEmail
+            )
+            
+            result.onSuccess {
+                // Connection request sent, waiting for acceptance
+                _uiState.update { it.copy(directConnectionState = com.mailchat.direct.DirectConnectionManager.ConnectionState.CONNECTING) }
+            }.onFailure { error ->
+                _uiState.update { it.copy(
+                    directConnectionState = com.mailchat.direct.DirectConnectionManager.ConnectionState.ERROR,
+                    sendError = "Direktverbindung fehlgeschlagen: ${error.message}"
+                ) }
             }
         }
     }
