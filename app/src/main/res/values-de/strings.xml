@@ -109,7 +109,7 @@
     <string name="help_sync_title">Synchronisation</string>
     <string name="help_sync_text">Neue E-Mails werden automatisch abgerufen, wenn du die App öffnest. Du kannst auch manuell synchronisieren: das Aktualisieren-Symbol in der Chat-Übersicht ziehen oder den Sync-Button in einem Chat antippen (er dreht sich während des Syncs und repariert dabei fehlende Bilder oder Anhänge).</string>
     <string name="help_poll_title">Umfragen</string>
-    <string name="help_poll_text">Lege in einem Chat über das Umfrage-Icon in der Top-Bar eine Umfrage an. Wähle Einzel- oder Mehrfachauswahl und füge die Optionen hinzu. Die Umfrage wird als normale E-Mail gesendet, funktioniert also auch mit normalen E-Mail-Programmen (z. B. Thunderbird). Die Antworten werden als Balkendiagramm gesammelt; nach der letzten Stimme schließt sich die Umfrage automatisch und es wird eine Ergebnis-E-Mail gesendet. Nach dem Abschluss sehen alle dieselbe Ergebnisansicht (Balkendiagramm und wer geantwortet hat, mit Kontaktnamen). In Gruppenchats erhält jeder Empfänger seine eigene Umfrage.</string>
+    <string name="help_poll_text">Lege in einem Chat über das Umfrage-Icon in der Top-Bar eine Umfrage an. Wähle Einzel- oder Mehrfachauswahl und füge die Optionen hinzu. Die Umfrage wird als normale E-Mail gesendet, funktioniert also auch mit normalen E-Mail-Programmen (z. B. Thunderbird). Antworten kannst du auch per E-Mail senden: Ein X innerhalb oder vor der Checkbox („[X] Option" oder „X [ ] Option") wird als Stimme ausgewertet. Die Antworten werden als Balkendiagramm gesammelt; nach der letzten Stimme schließt sich die Umfrage automatisch und es wird eine Ergebnis-E-Mail gesendet. Nach dem Abschluss sehen alle dieselbe Ergebnisansicht (Balkendiagramm und wer geantwortet hat, mit Kontaktnamen). In Gruppenchats erhält jeder Empfänger seine eigene Umfrage.</string>
     <string name="help_appt_title">Terminabfragen</string>
     <string name="help_appt_text">Lege in einem Chat über das Plus-Menü eine Terminabfrage an: Titel, Datum/Zeit (oder ganztägig), optionaler Ort und eine Frage. Wähle die Empfänger – bestehende Chats oder Kontakte aus dem Adressbuch (alphabetisch, mit Suche). Die Umfrage wird als normale E-Mail gesendet und funktioniert auch mit normalen E-Mail-Programmen (z. B. Thunderbird). Die Empfänger antworten mit Ja/Nein/Vielleicht und optionaler Bemerkung. Du siehst die Antworten live; nach dem Abschluss (automatisch nach der letzten Antwort oder manuell) sehen alle dasselbe graphische Ergebnis. Mit „In Kalender übernehmen" wird der Termin (Titel, Ort, Zeitraum) direkt in deine Kalender-App übernommen. Erkennt die KI einen Termin in einer E-Mail, kannst du ihn als Terminabfrage senden oder in deinen eigenen Kalender übernehmen.</string>
     <string name="help_language_title">Sprache</string>
@@ -594,7 +594,7 @@
     <string name="tag_description">Beschreibung (welche E-Mails gehören hierher)</string>
     <string name="templates">Vorlagen</string>
     <string name="help_templates_title">E-Mail-Vorlagen</string>
-    <string name="help_templates_text">Lege E-Mail-Vorlagen an (Betreff + Text). Der Text kann Serienbrief-Platzhalter wie $NAME, $FIRMA oder $ADRESSE_PRIVAT enthalten — sie werden beim Anwenden einer Vorlage im Verfassen-Feld automatisch aus den Kontaktdaten des Adressbuchs gefüllt. Vorlagen erscheinen im Aufklappmenü des Betreff-Felds.</string>
+    <string name="help_templates_text">Lege E-Mail-Vorlagen an (Betreff + Text). Der Text kann Serienbrief-Platzhalter wie $NAME, $FIRMA oder $ADRESSE_PRIVAT enthalten — im Vorlagen-Editor kannst du sie über klickbare Platzhalter-Chips direkt an der Cursorposition einfügen. Beim Anwenden einer Vorlage werden die Platzhalter im Verfassen-Feld automatisch aus den Kontaktdaten des Adressbuchs gefüllt (ohne Adressbucheintrag greift der in JAEC angezeigte Kontaktname). Vorlagen erscheinen im Aufklappmenü des Betreff-Felds.</string>
     <string name="add_template">Vorlage hinzufügen</string>
     <string name="edit_template">Vorlage bearbeiten</string>
     <string name="delete_template">Vorlage löschen</string>
@@ -667,6 +667,16 @@
         <item>Gruppenchats: E-Mails mit mehreren Empfängern werden in einem Chat gesammelt</item>
         <item>Neue E-Mails können an mehrere Empfänger (kommagetrennt) gesendet werden</item>
         <item>Antworten in einem Gruppenchat gehen an alle Mitglieder</item>
+    </string-array>
+    <string-array name="version_3_4_changes">
+        <item>Neu: Bewertungen gehen an den Kontakt – die Bewertungs-E-Mail wird künftig direkt an den Chat-Partner gesendet (nicht mehr an die eigene Adresse)</item>
+        <item>Neu: Bewertung per Klick ändern – der Smiley unter der Nachricht und der „Bewerten"-Chip öffnen den Bewertungs-Dialog; der Chip zeigt nach der Bewertung das Smiley als Icon</item>
+        <item>Neu: Vorlagen-Platzhalter-Chips – im Vorlagen-Editor fügen klickbare Chips die Platzhalter an der Cursorposition ein (statt statischem Hilfetext)</item>
+        <item>Neu: Umfragen werten „X [ ]" aus – auch ein X vor der Checkbox (Thunderbird-Antworten) zählt als Stimme</item>
+        <item>Verbessert: Datumsanzeige – 3–6 Tage alte Nachrichten zeigen jetzt ein Datum (z. B. „9. Dez 26"); Chatblasen zeigen immer die Uhrzeit</item>
+        <item>Verbessert: Vorlagen-Platzhalter wie $NAME werden auch ohne Adressbucheintrag mit dem JAEC-Kontaktnamen gefüllt</item>
+        <item>Verbessert: „Eigene Tags" jetzt unter „Chat with your data" in den Einstellungen; Split-View-Icon neben dem JAEC-Icon</item>
+        <item>Behoben: Bewertungen bleiben bei verschlüsselten E-Mails (PGP/MIME) erhalten</item>
     </string-array>
     <string-array name="version_3_3_changes">
         <item>Neu: „Bewerten"-Chip – unter jeder Chatblase, die Antworten erlaubt, erscheint ein gelber „Bewerten"-Chip; damit wird die E-Mail direkt mit einem Smiley bewertet</item>
@@ -1408,7 +1418,7 @@
     <string name="help_selection_title">Auswahlmodus</string>
     <string name="help_selection_text">Langdrücken auf einen Chat in der Übersicht aktiviert den Auswahlmodus (Langdrücken auf eine Nachricht im Chat öffnet stattdessen ihr Aktionsmenü). Das Bearbeitungsmenü (oben rechts) bietet Massenaktionen: Alle auswählen, umkehren, nach Richtung auswählen, als bearbeitet markieren, Spam-Kategorie setzen, KI-Zusammenfassung und mehr. Wischen von rechts nach links zum Abwählen, von links nach rechts zum Auswählen. Das Menü bleibt offen, bis der Auswahlmodus beendet wird.</string>
     <string name="help_rating_title">Smiley-Bewertung</string>
-    <string name="help_rating_text">Tippe auf den gelben „Bewerten"-Chip unter einer Chatblase (oder lange auf die Blase und im Aktionsmenü „Bewerten" antippen), um die E-Mail mit einem Smiley zu bewerten (😄 😂 😭 👍 🚀 💩 😉 ❤️). Der Smiley wird unter der E-Mail im Chat angezeigt. Die Bewertung wird als Klartext-System-E-Mail an deine eigene Adresse weitergeleitet (in Thunderbird lesbar, in der App unsichtbar): Der Betreff enthält den Smiley und den ursprünglichen Betreff, der Text verweist auf den ursprünglichen Betreff, Absender und Datum. Ein Smiley erneut antippen aktualisiert die Bewertung und sendet eine neue Bewertungs-E-Mail. Auch Notizzettel können bewertet werden – der Smiley wird unter der Notiz angezeigt, es wird aber keine E-Mail gesendet.</string>
+    <string name="help_rating_text">Tippe auf den gelben „Bewerten"-Chip unter einer Chatblase (oder lange auf die Blase und im Aktionsmenü „Bewerten" antippen), um die E-Mail mit einem Smiley zu bewerten (😄 😂 😭 👍 🚀 💩 😉 ❤️). Der Smiley wird unter der E-Mail im Chat angezeigt; nach der Bewertung zeigt der „Bewerten"-Chip das Smiley als Icon. Die Bewertung wird sofort als Klartext-System-E-Mail an den Kontakt (Chat-Partner) gesendet: Der Betreff enthält den Smiley und den ursprünglichen Betreff, der Text verweist auf den ursprünglichen Betreff, Absender und Datum. Smiley oder Chip erneut antippen aktualisiert die Bewertung und sendet eine neue Bewertungs-E-Mail. Auch Notizzettel können bewertet werden – der Smiley wird unter der Notiz angezeigt, es wird aber keine E-Mail gesendet.</string>
     <string name="help_filter_menu_title">Filter-Menü</string>
     <string name="help_filter_menu_text">Tippe auf das Filter-Icon (oben rechts), um das Dropdown-Menü zu öffnen. Filter für Favoriten, Ungelesen, Erledigt, Offen, Ausgeblendet, Notizzettel, Phishing, Unerwünscht, Newsletter und eigene Tags aktivieren. Das Badge zeigt die Gesamtzahl der aktiven Filter einschließlich eigener Tags. Die Filter bleiben zwischen den Sitzungen erhalten; der Eintrag „Filter löschen" oben im Menü setzt alle Filter zurück.</string>
     <string name="help_sticky_note_title">Notizzettel</string>

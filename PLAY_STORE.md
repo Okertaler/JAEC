@@ -21,14 +21,14 @@ JAEC – Just Another Email Client – but it's a chat client.
 
 In der Play Console unter **Release → What's new** eintragen.
 
-### Englisch (366 Zeichen)
+### Englisch (476 Zeichen)
 ```
-New: "Rate" chip below chat bubbles for direct smiley rating; email templates with mail-merge placeholders ($NAME, $FIRMA, $ADRESSE_PRIVAT) in Settings. Improved: AI summaries only for emails with 5+ lines, batch processing skips already-processed emails. Fixed: encrypted attachments (.gpg/.asc/.enc) are now decrypted correctly; contact photos refresh immediately.
+New: Ratings are sent directly to the contact; smiley and "Rate" chip change the rating with a tap (chip shows the smiley after rating); template editor with clickable placeholder chips at the cursor position; polls also evaluate "X [ ]" (Thunderbird). Improved: messages 3–6 days old show a date, chat bubbles always show the time; $NAME fills in even without an address-book entry; "Custom tags" under "Chat with your data". Fixed: ratings are preserved on encrypted emails.
 ```
 
-### Deutsch (396 Zeichen)
+### Deutsch (454 Zeichen)
 ```
-Neu: „Bewerten"-Chip unter Chatblasen für direktes Smiley-Bewerten; E-Mail-Vorlagen mit Serienbrief-Platzhalter ($NAME, $FIRMA, $ADRESSE_PRIVAT) in den Einstellungen. Verbessert: KI-Zusammenfassungen nur ab 5 Zeilen, Stapelverarbeitung überspringt bereits verarbeitete E-Mails. Behoben: verschlüsselte Anhänge (.gpg/.asc/.enc) werden korrekt entschlüsselt; Kontaktfotos aktualisieren sich sofort.
+Neu: Bewertungen werden direkt an den Kontakt gesendet; Smiley und „Bewerten"-Chip ändern die Bewertung per Klick; Vorlagen-Editor mit klickbaren Platzhalter-Chips; Umfragen werten auch „X [ ]" (Thunderbird) aus. Verbessert: 3–6 Tage alte Nachrichten zeigen ein Datum, Chatblasen immer die Uhrzeit; $NAME füllt sich auch ohne Adressbucheintrag; „Eigene Tags" unter „Chat with your data". Behoben: Bewertungen bleiben bei verschlüsselten E-Mails erhalten.
 ```
 
 > Hinweis: In der Play Console unter **Release → What's new** wird der Text **ohne** die `<de-DE>`/`<en-GB>`-Tags eingetragen (die Tags sind nur für `version.md` im Repo). Pro Sprache ein eigener Eintrag, jeweils ≤ 500 Zeichen.
