@@ -772,6 +772,37 @@ object SettingsUtils {
     }
 
     /**
+     * Per-contact direct connection state ("Direktverbindung"). Stored as a contact set, like
+     * the auto-reply lists. Enabled automatically with the first email sent to a contact and
+     * toggleable via the permanent switch in the recipient selection dialog.
+     */
+    fun getDirectConnectionContacts(context: Context): Set<String> {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getStringSet("direct_connection_contacts", emptySet())!!.toSet()
+    }
+
+    fun setDirectConnectionContacts(context: Context, contacts: Set<String>) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putStringSet("direct_connection_contacts", contacts.map { it.trim().lowercase() }.toSet())
+            .apply()
+    }
+
+    fun getDirectConnection(context: Context, email: String): Boolean {
+        val key = email.trim().lowercase()
+        if (key.isBlank()) return false
+        return key in getDirectConnectionContacts(context)
+    }
+
+    fun setDirectConnection(context: Context, email: String, enabled: Boolean) {
+        val key = email.trim().lowercase()
+        if (key.isBlank()) return
+        val contacts = getDirectConnectionContacts(context).toMutableSet()
+        if (enabled) contacts.add(key) else contacts.remove(key)
+        setDirectConnectionContacts(context, contacts)
+    }
+
+    /**
      * Whether the auto-reply for [email] should additionally include the weather at the user's
      * location for the next 4 hours (fetched from open-meteo.com). Only relevant when
      * [getAutoLocationReply] is enabled. Backed by the central weather contact list

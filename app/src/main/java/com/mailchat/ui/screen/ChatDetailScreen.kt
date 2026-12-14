@@ -635,7 +635,9 @@ fun ChatDetailScreen(
                                         )
                                     }
                                     if (autoWeatherEnabled) {
-                                        // Cloud icon: bottom-left, above the location icon, transparent background.
+                                        // Cloud icon: transparent background, drawn after (in the
+                                        // foreground on top of) the location icon at the same
+                                        // bottom-left position.
                                         Icon(
                                             Icons.Outlined.Cloud,
                                             contentDescription = stringResource(R.string.auto_reply_weather),
@@ -643,29 +645,32 @@ fun ChatDetailScreen(
                                             modifier = Modifier
                                                 .size(12.dp)
                                                 .align(Alignment.BottomStart)
-                                                .offset(x = 2.dp, y = (-14).dp)
+                                                .offset(x = 2.dp, y = 2.dp)
                                         )
                                     }
-                                    // Direct connection indicator: bottom-left, below the location icon.
-                                    if (uiState.directConnectionEnabled) {
-                                        val dcState = uiState.directConnectionState
-                                        val dcTint = when (dcState) {
-                                            com.mailchat.direct.DirectConnectionManager.ConnectionState.CONNECTED -> Color(0xFF4CAF50)
-                                            com.mailchat.direct.DirectConnectionManager.ConnectionState.CONNECTING -> Color(0xFFFFC107)
-                                            com.mailchat.direct.DirectConnectionManager.ConnectionState.ERROR -> Color(0xFFF44336)
-                                            else -> MaterialTheme.colorScheme.onSurfaceVariant
-                                        }
-                                        Icon(
-                                            Icons.Outlined.Wifi,
-                                            contentDescription = stringResource(R.string.direct_connection),
-                                            tint = dcTint,
-                                            modifier = Modifier
-                                                .size(12.dp)
-                                                .align(Alignment.BottomStart)
-                                                .offset(x = 16.dp, y = 2.dp)
-                                                .background(Color.White.copy(alpha = 0.7f), CircleShape)
-                                        )
+                                    // Direct connection indicator: permanent, bottom-right of the
+                                    // contact photo (10dp further right). Gray when disabled,
+                                    // green/yellow/red by connection state when enabled.
+                                    val dcEnabled = com.mailchat.util.SettingsUtils.getDirectConnection(
+                                        context, mainParticipant
+                                    )
+                                    val dcState = uiState.directConnectionState
+                                    val dcTint = when {
+                                        !dcEnabled -> MaterialTheme.colorScheme.onSurfaceVariant
+                                        dcState == com.mailchat.direct.DirectConnectionManager.ConnectionState.CONNECTED -> Color(0xFF4CAF50)
+                                        dcState == com.mailchat.direct.DirectConnectionManager.ConnectionState.CONNECTING -> Color(0xFFFFC107)
+                                        dcState == com.mailchat.direct.DirectConnectionManager.ConnectionState.ERROR -> Color(0xFFF44336)
+                                        else -> MaterialTheme.colorScheme.primary
                                     }
+                                    Icon(
+                                        Icons.Outlined.Wifi,
+                                        contentDescription = stringResource(R.string.direct_connection),
+                                        tint = dcTint,
+                                        modifier = Modifier
+                                            .size(12.dp)
+                                            .align(Alignment.BottomEnd)
+                                            .offset(x = 10.dp, y = 2.dp)
+                                    )
                                 }
                             }
                             Spacer(modifier = Modifier.width(12.dp))
@@ -3652,17 +3657,9 @@ fun ChatDetailScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { viewModel.toggleDirectConnection() }
                                 .padding(vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                if (uiState.directConnectionEnabled) Icons.Default.Check else Icons.Default.Email,
-                                contentDescription = null,
-                                tint = if (uiState.directConnectionEnabled) Color(0xFF4CAF50) else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = stringResource(R.string.direct_connection_enable),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -3694,6 +3691,14 @@ fun ChatDetailScreen(
                                 }
                                 else -> { /* DISCONNECTED - no indicator */ }
                             }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            // Permanent switch: direct connection is a per-contact setting that
+                            // is enabled automatically with the first email to the contact and
+                            // can be toggled here at any time.
+                            Switch(
+                                checked = uiState.directConnectionEnabled,
+                                onCheckedChange = { viewModel.toggleDirectConnection() }
+                            )
                         }
                         // Show consent status: whether peer has also enabled direct connection
                         val peerEmail = uiState.chat?.participantEmail?.trim()?.lowercase() ?: ""

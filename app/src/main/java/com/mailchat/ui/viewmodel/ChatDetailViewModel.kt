@@ -190,6 +190,12 @@ class ChatDetailViewModel @Inject constructor(
                 )
                 // Compute the pie colors outside the update lambda (computeAccountColors is suspend).
                 val accountColors = computeAccountColors(chat)
+                // Direct connection is a per-contact setting (like the location auto-reply):
+                // it is enabled automatically with the first email to the contact and can be
+                // toggled via the permanent switch in the recipient selection dialog.
+                val directConnEnabled = com.mailchat.util.SettingsUtils.getDirectConnection(
+                    appContext, chat.participantEmail
+                )
                 _uiState.update {
                     it.copy(
                         chat = chat,
@@ -198,7 +204,8 @@ class ChatDetailViewModel @Inject constructor(
                         accountColors = accountColors,
                         chatSenderAccountId = chatSenderId,
                         chatSenderEmail = chatSender?.emailAddress,
-                        selectedRecipient = chatRecipient
+                        selectedRecipient = chatRecipient,
+                        directConnectionEnabled = directConnEnabled
                     )
                 }
                 loadContactPhoto()
@@ -1190,8 +1197,8 @@ class ChatDetailViewModel @Inject constructor(
     }
 
     /**
-     * Toggles direct connection mode for this chat.
-     * When enabled, sends a consent signal to the peer.
+     * Toggles direct connection mode for this chat (per-contact setting, persisted in
+     * SettingsUtils). When enabled, sends a consent signal to the peer.
      * Both sides must enable direct connection for it to work.
      */
     fun toggleDirectConnection() {
@@ -1202,6 +1209,10 @@ class ChatDetailViewModel @Inject constructor(
             
             val newValue = !state.directConnectionEnabled
             _uiState.update { it.copy(directConnectionEnabled = newValue) }
+            // Persist the per-contact state (like the location auto-reply setting).
+            com.mailchat.util.SettingsUtils.setDirectConnection(
+                appContext, chat.participantEmail, newValue
+            )
             
             if (newValue) {
                 // User enabled direct connection: send consent signal to peer
@@ -2790,8 +2801,24 @@ class ChatDetailViewModel @Inject constructor(
                 // --- Direct connection: send via P2P if available (fast path) ---
                 // When direct connection is enabled and available, send the message via P2P first
                 // (shown immediately), then also send via email for storage/sync.
-                val directConnectEnabled = state.directConnectionEnabled
                 val peerEmail = if (isGroupChat) "" else chat.participantEmail
+                // Auto-enable direct connection with the first email to this contact: it is a
+                // per-contact setting (like the location auto-reply) that is switched on when
+                // the first email goes out. The consent signal is sent so the peer can enable
+                // it on their side too (mutual consent).
+                if (peerEmail.isNotBlank() &&
+                    !com.mailchat.util.SettingsUtils.getDirectConnection(appContext, peerEmail)
+                ) {
+                    com.mailchat.util.SettingsUtils.setDirectConnection(appContext, peerEmail, true)
+                    _uiState.update { it.copy(directConnectionEnabled = true) }
+                    directConnectionService.sendConsentSignal(
+                        context = appContext,
+                        account = account,
+                        peerEmail = peerEmail
+                    )
+                    com.mailchat.ai.AppLogger.log(appContext, "sendEmail: direct connection auto-enabled for $peerEmail")
+                }
+                val directConnectEnabled = _uiState.value.directConnectionEnabled
                 val directConnectAvailable = directConnectEnabled && 
                     peerEmail.isNotBlank() && 
                     directConnectionService.isConnectionAvailable(peerEmail)
