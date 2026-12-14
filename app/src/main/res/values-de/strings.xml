@@ -374,6 +374,11 @@
     <string name="stop_send">Stoppen</string>
     <string name="send_stopped">Senden gestoppt</string>
     <string name="delayed_send_failed">Verzögertes Senden fehlgeschlagen</string>
+    <!-- Offline-Modus -->
+    <string name="offline_banner">Offline – %1$d E-Mail(s) werden gesendet, sobald du wieder online bist</string>
+    <string name="offline_banner_empty">Offline – E-Mails werden gesendet, sobald du wieder online bist</string>
+    <string name="offline_sending">%1$d E-Mail(s) ausstehend – werden gesendet…</string>
+    <string name="queued_sending">Wird gesendet…</string>
     <string name="attach_emails">E-Mails anhängen</string>
     <string name="add_my_location">Mein Standort</string>
     <string name="location_added">Standort hinzugefügt</string>
@@ -667,6 +672,12 @@
         <item>Gruppenchats: E-Mails mit mehreren Empfängern werden in einem Chat gesammelt</item>
         <item>Neue E-Mails können an mehrere Empfänger (kommagetrennt) gesendet werden</item>
         <item>Antworten in einem Gruppenchat gehen an alle Mitglieder</item>
+    </string-array>
+    <string-array name="version_3_5_changes">
+        <item>Neu: Offline-Modus – offline geschriebene E-Mails werden eingereiht und automatisch gesendet, sobald du wieder online bist</item>
+        <item>Neu: Offline-Banner – die Chat-Übersicht zeigt an, wenn du offline bist und wie viele E-Mails auf den Versand warten</item>
+        <item>Neu: "Wird gesendet…"-Hinweis – eingereihte E-Mails zeigen in der Chat-Ansicht eine kleine Uhr, bis sie raus sind</item>
+        <item>Verbessert: Alles synchronisiert sich automatisch bei Wiederverbindung (Postausgang + E-Mail-Sync)</item>
     </string-array>
     <string-array name="version_3_4_changes">
         <item>Neu: Bewertungen gehen an den Kontakt – die Bewertungs-E-Mail wird künftig direkt an den Chat-Partner gesendet (nicht mehr an die eigene Adresse)</item>

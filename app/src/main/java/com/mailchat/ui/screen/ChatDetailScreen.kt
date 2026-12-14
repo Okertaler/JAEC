@@ -1767,6 +1767,7 @@ fun ChatDetailScreen(
                                         isEncrypted = message.isEncrypted,
                                         pendingSend = uiState.pendingSends[message.id],
                                         onStopSend = { viewModel.stopDelayedSend(message.id) },
+                                        queued = message.id in uiState.queuedMessageIds,
                                         onRate = if (chatAllowsReply) ({ ratingMessage = message }) else null,
                                         onImportKey = {
                                             val parsed = com.mailchat.crypto.KeyExchangeService.parseQrScanResult(message.bodyFull)

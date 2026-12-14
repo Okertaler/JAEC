@@ -60,7 +60,11 @@ data class ChatListUiState(
     val isAiProcessing: Boolean = false,
     val spamCategories: Map<Long, String> = emptyMap(),
     val spamProbabilities: Map<Long, Int> = emptyMap(),
-    val chatCustomTags: Map<Long, String> = emptyMap()
+    val chatCustomTags: Map<Long, String> = emptyMap(),
+    /** Offline mode: false when the device has no internet connection. */
+    val isOnline: Boolean = true,
+    /** Offline mode: number of emails queued in the outbox (waiting to be sent). */
+    val outboxCount: Int = 0
 )
 
 @HiltViewModel
@@ -74,6 +78,7 @@ class ChatListViewModel @Inject constructor(
     private val syncStateDao: com.mailchat.data.dao.SyncStateDao,
     private val autoReplyService: com.mailchat.service.AutoReplyService,
     private val pollProcessor: com.mailchat.service.PollProcessor,
+    private val outboxDao: com.mailchat.data.dao.OutboxDao,
     @ApplicationContext private val appContext: Context
 ) : ViewModel() {
 
@@ -120,6 +125,17 @@ class ChatListViewModel @Inject constructor(
         viewModelScope.launch { cleanupNoReplyNamePrefix() }
         viewModelScope.launch { repairChatPreviews() }
         viewModelScope.launch { migrateTagNames() }
+        // Offline mode: track connectivity and the outbox size for the offline banner.
+        viewModelScope.launch {
+            com.mailchat.util.NetworkMonitor.isOnline.collect { online ->
+                _uiState.update { it.copy(isOnline = online) }
+            }
+        }
+        viewModelScope.launch {
+            outboxDao.count().collect { count ->
+                _uiState.update { it.copy(outboxCount = count) }
+            }
+        }
         viewModelScope.launch {
             accountRepository.getAllAccounts().collectLatest { accounts ->
                 _uiState.update { it.copy(accounts = accounts) }
@@ -634,16 +650,42 @@ class ChatListViewModel @Inject constructor(
                 }
                 com.mailchat.ai.AppLogger.log(appContext, "sendNewEmail: final isEncrypted=$isEncryptedMsg")
 
-                val sentMessageId = smtpService.sendEmail(
-                    account = account,
-                    to = recipients.joinToString(","),
-                    subject = finalSubject,
-                    body = finalBody,
-                    attachments = sendAttachments,
-                    extraHeaders = extraHeaders,
-                    cc = cc,
-                    bcc = bcc
-                )
+                // Offline mode: when there is no connection, queue the email instead of
+                // failing — it is sent automatically once the device is back online.
+                if (!com.mailchat.util.NetworkMonitor.isOnline.value) {
+                    queueOfflineNewEmail(
+                        account, recipients, finalSubject, finalBody, subject, body,
+                        originalAttachments, sendAttachments, cc, bcc, groupName,
+                        extraHeaders, isEncryptedMsg
+                    )
+                    return@launch
+                }
+                val sentMessageId: String
+                try {
+                    sentMessageId = smtpService.sendEmail(
+                        account = account,
+                        to = recipients.joinToString(","),
+                        subject = finalSubject,
+                        body = finalBody,
+                        attachments = sendAttachments,
+                        extraHeaders = extraHeaders,
+                        cc = cc,
+                        bcc = bcc
+                    )
+                } catch (e: Exception) {
+                    // Network failure: queue the email instead of losing it (offline mode).
+                    if (com.mailchat.util.OutboxManager.isNetworkException(e) ||
+                        !com.mailchat.util.NetworkMonitor.isOnline.value
+                    ) {
+                        queueOfflineNewEmail(
+                            account, recipients, finalSubject, finalBody, subject, body,
+                            originalAttachments, sendAttachments, cc, bcc, groupName,
+                            extraHeaders, isEncryptedMsg
+                        )
+                        return@launch
+                    }
+                    throw e
+                }
                 val chat = getOrCreateChatForNewEmail(recipients, account, subject, body, groupName)
                 val message = Message(
                     chatId = chat.id,
@@ -713,6 +755,92 @@ class ChatListViewModel @Inject constructor(
                 _uiState.update { it.copy(isSendingNewEmail = false, newEmailError = e.message) }
             }
         }
+    }
+
+    /**
+     * Offline mode: stores a new email that could not be sent because the device has no
+     * connection. The chat is created right away (so it shows up in the list) and the local
+     * copy is inserted with an empty Message-ID; [OutboxManager] sends it once the device is
+     * back online. Mirrors the success path of [sendNewEmail].
+     */
+    private suspend fun queueOfflineNewEmail(
+        account: EmailAccount,
+        recipients: List<String>,
+        finalSubject: String,
+        finalBody: String,
+        displaySubject: String,
+        displayBody: String,
+        originalAttachments: List<File>,
+        sendAttachments: List<File>,
+        cc: String,
+        bcc: String,
+        groupName: String,
+        extraHeaders: Map<String, String>,
+        isEncrypted: Boolean
+    ) {
+        val chat = getOrCreateChatForNewEmail(recipients, account, displaySubject, displayBody, groupName)
+        val message = Message(
+            chatId = chat.id,
+            accountId = account.id,
+            from = account.emailAddress,
+            subject = displaySubject,
+            body = displayBody,
+            bodyFull = displayBody,
+            timestamp = System.currentTimeMillis(),
+            isRead = true,
+            isIncoming = false,
+            messageId = "",
+            isEncrypted = isEncrypted
+        )
+        val newMessageId = messageRepository.insertMessage(message)
+        // Save the original (unencrypted) attachments to the local message so they show up
+        // in the chat view (same as the reply/forward flow).
+        val imageExtensions = listOf(".jpg", ".jpeg", ".png", ".gif", ".webp")
+        for ((index, file) in originalAttachments.withIndex()) {
+            val lowerName = file.name.lowercase()
+            val mime = when {
+                lowerName.endsWith(".png") -> "image/png"
+                lowerName.endsWith(".jpg") || lowerName.endsWith(".jpeg") -> "image/jpeg"
+                lowerName.endsWith(".gif") -> "image/gif"
+                lowerName.endsWith(".webp") -> "image/webp"
+                lowerName.endsWith(".pdf") -> "application/pdf"
+                else -> "application/octet-stream"
+            }
+            messageRepository.insertAttachment(
+                Attachment(
+                    messageId = newMessageId,
+                    fileName = file.name,
+                    mimeType = mime,
+                    uri = file.absolutePath,
+                    isImage = imageExtensions.any { lowerName.endsWith(it) },
+                    sizeBytes = file.length(),
+                    sortOrder = index
+                )
+            )
+        }
+        chatRepository.updateChat(
+            chat.copy(
+                lastMessageTimestamp = System.currentTimeMillis(),
+                lastMessageBody = displayBody,
+                lastMessageSubject = displaySubject
+            )
+        )
+        com.mailchat.util.OutboxManager.queue(
+            context = appContext,
+            chatId = chat.id,
+            accountId = account.id,
+            localMessageId = newMessageId,
+            recipient = recipients.joinToString(","),
+            subject = finalSubject,
+            body = finalBody,
+            cc = cc,
+            bcc = bcc,
+            bodyFormat = com.mailchat.network.BodyFormat.PLAIN,
+            extraHeaders = extraHeaders,
+            finalAttachments = sendAttachments,
+            isEncrypted = isEncrypted
+        )
+        _uiState.update { it.copy(isSendingNewEmail = false) }
     }
 
     fun retrySendNewEmailUnencrypted() {

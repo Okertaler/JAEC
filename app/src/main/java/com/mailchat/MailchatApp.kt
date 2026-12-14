@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import dagger.hilt.android.HiltAndroidApp
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltAndroidApp
@@ -11,6 +12,12 @@ class MailchatApp : Application(), Configuration.Provider {
 
     @Inject
     lateinit var workerFactory: HiltWorkerFactory
+
+    @Inject
+    lateinit var smtpService: com.mailchat.network.SmtpService
+
+    @Inject
+    lateinit var imapService: com.mailchat.network.ImapService
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
@@ -21,6 +28,14 @@ class MailchatApp : Application(), Configuration.Provider {
         super.onCreate()
         installCrashLogger()
         com.mailchat.service.SyncWorker.runImmediateSync(this)
+        // Offline mode: track connectivity; when the connection comes back the outbox is
+        // flushed (queued emails are sent) and a mail sync is triggered (NetworkMonitor).
+        com.mailchat.util.OutboxManager.setServices(smtpService, imapService)
+        com.mailchat.util.NetworkMonitor.init(this)
+        // Flush emails queued while offline (e.g. the app was killed and restarted).
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            com.mailchat.util.OutboxManager.flush(this@MailchatApp)
+        }
     }
 
     /**

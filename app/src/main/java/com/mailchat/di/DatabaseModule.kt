@@ -48,4 +48,7 @@ object DatabaseModule {
 
     @Provides
     fun providePollDao(db: MailchatDatabase): PollDao = db.pollDao()
+
+    @Provides
+    fun provideOutboxDao(db: MailchatDatabase): com.mailchat.data.dao.OutboxDao = db.outboxDao()
 }

@@ -105,7 +105,12 @@ data class ChatDetailUiState(
      */
     val pendingSends: Map<Long, com.mailchat.util.PendingSend> = emptyMap(),
     /** True while the "when should this be sent?" dialog is shown (delayed-send mode "ask"). */
-    val showDelayedSendDialog: Boolean = false
+    val showDelayedSendDialog: Boolean = false,
+    /**
+     * Local message ids of emails that are queued in the offline outbox (composed while
+     * offline, not sent yet). The UI shows a small "sending…" marker below these messages.
+     */
+    val queuedMessageIds: Set<Long> = emptySet()
 )
 
 @HiltViewModel
@@ -122,6 +127,7 @@ class ChatDetailViewModel @Inject constructor(
     private val pollProcessor: com.mailchat.service.PollProcessor,
     private val syncEngine: com.mailchat.service.SyncEngine,
     private val mapImageService: com.mailchat.network.MapImageService,
+    private val outboxDao: com.mailchat.data.dao.OutboxDao,
     @ApplicationContext private val appContext: Context
 ) : ViewModel() {
 
@@ -169,6 +175,16 @@ class ChatDetailViewModel @Inject constructor(
         // The delayed-send manager does the DB cleanup (Message-ID update, message deletion)
         // itself so it works even when no ViewModel is alive; it needs the repository for that.
         com.mailchat.util.DelayedSendManager.setMessageRepository(messageRepository)
+        // Offline mode: the manager needs a context to move a delayed send that failed
+        // because the device was offline into the persistent outbox.
+        com.mailchat.util.DelayedSendManager.setApplicationContext(appContext)
+        // Offline mode: mark messages that are queued in the outbox (not sent yet) so the
+        // chat shows a small "sending…" marker below them.
+        viewModelScope.launch {
+            outboxDao.getLocalMessageIds().collect { ids ->
+                _uiState.update { it.copy(queuedMessageIds = ids.toSet()) }
+            }
+        }
         viewModelScope.launch {
             chatRepository.getChatById(chatId)?.let { chat ->
                 val account = accountRepository.getAccountById(chat.accountId)
@@ -274,6 +290,11 @@ class ChatDetailViewModel @Inject constructor(
                                 )
                             }
                         }
+                    }
+                    is com.mailchat.util.PendingSendEvent.Queued -> {
+                        // Offline: the send was moved to the outbox and will go out once the
+                        // device is back online. The local chat copy stays (with the "sending…"
+                        // marker from queuedMessageIds); no error is shown.
                     }
                 }
             }
@@ -2766,17 +2787,41 @@ class ChatDetailViewModel @Inject constructor(
                     }
                     return@launch
                 }
-                val sentMessageId = smtpService.sendEmail(
-                    account = account,
-                    to = recipient,
-                    subject = finalSubject,
-                    body = finalBody,
-                    attachments = finalAttachments,
-                    extraHeaders = extraHeaders,
-                    cc = _uiState.value.composeCc,
-                    bcc = _uiState.value.composeBcc,
-                    bodyFormat = bodyFormat
-                )
+                // Offline mode: when there is no connection, queue the email instead of
+                // failing — it is sent automatically once the device is back online.
+                if (!com.mailchat.util.NetworkMonitor.isOnline.value) {
+                    queueOfflineSend(
+                        chat, account, recipient, replySubject, finalSubject, body, finalBody,
+                        finalAttachments, extraHeaders, isEncryptedMsg, bodyFormat
+                    )
+                    return@launch
+                }
+                val sentMessageId: String
+                try {
+                    sentMessageId = smtpService.sendEmail(
+                        account = account,
+                        to = recipient,
+                        subject = finalSubject,
+                        body = finalBody,
+                        attachments = finalAttachments,
+                        extraHeaders = extraHeaders,
+                        cc = _uiState.value.composeCc,
+                        bcc = _uiState.value.composeBcc,
+                        bodyFormat = bodyFormat
+                    )
+                } catch (e: Exception) {
+                    // Network failure: queue the email instead of losing it (offline mode).
+                    if (com.mailchat.util.OutboxManager.isNetworkException(e) ||
+                        !com.mailchat.util.NetworkMonitor.isOnline.value
+                    ) {
+                        queueOfflineSend(
+                            chat, account, recipient, replySubject, finalSubject, body, finalBody,
+                            finalAttachments, extraHeaders, isEncryptedMsg, bodyFormat
+                        )
+                        return@launch
+                    }
+                    throw e
+                }
                 val message = Message(
                     chatId = chat.id,
                     accountId = account.id,
@@ -2857,6 +2902,80 @@ class ChatDetailViewModel @Inject constructor(
             } catch (e: Exception) {
                 _uiState.update { it.copy(isSending = false, sendError = e.message) }
             }
+        }
+    }
+
+    /**
+     * Offline mode: stores an email that could not be sent because the device has no
+     * connection. The local chat copy is inserted with an empty Message-ID (the UI shows a
+     * "sending…" marker via [ChatDetailUiState.queuedMessageIds]); [OutboxManager] sends it
+     * once the device is back online and writes the real Message-ID back to the copy.
+     * Mirrors the success path of [doSend] (chat update, draft cleanup, compose reset).
+     */
+    private suspend fun queueOfflineSend(
+        chat: Chat,
+        account: com.mailchat.data.model.EmailAccount,
+        recipient: String,
+        replySubject: String,
+        finalSubject: String,
+        body: String,
+        finalBody: String,
+        finalAttachments: List<java.io.File>,
+        extraHeaders: Map<String, String>,
+        isEncrypted: Boolean,
+        bodyFormat: com.mailchat.network.BodyFormat
+    ) {
+        val pendingMessage = Message(
+            chatId = chat.id,
+            accountId = account.id,
+            from = account.emailAddress,
+            subject = replySubject,
+            body = body,
+            bodyFull = body,
+            timestamp = System.currentTimeMillis(),
+            isRead = true,
+            isIncoming = false,
+            messageId = "",
+            isEncrypted = isEncrypted
+        )
+        val localId = messageRepository.insertMessage(pendingMessage)
+        insertComposeAttachments(localId, _uiState.value.composeAttachments)
+        com.mailchat.util.OutboxManager.queue(
+            context = appContext,
+            chatId = chat.id,
+            accountId = account.id,
+            localMessageId = localId,
+            recipient = recipient,
+            subject = finalSubject,
+            body = finalBody,
+            cc = _uiState.value.composeCc,
+            bcc = _uiState.value.composeBcc,
+            bodyFormat = bodyFormat,
+            extraHeaders = extraHeaders,
+            finalAttachments = finalAttachments,
+            isEncrypted = isEncrypted
+        )
+        chatRepository.updateChat(
+            chat.copy(
+                lastMessageTimestamp = System.currentTimeMillis(),
+                lastMessageBody = body
+            )
+        )
+        draftDao.deleteDraft(chatId)
+        currentSubject = ""
+        pendingSendSubject = null
+        _uiState.update {
+            it.copy(
+                isSending = false,
+                composeText = "",
+                composeAttachments = emptyList(),
+                draftSubject = null,
+                replyQuote = null,
+                quoteEnabled = false,
+                composeCc = "",
+                composeBcc = "",
+                fullComposeOpen = false
+            )
         }
     }
 

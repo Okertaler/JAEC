@@ -12,6 +12,7 @@ import com.mailchat.data.dao.ChatDao
 import com.mailchat.data.dao.DraftDao
 import com.mailchat.data.dao.MessageDao
 import com.mailchat.data.dao.MessageEmbeddingDao
+import com.mailchat.data.dao.OutboxDao
 import com.mailchat.data.dao.PollDao
 import com.mailchat.data.dao.SyncStateDao
 import com.mailchat.data.model.Attachment
@@ -20,13 +21,14 @@ import com.mailchat.data.model.Draft
 import com.mailchat.data.model.EmailAccount
 import com.mailchat.data.model.Message
 import com.mailchat.data.model.MessageEmbedding
+import com.mailchat.data.model.OutboxItem
 import com.mailchat.data.model.Poll
 import com.mailchat.data.model.PollVote
 import com.mailchat.data.model.SyncState
 
 @Database(
-    entities = [EmailAccount::class, Chat::class, Message::class, Attachment::class, Draft::class, SyncState::class, MessageEmbedding::class, Poll::class, PollVote::class],
-    version = 34,
+    entities = [EmailAccount::class, Chat::class, Message::class, Attachment::class, Draft::class, SyncState::class, MessageEmbedding::class, Poll::class, PollVote::class, OutboxItem::class],
+    version = 35,
     exportSchema = true
 )
 abstract class MailchatDatabase : RoomDatabase() {
@@ -38,6 +40,7 @@ abstract class MailchatDatabase : RoomDatabase() {
     abstract fun syncStateDao(): SyncStateDao
     abstract fun messageEmbeddingDao(): MessageEmbeddingDao
     abstract fun pollDao(): PollDao
+    abstract fun outboxDao(): OutboxDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -385,6 +388,36 @@ abstract class MailchatDatabase : RoomDatabase() {
             }
         }
 
+        // Offline mode: persistent outbox for emails composed while offline.
+        val MIGRATION_34_35 = object : Migration(34, 35) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `outbox` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`chatId` INTEGER NOT NULL, " +
+                        "`accountId` INTEGER NOT NULL, " +
+                        "`localMessageId` INTEGER NOT NULL, " +
+                        "`recipient` TEXT NOT NULL, " +
+                        "`subject` TEXT NOT NULL DEFAULT '', " +
+                        "`body` TEXT NOT NULL, " +
+                        "`cc` TEXT NOT NULL DEFAULT '', " +
+                        "`bcc` TEXT NOT NULL DEFAULT '', " +
+                        "`bodyFormat` TEXT NOT NULL DEFAULT 'PLAIN', " +
+                        "`extraHeaders` TEXT NOT NULL DEFAULT '', " +
+                        "`attachmentPaths` TEXT NOT NULL DEFAULT '', " +
+                        "`isEncrypted` INTEGER NOT NULL DEFAULT 0, " +
+                        "`createdAt` INTEGER NOT NULL DEFAULT 0, " +
+                        "`attempts` INTEGER NOT NULL DEFAULT 0, " +
+                        "`lastError` TEXT NOT NULL DEFAULT '', " +
+                        "FOREIGN KEY(`chatId`) REFERENCES `chats`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE, " +
+                        "FOREIGN KEY(`accountId`) REFERENCES `email_accounts`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE, " +
+                        "FOREIGN KEY(`localMessageId`) REFERENCES `messages`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )"
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_outbox_chatId` ON `outbox` (`chatId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_outbox_localMessageId` ON `outbox` (`localMessageId`)")
+            }
+        }
+
         @Volatile
         private var INSTANCE: MailchatDatabase? = null
 
@@ -401,7 +434,7 @@ abstract class MailchatDatabase : RoomDatabase() {
                         db.execSQL("PRAGMA foreign_keys = ON")
                     }
                 })
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31, MIGRATION_31_32, MIGRATION_32_33, MIGRATION_33_34)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31, MIGRATION_31_32, MIGRATION_32_33, MIGRATION_33_34, MIGRATION_34_35)
                 .build().also { INSTANCE = it }
             }
         }

@@ -54,6 +54,10 @@ sealed class PendingSendEvent {
     data class Sent(val send: PendingSend, val messageId: String) : PendingSendEvent()
     data class Failed(val send: PendingSend, val error: String) : PendingSendEvent()
     data class Cancelled(val send: PendingSend) : PendingSendEvent()
+
+    /** The send failed because the device was offline: it was moved to the persistent
+     *  outbox and will be sent automatically once back online. */
+    data class Queued(val send: PendingSend) : PendingSendEvent()
 }
 
 /**
@@ -75,6 +79,14 @@ object DelayedSendManager {
 
     fun setMessageRepository(repository: com.mailchat.data.repository.MessageRepository) {
         messageRepository = repository
+    }
+
+    // Application context for the offline outbox (queueing a delayed send that failed
+    // because there was no connection). Set once by the first ChatDetailViewModel.
+    private var applicationContext: android.content.Context? = null
+
+    fun setApplicationContext(context: android.content.Context) {
+        applicationContext = context.applicationContext
     }
 
     private val _events = MutableSharedFlow<PendingSendEvent>(extraBufferCapacity = 32)
@@ -118,6 +130,22 @@ object DelayedSendManager {
                 }
                 _events.tryEmit(PendingSendEvent.Sent(send, messageId))
             } catch (e: Exception) {
+                // Offline mode: if the send failed because there is no connection, move it to
+                // the persistent outbox instead of dropping it — it is sent automatically once
+                // the device is back online.
+                val ctx = applicationContext
+                if (ctx != null && OutboxManager.isNetworkException(e)) {
+                    val queued = runCatching {
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            OutboxManager.queueFromPendingSend(ctx, send)
+                        }
+                    }.isSuccess
+                    if (queued) {
+                        _events.tryEmit(PendingSendEvent.Queued(send))
+                        refresh()
+                        return@launch
+                    }
+                }
                 _events.tryEmit(PendingSendEvent.Failed(send, e.message ?: "Unknown error"))
             }
             refresh()

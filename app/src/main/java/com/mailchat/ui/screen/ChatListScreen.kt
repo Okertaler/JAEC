@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
@@ -1020,6 +1021,52 @@ fun ChatListScreen(
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     }
+                }
+            }
+            // Offline mode: banner when there is no connection (emails are queued and sent
+            // automatically once back online) or while queued emails are still waiting to go out.
+            if (!uiState.isOnline || uiState.outboxCount > 0) {
+                val offline = !uiState.isOnline
+                val bannerColor = if (offline) {
+                    MaterialTheme.colorScheme.errorContainer
+                } else {
+                    MaterialTheme.colorScheme.primaryContainer
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(bannerColor)
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Default.CloudOff,
+                        contentDescription = null,
+                        tint = if (offline) {
+                            MaterialTheme.colorScheme.onErrorContainer
+                        } else {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        },
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = when {
+                            offline && uiState.outboxCount > 0 ->
+                                stringResource(R.string.offline_banner, uiState.outboxCount)
+                            offline ->
+                                stringResource(R.string.offline_banner_empty)
+                            else ->
+                                stringResource(R.string.offline_sending, uiState.outboxCount)
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (offline) {
+                            MaterialTheme.colorScheme.onErrorContainer
+                        } else {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
             Box(modifier = Modifier.fillMaxSize()) {

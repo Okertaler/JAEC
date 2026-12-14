@@ -374,6 +374,11 @@
     <string name="stop_send">Stop</string>
     <string name="send_stopped">Send stopped</string>
     <string name="delayed_send_failed">Delayed send failed</string>
+    <!-- Offline mode -->
+    <string name="offline_banner">Offline – %1$d email(s) will be sent once you are back online</string>
+    <string name="offline_banner_empty">Offline – emails will be sent once you are back online</string>
+    <string name="offline_sending">%1$d email(s) pending – sending…</string>
+    <string name="queued_sending">Sending…</string>
     <string name="attach_emails">Attach emails</string>
     <string name="add_my_location">My location</string>
     <string name="location_added">Location added</string>
@@ -667,6 +672,12 @@
         <item>Group chats: emails with multiple recipients are collected in one chat</item>
         <item>New emails can be sent to multiple recipients (comma separated)</item>
         <item>Replies in a group chat are sent to all members</item>
+    </string-array>
+    <string-array name="version_3_5_changes">
+        <item>New: Offline mode – emails written offline are queued and sent automatically once you are back online</item>
+        <item>New: Offline banner – the chat list shows when you are offline and how many emails are waiting to be sent</item>
+        <item>New: "Sending…" marker – queued emails show a small clock in the chat until they go out</item>
+        <item>Improved: Everything syncs automatically when the connection returns (outbox + mail sync)</item>
     </string-array>
     <string-array name="version_3_4_changes">
         <item>New: Ratings go to the contact – the rating email is now sent directly to the chat partner (instead of your own address)</item>

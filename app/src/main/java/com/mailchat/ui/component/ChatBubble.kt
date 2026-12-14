@@ -86,6 +86,9 @@ fun ChatBubble(
     /** When set, this message is a scheduled (delayed) send: show a countdown + stop button. */
     pendingSend: com.mailchat.util.PendingSend? = null,
     onStopSend: (() -> Unit)? = null,
+    /** Offline mode: true while this message is queued in the outbox (not sent yet). Shows a
+     *  small "sending…" marker below the bubble until the email goes out. */
+    queued: Boolean = false,
     /** When set, a yellow "Bewerten" (rate) chip hangs below the bubble; tapping it opens the
      *  rating dialog. Only passed for chats that allow replies (not for no-reply chats). */
     onRate: (() -> Unit)? = null,
@@ -587,6 +590,28 @@ fun ChatBubble(
                             scheduledTime = pending.scheduledTime,
                             onStop = { onStopSend?.invoke() }
                         )
+                    }
+
+                    // Offline mode: the email is queued (composed while offline) and will be
+                    // sent automatically once the device is back online.
+                    if (queued) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(top = 2.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.AccessTime,
+                                contentDescription = null,
+                                modifier = Modifier.size(12.dp),
+                                tint = if (darkTheme) WhatsAppDarkTextSecondary else WhatsAppTextSecondary
+                            )
+                            Spacer(modifier = Modifier.width(3.dp))
+                            Text(
+                                text = stringResource(com.mailchat.R.string.queued_sending),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (darkTheme) WhatsAppDarkTextSecondary else WhatsAppTextSecondary
+                            )
+                        }
                     }
                 }
                 }
