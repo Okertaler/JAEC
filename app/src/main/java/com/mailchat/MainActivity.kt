@@ -48,6 +48,8 @@ class MainActivity : FragmentActivity() {
     @Inject lateinit var smtpService: SmtpService
     @Inject lateinit var chatRepository: ChatRepository
     @Inject lateinit var messageRepository: MessageRepository
+    @Inject lateinit var contactService: com.mailchat.service.ContactService
+    @Inject lateinit var draftDao: com.mailchat.data.dao.DraftDao
     private val pendingChatId = mutableStateOf<Long?>(null)
     private val pendingShare = mutableStateOf<com.mailchat.ui.navigation.ShareData?>(null)
     private val pendingSettings = mutableStateOf(false)
@@ -82,8 +84,7 @@ class MainActivity : FragmentActivity() {
                 requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1001)
             }
         }
-        val incomingChatId = intent?.getLongExtra("chat_id", -1L) ?: -1L
-        if (incomingChatId > 0) pendingChatId.value = incomingChatId
+        handleChatShortcut(intent)
         intent?.getLongExtra("message_id", -1L)?.let {
             if (it > 0) com.mailchat.ui.navigation.PendingMessageStore.messageId = it
         }
@@ -92,12 +93,17 @@ class MainActivity : FragmentActivity() {
             com.mailchat.ui.navigation.PendingSettingsStore.openWidgetSection = true
             pendingSettings.value = true
         }
-        android.util.Log.i("MailchatNav", "onCreate chat_id=$incomingChatId action=${intent?.action} data=${intent?.data}")
+        android.util.Log.i("MailchatNav", "onCreate action=${intent?.action} data=${intent?.data}")
         handleShareIntent(intent)
         com.mailchat.service.ImapPushService.startIfEnabled(applicationContext)
         // Refresh the home-screen widget on app launch so its PendingIntents and data are always
         // up to date (e.g. after an app update). Safe: does nothing if no widget is placed.
         com.mailchat.widget.MailWidgetProvider.refreshAll(applicationContext)
+        // Publish dynamic shortcuts so JAEC appears in the share sheet's direct-share row
+        // (the favorites row at the top, like WhatsApp's recent chats).
+        lifecycleScope.launch {
+            com.mailchat.util.ShortcutHelper.refreshShortcuts(applicationContext, chatRepository, contactService)
+        }
         var showSplash by mutableStateOf(true)
         setContent {
             MailchatTheme {
@@ -167,21 +173,51 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
+        // Direct share via a published shortcut: the shortcut's intent carries the shared
+        // content. A compose shortcut opens the compose screen (with the content if present,
+        // otherwise empty).
+        if (intent.getBooleanExtra("shortcut_compose", false)) {
+            val uri = intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+            val text = intent.getStringExtra(Intent.EXTRA_TEXT)
+            pendingShare.value = com.mailchat.ui.navigation.ShareData(uri, text, intent.type)
+        }
+    }
+
+    /**
+     * Handles a chat shortcut tap (from the launcher long-press menu or the share sheet's
+     * direct-share row). Opens the chat; when the shortcut was tapped from the share sheet,
+     * the shared text is pre-filled into the chat's compose field (saved as a draft first so
+     * the chat opens with it ready).
+     */
+    private fun handleChatShortcut(intent: Intent?) {
+        if (intent == null) return
+        val chatId = intent.getLongExtra("chat_id", -1L)
+        if (chatId <= 0) return
+        val text = intent.getStringExtra(Intent.EXTRA_TEXT)
+        if (!text.isNullOrBlank()) {
+            // Save the shared text as a draft, then open the chat (the chat loads the draft
+            // into its compose field when it opens).
+            lifecycleScope.launch {
+                draftDao.saveDraft(com.mailchat.data.model.Draft(chatId = chatId, body = text))
+                pendingChatId.value = chatId
+            }
+        } else {
+            pendingChatId.value = chatId
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         handleShareIntent(intent)
-        val chatId = intent.getLongExtra("chat_id", -1L)
-        if (chatId > 0) pendingChatId.value = chatId
+        handleChatShortcut(intent)
         val messageId = intent.getLongExtra("message_id", -1L)
         if (messageId > 0) com.mailchat.ui.navigation.PendingMessageStore.messageId = messageId
         if (intent.getBooleanExtra("open_widget_settings", false)) {
             com.mailchat.ui.navigation.PendingSettingsStore.openWidgetSection = true
             pendingSettings.value = true
         }
-        android.util.Log.i("MailchatNav", "onNewIntent chat_id=$chatId action=${intent.action} data=${intent.data}")
+        android.util.Log.i("MailchatNav", "onNewIntent action=${intent.action} data=${intent.data}")
     }
 
     override fun onResume() {
