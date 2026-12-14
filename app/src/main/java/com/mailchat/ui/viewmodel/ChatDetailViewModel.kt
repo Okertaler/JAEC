@@ -105,12 +105,7 @@ data class ChatDetailUiState(
      */
     val pendingSends: Map<Long, com.mailchat.util.PendingSend> = emptyMap(),
     /** True while the "when should this be sent?" dialog is shown (delayed-send mode "ask"). */
-    val showDelayedSendDialog: Boolean = false,
-    /** Direct connection mode: messages are sent via P2P when available, with email fallback. */
-    val directConnectionEnabled: Boolean = false,
-    /** Connection state for the direct connection (DISCONNECTED, CONNECTING, CONNECTED, ERROR). */
-    val directConnectionState: com.mailchat.direct.DirectConnectionManager.ConnectionState = 
-        com.mailchat.direct.DirectConnectionManager.ConnectionState.DISCONNECTED
+    val showDelayedSendDialog: Boolean = false
 )
 
 @HiltViewModel
@@ -127,7 +122,6 @@ class ChatDetailViewModel @Inject constructor(
     private val pollProcessor: com.mailchat.service.PollProcessor,
     private val syncEngine: com.mailchat.service.SyncEngine,
     private val mapImageService: com.mailchat.network.MapImageService,
-    private val directConnectionService: com.mailchat.direct.DirectConnectionService,
     @ApplicationContext private val appContext: Context
 ) : ViewModel() {
 
@@ -190,12 +184,6 @@ class ChatDetailViewModel @Inject constructor(
                 )
                 // Compute the pie colors outside the update lambda (computeAccountColors is suspend).
                 val accountColors = computeAccountColors(chat)
-                // Direct connection is a per-contact setting (like the location auto-reply):
-                // it is enabled automatically with the first email to the contact and can be
-                // toggled via the permanent switch in the recipient selection dialog.
-                val directConnEnabled = com.mailchat.util.SettingsUtils.getDirectConnection(
-                    appContext, chat.participantEmail
-                )
                 _uiState.update {
                     it.copy(
                         chat = chat,
@@ -204,8 +192,7 @@ class ChatDetailViewModel @Inject constructor(
                         accountColors = accountColors,
                         chatSenderAccountId = chatSenderId,
                         chatSenderEmail = chatSender?.emailAddress,
-                        selectedRecipient = chatRecipient,
-                        directConnectionEnabled = directConnEnabled
+                        selectedRecipient = chatRecipient
                     )
                 }
                 loadContactPhoto()
@@ -1194,78 +1181,6 @@ class ChatDetailViewModel @Inject constructor(
                 state.copy(composeText = appendQuoteBlock(state.composeText, quote), quoteEnabled = true)
             }
         }
-    }
-
-    /**
-     * Toggles direct connection mode for this chat (per-contact setting, persisted in
-     * SettingsUtils). When enabled, sends a consent signal to the peer.
-     * Both sides must enable direct connection for it to work.
-     */
-    fun toggleDirectConnection() {
-        viewModelScope.launch {
-            val state = _uiState.value
-            val chat = state.chat ?: return@launch
-            val account = senderAccountFor(chat) ?: return@launch
-            
-            val newValue = !state.directConnectionEnabled
-            _uiState.update { it.copy(directConnectionEnabled = newValue) }
-            // Persist the per-contact state (like the location auto-reply setting).
-            com.mailchat.util.SettingsUtils.setDirectConnection(
-                appContext, chat.participantEmail, newValue
-            )
-            
-            if (newValue) {
-                // User enabled direct connection: send consent signal to peer
-                val peerEmail = chat.participantEmail
-                if (peerEmail.isNotBlank()) {
-                    directConnectionService.sendConsentSignal(
-                        context = appContext,
-                        account = account,
-                        peerEmail = peerEmail
-                    )
-                }
-            }
-        }
-    }
-
-    /**
-     * Requests a direct connection to the chat participant.
-     * Shows a consent dialog on the recipient's device.
-     */
-    fun requestDirectConnection() {
-        viewModelScope.launch {
-            val state = _uiState.value
-            val chat = state.chat ?: return@launch
-            val account = senderAccountFor(chat) ?: return@launch
-            
-            val peerEmail = chat.participantEmail
-            if (peerEmail.isBlank()) return@launch
-            
-            _uiState.update { it.copy(directConnectionState = com.mailchat.direct.DirectConnectionManager.ConnectionState.CONNECTING) }
-            
-            val result = directConnectionService.requestConnection(
-                context = appContext,
-                account = account,
-                peerEmail = peerEmail
-            )
-            
-            result.onSuccess {
-                // Connection request sent, waiting for acceptance
-                _uiState.update { it.copy(directConnectionState = com.mailchat.direct.DirectConnectionManager.ConnectionState.CONNECTING) }
-            }.onFailure { error ->
-                _uiState.update { it.copy(
-                    directConnectionState = com.mailchat.direct.DirectConnectionManager.ConnectionState.ERROR,
-                    sendError = "Direktverbindung fehlgeschlagen: ${error.message}"
-                ) }
-            }
-        }
-    }
-
-    /**
-     * Checks if the peer has consented to direct connection.
-     */
-    fun isPeerConsented(peerEmail: String): Boolean {
-        return directConnectionService.isMutuallyConsented(peerEmail)
     }
 
     /**
@@ -2552,17 +2467,6 @@ class ChatDetailViewModel @Inject constructor(
         doSend(to, subject, forceUnencrypted, delayMs)
     }
 
-    /**
-     * Tap-to-talk send: sends the current compose content (typically just a voice recording)
-     * immediately with the subject "Tap-to-Talk". Used when direct connection is enabled:
-     * press-and-hold the mic, release, and the message goes out right away (P2P fast path
-     * plus encrypted email copy). Bypasses the delayed-send setting on purpose — tap-to-talk
-     * is meant to be instant.
-     */
-    fun sendTapToTalk() {
-        doSend(null, "Tap-to-Talk", false, 0L)
-    }
-
     /** Continues a send confirmed in the delayed-send dialog (0 = send immediately). */
     fun sendWithDelay(delayMs: Long) {
         _uiState.update { it.copy(showDelayedSendDialog = false) }
@@ -2797,52 +2701,6 @@ class ChatDetailViewModel @Inject constructor(
                 val bodyFormat = if (isEncryptedMsg) com.mailchat.network.BodyFormat.PLAIN
                     else if (com.mailchat.network.SmtpService.looksLikeHtml(body)) com.mailchat.network.BodyFormat.HTML
                     else com.mailchat.network.BodyFormat.PLAIN_AS_HTML
-                
-                // --- Direct connection: send via P2P if available (fast path) ---
-                // When direct connection is enabled and available, send the message via P2P first
-                // (shown immediately), then also send via email for storage/sync.
-                val peerEmail = if (isGroupChat) "" else chat.participantEmail
-                // Auto-enable direct connection with the first email to this contact: it is a
-                // per-contact setting (like the location auto-reply) that is switched on when
-                // the first email goes out. The consent signal is sent so the peer can enable
-                // it on their side too (mutual consent).
-                if (peerEmail.isNotBlank() &&
-                    !com.mailchat.util.SettingsUtils.getDirectConnection(appContext, peerEmail)
-                ) {
-                    com.mailchat.util.SettingsUtils.setDirectConnection(appContext, peerEmail, true)
-                    _uiState.update { it.copy(directConnectionEnabled = true) }
-                    directConnectionService.sendConsentSignal(
-                        context = appContext,
-                        account = account,
-                        peerEmail = peerEmail
-                    )
-                    com.mailchat.ai.AppLogger.log(appContext, "sendEmail: direct connection auto-enabled for $peerEmail")
-                }
-                val directConnectEnabled = _uiState.value.directConnectionEnabled
-                val directConnectAvailable = directConnectEnabled && 
-                    peerEmail.isNotBlank() && 
-                    directConnectionService.isConnectionAvailable(peerEmail)
-                
-                var directConnectSent = false
-                if (directConnectAvailable && peerEmail.isNotBlank()) {
-                    try {
-                        // Send via direct connection (fast path)
-                        val sent = directConnectionService.sendMessage(
-                            context = appContext,
-                            account = account,
-                            peerEmail = peerEmail,
-                            message = body,
-                            emailFallback = { Result.success(Unit) } // No-op, we send email separately
-                        )
-                        if (sent.getOrNull() != null) {
-                            directConnectSent = true
-                            com.mailchat.ai.AppLogger.log(appContext, "sendEmail: sent via direct connection to $peerEmail")
-                        }
-                    } catch (e: Exception) {
-                        com.mailchat.ai.AppLogger.log(appContext, "sendEmail: direct connection send failed: ${e.message}")
-                        // Fall through to email send
-                    }
-                }
                 
                 if (delayMs > 0) {
                     // Delayed send: insert the local chat copy now (Message-ID is still empty)

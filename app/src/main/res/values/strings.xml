@@ -1598,20 +1598,4 @@
     <string name="help_phishing_blacklist_text">When you mark a sender as "phishing" (in the chat or in the overview), the address is stored in a permanent blacklist. This survives deleting the chat. Any new email from that sender is flagged as phishing immediately — even if the AI is disabled. Marking the sender as "not spam" removes it from the blacklist again.</string>
     <string name="help_widget_title">Home-screen widget</string>
     <string name="help_widget_text">Add the JAEC widget to your home screen (long-press → Widgets → JAEC). It shows your latest emails (or only the unread ones — switchable in Settings → Home-screen widget). The widget shows as many emails as fit into its height — resize it to show more or fewer. You can also adjust the background transparency (in percent) in the settings. Tap an email to open its chat (default) or the email detail. Tapping the widget header only brings the app to the foreground. The widget updates automatically when new emails arrive.</string>
-    <string name="direct_connection">Direct connection</string>
-    <string name="direct_connection_enable">Enable direct connection</string>
-    <string name="direct_connection_connected">Connected</string>
-    <string name="direct_connection_connecting">Connecting…</string>
-    <string name="direct_connection_error">Connection error</string>
-    <string name="direct_connection_disconnected">Disconnected</string>
-    <string name="direct_connection_request_title">Direct connection request</string>
-    <string name="direct_connection_request_text">%1$s wants to establish a direct connection. This allows faster message delivery. The connection is encrypted and expires after 15 minutes.</string>
-    <string name="direct_connection_accept">Accept</string>
-    <string name="direct_connection_reject">Reject</string>
-    <string name="direct_connection_requires_encryption">Direct connection requires encryption. Please enable encryption first.</string>
-    <string name="direct_connection_waiting_for_peer">Waiting for contact to enable direct connection…</string>
-    <string name="direct_connection_mutual_consent">Both sides enabled direct connection</string>
-    <string name="direct_connection_channel_name">Direct connection</string>
-    <string name="direct_connection_request_from">%1$s wants a direct connection</string>
-    <string name="direct_connection_internet_hint">Over the internet, messages are delivered encrypted via email (instantly via push). Direct P2P is used automatically when both devices can reach each other.</string>
 </resources>

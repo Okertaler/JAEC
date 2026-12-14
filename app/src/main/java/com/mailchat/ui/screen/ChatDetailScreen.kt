@@ -648,29 +648,6 @@ fun ChatDetailScreen(
                                                 .offset(x = 2.dp, y = 2.dp)
                                         )
                                     }
-                                    // Direct connection indicator: permanent, bottom-right of the
-                                    // contact photo (10dp further right). Gray when disabled,
-                                    // green/yellow/red by connection state when enabled.
-                                    val dcEnabled = com.mailchat.util.SettingsUtils.getDirectConnection(
-                                        context, mainParticipant
-                                    )
-                                    val dcState = uiState.directConnectionState
-                                    val dcTint = when {
-                                        !dcEnabled -> MaterialTheme.colorScheme.onSurfaceVariant
-                                        dcState == com.mailchat.direct.DirectConnectionManager.ConnectionState.CONNECTED -> Color(0xFF4CAF50)
-                                        dcState == com.mailchat.direct.DirectConnectionManager.ConnectionState.CONNECTING -> Color(0xFFFFC107)
-                                        dcState == com.mailchat.direct.DirectConnectionManager.ConnectionState.ERROR -> Color(0xFFF44336)
-                                        else -> MaterialTheme.colorScheme.primary
-                                    }
-                                    Icon(
-                                        Icons.Outlined.Wifi,
-                                        contentDescription = stringResource(R.string.direct_connection),
-                                        tint = dcTint,
-                                        modifier = Modifier
-                                            .size(12.dp)
-                                            .align(Alignment.BottomEnd)
-                                            .offset(x = 10.dp, y = 2.dp)
-                                    )
                                 }
                             }
                             Spacer(modifier = Modifier.width(12.dp))
@@ -1398,15 +1375,9 @@ fun ChatDetailScreen(
                             isRecording = false
                             if (file != null) {
                                 viewModel.addComposeAttachment(file)
-                                // Tap-to-talk: with direct connection enabled, releasing the
-                                // mic sends the recording immediately (subject "Tap-to-Talk").
-                                if (uiState.directConnectionEnabled) {
-                                    viewModel.sendTapToTalk()
-                                }
                             }
                         }
                     },
-                    tapToTalk = uiState.directConnectionEnabled,
                     onRecordCancel = {
                         VoiceRecorder.cancel()
                         isRecording = false
@@ -3641,97 +3612,6 @@ fun ChatDetailScreen(
                                     text = acc.emailAddress,
                                     style = MaterialTheme.typography.bodyMedium,
                                     modifier = Modifier.weight(1f)
-                                )
-                            }
-                        }
-                    }
-                    // Direct connection toggle (only for 1:1 chats, requires encryption).
-                    if (!isGroup) {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(
-                            text = stringResource(R.string.direct_connection),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = stringResource(R.string.direct_connection_enable),
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.weight(1f)
-                            )
-                            // Connection status indicator
-                            when (uiState.directConnectionState) {
-                                com.mailchat.direct.DirectConnectionManager.ConnectionState.CONNECTED -> {
-                                    Icon(
-                                        Icons.Outlined.Wifi,
-                                        contentDescription = stringResource(R.string.direct_connection_connected),
-                                        tint = Color(0xFF4CAF50),
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                                com.mailchat.direct.DirectConnectionManager.ConnectionState.CONNECTING -> {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(16.dp),
-                                        strokeWidth = 2.dp
-                                    )
-                                }
-                                com.mailchat.direct.DirectConnectionManager.ConnectionState.ERROR -> {
-                                    Icon(
-                                        Icons.Default.Close,
-                                        contentDescription = stringResource(R.string.direct_connection_error),
-                                        tint = Color(0xFFF44336),
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                                else -> { /* DISCONNECTED - no indicator */ }
-                            }
-                            Spacer(modifier = Modifier.width(8.dp))
-                            // Permanent switch: direct connection is a per-contact setting that
-                            // is enabled automatically with the first email to the contact and
-                            // can be toggled here at any time.
-                            Switch(
-                                checked = uiState.directConnectionEnabled,
-                                onCheckedChange = { viewModel.toggleDirectConnection() }
-                            )
-                        }
-                        // Show consent status: whether peer has also enabled direct connection
-                        val peerEmail = uiState.chat?.participantEmail?.trim()?.lowercase() ?: ""
-                        if (peerEmail.isNotBlank()) {
-                            val peerConsented = viewModel.isPeerConsented(peerEmail)
-                            if (uiState.directConnectionEnabled && !peerConsented) {
-                                Text(
-                                    text = stringResource(R.string.direct_connection_waiting_for_peer),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(start = 26.dp, top = 4.dp)
-                                )
-                            } else if (uiState.directConnectionEnabled && peerConsented) {
-                                Text(
-                                    text = stringResource(R.string.direct_connection_mutual_consent),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Color(0xFF4CAF50),
-                                    modifier = Modifier.padding(start = 26.dp, top = 4.dp)
-                                )
-                            }
-                            // Internet transport hint: when direct connection is enabled but no
-                            // P2P connection is active (devices in different networks), messages
-                            // are delivered as encrypted emails (guaranteed transport, instant
-                            // via IMAP push). P2P is used as the fast path when both devices
-                            // are reachable directly (same network).
-                            if (uiState.directConnectionEnabled &&
-                                uiState.directConnectionState != com.mailchat.direct.DirectConnectionManager.ConnectionState.CONNECTED
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.direct_connection_internet_hint),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(start = 26.dp, top = 2.dp)
                                 )
                             }
                         }
@@ -7340,10 +7220,7 @@ private fun ComposeBar(
     showAttachLog: Boolean = false,
     onCompress: () -> Unit = {},
     onQuoteToggle: () -> Unit = {},
-    quoteEnabled: Boolean = false,
-    // Tap-to-talk mode (direct connection enabled): the mic button is press-and-hold to
-    // record and release sends the message immediately with subject "Tap-to-Talk".
-    tapToTalk: Boolean = false
+    quoteEnabled: Boolean = false
 ) {
     val context = LocalContext.current
     var showAddMenuExpanded by remember { mutableStateOf(false) }
@@ -7472,7 +7349,6 @@ private fun ComposeBar(
                         contentDescription = stringResource(R.string.voice_record),
                         tint = when {
                             isRecording -> MaterialTheme.colorScheme.error
-                            tapToTalk -> MaterialTheme.colorScheme.primary
                             else -> MaterialTheme.colorScheme.onSurface
                         },
                         modifier = Modifier.scale(scale)

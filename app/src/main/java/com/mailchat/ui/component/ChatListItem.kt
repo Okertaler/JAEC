@@ -24,7 +24,6 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Cloud
-import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -219,19 +218,6 @@ fun ChatListItem(
                             .offset(x = (-2).dp, y = 2.dp)
                     )
                 }
-                // Direct connection indicator: permanent, bottom-right of the contact photo
-                // (10dp further right). Gray when disabled, green when enabled.
-                val dcEnabled = mainParticipant.isNotBlank() &&
-                    com.mailchat.util.SettingsUtils.getDirectConnection(context, mainParticipant)
-                Icon(
-                    Icons.Outlined.Wifi,
-                    contentDescription = null,
-                    tint = if (dcEnabled) Color(0xFF4CAF50) else secondaryTextColor,
-                    modifier = Modifier
-                        .size(15.dp)
-                        .align(Alignment.BottomEnd)
-                        .offset(x = 10.dp, y = 2.dp)
-                )
             }
         }
 

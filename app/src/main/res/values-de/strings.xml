@@ -1598,20 +1598,4 @@
     <string name="help_phishing_blacklist_text">Wenn du einen Absender als „Phishing" markierst (im Chat oder in der Übersicht), wird die Adresse in einer dauerhaften Blacklist gespeichert. Das überlebt das Löschen des Chats. Jede neue E-Mail von diesem Absender wird sofort als Phishing markiert — auch wenn die KI deaktiviert ist. Wenn du den Absender als „kein Spam" markierst, wird er wieder aus der Blacklist entfernt.</string>
     <string name="help_widget_title">Startbildschirm-Widget</string>
     <string name="help_widget_text">Füge das JAEC-Widget zu deinem Startbildschirm hinzu (lang drücken → Widgets → JAEC). Es zeigt deine letzten E-Mails (oder nur die ungelesenen — umstellbar in Einstellungen → Startbildschirm-Widget). Das Widget zeigt so viele E-Mails an, wie in seine Höhe passen — vergrößere es, um mehr zu sehen. Die Durchsichtigkeit des Hintergrunds (in Prozent) kannst du ebenfalls in den Einstellungen einstellen. Tippe auf eine E-Mail, um ihren Chat (Standard) oder das E-Mail-Detail zu öffnen. Ein Tippen auf den Widget-Rand holt die App nur in den Vordergrund. Das Widget aktualisiert sich automatisch, wenn neue E-Mails eintreffen.</string>
-    <string name="direct_connection">Direktverbindung</string>
-    <string name="direct_connection_enable">Direktverbindung aktivieren</string>
-    <string name="direct_connection_connected">Verbunden</string>
-    <string name="direct_connection_connecting">Verbinde…</string>
-    <string name="direct_connection_error">Verbindungsfehler</string>
-    <string name="direct_connection_disconnected">Getrennt</string>
-    <string name="direct_connection_request_title">Direktverbindung anfordern</string>
-    <string name="direct_connection_request_text">%1$s möchte eine Direktverbindung aufbauen. Dies ermöglicht schnellere Nachrichtenübertragung. Die Verbindung ist verschlüsselt und läuft nach 15 Minuten ab.</string>
-    <string name="direct_connection_accept">Annehmen</string>
-    <string name="direct_connection_reject">Ablehnen</string>
-    <string name="direct_connection_requires_encryption">Direktverbindung erfordert Verschlüsselung. Bitte aktiviere zuerst die Verschlüsselung.</string>
-    <string name="direct_connection_waiting_for_peer">Warte darauf, dass der Kontakt Direktverbindung aktiviert…</string>
-    <string name="direct_connection_mutual_consent">Beide Seiten haben Direktverbindung aktiviert</string>
-    <string name="direct_connection_channel_name">Direktverbindung</string>
-    <string name="direct_connection_request_from">%1$s möchte eine Direktverbindung</string>
-    <string name="direct_connection_internet_hint">Über das Internet werden Nachrichten verschlüsselt per E-Mail zugestellt (sofort via Push). Direkte P2P-Verbindung wird automatisch genutzt, wenn beide Geräte einander erreichen können.</string>
 </resources>
