@@ -205,8 +205,9 @@ fun ChatListItem(
                     com.mailchat.util.SettingsUtils.getAutoLocationReply(context, mainParticipant)
                 val autoWeatherEnabled = autoLocationEnabled &&
                     com.mailchat.util.SettingsUtils.getAutoWeather(context, mainParticipant)
-                // General auto-reply badge (away OR location auto-reply active): shown at the
-                // bottom-right, outside the contact photo (see the robot Icon below).
+                // Auto-reply badge: shown only when the "Auto-Antwort: Abwesenheit" toggle in the
+                // "Empfänger auswählen" dialog is on for this contact. Bottom-right, outside the
+                // contact photo (see the car Icon below).
                 val autoReplyActive = com.mailchat.util.SettingsUtils.isAutoReplyActive(context, mainParticipant)
                 if (autoLocationEnabled) {
                     Icon(
