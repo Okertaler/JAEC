@@ -172,7 +172,17 @@ object OutboxManager {
         }
     }
 
-    /** True when the exception (or any cause) is a network/connectivity problem. */
+    /**
+     * True when the exception (or any cause) is a network/connectivity problem.
+     *
+     * Two checks: the exception type (java.net.*, SSL) and the message text. The message
+     * check is essential for Jakarta Mail: a failed SMTP connection is wrapped in a
+     * MailConnectException ("Couldn't connect to host, port: ...") whose underlying
+     * IOException is NOT chained as the Throwable cause (the mail library hides it in its
+     * own nextException field), so the type check alone would miss it. Matching the
+     * well-known connection-failure messages ensures such a send is queued instead of
+     * surfaced as an error.
+     */
     fun isNetworkException(e: Throwable): Boolean {
         var cur: Throwable? = e
         while (cur != null) {
@@ -184,10 +194,36 @@ object OutboxManager {
                 is java.net.NoRouteToHostException,
                 is javax.net.ssl.SSLException -> return true
             }
+            val msg = cur.message?.lowercase()
+            if (msg != null && NETWORK_FAILURE_PATTERNS.any { msg.contains(it) }) {
+                return true
+            }
             cur = cur.cause
         }
         return false
     }
+
+    /**
+     * Message fragments that indicate a connectivity problem (matched case-insensitively
+     * against the exception and each cause's message). Deliberately narrow: they must not
+     * match permanent errors like "Authentication failed", "Invalid address" or
+     * "Unable to relay", which should surface as an error instead of being queued.
+     */
+    private val NETWORK_FAILURE_PATTERNS = listOf(
+        "connect to host",        // Jakarta Mail: "Couldn't connect to host, port: ..."
+        "connection refused",
+        "failed to connect",
+        "connection reset",
+        "connection timed out",
+        "connect timed out",
+        "timed out",
+        "i/o error",
+        "network is unreachable",
+        "network is down",
+        "no route to host",
+        "unable to resolve host",
+        "unknown host"
+    )
 
     /**
      * Copies the final attachment files to a persistent directory (cacheDir can be cleared

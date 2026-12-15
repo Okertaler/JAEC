@@ -42,6 +42,11 @@ class SyncWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result {
         com.mailchat.ai.AppLogger.log(applicationContext, "SyncWorker doWork: started")
+        // Offline mode: retry the persistent outbox (emails queued while offline). The worker
+        // runs with a NetworkType.CONNECTED constraint, so this sends queued emails even when
+        // no offline->online transition fired (e.g. the network capability stayed present while
+        // the internet was down). Items that fail stay queued for the next run.
+        com.mailchat.util.OutboxManager.flush(applicationContext)
         val accounts = accountRepository.getAllAccounts().first()
         if (accounts.isEmpty()) return Result.success()
         // Skip the redundant full sync if a sync ran very recently (the IMAP push service polls
