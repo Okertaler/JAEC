@@ -85,6 +85,10 @@ fun HelpScreen(
                 text = stringResource(R.string.help_sync_text)
             )
             HelpSection(
+                title = stringResource(R.string.help_offline_title),
+                text = stringResource(R.string.help_offline_text)
+            )
+            HelpSection(
                 title = stringResource(R.string.help_contact_title),
                 text = stringResource(R.string.help_contact_text)
             )
@@ -200,6 +204,10 @@ fun HelpScreen(
             HelpSection(
                 title = stringResource(R.string.help_search_title),
                 text = stringResource(R.string.help_search_text)
+            )
+            HelpSection(
+                title = stringResource(R.string.help_share_title),
+                text = stringResource(R.string.help_share_text)
             )
             HelpSection(
                 title = stringResource(R.string.help_swipe_title),

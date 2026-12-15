@@ -261,7 +261,7 @@
     <string name="away_auto_reply_no_contacts">No contacts found</string>
     <string name="auto_reply_settings_title">Auto-reply</string>
     <string name="help_auto_reply_title">Auto-reply</string>
-    <string name="help_auto_reply_text">Auto-replies: \"Away\" answers the selected contacts with a fixed message (e.g. while you are on vacation). \"Location\" and \"Weather\" answer the question \"Where are you?\" with your current location, optionally including the weather and a map. The contact lists decide who receives which auto-reply. You can also toggle these options directly in a chat under \"Select recipient\".</string>
+    <string name="help_auto_reply_text">Auto-replies: \"Away\" answers the selected contacts with a fixed message (e.g. while you are on vacation). \"Location\" and \"Weather\" answer the question \"Where are you?\" with your current location, optionally including the weather and a map. The contact lists decide who receives which auto-reply. You can also toggle these options directly in a chat under \"Select recipient\". When the away auto-reply is enabled for a contact, a black car icon appears on the contact photo (chat list and chat header).</string>
     <string name="auto_reply_subsection_away">Away</string>
     <string name="auto_reply_subsection_location">Location</string>
     <string name="auto_reply_subsection_weather">Weather</string>
@@ -378,6 +378,10 @@
     <string name="offline_banner">Offline – %1$d email(s) will be sent once you are back online</string>
     <string name="offline_banner_empty">Offline – emails will be sent once you are back online</string>
     <string name="offline_sending">%1$d email(s) pending – sending…</string>
+    <string name="help_offline_title">Offline mode</string>
+    <string name="help_offline_text">JAEC works offline too: emails written without a connection are queued and sent automatically once you are back online. The chat list shows an offline banner with the number of waiting emails, and queued emails show a small clock in the chat until they go out. When the connection returns, everything syncs automatically (outbox + mail sync).</string>
+    <string name="help_share_title">Share sheet</string>
+    <string name="help_share_text">JAEC appears in the direct-share (favorites) row of the Android share sheet, just like messaging apps. You can send content from other apps directly to JAEC: the "New email" shortcut opens the compose screen with the shared content, and the recent-chat shortcuts open the respective chat directly.</string>
     <string name="queued_sending">Sending…</string>
     <string name="attach_emails">Attach emails</string>
     <string name="add_my_location">My location</string>
@@ -677,7 +681,15 @@
         <item>New: Offline mode – emails written offline are queued and sent automatically once you are back online</item>
         <item>New: Offline banner – the chat list shows when you are offline and how many emails are waiting to be sent</item>
         <item>New: "Sending…" marker – queued emails show a small clock in the chat until they go out</item>
+        <item>New: JAEC in the share sheet – the app now appears in the direct-share (favorites) row, incl. shortcuts for "New email" and your recent chats</item>
+        <item>New: Auto-reply icon on the contact photo – a black car shows that the away auto-reply is enabled for that contact (chat list + chat header)</item>
         <item>Improved: Everything syncs automatically when the connection returns (outbox + mail sync)</item>
+        <item>Improved: The subject picker now also lists your email templates; the X button also clears the subject</item>
+        <item>Improved: Formatting without a text selection applies to future input; the caret stays where it was</item>
+        <item>Improved: Only the first tag is shown on the contact photo</item>
+        <item>Improved: The config export now backs up all settings (auto-replies, templates, security, chat settings, and more)</item>
+        <item>Fixed: Queued emails could never be sent</item>
+        <item>Fixed: The rating smiley now reaches the recipient; ratings from foreground-sync emails are applied</item>
     </string-array>
     <string-array name="version_3_4_changes">
         <item>New: Ratings go to the contact – the rating email is now sent directly to the chat partner (instead of your own address)</item>

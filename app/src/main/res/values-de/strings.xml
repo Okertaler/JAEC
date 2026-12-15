@@ -261,7 +261,7 @@
     <string name="away_auto_reply_no_contacts">Keine Kontakte gefunden</string>
     <string name="auto_reply_settings_title">Auto-Antwort</string>
     <string name="help_auto_reply_title">Auto-Antwort</string>
-    <string name="help_auto_reply_text">Auto-Antworten: „Abwesenheit" beantwortet die gewählten Kontakte mit einer festen Nachricht (z. B. im Urlaub). „Standort" und „Wetter" beantworten die Frage „Wo bist Du?" mit deinem aktuellen Standort, optional mit Wetter und Karte. Die Kontaktlisten legen fest, wer welche Auto-Antwort erhält. Du kannst die Optionen auch direkt im Chat unter „Empfänger auswählen" umschalten.</string>
+    <string name="help_auto_reply_text">Auto-Antworten: „Abwesenheit" beantwortet die gewählten Kontakte mit einer festen Nachricht (z. B. im Urlaub). „Standort" und „Wetter" beantworten die Frage „Wo bist Du?" mit deinem aktuellen Standort, optional mit Wetter und Karte. Die Kontaktlisten legen fest, wer welche Auto-Antwort erhält. Du kannst die Optionen auch direkt im Chat unter „Empfänger auswählen" umschalten. Ist die Abwesenheits-Auto-Antwort für einen Kontakt aktiviert, erscheint ein schwarzes Auto-Icon am Kontaktbild (Chat-Übersicht und Chat-Header).</string>
     <string name="auto_reply_subsection_away">Abwesenheit</string>
     <string name="auto_reply_subsection_location">Standort</string>
     <string name="auto_reply_subsection_weather">Wetter</string>
@@ -379,6 +379,10 @@
     <string name="offline_banner_empty">Offline – E-Mails werden gesendet, sobald du wieder online bist</string>
     <string name="offline_sending">%1$d E-Mail(s) ausstehend – werden gesendet…</string>
     <string name="queued_sending">Wird gesendet…</string>
+    <string name="help_offline_title">Offline-Modus</string>
+    <string name="help_offline_text">JAEC funktioniert auch offline: E-Mails, die ohne Verbindung geschrieben werden, werden eingereiht und automatisch gesendet, sobald du wieder online bist. Die Chat-Übersicht zeigt ein Offline-Banner mit der Anzahl der wartenden E-Mails, und eingereihte E-Mails zeigen in der Chat-Ansicht eine kleine Uhr, bis sie raus sind. Bei Wiederverbindung synchronisiert sich alles automatisch (Postausgang + E-Mail-Sync).</string>
+    <string name="help_share_title">Share-Sheet</string>
+    <string name="help_share_text">JAEC erscheint in der Direct-Share-Reihe (Favoriten) des Android-Share-Sheets, so wie Messenger-Apps. Du kannst Inhalte aus anderen Apps direkt an JAEC senden: Der Shortcut „Neue E-Mail" öffnet das Verfassen mit dem geteilten Inhalt, die Shortcuts der letzten Chats öffnen den jeweiligen Chat direkt.</string>
     <string name="attach_emails">E-Mails anhängen</string>
     <string name="add_my_location">Mein Standort</string>
     <string name="location_added">Standort hinzugefügt</string>
@@ -677,7 +681,15 @@
         <item>Neu: Offline-Modus – offline geschriebene E-Mails werden eingereiht und automatisch gesendet, sobald du wieder online bist</item>
         <item>Neu: Offline-Banner – die Chat-Übersicht zeigt an, wenn du offline bist und wie viele E-Mails auf den Versand warten</item>
         <item>Neu: "Wird gesendet…"-Hinweis – eingereihte E-Mails zeigen in der Chat-Ansicht eine kleine Uhr, bis sie raus sind</item>
+        <item>Neu: JAEC im Share-Sheet – die App erscheint jetzt in der Direct-Share-Reihe (Favoriten), inkl. Shortcuts für „Neue E-Mail" und die letzten Chats</item>
+        <item>Neu: Auto-Antwort-Icon am Kontaktbild – ein schwarzes Auto zeigt an, dass für den Kontakt die Abwesenheits-Auto-Antwort aktiviert ist (Chat-Übersicht + Chat-Header)</item>
         <item>Verbessert: Alles synchronisiert sich automatisch bei Wiederverbindung (Postausgang + E-Mail-Sync)</item>
+        <item>Verbessert: Betreff-Picker listet jetzt auch die E-Mail-Vorlagen; der X-Button leert auch den Betreff</item>
+        <item>Verbessert: Formatierung ohne Textauswahl wirkt auf die weitere Eingabe; der Cursor bleibt an seiner Position</item>
+        <item>Verbessert: Im Kontaktbild wird nur noch das erste Tag angezeigt</item>
+        <item>Verbessert: Config-Export sichert jetzt alle Einstellungen (Auto-Antworten, Vorlagen, Sicherheit, Chat-Einstellungen u. m.)</item>
+        <item>Behoben: Eingereihte E-Mails wurden unter Umständen nie gesendet</item>
+        <item>Behoben: Bewertungs-Smiley erreicht den Empfänger; Bewertungen aus dem Vordergrund-Sync werden angewendet</item>
     </string-array>
     <string-array name="version_3_4_changes">
         <item>Neu: Bewertungen gehen an den Kontakt – die Bewertungs-E-Mail wird künftig direkt an den Chat-Partner gesendet (nicht mehr an die eigene Adresse)</item>
