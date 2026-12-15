@@ -76,6 +76,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Label
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.MarkEmailRead
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MoreVert
@@ -584,6 +585,9 @@ fun ChatDetailScreen(
                                     com.mailchat.util.SettingsUtils.getAutoLocationReply(context, mainParticipant)
                                 val autoWeatherEnabled = autoLocationEnabled &&
                                     com.mailchat.util.SettingsUtils.getAutoWeather(context, mainParticipant)
+                                // General auto-reply badge (away OR location auto-reply active):
+                                // shown bottom-right, outside the contact photo (robot Icon below).
+                                val autoReplyActive = com.mailchat.util.SettingsUtils.isAutoReplyActive(context, mainParticipant)
                                 // Tapping the contact photo opens the recipient settings dialog
                                 // (handled by the parent Row's clickable); the pen badge sits left
                                 // of the photo (in black) and marks it as editable.
@@ -646,6 +650,19 @@ fun ChatDetailScreen(
                                                 .size(12.dp)
                                                 .align(Alignment.BottomStart)
                                                 .offset(x = 2.dp, y = 2.dp)
+                                        )
+                                    }
+                                    if (autoReplyActive) {
+                                        // Auto-reply robot: bottom-right, pushed just outside the
+                                        // circular photo so it reads as a separate indicator.
+                                        Icon(
+                                            Icons.Default.SmartToy,
+                                            contentDescription = null,
+                                            tint = Color(0xFF128C7E),
+                                            modifier = Modifier
+                                                .size(12.dp)
+                                                .align(Alignment.BottomEnd)
+                                                .offset(x = 6.dp, y = 6.dp)
                                         )
                                     }
                                 }
@@ -4400,6 +4417,9 @@ private fun FullComposeOverlay(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(padding)
+                        // Push the whole compose view (fields, message editor, attachments)
+                        // above the soft keyboard when it opens, so nothing is covered.
+                        .imePadding()
                 ) {
                     // Formatting toolbar, placed at the top (second row) so it is always
                     // visible. The compress / mic / AI-answer actions are built in as icons
@@ -4483,7 +4503,8 @@ private fun FullComposeOverlay(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
-                            .imePadding()
+                            // IME padding is handled by the outer Column (see above), so the
+                            // whole view — not just this body — is pushed above the keyboard.
                             .verticalScroll(rememberScrollState())
                             .padding(horizontal = 12.dp)
                     ) {

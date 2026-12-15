@@ -201,8 +201,12 @@ object NotificationHelper {
     private fun postNewEmailsSummary(context: Context, count: Int, emails: List<NewEmailInfo>) {
         if (emails.isEmpty()) return
         val title = context.getString(R.string.new_emails_count, count)
+        // Deep-link target: tapping the summary opens the chat of the most recent unread email
+        // (instead of just resuming whatever screen — e.g. settings — was last shown).
+        val targetChatId = emails.maxByOrNull { it.timestamp }?.chatId ?: -1L
         val intent = Intent(context, MainActivity::class.java).apply {
             action = Intent.ACTION_VIEW
+            if (targetChatId > 0) putExtra("chat_id", targetChatId)
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
         val pendingIntent = PendingIntent.getActivity(

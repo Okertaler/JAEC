@@ -543,22 +543,8 @@ fun ChatBubble(
                         horizontalArrangement = Arrangement.End,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // Smiley rating, shown below the message next to the other status icons.
-                        // Tapping it (when the chat allows replies) re-opens the rating dialog so
-                        // the rating can be changed.
-                        if (com.mailchat.util.EmailRating.isValid(message.rating)) {
-                            Text(
-                                text = message.rating,
-                                style = MaterialTheme.typography.labelLarge,
-                                modifier = if (onRate != null) {
-                                    Modifier
-                                        .clip(androidx.compose.foundation.shape.CircleShape)
-                                        .clickable { onRate.invoke() }
-                                        .padding(horizontal = 2.dp)
-                                } else Modifier
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                        }
+                        // Note: the rating smiley is no longer shown here — the "Bewerten" chip
+                        // below the bubble carries the rating (and re-opens the dialog on tap).
                         if (message.isProcessed) {
                             Icon(
                                 imageVector = Icons.Default.CheckCircle,
@@ -615,40 +601,33 @@ fun ChatBubble(
                     }
                 }
                 }
-                // Rate (Bewerten): yellow chip hanging below the bubble. Only shown when
-                // the chat allows replies (onRate != null), i.e. not for no-reply chats.
+                // Rate (Bewerten): chip hanging below the bubble with a transparent background.
+                // Unrated: a black laughing smiley with a pen (tapping opens the rating dialog).
+                // Rated: the chosen smiley replaces the pen-smiley (slightly larger). Only shown
+                // when the chat allows replies (onRate != null), i.e. not for no-reply chats.
                 if (onRate != null) {
                     Box(
                         modifier = Modifier
                             .align(if (isOutgoing) Alignment.End else Alignment.Start)
                             .padding(top = 2.dp)
                             .clip(RoundedCornerShape(4.dp))
-                            .background(Color(0xFFF9A825))
                             .clickable { onRate.invoke() }
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                            .padding(horizontal = 4.dp, vertical = 1.dp)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (com.mailchat.util.EmailRating.isValid(message.rating)) {
-                                // After rating: the chip carries the rating smiley as its icon
-                                // (tapping the chip re-opens the rating dialog to change it).
-                                Text(
-                                    text = message.rating,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Color.White
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Default.Star,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(10.dp),
-                                    tint = Color.White
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(3.dp))
+                        if (com.mailchat.util.EmailRating.isValid(message.rating)) {
+                            // After rating: the chosen smiley (a bit larger than the status-row text).
                             Text(
-                                text = stringResource(R.string.rate_email),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color.White
+                                text = message.rating,
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                        } else {
+                            Icon(
+                                painter = androidx.compose.ui.res.painterResource(R.drawable.ic_rate_smiley),
+                                contentDescription = stringResource(R.string.rate_email),
+                                modifier = Modifier.size(18.dp),
+                                // Black on light backgrounds; white in dark theme so the icon
+                                // stays visible on the dark chat background.
+                                tint = if (darkTheme) Color.White else Color.Black
                             )
                         }
                     }

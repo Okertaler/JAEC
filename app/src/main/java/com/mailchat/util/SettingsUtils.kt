@@ -771,6 +771,18 @@ object SettingsUtils {
         setAutoLocationReplyContacts(context, contacts)
     }
 
+    /**
+     * Whether any auto-reply is active for [email]: either the "away" auto-reply (global switch
+     * on and the contact is in its list) or the location auto-reply ("Wo bist Du?"). Used to show
+     * a single auto-reply badge on the contact's avatar (chat list + chat header).
+     */
+    fun isAutoReplyActive(context: Context, email: String): Boolean {
+        val key = email.trim().lowercase()
+        if (key.isBlank()) return false
+        if (getAutoLocationReply(context, key)) return true
+        return getAwayAutoReplyEnabled(context) && key in getAwayAutoReplyContacts(context)
+    }
+
 
 
     /**
