@@ -3183,9 +3183,18 @@ class ChatDetailViewModel @Inject constructor(
                         body = body,
                         bodyFormat = com.mailchat.network.BodyFormat.PLAIN,
                         // X-MailChat-Rating marks the email as a rating system email: the sync
-                        // skips it, so it does not clutter the chat (but stays readable in
-                        // Thunderbird / other mail clients).
-                        extraHeaders = mapOf("X-MailChat-Rating" to "1")
+                        // does not store it, so it does not clutter the chat (but stays readable
+                        // in Thunderbird / other mail clients). The two extra headers let the
+                        // recipient apply the rating to the message it refers to:
+                        //  - X-MailChat-Rating-Value: index of the smiley in EmailRating.ALL
+                        //    (ASCII-safe, avoids non-ASCII header-encoding issues).
+                        //  - X-MailChat-Rating-Ref: Message-ID of the rated message, used to find
+                        //    the matching local message on the recipient side.
+                        extraHeaders = mapOf(
+                            "X-MailChat-Rating" to "1",
+                            "X-MailChat-Rating-Value" to com.mailchat.util.EmailRating.ALL.indexOf(rating).toString(),
+                            "X-MailChat-Rating-Ref" to message.messageId
+                        )
                     )
                     com.mailchat.ai.AppLogger.log(appContext, "Rating $rating for '$originalSubject' sent to $ratingRecipient (id=$sentMessageId)")
                     android.widget.Toast.makeText(

@@ -208,6 +208,13 @@ class ImapPushService : Service() {
         scope.launch {
             try {
                 com.mailchat.ai.AppLogger.log(this@ImapPushService, "IMAP Push: running direct sync")
+                // Offline mode: flush the persistent outbox (emails queued while offline) on every
+                // sync tick. This is the reliable trigger that sends queued emails as soon as the
+                // connection is back — even when no offline->online transition fired (e.g. the WiFi
+                // stayed connected while the internet was down, so isOnline never went false and
+                // NetworkMonitor.onBackOnline never ran). The flush is a no-op when offline or when
+                // the outbox is empty; items that fail stay queued for the next tick.
+                com.mailchat.util.OutboxManager.flush(this@ImapPushService)
                 val result = syncEngine.syncAll()
                 if (result.errorDetails.isNotEmpty()) {
                     com.mailchat.ai.AppLogger.log(

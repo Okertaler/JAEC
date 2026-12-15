@@ -7,8 +7,9 @@ package com.mailchat.util
  *
  * The rating is stored on the [com.mailchat.data.model.Message], shown below the message in the
  * chat, and — for emails only — forwarded as a system email (plain text, readable in Thunderbird)
- * to the user's own address. The system email references the original subject + timestamp and
- * carries the smiley in its subject line. Sticky notes are rated locally only (no email).
+ * to the chat partner. The partner's app does not store the system email; its sync instead applies
+ * the rating to the message it references (matched by Message-ID via the X-MailChat-Rating-Ref
+ * header, smiley index via X-MailChat-Rating-Value). Sticky notes are rated locally only (no email).
  */
 object EmailRating {
     const val NONE = ""

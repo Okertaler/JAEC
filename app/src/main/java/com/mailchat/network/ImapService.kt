@@ -33,9 +33,15 @@ data class FetchedMessage(
     val participantEmail: String,
     val isIncoming: Boolean,
     val participants: List<String> = emptyList(),
-    // True for the app's own rating system emails (sent to the user's own address): they are
-    // invisible in the app and skipped by the sync (they stay in the mailbox for Thunderbird).
-    val isRatingEmail: Boolean = false
+    // True for the app's own rating system emails (sent to the chat partner): they are not
+    // stored in the app (they stay in the mailbox for Thunderbird), but the sync applies the
+    // rating they carry to the referenced local message (see ratingValue / ratingRef below).
+    val isRatingEmail: Boolean = false,
+    // For rating emails only: index of the smiley in EmailRating.ALL (from the
+    // X-MailChat-Rating-Value header) and the Message-ID of the rated message (from the
+    // X-MailChat-Rating-Ref header). Empty ("") for all other messages.
+    val ratingValue: String = "",
+    val ratingRef: String = ""
 )
 
 data class FetchResult(
@@ -997,9 +1003,10 @@ class ImapService @Inject constructor(
             val isEncryptedMsg = pgpMimeDecrypted || encHeader.isNotBlank() ||
                 com.mailchat.crypto.OpenPgpKeyService.isEncryptedContent(bodyFull)
 
-            // Rating system email (sent by this app to the user's own address): invisible in the
-            // app — the sync skips it entirely. Detected via the X-MailChat-Rating header, with
-            // the subject pattern as fallback (in case the server strips custom headers).
+            // Rating system email (sent by this app to the chat partner): not stored in the app —
+            // the sync applies the rating to the referenced message instead. Detected via the
+            // X-MailChat-Rating header, with the subject pattern as fallback (in case the server
+            // strips custom headers).
             val ratingHeader = try {
                 mail.getHeader("X-MailChat-Rating")?.firstOrNull() ?: ""
             } catch (e: Exception) {
@@ -1007,6 +1014,19 @@ class ImapService @Inject constructor(
             }
             val isRatingEmailMsg = ratingHeader.isNotBlank() ||
                 com.mailchat.util.EmailRating.isRatingEmail(subject)
+            // Rating payload (only meaningful for rating emails): smiley index + Message-ID of the
+            // rated message. Read defensively — a missing/garbled header just means the rating
+            // cannot be applied on this side (the email is then skipped as before).
+            val ratingValueHeader = try {
+                mail.getHeader("X-MailChat-Rating-Value")?.firstOrNull()?.trim() ?: ""
+            } catch (e: Exception) {
+                ""
+            }
+            val ratingRefHeader = try {
+                mail.getHeader("X-MailChat-Rating-Ref")?.firstOrNull()?.trim() ?: ""
+            } catch (e: Exception) {
+                ""
+            }
 
             val cc = parseAddressListHeader(mail, "Cc")
             val bcc = parseAddressListHeader(mail, "Bcc")
@@ -1043,7 +1063,9 @@ class ImapService @Inject constructor(
                 participantEmail = normalizedParticipant,
                 isIncoming = isIncoming,
                 participants = participants,
-                isRatingEmail = isRatingEmailMsg
+                isRatingEmail = isRatingEmailMsg,
+                ratingValue = ratingValueHeader,
+                ratingRef = ratingRefHeader
             )
         } catch (e: Exception) {
             null

@@ -114,12 +114,14 @@ class SyncEngine @Inject constructor(
         account: EmailAccount,
         fetchedMsg: FetchedMessage
     ): NotificationHelper.NewEmailInfo? {
-        // Rating system emails (sent by this app to the user's own address) are invisible in the
-        // app: they are never stored, so no chat, no message, no notification, no AI processing
-        // and no auto-reply. They stay in the mailbox and can be read in a regular email client
-        // (e.g. Thunderbird). A rating email that an earlier app version already stored is
-        // removed here (one-time cleanup), including the self-chat if it becomes empty.
+        // Rating system emails (sent by this app to the chat partner) are not stored in the app:
+        // no chat, no message, no notification, no AI processing and no auto-reply. They stay in
+        // the mailbox and can be read in a regular email client (e.g. Thunderbird). Instead of
+        // only skipping them, the rating they carry is applied to the local message it references
+        // (so the recipient sees the sender's smiley). A rating email that an earlier app version
+        // already stored is removed here (one-time cleanup), including the chat if it becomes empty.
         if (fetchedMsg.isRatingEmail) {
+            applyRatingFromEmail(fetchedMsg)
             val msgId = fetchedMsg.message.messageId
             if (msgId.isNotBlank()) {
                 messageRepository.findByMessageId(msgId)?.let { removeStoredRatingEmail(it) }
@@ -299,6 +301,29 @@ class SyncEngine @Inject constructor(
                 timestamp = fetchedMsg.message.timestamp
             )
         } else null
+    }
+
+    /**
+     * Applies the rating carried by a rating system email to the local message it references
+     * (matched by Message-ID from the X-MailChat-Rating-Ref header). The smiley index (from the
+     * X-MailChat-Rating-Value header) is mapped back through [com.mailchat.util.EmailRating.ALL].
+     * Does nothing when the headers are missing/garbled or the referenced message is not stored.
+     */
+    private suspend fun applyRatingFromEmail(fetchedMsg: FetchedMessage) {
+        val ref = fetchedMsg.ratingRef
+        val idx = fetchedMsg.ratingValue.toIntOrNull() ?: return
+        if (ref.isBlank() || idx !in com.mailchat.util.EmailRating.ALL.indices) return
+        try {
+            val target = messageRepository.findByMessageId(ref) ?: return
+            val rating = com.mailchat.util.EmailRating.ALL[idx]
+            messageRepository.updateMessage(target.copy(rating = rating))
+            com.mailchat.ai.AppLogger.log(
+                context,
+                "Rating $rating applied to '${target.subject.take(40)}' (ref=$ref)"
+            )
+        } catch (e: Exception) {
+            android.util.Log.w("MailchatSync", "applying rating from email failed", e)
+        }
     }
 
     /**
