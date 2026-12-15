@@ -179,6 +179,7 @@ object ConfigBackupUtils {
         settings.put("openpgpAutoLookup", com.mailchat.crypto.OpenPgpKeyService.isAutoLookupEnabled(context))
         settings.put("openpgpWriteBackSent", com.mailchat.crypto.OpenPgpKeyService.isAutoWriteBackEnabled(context))
         settings.put("openpgpWriteBackInbox", com.mailchat.crypto.OpenPgpKeyService.isAutoWriteBackInboxEnabled(context))
+        settings.put("openpgpEncryptSubject", com.mailchat.crypto.OpenPgpKeyService.isEncryptSubjectEnabled(context))
         // Further settings (previously not backed up).
         settings.put("aiAutoRealNames", SettingsUtils.getAiAutoRealNames(context))
         settings.put("widgetOpenMode", SettingsUtils.getWidgetOpenMode(context))
@@ -202,22 +203,75 @@ object ConfigBackupUtils {
         }
         settings.put("customTags", tagsArr)
 
-        // Per-contact auto-reply "Wo bist Du?" settings (location + weather).
+        // Per-contact auto-reply settings. Location + weather + away are stored as central contact
+        // lists (StringSets); the map toggle is a per-contact boolean (auto_map_<email>). The old
+        // per-contact boolean keys (auto_location_reply_<email>, auto_weather_<email>) were migrated
+        // into the StringSets and removed, so the lists below are the source of truth.
         val mainPrefs = context.getSharedPreferences("mailchat_prefs", android.content.Context.MODE_PRIVATE)
-        val autoLocation = JSONObject()
-        val autoWeather = JSONObject()
+        val autoLocationArr = JSONArray()
+        SettingsUtils.getAutoLocationReplyContacts(context).forEach { autoLocationArr.put(it) }
+        settings.put("autoLocationContacts", autoLocationArr)
+        val autoWeatherArr = JSONArray()
+        SettingsUtils.getAutoWeatherReplyContacts(context).forEach { autoWeatherArr.put(it) }
+        settings.put("autoWeatherContacts", autoWeatherArr)
+        val autoMap = JSONObject()
         for ((key, value) in mainPrefs.all) {
-            when {
-                key.startsWith("auto_location_reply_") -> {
-                    if (value is Boolean && value) autoLocation.put(key.removePrefix("auto_location_reply_"), true)
-                }
-                key.startsWith("auto_weather_") -> {
-                    if (value is Boolean && value) autoWeather.put(key.removePrefix("auto_weather_"), true)
-                }
+            if (key.startsWith("auto_map_") && value == true) {
+                autoMap.put(key.removePrefix("auto_map_"), true)
             }
         }
-        if (autoLocation.length() > 0) settings.put("autoLocationReply", autoLocation)
-        if (autoWeather.length() > 0) settings.put("autoWeather", autoWeather)
+        if (autoMap.length() > 0) settings.put("autoMapContacts", autoMap)
+        // Away auto-reply: global switch + message + per-contact list + already-replied ids
+        // (the id list prevents re-replying to old messages after a restore).
+        settings.put("awayAutoReplyEnabled", SettingsUtils.getAwayAutoReplyEnabled(context))
+        settings.put("awayAutoReplyMessage", SettingsUtils.getAwayAutoReplyMessage(context))
+        val awayArr = JSONArray()
+        SettingsUtils.getAwayAutoReplyContacts(context).forEach { awayArr.put(it) }
+        settings.put("awayAutoReplyContacts", awayArr)
+        val awayRepliedIds = JSONArray()
+        SettingsUtils.getAwayAutoRepliedMessageIds(context).forEach { awayRepliedIds.put(it) }
+        settings.put("awayAutoRepliedMsgIds", awayRepliedIds)
+
+        // Device security + misc user settings (previously not backed up).
+        settings.put("delayedSendMode", SettingsUtils.getDelayedSendMode(context))
+        settings.put("blockScreenshots", SettingsUtils.isBlockScreenshotsEnabled(context))
+        settings.put("lockSettings", SettingsUtils.isLockSettingsEnabled(context))
+        settings.put("lockApp", SettingsUtils.isLockAppEnabled(context))
+        settings.put("quickRepliesEnabled", SettingsUtils.getQuickRepliesEnabled(context))
+        settings.put("notificationMasking", SettingsUtils.isNotificationMaskingEnabled(context))
+
+        // Email templates (subject + body) and assistant prompt suggestions (user-editable).
+        val templatesArr = JSONArray()
+        SettingsUtils.getTemplates(context).forEach { t ->
+            val o = JSONObject()
+            o.put("subject", t.subject)
+            o.put("body", t.body)
+            templatesArr.put(o)
+        }
+        settings.put("emailTemplates", templatesArr)
+        val promptsArr = JSONArray()
+        SettingsUtils.getAssistantPrompts(context).forEach { p ->
+            val o = JSONObject()
+            o.put("name", p.name)
+            o.put("prompt", p.prompt)
+            promptsArr.put(o)
+        }
+        settings.put("assistantPrompts", promptsArr)
+
+        // Per-chat sender account + selected reply recipient (keyed by chat key; the database is
+        // restored alongside, so the account ids in the keys stay valid).
+        val chatSenders = JSONObject()
+        val chatRecipients = JSONObject()
+        for ((key, value) in mainPrefs.all) {
+            when {
+                key.startsWith("sender_account_id_chat_") && value is Long && value != 0L ->
+                    chatSenders.put(key.removePrefix("sender_account_id_chat_"), value)
+                key.startsWith("selected_recipient_chat_") && value is String ->
+                    chatRecipients.put(key.removePrefix("selected_recipient_chat_"), value)
+            }
+        }
+        if (chatSenders.length() > 0) settings.put("chatSenderAccounts", chatSenders)
+        if (chatRecipients.length() > 0) settings.put("chatSelectedRecipients", chatRecipients)
 
         val composeWords = JSONArray()
         SettingsUtils.getPreviousComposeWords(context).forEach { composeWords.put(it) }
@@ -425,6 +479,9 @@ object ConfigBackupUtils {
         if (settings.has("openpgpWriteBackInbox")) {
             com.mailchat.crypto.OpenPgpKeyService.setAutoWriteBackInboxEnabled(context, settings.getBoolean("openpgpWriteBackInbox"))
         }
+        if (settings.has("openpgpEncryptSubject")) {
+            com.mailchat.crypto.OpenPgpKeyService.setEncryptSubjectEnabled(context, settings.getBoolean("openpgpEncryptSubject"))
+        }
         // Further settings (previously not backed up).
         if (settings.has("aiAutoRealNames")) {
             SettingsUtils.setAiAutoRealNames(context, settings.getBoolean("aiAutoRealNames"))
@@ -466,21 +523,97 @@ object ConfigBackupUtils {
         val prefs = context.getSharedPreferences("mailchat_prefs", Context.MODE_PRIVATE)
         val editor = prefs.edit()
 
-        // Per-contact auto-reply "Wo bist Du?" settings (location + weather).
-        val autoLocation = settings.optJSONObject("autoLocationReply")
-        if (autoLocation != null) {
-            val keys = autoLocation.keys()
+        // Per-contact auto-reply settings (location + weather + map + away). New format: central
+        // contact lists as JSON arrays, per-contact map booleans, and the away global switch/message.
+        settings.optJSONArray("autoLocationContacts")?.let { arr ->
+            SettingsUtils.setAutoLocationReplyContacts(context, (0 until arr.length()).map { arr.getString(it) }.toSet())
+        }
+        settings.optJSONArray("autoWeatherContacts")?.let { arr ->
+            SettingsUtils.setAutoWeatherReplyContacts(context, (0 until arr.length()).map { arr.getString(it) }.toSet())
+        }
+        settings.optJSONObject("autoMapContacts")?.let { obj ->
+            val keys = obj.keys()
             while (keys.hasNext()) {
                 val email = keys.next()
-                editor.putBoolean("auto_location_reply_" + email, autoLocation.getBoolean(email))
+                SettingsUtils.setAutoMap(context, email, obj.getBoolean(email))
             }
         }
-        val autoWeather = settings.optJSONObject("autoWeather")
-        if (autoWeather != null) {
-            val keys = autoWeather.keys()
+        if (settings.has("awayAutoReplyEnabled")) {
+            SettingsUtils.setAwayAutoReplyEnabled(context, settings.getBoolean("awayAutoReplyEnabled"))
+        }
+        if (settings.has("awayAutoReplyMessage")) {
+            SettingsUtils.setAwayAutoReplyMessage(context, settings.optString("awayAutoReplyMessage"))
+        }
+        settings.optJSONArray("awayAutoReplyContacts")?.let { arr ->
+            SettingsUtils.setAwayAutoReplyContacts(context, (0 until arr.length()).map { arr.getString(it) }.toSet())
+        }
+        settings.optJSONArray("awayAutoRepliedMsgIds")?.let { arr ->
+            val ids = (0 until arr.length()).map { arr.getString(it) }
+            for (id in ids) SettingsUtils.addAwayAutoRepliedMessageId(context, id)
+        }
+        // Device security + misc user settings (previously not backed up).
+        if (settings.has("delayedSendMode")) SettingsUtils.setDelayedSendMode(context, settings.optString("delayedSendMode"))
+        if (settings.has("blockScreenshots")) SettingsUtils.setBlockScreenshotsEnabled(context, settings.getBoolean("blockScreenshots"))
+        if (settings.has("lockSettings")) SettingsUtils.setLockSettingsEnabled(context, settings.getBoolean("lockSettings"))
+        if (settings.has("lockApp")) SettingsUtils.setLockAppEnabled(context, settings.getBoolean("lockApp"))
+        if (settings.has("quickRepliesEnabled")) SettingsUtils.setQuickRepliesEnabled(context, settings.getBoolean("quickRepliesEnabled"))
+        if (settings.has("notificationMasking")) SettingsUtils.setNotificationMaskingEnabled(context, settings.getBoolean("notificationMasking"))
+        // Email templates + assistant prompts (user-editable).
+        settings.optJSONArray("emailTemplates")?.let { arr ->
+            val templates = (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i)
+                SettingsUtils.Template(o.getString("subject"), o.getString("body"))
+            }
+            SettingsUtils.saveTemplates(context, templates)
+        }
+        settings.optJSONArray("assistantPrompts")?.let { arr ->
+            val prompts = (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i)
+                SettingsUtils.AssistantPrompt(o.getString("name"), o.getString("prompt"))
+            }
+            SettingsUtils.saveAssistantPrompts(context, prompts)
+        }
+        // Per-chat sender account + selected reply recipient.
+        settings.optJSONObject("chatSenderAccounts")?.let { obj ->
+            val keys = obj.keys()
+            while (keys.hasNext()) {
+                val chatKey = keys.next()
+                SettingsUtils.setChatSenderAccountId(context, chatKey, obj.getLong(chatKey))
+            }
+        }
+        settings.optJSONObject("chatSelectedRecipients")?.let { obj ->
+            val keys = obj.keys()
+            while (keys.hasNext()) {
+                val chatKey = keys.next()
+                SettingsUtils.setChatSelectedRecipient(context, chatKey, obj.getString(chatKey))
+            }
+        }
+        // Backward compatibility: very old backups stored location/weather as per-contact boolean
+        // objects (autoLocationReply / autoWeather). Merge those contacts into the central lists.
+        settings.optJSONObject("autoLocationReply")?.let { obj ->
+            val keys = obj.keys()
+            val emails = mutableListOf<String>()
             while (keys.hasNext()) {
                 val email = keys.next()
-                editor.putBoolean("auto_weather_" + email, autoWeather.getBoolean(email))
+                if (obj.optBoolean(email)) emails.add(email)
+            }
+            if (emails.isNotEmpty()) {
+                val current = SettingsUtils.getAutoLocationReplyContacts(context).toMutableSet()
+                current.addAll(emails)
+                SettingsUtils.setAutoLocationReplyContacts(context, current)
+            }
+        }
+        settings.optJSONObject("autoWeather")?.let { obj ->
+            val keys = obj.keys()
+            val emails = mutableListOf<String>()
+            while (keys.hasNext()) {
+                val email = keys.next()
+                if (obj.optBoolean(email)) emails.add(email)
+            }
+            if (emails.isNotEmpty()) {
+                val current = SettingsUtils.getAutoWeatherReplyContacts(context).toMutableSet()
+                current.addAll(emails)
+                SettingsUtils.setAutoWeatherReplyContacts(context, current)
             }
         }
 
