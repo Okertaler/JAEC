@@ -152,19 +152,15 @@ fun RichTextEditor(
                             }
                             else -> {
                                 // All other commands (bold, italic, underline, strikethrough,
-                                // text color, font size/family, alignment, lists): when text is
-                                // selected the formatting applies to that selection. When nothing
-                                // is selected the caret stays collapsed, so the browser's
-                                // contentEditable state makes the formatting apply to future text
+                                // text color, font size/family, alignment, lists): execFormat
+                                // restores the last caret/selection and applies the format to
+                                // that selection — or, when nothing is selected, sets the
+                                // browser's pending-format state so it applies to future text
                                 // input instead of reformatting the whole message.
                                 if (value != null) {
-                                    "document.getElementById('editor').focus();" +
-                                        "document.execCommand('$cmd', false, ${JSONObject.quote(value)});" +
-                                        "notify();"
+                                    "execFormat('$cmd', ${JSONObject.quote(value)});"
                                 } else {
-                                    "document.getElementById('editor').focus();" +
-                                        "document.execCommand('$cmd', false);" +
-                                        "notify();"
+                                    "execFormat('$cmd', null);"
                                 }
                             }
                         }
@@ -475,6 +471,44 @@ private fun buildEditorHtml(initialContent: String, placeholder: String, darkThe
                 reportHeight();
             }
             var ed = document.getElementById('editor');
+            // Remember the last caret/selection inside the editor. Tapping a toolbar button
+            // takes focus away from the WebView, and the browser may then restore a wrong (or
+            // spurious whole-content) selection — which would reformat the whole message. The
+            // saved range is the source of truth for where the user actually was.
+            var _savedRange = null;
+            function saveSelection() {
+                var sel = window.getSelection();
+                if (sel && sel.rangeCount > 0) {
+                    var range = sel.getRangeAt(0);
+                    if (ed.contains(range.startContainer) && ed.contains(range.endContainer)) {
+                        _savedRange = range.cloneRange();
+                    }
+                }
+            }
+            // Execute a formatting command from the toolbar. The saved caret/selection is
+            // restored first. With a selection the format applies to it; without one the command
+            // sets the browser's pending-format state, so it applies to future text input instead
+            // of reformatting the whole message.
+            function execFormat(cmd, value) {
+                ed.focus();
+                var sel = window.getSelection();
+                if (_savedRange) {
+                    sel.removeAllRanges();
+                    sel.addRange(_savedRange);
+                } else if (sel && sel.rangeCount > 0 && !sel.isCollapsed) {
+                    // No saved selection but a selection exists — it may be spurious (created
+                    // when the WebView re-focused). Collapse it so we never reformat everything.
+                    sel.collapseToEnd();
+                }
+                if (value !== null && value !== undefined) {
+                    document.execCommand(cmd, false, value);
+                } else {
+                    document.execCommand(cmd, false);
+                }
+                notify();
+            }
+            document.addEventListener('selectionchange', saveSelection);
+            ed.addEventListener('blur', saveSelection);
             ed.addEventListener('input', notify);
             ed.addEventListener('keyup', notify);
             ed.addEventListener('mouseup', notify);
