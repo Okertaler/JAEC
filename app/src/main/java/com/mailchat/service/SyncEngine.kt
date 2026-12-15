@@ -309,12 +309,27 @@ class SyncEngine @Inject constructor(
      * X-MailChat-Rating-Value header) is mapped back through [com.mailchat.util.EmailRating.ALL].
      * Does nothing when the headers are missing/garbled or the referenced message is not stored.
      */
-    private suspend fun applyRatingFromEmail(fetchedMsg: FetchedMessage) {
+    internal suspend fun applyRatingFromEmail(fetchedMsg: FetchedMessage) {
         val ref = fetchedMsg.ratingRef
-        val idx = fetchedMsg.ratingValue.toIntOrNull() ?: return
-        if (ref.isBlank() || idx !in com.mailchat.util.EmailRating.ALL.indices) return
+        val idx = fetchedMsg.ratingValue.toIntOrNull()
+        if (idx == null || ref.isBlank() || idx !in com.mailchat.util.EmailRating.ALL.indices) {
+            com.mailchat.ai.AppLogger.log(
+                context,
+                "Rating email ignored (bad headers: ref='${ref.take(30)}', value='${fetchedMsg.ratingValue}')"
+            )
+            return
+        }
         try {
-            val target = messageRepository.findByMessageId(ref) ?: return
+            val target = messageRepository.findByMessageId(ref)
+            if (target == null) {
+                // Most common silent failure: the referenced message is not stored locally (e.g. it
+                // was sent while offline and never got its real Message-ID, or it was deleted).
+                com.mailchat.ai.AppLogger.log(
+                    context,
+                    "Rating email: no local message for ref='${ref.take(40)}'"
+                )
+                return
+            }
             val rating = com.mailchat.util.EmailRating.ALL[idx]
             messageRepository.updateMessage(target.copy(rating = rating))
             com.mailchat.ai.AppLogger.log(

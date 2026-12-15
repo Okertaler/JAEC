@@ -78,6 +78,7 @@ class ChatListViewModel @Inject constructor(
     private val syncStateDao: com.mailchat.data.dao.SyncStateDao,
     private val autoReplyService: com.mailchat.service.AutoReplyService,
     private val pollProcessor: com.mailchat.service.PollProcessor,
+    private val syncEngine: com.mailchat.service.SyncEngine,
     private val outboxDao: com.mailchat.data.dao.OutboxDao,
     @ApplicationContext private val appContext: Context
 ) : ViewModel() {
@@ -322,8 +323,13 @@ class ChatListViewModel @Inject constructor(
         account: EmailAccount,
         fetchedMsg: com.mailchat.network.FetchedMessage
     ): NotificationHelper.NewEmailInfo? {
-        // Rating system emails (sent to the user's own address) are invisible in the app.
-        if (fetchedMsg.isRatingEmail) return null
+        // Rating system emails are invisible in the app, but the rating they carry must still be
+        // applied to the referenced local message — same as the background SyncEngine path. Without
+        // this, a rating fetched during a foreground sync was silently dropped.
+        if (fetchedMsg.isRatingEmail) {
+            syncEngine.applyRatingFromEmail(fetchedMsg)
+            return null
+        }
         val msgId = fetchedMsg.message.messageId
         if (msgId.isNotBlank()) {
             if (messageRepository.countByMessageId(msgId) > 0) return null
