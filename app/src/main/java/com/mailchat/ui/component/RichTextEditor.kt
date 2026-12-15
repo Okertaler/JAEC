@@ -151,22 +151,18 @@ fun RichTextEditor(
                                     "notify();"
                             }
                             else -> {
-                                // All other commands: if no text is selected, select the entire
-                                // content first so the formatting is applied to the whole text
-                                // (the user expects this).
-                                val selectAllFirst = "var _sel = window.getSelection();" +
-                                    "if (!_sel || _sel.isCollapsed) {" +
-                                    "var _ed = document.getElementById('editor'); _ed.focus();" +
-                                    "var _r = document.createRange(); _r.selectNodeContents(_ed);" +
-                                    "_sel.removeAllRanges(); _sel.addRange(_r);}"
+                                // All other commands (bold, italic, underline, strikethrough,
+                                // text color, font size/family, alignment, lists): when text is
+                                // selected the formatting applies to that selection. When nothing
+                                // is selected the caret stays collapsed, so the browser's
+                                // contentEditable state makes the formatting apply to future text
+                                // input instead of reformatting the whole message.
                                 if (value != null) {
-                                    selectAllFirst +
-                                        "document.getElementById('editor').focus();" +
+                                    "document.getElementById('editor').focus();" +
                                         "document.execCommand('$cmd', false, ${JSONObject.quote(value)});" +
                                         "notify();"
                                 } else {
-                                    selectAllFirst +
-                                        "document.getElementById('editor').focus();" +
+                                    "document.getElementById('editor').focus();" +
                                         "document.execCommand('$cmd', false);" +
                                         "notify();"
                                 }
