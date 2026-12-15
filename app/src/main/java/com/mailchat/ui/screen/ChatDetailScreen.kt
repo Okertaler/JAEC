@@ -1359,6 +1359,11 @@ fun ChatDetailScreen(
                 ComposeBar(
                     text = uiState.composeText,
                     onTextChange = viewModel::onComposeTextChange,
+                    onClear = {
+                        viewModel.onComposeTextChange("")
+                        selectedSubject = ""
+                        viewModel.onSubjectChange("")
+                    },
                     attachments = uiState.composeAttachments,
                     onRemoveAttachment = viewModel::removeComposeAttachment,
                     onRemoveAllAttachments = viewModel::removeAllComposeAttachments,
@@ -7213,6 +7218,7 @@ private fun CircleIconButton(
 private fun ComposeBar(
     text: String,
     onTextChange: (String) -> Unit,
+    onClear: () -> Unit,
     attachments: List<File>,
     onRemoveAttachment: (File) -> Unit,
     onRemoveAllAttachments: () -> Unit,
@@ -7491,8 +7497,10 @@ private fun ComposeBar(
                 }
 
                 // Clear text (X) — always visible, greyed out when the field is empty.
+                // Clears the message text AND the subject (onClear), so a fresh compose
+                // starts from a clean slate.
                 CircleIconButton(
-                    onClick = { onTextChange("") },
+                    onClick = onClear,
                     icon = Icons.Default.Close,
                     contentDescription = stringResource(R.string.clear_text),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
