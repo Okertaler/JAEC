@@ -22,7 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.SmartToy
+import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material3.Checkbox
@@ -234,12 +234,12 @@ fun ChatListItem(
                     )
                 }
                 if (autoReplyActive) {
-                    // Auto-reply robot: bottom-right, pushed just outside the circular photo
-                    // (offset 5dp) so it reads as a separate indicator, not part of the image.
+                    // Auto-reply car (black): bottom-right, pushed just outside the circular
+                    // photo (offset 5dp) so it reads as a separate indicator, not part of the image.
                     Icon(
-                        Icons.Default.SmartToy,
+                        Icons.Default.DirectionsCar,
                         contentDescription = null,
-                        tint = Color(0xFF128C7E),
+                        tint = Color.Black,
                         modifier = Modifier
                             .size(13.dp)
                             .align(Alignment.BottomEnd)

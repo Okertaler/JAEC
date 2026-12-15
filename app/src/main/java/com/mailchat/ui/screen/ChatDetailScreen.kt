@@ -76,7 +76,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Label
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.SmartToy
+import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.MarkEmailRead
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MoreVert
@@ -658,12 +658,12 @@ fun ChatDetailScreen(
                                         )
                                     }
                                     if (autoReplyActive) {
-                                        // Auto-reply robot: bottom-right, pushed just outside the
-                                        // circular photo so it reads as a separate indicator.
+                                        // Auto-reply car (black): bottom-right, pushed just outside
+                                        // the circular photo so it reads as a separate indicator.
                                         Icon(
-                                            Icons.Default.SmartToy,
+                                            Icons.Default.DirectionsCar,
                                             contentDescription = null,
-                                            tint = Color(0xFF128C7E),
+                                            tint = Color.Black,
                                             modifier = Modifier
                                                 .size(12.dp)
                                                 .align(Alignment.BottomEnd)
@@ -3716,16 +3716,22 @@ fun ChatDetailScreen(
                     if (!isGroup) {
                         val mainParticipant = (uiState.chat?.participantEmail ?: "").trim().lowercase()
                         if (mainParticipant.isNotBlank()) {
-                            var autoLocation by remember(mainParticipant) {
+                            // SharedPreferences are not observable by Compose. Reading the version
+                            // counter (bumped by every auto-reply setter) re-keys the remembered
+                            // states below, so the icons always reflect the current settings — even
+                            // when auto-reply is switched off outside this dialog. Without this the
+                            // dialog could keep showing a stale "on" icon after auto-reply was disabled.
+                            val autoReplyVersion = com.mailchat.util.SettingsUtils.autoReplySettingsVersion.value
+                            var autoLocation by remember(mainParticipant, autoReplyVersion) {
                                 mutableStateOf(com.mailchat.util.SettingsUtils.getAutoLocationReply(context, mainParticipant))
                             }
-                            var autoWeather by remember(mainParticipant) {
+                            var autoWeather by remember(mainParticipant, autoReplyVersion) {
                                 mutableStateOf(com.mailchat.util.SettingsUtils.getAutoWeather(context, mainParticipant))
                             }
-                            var autoMap by remember(mainParticipant) {
+                            var autoMap by remember(mainParticipant, autoReplyVersion) {
                                 mutableStateOf(com.mailchat.util.SettingsUtils.getAutoMap(context, mainParticipant))
                             }
-                            var autoAway by remember(mainParticipant) {
+                            var autoAway by remember(mainParticipant, autoReplyVersion) {
                                 mutableStateOf(mainParticipant in com.mailchat.util.SettingsUtils.getAwayAutoReplyContacts(context))
                             }
                             var showWeatherWarning by remember { mutableStateOf(false) }
