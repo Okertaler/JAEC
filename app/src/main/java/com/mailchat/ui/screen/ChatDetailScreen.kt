@@ -634,7 +634,7 @@ fun ChatDetailScreen(
                                             modifier = Modifier
                                                 .size(12.dp)
                                                 .align(Alignment.BottomStart)
-                                                .offset(x = 2.dp, y = 2.dp)
+                                                .offset(x = (-6).dp, y = 6.dp)
                                                 .background(Color.White, CircleShape)
                                         )
                                     }
@@ -649,7 +649,7 @@ fun ChatDetailScreen(
                                             modifier = Modifier
                                                 .size(12.dp)
                                                 .align(Alignment.BottomStart)
-                                                .offset(x = 2.dp, y = 2.dp)
+                                                .offset(x = (-6).dp, y = 6.dp)
                                         )
                                     }
                                     if (autoReplyActive) {

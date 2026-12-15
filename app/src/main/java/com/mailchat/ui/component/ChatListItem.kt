@@ -185,9 +185,11 @@ fun ChatListItem(
                     )
                 }
             }
-            // Auto-reply "Wo bist Du?" indicators (1:1 chats only): location bottom-left,
-            // weather bottom-right — same as on the chat detail screen. Drawn last so they
-            // are always in the foreground (on top of the photo and the custom-tag badge).
+            // Auto-reply "Wo bist Du?" indicators (1:1 chats only): location and weather at
+            // the bottom-left, at the same height and distance as the auto-reply badge on
+            // the bottom-right (mirrored offsets) — same as on the chat detail screen.
+            // Drawn last so they are always in the foreground (on top of the photo and the
+            // custom-tag badge).
             if (!isGroup) {
                 val mainParticipant = chat.participantEmail.trim().lowercase()
                 val autoLocationEnabled = mainParticipant.isNotBlank() &&
@@ -205,7 +207,7 @@ fun ChatListItem(
                         modifier = Modifier
                             .size(15.dp)
                             .align(Alignment.BottomStart)
-                            .offset(x = (-2).dp, y = 2.dp)
+                            .offset(x = (-5).dp, y = 5.dp)
                             .background(Color.White, CircleShape)
                     )
                 }
@@ -219,7 +221,7 @@ fun ChatListItem(
                         modifier = Modifier
                             .size(15.dp)
                             .align(Alignment.BottomStart)
-                            .offset(x = (-2).dp, y = 2.dp)
+                            .offset(x = (-5).dp, y = 5.dp)
                     )
                 }
                 if (autoReplyActive) {
