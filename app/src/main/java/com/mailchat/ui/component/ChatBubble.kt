@@ -102,6 +102,11 @@ fun ChatBubble(
         else -> isSystemInDarkTheme()
     }
     val cleanBody = remember(message.body) { message.body.stripHtml().normalizeWhitespace() }
+    // The custom-tag field may hold a comma-separated list; the badge below the bubble shows
+    // only the first tag (the full list stays available in the tag dialogs).
+    val firstTag = remember(message.customTag) {
+        message.customTag.split(",").map { it.trim() }.firstOrNull { it.isNotBlank() } ?: ""
+    }
     val isPgpKeyEmail = remember(message.bodyFull) { message.bodyFull.contains("MAILCHAT_PGP:") }
     // Sticky notes always show their own text — never an AI summary (they are local notes,
     // not emails, and must not be summarized).
@@ -220,7 +225,7 @@ fun ChatBubble(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier
                         .align(if (isOutgoing) Alignment.End else Alignment.Start)
-                        .then(if (message.isSpam || message.summary.isNotBlank() || message.customTag.isNotBlank() || isEncrypted || message.isStickyNote || authVerified) Modifier.padding(bottom = 2.dp) else Modifier)
+                        .then(if (message.isSpam || message.summary.isNotBlank() || firstTag.isNotBlank() || isEncrypted || message.isStickyNote || authVerified) Modifier.padding(bottom = 2.dp) else Modifier)
                 ) {
                     // Sticky note (Notizzettel): local note, never sent as an email.
                     if (message.isStickyNote) {
@@ -369,7 +374,7 @@ fun ChatBubble(
                             )
                         }
                     }
-                    if (message.customTag.isNotBlank()) {
+                    if (firstTag.isNotBlank()) {
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(4.dp))
@@ -377,7 +382,7 @@ fun ChatBubble(
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Text(
-                                text = message.customTag,
+                                text = firstTag,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = Color.White
                             )

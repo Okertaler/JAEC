@@ -86,6 +86,11 @@ fun ChatListItem(
             subject
         }.ifBlank { chat.participantEmail }
     }
+    // The custom-tag field may hold a comma-separated list; the avatar badge shows only the
+    // first tag (the full list stays available in the tag dialogs).
+    val firstTag = remember(customTag) {
+        customTag.split(",").map { it.trim() }.firstOrNull { it.isNotBlank() } ?: ""
+    }
 
     Row(
         modifier = modifier
@@ -168,7 +173,7 @@ fun ChatListItem(
                         .background(Color.White, CircleShape)
                 )
             }
-            if (customTag.isNotBlank()) {
+            if (firstTag.isNotBlank()) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -177,7 +182,7 @@ fun ChatListItem(
                         .padding(horizontal = 4.dp, vertical = 1.dp)
                 ) {
                     Text(
-                        text = customTag,
+                        text = firstTag,
                         style = MaterialTheme.typography.labelSmall,
                         color = Color.White,
                         fontSize = androidx.compose.ui.unit.TextUnit(8f, androidx.compose.ui.unit.TextUnitType.Sp),

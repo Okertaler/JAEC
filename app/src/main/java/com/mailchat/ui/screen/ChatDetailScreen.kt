@@ -1199,6 +1199,7 @@ fun ChatDetailScreen(
                                 subjectListState.scrollToItem(chatSubjects.size - 1)
                             }
                         }
+                        val templates = remember { com.mailchat.util.SettingsUtils.getTemplates(context) }
                         Dialog(
                             onDismissRequest = { showSubjectDropdown = false },
                             properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -1240,6 +1241,73 @@ fun ChatDetailScreen(
                                                         Icons.Default.Check,
                                                         contentDescription = null,
                                                         tint = MaterialTheme.colorScheme.primary
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        // Templates (Vorlagen): applying one mail-merges its subject
+                                        // and body with the chat partner's contact data — same as the
+                                        // template menu in the full compose screen.
+                                        if (templates.isNotEmpty()) {
+                                            item {
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(top = 8.dp, bottom = 4.dp),
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .weight(1f)
+                                                            .height(1.dp)
+                                                            .background(MaterialTheme.colorScheme.outlineVariant)
+                                                    )
+                                                    Text(
+                                                        text = stringResource(R.string.templates),
+                                                        style = MaterialTheme.typography.labelMedium,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        modifier = Modifier.padding(horizontal = 8.dp)
+                                                    )
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .weight(1f)
+                                                            .height(1.dp)
+                                                            .background(MaterialTheme.colorScheme.outlineVariant)
+                                                    )
+                                                }
+                                            }
+                                            items(templates) { template ->
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .clip(RoundedCornerShape(10.dp))
+                                                        .clickable {
+                                                            showSubjectDropdown = false
+                                                            val contactEmail =
+                                                                uiState.chat?.participantEmail?.takeIf { it.isNotBlank() } ?: ""
+                                                            scope.launch {
+                                                                val (subj, body) = viewModel.mergeTemplate(template, contactEmail)
+                                                                selectedSubject = subj
+                                                                viewModel.onSubjectChange(subj)
+                                                                viewModel.onComposeTextChange(body)
+                                                            }
+                                                        }
+                                                        .padding(8.dp),
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Icon(
+                                                        Icons.Default.Description,
+                                                        contentDescription = null,
+                                                        tint = MaterialTheme.colorScheme.primary,
+                                                        modifier = Modifier.size(16.dp)
+                                                    )
+                                                    Spacer(modifier = Modifier.width(8.dp))
+                                                    Text(
+                                                        text = template.subject.ifBlank {
+                                                            stringResource(R.string.template_no_subject)
+                                                        },
+                                                        style = MaterialTheme.typography.bodyMedium,
+                                                        modifier = Modifier.weight(1f)
                                                     )
                                                 }
                                             }
