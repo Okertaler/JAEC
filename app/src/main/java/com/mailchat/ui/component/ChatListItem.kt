@@ -197,6 +197,10 @@ fun ChatListItem(
             // custom-tag badge).
             if (!isGroup) {
                 val mainParticipant = chat.participantEmail.trim().lowercase()
+                // Subscribe to auto-reply settings changes so the badges below update
+                // immediately when the user toggles auto-reply on/off (SharedPreferences
+                // are not observable by Compose — see SettingsUtils.autoReplySettingsVersion).
+                com.mailchat.util.SettingsUtils.autoReplySettingsVersion.value
                 val autoLocationEnabled = mainParticipant.isNotBlank() &&
                     com.mailchat.util.SettingsUtils.getAutoLocationReply(context, mainParticipant)
                 val autoWeatherEnabled = autoLocationEnabled &&

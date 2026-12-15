@@ -1,6 +1,7 @@
 package com.mailchat.util
 
 import android.content.Context
+import androidx.compose.runtime.mutableStateOf
 
 object SettingsUtils {
 
@@ -24,6 +25,15 @@ object SettingsUtils {
     const val DELAYED_SEND_TEN_SECONDS = "ten_seconds"
     const val DELAYED_SEND_ONE_MINUTE = "one_minute"
     const val DELAYED_SEND_ASK = "ask"
+
+    /**
+     * Bumped whenever an auto-reply-related setting changes (location/weather contact lists,
+     * away switch, away contact list). UI composables that render the auto-reply badges read
+     * [autoReplySettingsVersion] to subscribe to these changes: SharedPreferences are not
+     * observable by Compose, so without this the badges would linger after switching
+     * auto-reply off (they would only refresh on the next unrelated recomposition).
+     */
+    val autoReplySettingsVersion = mutableStateOf(0)
 
     fun getActiveChatId(context: Context): Long =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -734,6 +744,7 @@ object SettingsUtils {
             .edit()
             .putStringSet("auto_location_reply_contacts", contacts.map { it.trim().lowercase() }.toSet())
             .apply()
+        autoReplySettingsVersion.value++
     }
 
     /**
@@ -750,6 +761,7 @@ object SettingsUtils {
             .edit()
             .putStringSet("auto_weather_reply_contacts", contacts.map { it.trim().lowercase() }.toSet())
             .apply()
+        autoReplySettingsVersion.value++
     }
 
     /**
@@ -922,6 +934,7 @@ object SettingsUtils {
     fun setAwayAutoReplyEnabled(context: Context, enabled: Boolean) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putBoolean("away_auto_reply_enabled", enabled).apply()
+        autoReplySettingsVersion.value++
     }
 
     fun getAwayAutoReplyMessage(context: Context): String =
@@ -943,6 +956,7 @@ object SettingsUtils {
             .edit()
             .putStringSet("away_auto_reply_contacts", contacts.map { it.trim().lowercase() }.toSet())
             .apply()
+        autoReplySettingsVersion.value++
     }
 
     /**

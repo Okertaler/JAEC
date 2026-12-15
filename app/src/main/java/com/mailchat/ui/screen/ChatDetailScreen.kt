@@ -581,6 +581,11 @@ fun ChatDetailScreen(
                                 val isNoReply = com.mailchat.util.EmailGrouping.isNoReplyEmail(uiState.chat?.participantEmail ?: "")
                                 // Auto-reply "Wo bist Du?" indicators on the contact photo.
                                 val mainParticipant = (uiState.chat?.participantEmail ?: "").trim().lowercase()
+                                // Subscribe to auto-reply settings changes so the badges on the
+                                // contact photo update immediately when auto-reply is toggled
+                                // (SharedPreferences are not observable by Compose — see
+                                // SettingsUtils.autoReplySettingsVersion).
+                                com.mailchat.util.SettingsUtils.autoReplySettingsVersion.value
                                 val autoLocationEnabled = mainParticipant.isNotBlank() &&
                                     com.mailchat.util.SettingsUtils.getAutoLocationReply(context, mainParticipant)
                                 val autoWeatherEnabled = autoLocationEnabled &&
