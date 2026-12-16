@@ -69,6 +69,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="*/*" />
             </intent-filter>
+            <!-- Declares the share-target(s) in res/xml/shortcuts.xml so JAEC's dynamic
+                 shortcuts (see ShortcutHelper) can appear in the Sharesheet's direct-share
+                 row. The meta-data must sit on the launcher activity. -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
 
         <activity

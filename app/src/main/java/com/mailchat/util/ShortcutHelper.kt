@@ -35,6 +35,13 @@ object ShortcutHelper {
     private const val ICON_SIZE = 128
 
     /**
+     * Category that links a dynamic shortcut to the <share-target> declared in
+     * res/xml/shortcuts.xml. The Sharesheet only shows a dynamic shortcut in the
+     * direct-share row when it carries a category matching a declared share target.
+     */
+    const val SHARE_TARGET_CATEGORY = "com.mailchat.category.SHARE_TARGET"
+
+    /**
      * Rebuilds the dynamic shortcuts. Called on app start (and after sync) so the share
      * sheet's direct-share row stays current. Best-effort: never throws.
      */
@@ -66,6 +73,8 @@ object ShortcutHelper {
                     .setIcon(Icon.createWithResource(context, R.drawable.ic_shortcut_compose))
                     .setIntent(composeIntent)
                     .setRank(0)
+                    .setCategories(setOf(SHARE_TARGET_CATEGORY))
+                    .setLongLived(true)
                     .build()
             )
 
@@ -88,6 +97,8 @@ object ShortcutHelper {
                             .setIcon(loadIcon(context, photos[chat.participantEmail]))
                             .setIntent(chatIntent)
                             .setRank(index + 1)
+                            .setCategories(setOf(SHARE_TARGET_CATEGORY))
+                            .setLongLived(true)
                             .build()
                     )
                 }

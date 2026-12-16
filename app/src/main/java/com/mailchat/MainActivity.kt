@@ -150,6 +150,22 @@ class MainActivity : FragmentActivity() {
 
     private fun handleShareIntent(intent: Intent?) {
         if (intent == null) return
+        // Direct-share target tapped from the Sharesheet: the intent carries the selected
+        // shortcut's id (android.intent.extra.shortcut.ID). For a chat shortcut with shared
+        // text, open that chat with the text pre-filled as a draft. Files (and everything
+        // else) fall through to the compose flow below so the attachment is preserved.
+        val shortcutId = intent.getStringExtra("android.intent.extra.shortcut.ID")
+        if (shortcutId != null && shortcutId.startsWith("chat_")) {
+            val chatId = shortcutId.removePrefix("chat_").toLongOrNull()
+            val text = intent.getStringExtra(Intent.EXTRA_TEXT)
+            if (chatId != null && chatId > 0 && !text.isNullOrBlank()) {
+                lifecycleScope.launch {
+                    draftDao.saveDraft(com.mailchat.data.model.Draft(chatId = chatId, body = text))
+                    pendingChatId.value = chatId
+                }
+                return
+            }
+        }
         when (intent.action) {
             Intent.ACTION_SEND -> {
                 val uri = intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)

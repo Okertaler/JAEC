@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Share-target declarations for the Android Sharesheet "direct share" row.
+
+  The Sharesheet only surfaces dynamic shortcuts that match a <share-target>
+  declared here (via the android.app.shortcuts meta-data on MainActivity) AND
+  carry a matching category (set in ShortcutHelper). Without this file JAEC's
+  dynamic shortcuts never appear in the direct-share row.
+
+  mimeType "*/*" matches every share (text, image, file), mirroring the
+  ACTION_SEND intent filter on MainActivity. The category is an arbitrary
+  app-defined identifier used only to link dynamic shortcuts to this target.
+-->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <share-target android:targetClass="com.mailchat.MainActivity">
+        <data android:mimeType="*&#47;*" />
+        <category android:name="com.mailchat.category.SHARE_TARGET" />
+    </share-target>
+</shortcuts>
