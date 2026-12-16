@@ -148,6 +148,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import com.mailchat.util.stripHtml
@@ -5387,6 +5388,9 @@ private fun ApptTimeField(label: String, value: String, onPick: () -> Unit) {
     )
 }
 
+/** Interval for the live re-sync while an open poll is being watched (see PollView). */
+private const val POLL_LIVE_RESYNC_INTERVAL_MS = 15_000L
+
 /**
  * Interactive poll (Umfrage) view: shows the question, the options as checkboxes (when open),
  * an answer button, the results as a bar chart and (for the creator) a close button.
@@ -5409,6 +5413,26 @@ private fun PollView(message: Message, viewModel: ChatDetailViewModel) {
                 // poll answers — which are replies after the poll email — are covered.
                 val periodStart = if (message.timestamp > 0) message.timestamp - 3_600_000 else null
                 viewModel.syncChat(periodStartOverride = periodStart)
+            }
+        }
+    }
+    // Live re-sync while the poll is open. The one-shot sync above only catches answers that
+    // arrived before the view was opened; new votes then depend on the IMAP push (which can miss
+    // mail) or the 60s fallback poll — too slow to feel live. Re-syncing every few seconds (an
+    // incremental, lightweight UID fetch) makes each new vote appear almost immediately while the
+    // creator watches. Stops syncing once every recipient has answered (no more votes can arrive).
+    LaunchedEffect(pollId) {
+        val periodStart = if (message.timestamp > 0) message.timestamp - 3_600_000 else null
+        while (true) {
+            delay(POLL_LIVE_RESYNC_INTERVAL_MS)
+            val res = results
+            if (res != null && res.poll.status == com.mailchat.data.model.Poll.STATUS_OPEN) {
+                val allAnswered = res.recipients.isNotEmpty() && res.recipients.all { p ->
+                    res.votes.any { it.voterEmail.trim().lowercase() == p.recipientEmail.trim().lowercase() }
+                }
+                if (!allAnswered) {
+                    viewModel.syncChat(periodStartOverride = periodStart)
+                }
             }
         }
     }
