@@ -3558,8 +3558,8 @@ class ChatDetailViewModel @Inject constructor(
                 "Answer: put an X in the box and reply to this email. " +
                     "Comment (optional): write your own line \"Comment: ...\"."
             }
-            val startISO = if (allDay) startDate else "$startDate T$startTime"
-            val endISO = if (allDay) endDate else "$endDate T$endTime"
+            val startISO = if (allDay) startDate else "${startDate}T$startTime"
+            val endISO = if (allDay) endDate else "${endDate}T$endTime"
             val dateLabel = AppointmentFormat.dateLabel(startDate, startTime, endDate, endTime, allDay, isGerman)
             val subject = "📅 $title"
             val groupId = PollFormat.newPollId()
