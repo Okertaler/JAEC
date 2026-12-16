@@ -103,13 +103,18 @@ fun ComposeEmailScreen(
     ) { uri: Uri? ->
         uri?.let { picked ->
             try {
-                val name = picked.lastPathSegment ?: "attachment"
+                val name = picked.lastPathSegment?.substringAfterLast('/')
+                    ?.ifBlank { "attachment" } ?: "attachment"
                 val file = java.io.File(context.cacheDir, name)
                 context.contentResolver.openInputStream(picked)?.use { input ->
                     file.outputStream().use { out -> input.copyTo(out) }
                 }
                 if (file.exists()) {
-                    pickedFiles = pickedFiles + file
+                    // Same as the share path: content URIs may carry no extension, so derive
+                    // one from the picked MIME type (or sniff the content).
+                    val mime = context.contentResolver.getType(picked)
+                    pickedFiles = pickedFiles +
+                        com.mailchat.util.AttachmentUtils.ensureSharedExtension(file, mime)
                 }
             } catch (_: Exception) {
             }
@@ -323,7 +328,7 @@ fun ComposeEmailScreen(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = shareUri.lastPathSegment ?: "Attachment",
+                        text = com.mailchat.util.AttachmentUtils.sharedDisplayName(shareUri, shareMimeType),
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.weight(1f)
                     )
@@ -390,13 +395,19 @@ fun ComposeEmailScreen(
                     val attachmentFiles = mutableListOf<java.io.File>()
                     if (shareUri != null) {
                         try {
-                            val fileName = shareUri.lastPathSegment ?: "attachment"
+                            val fileName = shareUri.lastPathSegment?.substringAfterLast('/')
+                                ?.ifBlank { "attachment" } ?: "attachment"
                             val inputStream = context.contentResolver.openInputStream(shareUri)
                             if (inputStream != null) {
                                 val tempFile = java.io.File(context.cacheDir, fileName)
                                 tempFile.outputStream().use { out -> inputStream.copyTo(out) }
                                 inputStream.close()
-                                attachmentFiles.add(tempFile)
+                                // Content URIs often carry no file name/extension; derive one
+                                // from the share MIME type (or sniff the content) so image
+                                // detection works in the chat.
+                                attachmentFiles.add(
+                                    com.mailchat.util.AttachmentUtils.ensureSharedExtension(tempFile, shareMimeType)
+                                )
                             }
                         } catch (_: Exception) {
                         }

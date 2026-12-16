@@ -125,6 +125,35 @@ object AttachmentUtils {
         }
     }
 
+    /**
+     * Ensures a file copied from a shared/picked content URI has a meaningful extension.
+     * Content URIs often carry no file name at all (e.g. content://media/external/images/media/123),
+     * which would leave the attachment without a suffix and break image detection in chats
+     * (isImage is derived from the file extension). The extension is derived from the
+     * share intent's MIME type or, as a fallback, sniffed from the file content.
+     * Returns the (possibly renamed) file.
+     */
+    fun ensureSharedExtension(file: File, mimeType: String?): File {
+        val name = file.name
+        val dot = name.lastIndexOf('.')
+        if (dot > 0 && name.length - dot <= 6) return file // already has a plausible extension
+        var ext = extensionForMime(mimeType.orEmpty())
+        if (ext.isBlank()) ext = extensionForMime(detectMimeFromFile(file))
+        if (ext.isBlank()) return file
+        val renamed = File(file.parentFile, "$name.$ext")
+        return if (file.renameTo(renamed)) renamed else file
+    }
+
+    /** Display name for a shared URI: the last path segment, or "attachment" + MIME extension. */
+    fun sharedDisplayName(uri: android.net.Uri, mimeType: String?): String {
+        val raw = uri.lastPathSegment?.substringAfterLast('/')?.trim().orEmpty()
+        val dot = raw.lastIndexOf('.')
+        if (dot > 0 && raw.length - dot <= 6) return raw
+        val ext = extensionForMime(mimeType.orEmpty())
+        val base = raw.ifBlank { "attachment" }
+        return if (ext.isBlank()) base else "$base.$ext"
+    }
+
     private fun ensureExtension(file: File, mime: String, originalName: String): File {
         val ext = extensionForMime(mime)
         if (ext.isBlank()) return file
