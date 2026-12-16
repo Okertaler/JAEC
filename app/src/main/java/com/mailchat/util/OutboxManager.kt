@@ -109,7 +109,15 @@ object OutboxManager {
             if (items.isEmpty()) return
             val smtp = smtpService ?: return
             for (item in items) {
-                val account = db.accountDao().getAccountById(item.accountId)
+                val account = db.accountDao().getAccountById(item.accountId)?.let { acc ->
+                    // The account password lives in Secrets (AccountRepository clears the DB
+                    // column on insert/update), so resolve it the same way
+                    // AccountRepository.withSecretPassword does. Without this the SMTP auth
+                    // would run with an empty password, fail permanently, and the item would
+                    // stay queued forever.
+                    val secret = Secrets.getSecret(context, Secrets.accountPasswordKey(acc.id))
+                    if (!secret.isNullOrBlank()) acc.copy(passwordEncrypted = secret) else acc
+                }
                 if (account == null) {
                     // Account was removed: drop the orphaned item.
                     db.outboxDao().deleteById(item.id)
@@ -160,6 +168,11 @@ object OutboxManager {
                         }
                     }
                 } catch (e: Exception) {
+                    // Log the failure so a stuck queue can be diagnosed from the app log.
+                    com.mailchat.ai.AppLogger.log(
+                        context,
+                        "Outbox flush: send failed for item ${item.id} (${item.recipient}): ${e.message}"
+                    )
                     if (!NetworkMonitor.isOnline.value) {
                         // Connection dropped mid-flush: keep the rest queued.
                         break
