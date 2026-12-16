@@ -380,7 +380,7 @@
     <string name="offline_sending">%1$d E-Mail(s) ausstehend – werden gesendet…</string>
     <string name="queued_sending">Wird gesendet…</string>
     <string name="help_offline_title">Offline-Modus</string>
-    <string name="help_offline_text">JAEC funktioniert auch offline: E-Mails, die ohne Verbindung geschrieben werden, werden eingereiht und automatisch gesendet, sobald du wieder online bist. Die Chat-Übersicht zeigt ein Offline-Banner mit der Anzahl der wartenden E-Mails, und eingereihte E-Mails zeigen in der Chat-Ansicht eine kleine Uhr, bis sie raus sind. Bei Wiederverbindung synchronisiert sich alles automatisch (Postausgang + E-Mail-Sync).</string>
+    <string name="help_offline_text">JAEC funktioniert auch offline: E-Mails, die ohne Verbindung geschrieben werden, werden eingereiht und automatisch gesendet, sobald du wieder online bist. Die Chat-Übersicht zeigt ein Offline-Banner mit der Anzahl der wartenden E-Mails, und eingereihte E-Mails zeigen in der Chat-Ansicht eine kleine Uhr, bis sie raus sind. Ein Chat mit unausgesendeter Mail öffnet sich beim Antippen direkt bei der neuesten unausgesendeten Nachricht (eingereiht oder geplant). Bei Wiederverbindung synchronisiert sich alles automatisch (Postausgang + E-Mail-Sync).</string>
     <string name="help_share_title">Share-Sheet</string>
     <string name="help_share_text">JAEC erscheint in der Direct-Share-Reihe (Favoriten) des Android-Share-Sheets, so wie Messenger-Apps. Du kannst Inhalte aus anderen Apps direkt an JAEC senden: Der Shortcut „Neue E-Mail" öffnet das Verfassen mit dem geteilten Inhalt, die Shortcuts der letzten Chats öffnen den jeweiligen Chat direkt.</string>
     <string name="attach_emails">E-Mails anhängen</string>
@@ -681,6 +681,7 @@
         <item>Neu: Offline-Modus – offline geschriebene E-Mails werden eingereiht und automatisch gesendet, sobald du wieder online bist</item>
         <item>Neu: Offline-Banner – die Chat-Übersicht zeigt an, wenn du offline bist und wie viele E-Mails auf den Versand warten</item>
         <item>Neu: "Wird gesendet…"-Hinweis – eingereihte E-Mails zeigen in der Chat-Ansicht eine kleine Uhr, bis sie raus sind</item>
+        <item>Neu: Ein Chat mit unausgesendeter Mail öffnet sich beim Antippen direkt bei der neuesten unausgesendeten Nachricht (eingereiht oder geplant)</item>
         <item>Neu: JAEC im Share-Sheet – die App erscheint jetzt in der Direct-Share-Reihe (Favoriten), inkl. Shortcuts für „Neue E-Mail" und die letzten Chats</item>
         <item>Neu: Auto-Antwort-Icon am Kontaktbild – ein schwarzes Auto zeigt an, dass für den Kontakt die Abwesenheits-Auto-Antwort aktiviert ist (Chat-Übersicht + Chat-Header)</item>
         <item>Verbessert: Alles synchronisiert sich automatisch bei Wiederverbindung (Postausgang + E-Mail-Sync)</item>

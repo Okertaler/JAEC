@@ -379,7 +379,7 @@
     <string name="offline_banner_empty">Offline – emails will be sent once you are back online</string>
     <string name="offline_sending">%1$d email(s) pending – sending…</string>
     <string name="help_offline_title">Offline mode</string>
-    <string name="help_offline_text">JAEC works offline too: emails written without a connection are queued and sent automatically once you are back online. The chat list shows an offline banner with the number of waiting emails, and queued emails show a small clock in the chat until they go out. When the connection returns, everything syncs automatically (outbox + mail sync).</string>
+    <string name="help_offline_text">JAEC works offline too: emails written without a connection are queued and sent automatically once you are back online. The chat list shows an offline banner with the number of waiting emails, and queued emails show a small clock in the chat until they go out. Tapping a chat with unsent mail opens it right at the newest unsent message (queued or scheduled). When the connection returns, everything syncs automatically (outbox + mail sync).</string>
     <string name="help_share_title">Share sheet</string>
     <string name="help_share_text">JAEC appears in the direct-share (favorites) row of the Android share sheet, just like messaging apps. You can send content from other apps directly to JAEC: the "New email" shortcut opens the compose screen with the shared content, and the recent-chat shortcuts open the respective chat directly.</string>
     <string name="queued_sending">Sending…</string>
@@ -681,6 +681,7 @@
         <item>New: Offline mode – emails written offline are queued and sent automatically once you are back online</item>
         <item>New: Offline banner – the chat list shows when you are offline and how many emails are waiting to be sent</item>
         <item>New: "Sending…" marker – queued emails show a small clock in the chat until they go out</item>
+        <item>New: Tapping a chat with unsent mail opens it right at the newest unsent message (queued or scheduled)</item>
         <item>New: JAEC in the share sheet – the app now appears in the direct-share (favorites) row, incl. shortcuts for "New email" and your recent chats</item>
         <item>New: Auto-reply icon on the contact photo – a black car shows that the away auto-reply is enabled for that contact (chat list + chat header)</item>
         <item>Improved: Everything syncs automatically when the connection returns (outbox + mail sync)</item>

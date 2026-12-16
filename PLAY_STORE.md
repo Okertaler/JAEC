@@ -23,12 +23,12 @@ In der Play Console unter **Release → What's new** eintragen.
 
 ### Englisch (492 Zeichen)
 ```
-New: Offline mode – emails written offline are queued and sent automatically on reconnect (banner + clock). New: JAEC in the share sheet's direct-share row (shortcuts for "New email" + recent chats). New: Auto-reply icon on the contact photo when the away auto-reply is active. Improved: subject picker lists templates; formatting without a selection applies to input; config export backs up all settings. Fixed: queued emails could never be sent; the rating smiley now reaches the recipient.
+New: Offline mode – offline emails are queued and sent automatically on reconnect (banner + clock); chats with unsent mail open at the newest unsent message. New: JAEC in the share sheet's direct-share row (shortcuts for new email + recent chats). New: Auto-reply icon on the contact photo. Improved: subject picker lists templates; formatting without selection applies to input; config export backs up all settings. Fixed: queued emails could never be sent; rating smiley reaches recipients.
 ```
 
-### Deutsch (499 Zeichen)
+### Deutsch (498 Zeichen)
 ```
-Neu: Offline-Modus – E-Mails werden offline eingereiht und bei Wiederverbindung automatisch gesendet (Banner + Uhr). Neu: JAEC in der Direct-Share-Reihe des Share-Sheets (Shortcuts für „Neue E-Mail“ + letzte Chats). Neu: Auto-Antwort-Icon am Kontaktbild bei aktiver Abwesenheits-Auto-Antwort. Verbessert: Betreff-Picker mit Vorlagen; Formatierung ohne Auswahl wirkt auf Eingabe; Config-Export sichert alles. Behoben: eingereihte Mails wurden u. U. nie gesendet; Bewertungs-Smiley erreicht Empfänger.
+Neu: Offline-Modus – E-Mails werden offline eingereiht und bei Wiederverbindung automatisch gesendet; Chats mit unausgesendeter Mail öffnen sich bei der neuesten Mail. Neu: JAEC in der Direct-Share-Reihe des Share-Sheets (Shortcuts für neue Mail + letzte Chats). Neu: Auto-Antwort-Icon am Kontaktbild. Verbessert: Betreff-Picker mit Vorlagen; Formatierung ohne Auswahl wirkt auf Eingabe; Config-Export sichert alles. Behoben: eingereihte Mails gingen nie raus; Bewertungs-Smiley erreicht Empfänger.
 ```
 
 > Hinweis: In der Play Console unter **Release → What's new** wird der Text **ohne** die `<de-DE>`/`<en-GB>`-Tags eingetragen (die Tags sind nur für `version.md` im Repo). Pro Sprache ein eigener Eintrag, jeweils ≤ 500 Zeichen.
