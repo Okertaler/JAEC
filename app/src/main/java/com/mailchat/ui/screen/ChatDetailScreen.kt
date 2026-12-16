@@ -389,13 +389,25 @@ fun ChatDetailScreen(
         }
     }
 
-    // Scroll to the bottom whenever the message count grows: on initial load, when the user
-    // sends a message, and when a new email arrives in the chat. animateScrollToItem uses a
-    // smooth spring animation (no pause, no jump) so the list glides down to the newest message.
-    LaunchedEffect(uiState.messages.size) {
+    // Scroll behaviour: on the initial open, jump directly to the newest unsent message —
+    // either one queued in the offline outbox ("sending…") or a scheduled delayed send
+    // (countdown) — so tapping the chat in the overview lands straight on it. Otherwise it
+    // goes to the newest message. Later updates (a new message sent or received) glide
+    // smoothly to the bottom. The outbox ids and pending sends load from separate flows and
+    // may arrive a moment after the message list; when that happens the initial jump falls
+    // back to the newest message, which is the unsent one anyway.
+    LaunchedEffect(uiState.messages.size, uiState.queuedMessageIds, uiState.pendingSends) {
         val currentCount = uiState.messages.size
         if (currentCount > 0 && currentCount > previousMessageCount) {
-            lazyListState.animateScrollToItem(currentCount - 1)
+            if (previousMessageCount == 0) {
+                val unsentIndex = uiState.messages.indexOfLast {
+                    it.id in uiState.queuedMessageIds || it.id in uiState.pendingSends
+                }
+                val target = if (unsentIndex >= 0) unsentIndex else currentCount - 1
+                lazyListState.scrollToItem(target)
+            } else {
+                lazyListState.animateScrollToItem(currentCount - 1)
+            }
         }
         previousMessageCount = currentCount
     }
