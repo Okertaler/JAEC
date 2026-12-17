@@ -458,6 +458,9 @@
     <string name="rating_by">Rated by %1$s</string>
     <string name="mailing_list">Mailing list</string>
     <string name="unsubscribe">Unsubscribe</string>
+    <string name="newsletter_unsubscribe_title">Unsubscribe from newsletter</string>
+    <string name="newsletter_unsubscribe_none">This email does not contain an unsubscribe address (List-Unsubscribe header).</string>
+    <string name="newsletter_unsubscribe_address">Unsubscribe address: %1$s</string>
     <string name="rating_send_failed">Could not send the rating email</string>
     <string name="rating_email_subject_prefix">Rating</string>
     <string name="rating_email_body_title">JAEC email rating</string>

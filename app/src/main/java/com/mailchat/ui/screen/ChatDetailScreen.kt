@@ -6141,6 +6141,54 @@ private val NUMBER_INPUT_REGEX = Regex("^-?\\d*\\.?\\d*$")
 private fun fmtPollNum(v: Double): String =
     if (v == v.toLong().toDouble()) v.toLong().toString() else v.toString()
 
+/**
+ * Newsletter unsubscribe dialog: shown when the user taps the green "Newsletter" tag in the full
+ * email view. Displays the List-Unsubscribe address (mailto: or https:) found in the email and
+ * offers an "Abmelden" action. If the email carries no List-Unsubscribe header, the dialog only
+ * informs the user (no action button).
+ */
+@Composable
+private fun NewsletterUnsubscribeDialog(
+    listUnsubscribe: String,
+    onDismiss: () -> Unit,
+    onMailto: (String) -> Unit,
+    onUrl: (String) -> Unit
+) {
+    val unsub = listUnsubscribe.trim().trim('<', '>')
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.newsletter_unsubscribe_title)) },
+        text = {
+            Text(
+                if (unsub.isBlank()) {
+                    stringResource(R.string.newsletter_unsubscribe_none)
+                } else {
+                    stringResource(R.string.newsletter_unsubscribe_address, unsub)
+                }
+            )
+        },
+        confirmButton = {
+            if (unsub.isNotBlank()) {
+                TextButton(onClick = {
+                    when {
+                        unsub.startsWith("mailto:", ignoreCase = true) ->
+                            onMailto(unsub.removePrefix("mailto:").substringBefore('?').trim())
+                        unsub.startsWith("http://", ignoreCase = true) ||
+                            unsub.startsWith("https://", ignoreCase = true) -> onUrl(unsub)
+                    }
+                }) {
+                    Text(stringResource(R.string.unsubscribe))
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.close))
+            }
+        }
+    )
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FullEmailView(
@@ -6178,6 +6226,35 @@ private fun FullEmailView(
     onApptAction: (com.mailchat.ai.GeminiService.Appointment, String) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
+    // Newsletter unsubscribe dialog: opened when the user taps the green "Newsletter" tag.
+    var showUnsubDialog by remember { mutableStateOf(false) }
+    if (showUnsubDialog) {
+        NewsletterUnsubscribeDialog(
+            listUnsubscribe = message.listUnsubscribe,
+            onDismiss = { showUnsubDialog = false },
+            onMailto = { addr ->
+                showUnsubDialog = false
+                if (addr.isNotBlank()) {
+                    viewModel.setSelectedRecipient(addr)
+                    onBack()
+                    viewModel.openFullCompose()
+                }
+            },
+            onUrl = { url ->
+                showUnsubDialog = false
+                try {
+                    context.startActivity(
+                        android.content.Intent(
+                            android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse(url)
+                        )
+                    )
+                } catch (_: Exception) {
+                    android.widget.Toast.makeText(context, url, android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
+        )
+    }
     val isHtml = message.bodyFull.contains("<", ignoreCase = true)
     // A poll message (not a poll answer, not a result email) is rendered as an interactive poll
     // instead of the raw body. Result emails show the ASCII bars as a regular email.
@@ -6558,7 +6635,15 @@ private fun FullEmailView(
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
                                 color = spamColor.copy(alpha = 0.15f),
-                                modifier = Modifier.clickable { onShowSpamCategory() }
+                                // Tapping the green "Newsletter" tag opens the unsubscribe dialog
+                                // (List-Unsubscribe); other categories open the spam/tag dialog.
+                                modifier = Modifier.clickable {
+                                    if (spamCategory == "newsletter") {
+                                        showUnsubDialog = true
+                                    } else {
+                                        onShowSpamCategory()
+                                    }
+                                }
                             ) {
                                 Text(
                                     text = spamLabel,
