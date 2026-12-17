@@ -2364,6 +2364,16 @@ fun ChatDetailScreen(
     // Details dialog: shows the email details — all tags of the message and the
     // authentication status (SPF/DKIM/DMARC). Opened from the long-press menu ((i) item).
     detailsMessage?.let { msg ->
+        // Sender's key fingerprint, shortened to the first 4 characters, shown as a "verification
+        // key" in the encryption and authentication sections. Incoming mail: the sender's (peer's)
+        // key; outgoing mail: the user's own key. "" when no key is known (then nothing is shown).
+        val senderFpShort = (
+            if (msg.isIncoming) {
+                com.mailchat.crypto.OpenPgpKeyService.getPeer(context, msg.from)?.fingerprint ?: ""
+            } else {
+                com.mailchat.crypto.OpenPgpKeyService.getFingerprint(context)
+            }
+            ).replace(" ", "").uppercase().take(4)
         // All tags currently set on the message (the same tags as the badges below the bubble).
         val tags = mutableListOf<String>()
         if (msg.isProcessed) tags.add(stringResource(R.string.mark_processed))
@@ -2542,6 +2552,22 @@ fun ChatDetailScreen(
                             color = if (msg.isEncrypted) Color(0xFF4CAF50) else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                    // Verification key: the sender's key fingerprint (first 4 characters), shown
+                    // when a key is known for the sender.
+                    if (senderFpShort.isNotBlank()) {
+                        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                            Text(
+                                text = stringResource(R.string.verification_key),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.width(110.dp)
+                            )
+                            Text(
+                                text = senderFpShort,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                    }
                     if (msg.isSpam) {
                         Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
                             Text(
@@ -2583,6 +2609,7 @@ fun ChatDetailScreen(
                     Text(
                         text = stringResource(R.string.details_tags),
                         style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     if (tags.isEmpty()) {
@@ -2605,6 +2632,7 @@ fun ChatDetailScreen(
                         Text(
                             text = stringResource(R.string.details_authentication),
                             style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(modifier = Modifier.width(6.dp))
@@ -2618,6 +2646,16 @@ fun ChatDetailScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = authColor
                     )
+                    // Verification key: the sender's key fingerprint (first 4 characters), shown
+                    // when a key is known for the sender.
+                    if (senderFpShort.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "${stringResource(R.string.verification_key)}: $senderFpShort",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             },
             confirmButton = {

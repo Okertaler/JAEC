@@ -1598,6 +1598,7 @@
     <string name="details_to">Empfänger</string>
     <string name="details_size">Größe</string>
     <string name="details_encryption">Verschlüsselung</string>
+    <string name="verification_key">Verifikations-Key</string>
     <string name="details_spam">Spam</string>
     <string name="details_attachments">Anhänge</string>
     <string name="encryption_none">Nicht verschlüsselt</string>
