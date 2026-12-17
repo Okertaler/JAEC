@@ -54,6 +54,14 @@
     <string name="language_system">Systemsprache</string>
     <string name="language_german">Deutsch</string>
     <string name="language_english">Englisch</string>
+    <string name="language_spanish">Spanisch</string>
+    <string name="language_italian">Italienisch</string>
+    <string name="language_french">Französisch</string>
+    <string name="language_russian">Russisch</string>
+    <string name="language_korean">Koreanisch</string>
+    <string name="language_japanese">Japanisch</string>
+    <string name="ai_translation_language">Sprache für KI-Übersetzung</string>
+    <string name="ai_translation_language_desc">Zielsprache für die Aktion „Übersetzen" bei E-Mails</string>
     <string name="display_name">Anzeigename (optional)</string>
     <string name="email_address">E-Mail-Adresse</string>
     <string name="imap_host">IMAP-Host (z.B. imap.gmail.com)</string>
@@ -317,6 +325,8 @@
     <string name="ai_local">lokal</string>
     <string name="members_count">%1$d Mitglieder</string>
     <string name="add_recipient">Empfänger hinzufügen</string>
+    <string name="add_edit_contact">Kontakt hinzufügen/bearbeiten</string>
+    <string name="add_edit_contact_desc">Diesen Empfänger in der Android-Kontakt-App speichern (oder den vorhandenen Kontakt bearbeiten)</string>
     <string name="group_members">Gruppenmitglieder</string>
     <string name="send_to_all">An alle senden</string>
     <string name="add_member">Mitglied hinzufügen</string>
@@ -1449,6 +1459,8 @@
     <string name="security_mask_notifications">Benachrichtigungen maskieren</string>
     <string name="security_mask_notifications_hint">Nur anzeigen, dass eine neue E-Mail eingetroffen ist — ohne Absender, Betreff oder Vorschau. Gilt auch fürs Widget.</string>
     <string name="notification_masked_title">Neue E-Mail eingetroffen</string>
+    <string name="quick_reply_action">Schnell antworten</string>
+    <string name="quick_reply_label">Antworten</string>
     <string name="lock_prompt_title">JAEC entsperren</string>
     <string name="lock_prompt_settings_desc">Entsperren, um die Einstellungen zu öffnen.</string>
     <string name="lock_error_title">Sperre-Fehler</string>

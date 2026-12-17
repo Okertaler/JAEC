@@ -1118,4 +1118,38 @@ object SettingsUtils {
         WIDGET_FONT_LARGE -> 1.2f
         else -> 1.0f
     }
+
+    // --- AI translation target language ---
+    // ISO 639-1 codes offered in Settings → General → "AI translation language".
+
+    const val TRANSLATION_LANG_EN = "en"
+    const val TRANSLATION_LANG_DE = "de"
+    const val TRANSLATION_LANG_ES = "es"
+    const val TRANSLATION_LANG_IT = "it"
+    const val TRANSLATION_LANG_FR = "fr"
+    const val TRANSLATION_LANG_RU = "ru"
+    const val TRANSLATION_LANG_KO = "ko"
+    const val TRANSLATION_LANG_JA = "ja"
+
+    /**
+     * Default target language for the AI translation (the "Translate" action in the chat
+     * detail menu). Returns the stored choice, or — when nothing was set yet — the app's
+     * current UI language (German/English), so the behaviour matches earlier versions.
+     */
+    fun getTranslationLanguage(context: Context): String {
+        val stored = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString("translation_language", "") ?: ""
+        if (stored.isNotBlank()) return stored
+        return when (LanguageUtils.getLanguage(context)) {
+            LanguageUtils.GERMAN -> TRANSLATION_LANG_DE
+            else -> TRANSLATION_LANG_EN
+        }
+    }
+
+    fun setTranslationLanguage(context: Context, language: String) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putString("translation_language", language)
+            .apply()
+    }
 }

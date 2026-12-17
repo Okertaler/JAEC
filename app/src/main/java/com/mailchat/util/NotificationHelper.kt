@@ -6,8 +6,10 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
+import androidx.core.app.RemoteInput
 import com.mailchat.MainActivity
 import com.mailchat.R
+import com.mailchat.receiver.QuickReplyReceiver
 
 object NotificationHelper {
     private const val CHANNEL_ID = "new_emails"
@@ -139,9 +141,44 @@ object NotificationHelper {
                 .setContentText(subject.ifBlank { preview })
                 .setStyle(NotificationCompat.BigTextStyle().bigText(preview))
         }
+        // Quick-reply action: a standard notification reply (RemoteInput). This is the platform
+        // mechanism used by Wear OS and Garmin notification replies — the watch shows the usual
+        // reply input / preset suggestions. The typed text is sent in the background by
+        // QuickReplyReceiver; replies to chats where replying is prohibited are discarded there.
+        builder.addAction(buildQuickReplyAction(context, chatId))
         val notification = builder.build()
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.notify(chatId.toInt(), notification)
+    }
+
+    /**
+     * Builds the "Quick reply" notification action with an attached [RemoteInput]. The action's
+     * PendingIntent targets [QuickReplyReceiver]; the request code is the chat id so each chat
+     * gets its own PendingIntent (the system attaches the typed reply to the intent).
+     */
+    private fun buildQuickReplyAction(context: Context, chatId: Long): NotificationCompat.Action {
+        val replyIntent = Intent(context, QuickReplyReceiver::class.java).apply {
+            action = QuickReplyReceiver.ACTION_QUICK_REPLY
+            putExtra(QuickReplyReceiver.EXTRA_CHAT_ID, chatId)
+        }
+        // FLAG_MUTABLE: the system must be able to attach the RemoteInput result to the intent.
+        val replyPendingIntent = PendingIntent.getBroadcast(
+            context,
+            chatId.toInt(),
+            replyIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+        )
+        val remoteInput = RemoteInput.Builder(QuickReplyReceiver.EXTRA_REPLY_TEXT)
+            .setLabel(context.getString(R.string.quick_reply_label))
+            .build()
+        return NotificationCompat.Action.Builder(
+            R.drawable.ic_notification,
+            context.getString(R.string.quick_reply_action),
+            replyPendingIntent
+        )
+            .addRemoteInput(remoteInput)
+            .setAllowGeneratedReplies(true)
+            .build()
     }
 
     /**

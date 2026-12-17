@@ -54,6 +54,14 @@
     <string name="language_system">System default</string>
     <string name="language_german">German</string>
     <string name="language_english">English</string>
+    <string name="language_spanish">Spanish</string>
+    <string name="language_italian">Italian</string>
+    <string name="language_french">French</string>
+    <string name="language_russian">Russian</string>
+    <string name="language_korean">Korean</string>
+    <string name="language_japanese">Japanese</string>
+    <string name="ai_translation_language">AI translation language</string>
+    <string name="ai_translation_language_desc">Default target language for the \"Translate\" action on emails</string>
     <string name="display_name">Display name (optional)</string>
     <string name="email_address">Email address</string>
     <string name="imap_host">IMAP host (e.g. imap.gmail.com)</string>
@@ -317,6 +325,8 @@
     <string name="ai_local">local</string>
     <string name="members_count">%1$d members</string>
     <string name="add_recipient">Add recipient</string>
+    <string name="add_edit_contact">Add/edit contact</string>
+    <string name="add_edit_contact_desc">Save this recipient in the Android contacts app (or edit the existing contact)</string>
     <string name="group_members">Group members</string>
     <string name="send_to_all">Send to all</string>
     <string name="add_member">Add member</string>
@@ -1449,6 +1459,8 @@
     <string name="security_mask_notifications">Mask notifications</string>
     <string name="security_mask_notifications_hint">Only show that a new email has arrived — no sender, subject or preview. Also applies to the home-screen widget.</string>
     <string name="notification_masked_title">New email received</string>
+    <string name="quick_reply_action">Quick reply</string>
+    <string name="quick_reply_label">Reply</string>
     <string name="lock_prompt_title">Unlock JAEC</string>
     <string name="lock_prompt_settings_desc">Unlock to open the settings.</string>
     <string name="lock_error_title">Lock error</string>

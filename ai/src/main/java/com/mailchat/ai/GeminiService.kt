@@ -651,13 +651,20 @@ Regeln:
     // --- Translation (KI-Übersetzen) ---
 
     /**
-     * Translates [text] into [targetLanguage] ("de" or "en"). Returns the translation only,
-     * no preamble. Used by the one-tap "translate" action on chat messages and the full email view.
+     * Translates [text] into [targetLanguage] (an ISO 639-1 code: "en", "de", "es", "it",
+     * "fr", "ru", "ko" or "ja"). Returns the translation only, no preamble. Used by the
+     * one-tap "translate" action on chat messages and the full email view.
      */
     suspend fun translate(text: String, targetLanguage: String): String = withContext(Dispatchers.IO) {
         val lang = when (targetLanguage) {
             "de" -> "German (Deutsch)"
             "en" -> "English"
+            "es" -> "Spanish (Español)"
+            "it" -> "Italian (Italiano)"
+            "fr" -> "French (Français)"
+            "ru" -> "Russian (Русский)"
+            "ko" -> "Korean (한국어)"
+            "ja" -> "Japanese (日本語)"
             else -> "the same language as the input"
         }
         // Preserve the paragraph structure of the original email (blank lines between

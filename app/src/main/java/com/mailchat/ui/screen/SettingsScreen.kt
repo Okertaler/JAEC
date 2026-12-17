@@ -232,6 +232,7 @@ fun SettingsScreen(
     var accountToRenew by remember { mutableStateOf<EmailAccount?>(null) }
     var accountForColor by remember { mutableStateOf<EmailAccount?>(null) }
     var selectedLanguage by remember { mutableStateOf(LanguageUtils.getLanguage(context)) }
+    var selectedTranslationLang by remember { mutableStateOf(SettingsUtils.getTranslationLanguage(context)) }
     var selectedDarkMode by remember { mutableStateOf(SettingsUtils.getDarkMode(context)) }
     var selectedMaxSize by remember { mutableStateOf(SettingsUtils.getMaxEmailSizeMb(context)) }
     var selectedSyncPeriod by remember { mutableStateOf(SettingsUtils.getSyncPeriodDays(context)) }
@@ -2670,6 +2671,48 @@ fun SettingsScreen(
                     }
                     TextButton(onClick = { showLangDropdown = true }) {
                         Text(currentLangLabel)
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            SectionDivider()
+
+            var showTransLangDropdown by remember { mutableStateOf(false) }
+            val transLangOptions = listOf(
+                SettingsUtils.TRANSLATION_LANG_EN to stringResource(R.string.language_english),
+                SettingsUtils.TRANSLATION_LANG_DE to stringResource(R.string.language_german),
+                SettingsUtils.TRANSLATION_LANG_ES to stringResource(R.string.language_spanish),
+                SettingsUtils.TRANSLATION_LANG_IT to stringResource(R.string.language_italian),
+                SettingsUtils.TRANSLATION_LANG_FR to stringResource(R.string.language_french),
+                SettingsUtils.TRANSLATION_LANG_RU to stringResource(R.string.language_russian),
+                SettingsUtils.TRANSLATION_LANG_KO to stringResource(R.string.language_korean),
+                SettingsUtils.TRANSLATION_LANG_JA to stringResource(R.string.language_japanese)
+            )
+            // firstOrNull + fallback: a stored value that is not in the list must not crash the screen.
+            val currentTransLangLabel = transLangOptions.firstOrNull { it.first == selectedTranslationLang }?.second
+                ?: stringResource(R.string.language_english)
+            ListItem(
+                headlineContent = { Text("🌍 " + stringResource(R.string.ai_translation_language)) },
+                supportingContent = { Text(stringResource(R.string.ai_translation_language_desc)) },
+                trailingContent = {
+                    androidx.compose.material3.DropdownMenu(
+                        expanded = showTransLangDropdown,
+                        onDismissRequest = { showTransLangDropdown = false }
+                    ) {
+                        transLangOptions.forEach { (value, label) ->
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(label) },
+                                onClick = {
+                                    showTransLangDropdown = false
+                                    selectedTranslationLang = value
+                                    SettingsUtils.setTranslationLanguage(context, value)
+                                }
+                            )
+                        }
+                    }
+                    TextButton(onClick = { showTransLangDropdown = true }) {
+                        Text(currentTransLangLabel)
                     }
                 },
                 modifier = Modifier.fillMaxWidth()

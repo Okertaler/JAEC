@@ -111,6 +111,13 @@
             </intent-filter>
         </receiver>
 
+        <!-- Quick reply from notification actions (Wear OS / Garmin notification replies).
+             Only ever triggered by the app's own notification-action PendingIntent, so it is
+             not exported. -->
+        <receiver
+            android:name=".receiver.QuickReplyReceiver"
+            android:exported="false" />
+
         <service
             android:name=".service.ImapPushService"
             android:exported="false"

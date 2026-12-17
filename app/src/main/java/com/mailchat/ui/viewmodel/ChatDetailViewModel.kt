@@ -1355,8 +1355,9 @@ class ChatDetailViewModel @Inject constructor(
     }
 
     /**
-     * Translates the given message into the app's UI language (on-device, one-tap). The result is
-     * stored in [ChatDetailUiState.translationText] and shown in a dialog by the screen.
+     * Translates the given message into the configured AI translation language (on-device,
+     * one-tap). The result is stored in [ChatDetailUiState.translationText] and shown in a
+     * dialog by the screen.
      */
     fun translateMessage(message: Message) {
         viewModelScope.launch {
@@ -1367,7 +1368,7 @@ class ChatDetailViewModel @Inject constructor(
                     throw IllegalStateException("No model")
                 }
                 val text = message.bodyFull.ifBlank { message.body }
-                val lang = com.mailchat.util.LanguageUtils.getLanguage(appContext)
+                val lang = com.mailchat.util.SettingsUtils.getTranslationLanguage(appContext)
                 val result = com.mailchat.ai.GeminiService.translate(text, lang)
                 _uiState.update { it.copy(translationText = result, isTranslating = false) }
             } catch (e: IllegalStateException) {

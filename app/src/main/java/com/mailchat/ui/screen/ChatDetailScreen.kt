@@ -85,6 +85,7 @@ import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Poll
@@ -4185,6 +4186,46 @@ fun ChatDetailScreen(
                             }
                         }
                     }
+                    // "Add/edit contact": save (or edit) this recipient in the Android contacts app.
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                val targetEmail = if (isGroup) {
+                                    selectedRecipient?.trim()
+                                        ?: participants.firstOrNull()?.trim()
+                                        ?: ""
+                                } else {
+                                    (uiState.chat?.participantEmail ?: "").trim()
+                                }
+                                // 1:1 chats carry the contact name in the name field; for groups the
+                                // name field holds the group name, so leave it to the contacts app.
+                                val targetName = if (isGroup) "" else nameText.trim()
+                                openContactAddOrEdit(context, targetEmail, targetName)
+                            }
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Default.PersonAdd,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.add_edit_contact),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Text(
+                                text = stringResource(R.string.add_edit_contact_desc),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                     if (isGroup) {
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
@@ -8010,5 +8051,58 @@ private suspend fun requestSingleLocationFix(lm: android.location.LocationManage
         if (result != null) return result
     }
     return null
+}
+
+/**
+ * Opens the Android contacts app for [email]: if a contact with this address already exists it
+ * is opened for editing, otherwise a new contact is created with [name] and the email prefilled.
+ * Used by the "Add/edit contact" entry in the recipient-selection dialog.
+ */
+private fun openContactAddOrEdit(context: android.content.Context, email: String, name: String) {
+    val trimmed = email.trim()
+    if (trimmed.isBlank()) return
+    // Look up an existing contact by email address (case-insensitive).
+    var lookupUri: String? = null
+    try {
+        context.contentResolver.query(
+            android.provider.ContactsContract.CommonDataKinds.Email.CONTENT_URI,
+            arrayOf(
+                android.provider.ContactsContract.Contacts._ID,
+                android.provider.ContactsContract.Contacts.LOOKUP_KEY
+            ),
+            "${android.provider.ContactsContract.CommonDataKinds.Email.ADDRESS} = ? COLLATE NOCASE",
+            arrayOf(trimmed),
+            null
+        )?.use { c ->
+            val idIdx = c.getColumnIndex(android.provider.ContactsContract.Contacts._ID)
+            val keyIdx = c.getColumnIndex(android.provider.ContactsContract.Contacts.LOOKUP_KEY)
+            if (idIdx >= 0 && keyIdx >= 0 && c.moveToFirst()) {
+                val id = c.getString(idIdx)?.toLongOrNull()
+                val key = c.getString(keyIdx)
+                if (id != null && !key.isNullOrBlank()) {
+                    lookupUri = android.provider.ContactsContract.Contacts
+                        .getLookupUri(id, key)?.toString()
+                }
+            }
+        }
+    } catch (_: Exception) {
+    }
+    val intent = if (lookupUri != null) {
+        // Contact exists: open it for editing.
+        android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(lookupUri))
+    } else {
+        // New contact: prefill name + email in the "new contact" screen.
+        android.content.Intent(android.provider.ContactsContract.Intents.Insert.ACTION).apply {
+            type = android.provider.ContactsContract.RawContacts.CONTENT_TYPE
+            if (name.isNotBlank()) {
+                putExtra(android.provider.ContactsContract.Intents.Insert.NAME, name)
+            }
+            putExtra(android.provider.ContactsContract.Intents.Insert.EMAIL, trimmed)
+        }
+    }
+    try {
+        context.startActivity(intent)
+    } catch (_: Exception) {
+    }
 }
 
