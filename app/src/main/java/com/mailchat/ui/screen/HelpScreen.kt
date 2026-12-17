@@ -142,6 +142,10 @@ fun HelpScreen(
                 title = stringResource(R.string.help_appt_title),
                 text = stringResource(R.string.help_appt_text)
             )
+            HelpSection(
+                title = stringResource(R.string.help_mailing_title),
+                text = stringResource(R.string.help_mailing_text)
+            )
 
             // ── Encryption ─────────────────────────────────────────────────
             HelpCategory(stringResource(R.string.help_category_encryption))

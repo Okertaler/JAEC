@@ -21,14 +21,14 @@ JAEC – Just Another Email Client – but it's a chat client.
 
 In der Play Console unter **Release → What's new** eintragen.
 
-### Englisch (492 Zeichen)
+### Englisch (466 Zeichen)
 ```
-New: Offline mode – offline emails are queued and sent automatically on reconnect (banner + clock); chats with unsent mail open at the newest unsent message. New: JAEC in the share sheet's direct-share row (shortcuts for new email + recent chats). New: Auto-reply icon on the contact photo. Improved: subject picker lists templates; formatting without selection applies to input; config export backs up all settings. Fixed: queued emails could never be sent; rating smiley reaches recipients.
+New: "Sign only, don't encrypt" – outgoing emails get an OpenPGP cleartext signature (readable, verifiable sender); incoming signed mail is verified (✓/✗ badge). New: mailing list detection with unsubscribe button + dialog. New: multiple ratings per email in group chats. New: live poll votes. New: appointment editor with time defaults + .ics. Improved: sync interval 60 s → 3 min (less battery); polished details dialog. Fixed: timestamp + rating migration issues.
 ```
 
-### Deutsch (498 Zeichen)
+### Deutsch (500 Zeichen)
 ```
-Neu: Offline-Modus – E-Mails werden offline eingereiht und bei Wiederverbindung automatisch gesendet; Chats mit unausgesendeter Mail öffnen sich bei der neuesten Mail. Neu: JAEC in der Direct-Share-Reihe des Share-Sheets (Shortcuts für neue Mail + letzte Chats). Neu: Auto-Antwort-Icon am Kontaktbild. Verbessert: Betreff-Picker mit Vorlagen; Formatierung ohne Auswahl wirkt auf Eingabe; Config-Export sichert alles. Behoben: eingereihte Mails gingen nie raus; Bewertungs-Smiley erreicht Empfänger.
+Neu: „Nur signieren, nicht verschlüsseln" – ausgehende Mails erhalten eine OpenPGP-Klartextsignatur (lesbar, verifizierbarer Absender); signierte Mails werden automatisch geprüft (✓/✗-Badge). Neu: Mailinglisten-Erkennung mit Abmelden-Button + Dialog. Neu: Mehrere Bewertungen pro Mail in Gruppenchats. Neu: Live-Umfrage-Stimmen. Neu: Termin-Editor mit Zeit-Defaults + .ics. Verbessert: Sync-Intervall 60 s → 3 Min. (weniger Akku); polierter Details-Dialog. Behoben: Zeitstempel-/Bewertungs-Migration.
 ```
 
 > Hinweis: In der Play Console unter **Release → What's new** wird der Text **ohne** die `<de-DE>`/`<en-GB>`-Tags eingetragen (die Tags sind nur für `version.md` im Repo). Pro Sprache ein eigener Eintrag, jeweils ≤ 500 Zeichen.
