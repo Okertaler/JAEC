@@ -98,11 +98,12 @@ fun ChatBubble(
      *  whether the message is already rated (the pen-smiley entry point is hidden then); who rated
      *  a message is no longer shown in the chat — it is visible in the message's details dialog. */
     ratings: List<com.mailchat.data.model.MessageRating> = emptyList(),
-    /** When set, tapping a tag chip (a spam category other than newsletter, or the custom tag)
-     *  opens the message's details dialog. */
+    /** When set, tapping a tag chip (a spam category other than newsletter/unwanted, or the custom
+     *  tag) opens the message's details dialog. */
     onShowDetails: (() -> Unit)? = null,
-    /** When set, tapping the green "Newsletter" spam tag opens the newsletter unsubscribe dialog. */
-    onNewsletterTag: (() -> Unit)? = null,
+    /** When set, tapping the "Newsletter" or "Ungewollt" spam tag opens the newsletter
+     *  unsubscribe dialog (List-Unsubscribe). */
+    onUnsubscribeTag: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -358,9 +359,10 @@ fun ChatBubble(
                             else -> stringResource(R.string.spam)
                         }
                         // Tapping the tag opens the message's details dialog — except for the
-                        // green "Newsletter" tag, which opens the unsubscribe dialog instead.
-                        val spamTagClick = if (message.spamCategory == "newsletter") {
-                            onNewsletterTag?.let { fn -> Modifier.clickable { fn.invoke() } }
+                        // "Newsletter" and "Ungewollt" tags, which open the unsubscribe dialog
+                        // (List-Unsubscribe) instead.
+                        val spamTagClick = if (message.spamCategory == "newsletter" || message.spamCategory == "unwanted_ad") {
+                            onUnsubscribeTag?.let { fn -> Modifier.clickable { fn.invoke() } }
                         } else {
                             onShowDetails?.let { fn -> Modifier.clickable { fn.invoke() } }
                         }

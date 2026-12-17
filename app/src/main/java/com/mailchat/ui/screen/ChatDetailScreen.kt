@@ -1893,12 +1893,12 @@ fun ChatDetailScreen(
                                         // decide whether the pen-smiley entry point is shown; who
                                         // rated is visible in the details dialog, not in the chat.
                                         ratings = ratingsByMessage[message.messageId].orEmpty(),
-                                        // Tapping a tag (spam category other than newsletter, or the
-                                        // custom tag) opens the message's details dialog.
+                                        // Tapping a tag (spam category other than newsletter/unwanted,
+                                        // or the custom tag) opens the message's details dialog.
                                         onShowDetails = { detailsMessage = message },
-                                        // Tapping the green "Newsletter" tag opens the unsubscribe
-                                        // dialog.
-                                        onNewsletterTag = { unsubMessage = message },
+                                        // Tapping the "Newsletter" or "Ungewollt" tag opens the
+                                        // unsubscribe dialog.
+                                        onUnsubscribeTag = { unsubMessage = message },
                                         onImportKey = {
                                             val parsed = com.mailchat.crypto.KeyExchangeService.parseQrScanResult(message.bodyFull)
                                             if (parsed != null) {
@@ -6319,7 +6319,7 @@ private fun FullEmailView(
     onApptAction: (com.mailchat.ai.GeminiService.Appointment, String) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
-    // Newsletter unsubscribe dialog: opened when the user taps the green "Newsletter" tag.
+    // Newsletter unsubscribe dialog: opened when the user taps the "Newsletter" or "Ungewollt" tag.
     var showUnsubDialog by remember { mutableStateOf(false) }
     if (showUnsubDialog) {
         NewsletterUnsubscribeDialog(
@@ -6728,10 +6728,10 @@ private fun FullEmailView(
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
                                 color = spamColor.copy(alpha = 0.15f),
-                                // Tapping the green "Newsletter" tag opens the unsubscribe dialog
-                                // (List-Unsubscribe); other categories open the spam/tag dialog.
+                                // Tapping the "Newsletter" or "Ungewollt" tag opens the unsubscribe
+                                // dialog (List-Unsubscribe); other categories open the spam/tag dialog.
                                 modifier = Modifier.clickable {
-                                    if (spamCategory == "newsletter") {
+                                    if (spamCategory == "newsletter" || spamCategory == "unwanted_ad") {
                                         showUnsubDialog = true
                                     } else {
                                         onShowSpamCategory()
