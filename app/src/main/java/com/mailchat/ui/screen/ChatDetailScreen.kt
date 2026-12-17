@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -5005,12 +5006,25 @@ private fun PollEditor(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        properties = androidx.compose.ui.window.DialogProperties(
+            usePlatformDefaultWidth = false,
+            // decorFitsSystemWindows = false: the dialog window uses WindowInsets instead of the
+            // unspecified default (which pans the whole dialog up when the keyboard opens, pushing
+            // the text fields off-screen). With false, the window resizes on Android <= 11 and the
+            // content applies imePadding() itself on Android 12+ — the fields stay visible above
+            // the keyboard in both cases.
+            decorFitsSystemWindows = false
+        )
     ) {
         Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    // Edge-to-edge dialog (decorFitsSystemWindows = false): keep clear of the
+                    // status/navigation bars, and stay above the keyboard (imePadding is a no-op
+                    // when the window was resized by the system instead).
+                    .systemBarsPadding()
+                    .imePadding()
                     .padding(16.dp)
             ) {
                 Row(
