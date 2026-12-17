@@ -10,6 +10,7 @@ object SettingsUtils {
     private const val KEY_MAX_EMAIL_SIZE_MB = "max_email_size_mb"
     private const val KEY_SYNC_PERIOD_DAYS = "sync_period_days"
     private const val KEY_SYNC_INTERVAL_MINUTES = "sync_interval_minutes"
+    private const val KEY_IMAP_FALLBACK_INTERVAL_MINUTES = "imap_fallback_interval_minutes"
     private const val KEY_SIGNATURE = "signature"
 
     const val DARK_MODE_SYSTEM = "system"
@@ -19,6 +20,8 @@ object SettingsUtils {
     const val DEFAULT_MAX_EMAIL_SIZE_MB = 5
     const val DEFAULT_SYNC_PERIOD_DAYS = 30
     const val DEFAULT_SYNC_INTERVAL_MINUTES = 15
+    // IMAP fallback poll interval (ImapPushService). 0 = off (rely on IDLE push only).
+    const val DEFAULT_IMAP_FALLBACK_INTERVAL_MINUTES = 3
 
     // Delayed send modes (Settings -> Mail -> Delayed send).
     const val DELAYED_SEND_OFF = "off"
@@ -90,6 +93,24 @@ object SettingsUtils {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit()
             .putInt(KEY_SYNC_INTERVAL_MINUTES, minutes)
+            .apply()
+    }
+
+    /**
+     * IMAP fallback poll interval in minutes (Settings -> Mail -> Automatic sync). This is the
+     * "additional pull time" on top of the WorkManager auto-sync: ImapPushService re-opens a fresh
+     * IMAP-TLS connection per account on every tick, so a shorter interval means fresher mail for
+     * push-weak providers but noticeably more battery and data usage. 0 disables the fallback poll
+     * entirely (mail then relies solely on the IDLE push channel).
+     */
+    fun getImapFallbackIntervalMinutes(context: Context): Int =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getInt(KEY_IMAP_FALLBACK_INTERVAL_MINUTES, DEFAULT_IMAP_FALLBACK_INTERVAL_MINUTES)
+
+    fun setImapFallbackIntervalMinutes(context: Context, minutes: Int) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putInt(KEY_IMAP_FALLBACK_INTERVAL_MINUTES, minutes)
             .apply()
     }
 

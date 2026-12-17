@@ -1,5 +1,6 @@
 package com.mailchat.ui.screen
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -68,7 +69,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -181,7 +184,8 @@ private fun CollapsibleSectionHeader(
     expanded: Boolean,
     onToggle: () -> Unit,
     helpTitle: String? = null,
-    helpText: String? = null
+    helpText: String? = null,
+    icon: Painter? = null
 ) {
     Row(
         modifier = Modifier
@@ -190,6 +194,16 @@ private fun CollapsibleSectionHeader(
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        if (icon != null) {
+            // Custom icon (e.g. the assistant's speech-bubble-with-robot) rendered without a
+            // tint so its own two-tone colors are preserved.
+            Image(
+                painter = icon,
+                contentDescription = null,
+                modifier = Modifier.size(28.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+        }
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge,
@@ -237,6 +251,7 @@ fun SettingsScreen(
     var selectedMaxSize by remember { mutableStateOf(SettingsUtils.getMaxEmailSizeMb(context)) }
     var selectedSyncPeriod by remember { mutableStateOf(SettingsUtils.getSyncPeriodDays(context)) }
     var selectedSyncInterval by remember { mutableStateOf(SettingsUtils.getSyncIntervalMinutes(context)) }
+    var selectedImapFallback by remember { mutableStateOf(SettingsUtils.getImapFallbackIntervalMinutes(context)) }
     var signatureText by remember { mutableStateOf(SettingsUtils.getSignature(context)) }
     var aiEnabled by remember { mutableStateOf(SettingsUtils.getAiEnabled(context)) }
     var aiAutoProcess by remember { mutableStateOf(SettingsUtils.getAiAutoProcess(context)) }
@@ -750,6 +765,52 @@ fun SettingsScreen(
                         // 15 minutes by SyncWorker, so show that instead of falling back to "Off".
                         val idx = syncIntervals.indexOf(selectedSyncInterval)
                         Text(if (idx >= 0) syncLabels[idx] else stringResource(R.string.sync_15min))
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            // Additional pull interval for the IMAP push fallback (ImapPushService). Exposed here so
+            // battery/data-usage trade-offs can be tested directly: shorter = fresher mail but more
+            // usage, Off = rely on the IDLE push channel only. Only relevant while IMAP push is on.
+            SectionDivider()
+            var showImapFallbackDropdown by remember { mutableStateOf(false) }
+            val imapFallbackIntervals = listOf(0, 1, 3, 5, 10, 15, 30)
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.imap_fallback_sync)) },
+                supportingContent = { Text(stringResource(R.string.imap_fallback_sync_desc)) },
+                trailingContent = {
+                    androidx.compose.material3.DropdownMenu(
+                        expanded = showImapFallbackDropdown,
+                        onDismissRequest = { showImapFallbackDropdown = false }
+                    ) {
+                        imapFallbackIntervals.forEach { minutes ->
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        if (minutes == 0) stringResource(R.string.imap_fallback_off)
+                                        else stringResource(R.string.imap_fallback_every_min, minutes)
+                                    )
+                                },
+                                onClick = {
+                                    showImapFallbackDropdown = false
+                                    selectedImapFallback = minutes
+                                    SettingsUtils.setImapFallbackIntervalMinutes(context, minutes)
+                                    // Restart the push service so the new interval takes effect
+                                    // immediately (the loop re-reads the setting on its next tick).
+                                    if (SettingsUtils.isImapPushEnabled(context)) {
+                                        com.mailchat.service.ImapPushService.stop(context)
+                                        com.mailchat.service.ImapPushService.start(context)
+                                    }
+                                }
+                            )
+                        }
+                    }
+                    TextButton(onClick = { showImapFallbackDropdown = true }) {
+                        Text(
+                            if (selectedImapFallback == 0) stringResource(R.string.imap_fallback_off)
+                            else stringResource(R.string.imap_fallback_every_min, selectedImapFallback)
+                        )
                     }
                 },
                 modifier = Modifier.fillMaxWidth()
@@ -1328,11 +1389,12 @@ fun SettingsScreen(
             SectionDivider()
 
             CollapsibleSectionHeader(
-                title = "🤖 " + stringResource(R.string.assistant_title),
+                title = stringResource(R.string.assistant_title),
                 expanded = assistantPromptsExpanded,
                 onToggle = { assistantPromptsExpanded = !assistantPromptsExpanded },
                 helpTitle = stringResource(R.string.help_assistant_prompts_title),
-                helpText = stringResource(R.string.help_assistant_prompts_text)
+                helpText = stringResource(R.string.help_assistant_prompts_text),
+                icon = painterResource(R.drawable.ic_assistant_chat)
             )
 
             if (assistantPromptsExpanded) {

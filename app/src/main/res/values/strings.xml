@@ -251,6 +251,10 @@
     <string name="sync_15min">Every 15 minutes</string>
     <string name="sync_30min">Every 30 minutes</string>
     <string name="sync_1hour">Every hour</string>
+    <string name="imap_fallback_sync">IMAP fallback sync</string>
+    <string name="imap_fallback_sync_desc">Additional pull interval while IMAP push is active. Each pull opens a new connection per account, so shorter intervals mean fresher mail but more battery and data usage. Off relies on push only.</string>
+    <string name="imap_fallback_off">Off (push only)</string>
+    <string name="imap_fallback_every_min">Every %1$d minutes</string>
     <string name="sync_imported_count">%1$d new emails imported</string>
     <string name="new_emails_count">%1$d new emails</string>
     <string name="poll_multi">multiple answers possible</string>
@@ -539,7 +543,7 @@
     <string name="smtp_sender_auto">Account of the chat (default)</string>
     <string name="smtp_sender_auto_short">Chat account</string>
     <string name="app_intro_title">About JAEC</string>
-    <string name="app_intro_text">JAEC is a dialog-based email client that shows your emails as messenger-style chats. Features: multiple IMAP accounts, group chats, favorites, important markers, account colors, auto sync, signature, search, dark mode, voice messages, end-to-end encryption (OpenPGP), and AI (on-device or cloud: spam detection, summaries, reply suggestions), and more.</string>
+    <string name="app_intro_text">JAEC - Just Another Email Client - but it\'s a chat client. It shows your emails as messenger-style chats. Features: multiple IMAP accounts, group chats, favorites, important markers, account colors, auto sync, signature, search, dark mode, voice messages, end-to-end encryption (OpenPGP), and AI (on-device or cloud: spam detection, summaries, reply suggestions), and more.</string>
     <string name="help_quickstart_title">Quick start</string>
     <string name="help_quickstart_text">Getting started in 6 steps:\n1. Account: Settings → Accounts → add your IMAP account (host, port, username, password). The app auto-detects the provider; use the test button before saving.\n2. Sync: emails are downloaded automatically (interval in Settings → General); pull down in the overview to sync manually.\n3. Signature: Settings → Signature — added to every outgoing email.\n4. AI: Settings → AI — download the on-device model (Gemma) once; summaries, spam/phishing detection, tags and reply suggestions then run locally.\n5. Encryption: Settings → Security — create your OpenPGP key; emails to contacts with a public key are encrypted automatically.\n6. Tags: Settings → Custom tags — define your own tags (name + description); the AI assigns them automatically.</string>
     <string name="help_category_about">About JAEC</string>

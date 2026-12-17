@@ -1,0 +1,32 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Speech bubble (teal) with a tail at the bottom-left -->
+    <path
+        android:fillColor="#128C7E"
+        android:pathData="M4,4 h16 a2,2 0 0 1 2,2 v8 a2,2 0 0 1 -2,2 h-8 l-4,4 v-4 h-4 a2,2 0 0 1 -2,-2 v-8 a2,2 0 0 1 2,-2 z" />
+    <!-- Antenna dot + stem (white) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M11,5.4 a1,1 0 1,0 2,0 a1,1 0 1,0 -2,0 z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M11.4,6 h1.2 v1.6 h-1.2 z" />
+    <!-- Robot head (white rounded square) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M9.5,7.5 h5 a1.5,1.5 0 0 1 1.5,1.5 v3.5 a1.5,1.5 0 0 1 -1.5,1.5 h-5 a1.5,1.5 0 0 1 -1.5,-1.5 v-3.5 a1.5,1.5 0 0 1 1.5,-1.5 z" />
+    <!-- Eyes (teal) -->
+    <path
+        android:fillColor="#128C7E"
+        android:pathData="M9.15,10 a1.05,1.05 0 1,0 2.1,0 a1.05,1.05 0 1,0 -2.1,0 z" />
+    <path
+        android:fillColor="#128C7E"
+        android:pathData="M12.75,10 a1.05,1.05 0 1,0 2.1,0 a1.05,1.05 0 1,0 -2.1,0 z" />
+    <!-- Mouth (teal) -->
+    <path
+        android:fillColor="#128C7E"
+        android:pathData="M10.2,11.7 h3.6 v1 h-3.6 z" />
+</vector>

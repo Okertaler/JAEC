@@ -132,10 +132,26 @@ class ImapPushService : Service() {
         // arrived while the service was stopped. Without this immediate catch-up, mail that came
         // in overnight (app killed / phone off) would stay un-fetched — and therefore un-summarized
         // and un-classified (no phishing warning) — until the first periodic tick.
+        // The fallback poll interval is user-configurable (Settings -> Mail -> Automatic sync) so
+        // battery/data-usage trade-offs can be tested directly. 0 disables the periodic fallback
+        // poll entirely (mail then relies solely on the IDLE push channel). The value is read once
+        // per loop iteration so a change takes effect on the next tick without restarting the
+        // service. The immediate catch-up above always runs once regardless of the setting, so mail
+        // that arrived while the service was stopped is still fetched.
         scope.launch {
+            // Immediate catch-up: fetch mail that arrived while the service was stopped (the IDLE
+            // loop only reacts to NEW mail and never fetches messages that already arrived).
+            triggerSync()
             while (running) {
+                val intervalMinutes = com.mailchat.util.SettingsUtils.getImapFallbackIntervalMinutes(this@ImapPushService)
+                if (intervalMinutes <= 0) {
+                    // Fallback polling disabled: wait and re-check the setting periodically so the
+                    // user can re-enable it without restarting the service.
+                    delay(FALLBACK_SETTING_RECHECK_MS)
+                    continue
+                }
+                delay(intervalMinutes * 60 * 1000L)
                 triggerSync()
-                delay(PERIODIC_SYNC_INTERVAL_MS)
             }
         }
     }
@@ -273,14 +289,14 @@ class ImapPushService : Service() {
         private const val CHANNEL_ID = "imap_push"
         private const val NOTIFICATION_ID = 2001
         const val ACTION_STOP = "com.mailchat.service.IMAP_PUSH_STOP"
-        /** Fallback poll interval in case IDLE misses incoming mail. Some providers (e.g. GMX)
-         *  do not deliver EXISTS updates during IDLE, so this poll is the real-time mechanism.
-         *  3 minutes balances battery against mail freshness: every tick opens a fresh IMAP-TLS
-         *  connection per account, and polling every 60s around the clock was the largest constant
-         *  battery drain (~2880 handshakes/day/account). Push-capable providers still get mail
-         *  instantly via IDLE; this interval only delays mail for push-weak providers (and the
-         *  offline-outbox safety-net flush) by up to 3 minutes. */
-        private const val PERIODIC_SYNC_INTERVAL_MS = 3 * 60 * 1000L
+        // The fallback poll interval (in case IDLE misses incoming mail) is user-configurable via
+        // SettingsUtils.getImapFallbackIntervalMinutes (Settings -> Mail -> Automatic sync). The
+        // default (3 minutes) lives in SettingsUtils.DEFAULT_IMAP_FALLBACK_INTERVAL_MINUTES. Every
+        // tick opens a fresh IMAP-TLS connection per account, so shorter intervals mean fresher mail
+        // for push-weak providers but more battery/data usage.
+        /** How long the fallback loop waits before re-reading the (possibly disabled/changed)
+         *  interval setting when polling is currently off, so a re-enable takes effect promptly. */
+        private const val FALLBACK_SETTING_RECHECK_MS = 60 * 1000L
         /** Safety timeout for the sync wake lock (released early when the sync completes). */
         private const val WAKE_LOCK_TIMEOUT_MS = 10 * 60 * 1000L
 
