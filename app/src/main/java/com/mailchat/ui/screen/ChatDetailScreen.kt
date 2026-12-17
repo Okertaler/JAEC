@@ -5182,12 +5182,21 @@ private fun AppointmentEditor(
         val total = h * 60 + m + minutes
         return "%02d:%02d".format((total / 60) % 24, total % 60)
     }
+    // Default start time: the next full hour (e.g. 14:23 -> 15:00; exactly on the hour -> the
+    // current hour). The end time defaults to start + 1 hour. An AI-detected appointment keeps
+    // its own times.
+    fun nextFullHour(): String {
+        val now = java.time.LocalDateTime.now()
+        val hour = if (now.minute == 0) now.hour else now.hour + 1
+        return "%02d:00".format(hour % 24)
+    }
+    val defaultStartTime = initial?.time ?: nextFullHour()
     var title by remember { mutableStateOf(initial?.title ?: (if (isGermanUi) "Termin: " else "Appointment: ")) }
     var question by remember { mutableStateOf("") }
     var startDate by remember { mutableStateOf(initial?.date ?: today.toString()) }
-    var startTime by remember { mutableStateOf(initial?.time ?: "09:00") }
+    var startTime by remember { mutableStateOf(defaultStartTime) }
     var endDate by remember { mutableStateOf(initial?.date ?: today.toString()) }
-    var endTime by remember { mutableStateOf(initial?.let { addMinutes(it.time, it.durationMin) } ?: "10:00") }
+    var endTime by remember { mutableStateOf(initial?.let { addMinutes(it.time, it.durationMin) } ?: addMinutes(defaultStartTime, 60)) }
     var allDay by remember { mutableStateOf(false) }
     var location by remember { mutableStateOf(initial?.location ?: "") }
     var showStartDatePicker by remember { mutableStateOf(false) }
@@ -5202,10 +5211,21 @@ private fun AppointmentEditor(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        properties = androidx.compose.ui.window.DialogProperties(
+            usePlatformDefaultWidth = false,
+            // See PollEditor: insets mode keeps the text fields visible when the keyboard opens
+            // (the default unspecified mode pans the whole dialog up).
+            decorFitsSystemWindows = false
+        )
     ) {
         Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface) {
-            Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .systemBarsPadding()
+                    .imePadding()
+                    .padding(16.dp)
+            ) {
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.appt_editor_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                     IconButton(onClick = onDismiss) {

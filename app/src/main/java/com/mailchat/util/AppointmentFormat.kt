@@ -135,6 +135,68 @@ object AppointmentFormat {
     }
 
     /**
+     * Builds an iCalendar (.ics) file content for the appointment, so recipients can add the
+     * proposed appointment to their calendar with one tap (attached to the appointment email).
+     *
+     * RFC 5545 essentials: CRLF line endings, text values escape backslash/semicolon/comma and
+     * newlines, all-day events use VALUE=DATE with an EXCLUSIVE DTEND (the end date is therefore
+     * advanced by one day). Timed events use floating local times (no TZID) — the proposed times
+     * are wall-clock times in the creator's zone, which is what the date label shows.
+     */
+    fun buildIcs(
+        uid: String,
+        title: String,
+        question: String,
+        startDate: String,
+        startTime: String,
+        endDate: String,
+        endTime: String,
+        allDay: Boolean,
+        location: String
+    ): String {
+        fun esc(s: String): String = s
+            .replace("\\", "\\\\")
+            .replace(";", "\\;")
+            .replace(",", "\\,")
+            .replace("\r\n", "\\n")
+            .replace("\n", "\\n")
+        fun dateCompact(d: String): String = d.replace("-", "")
+        fun dateTimeCompact(d: String, t: String): String =
+            "${dateCompact(d)}T${t.replace(":", "")}00"
+        val dtStamp = java.time.ZonedDateTime.now(java.time.ZoneOffset.UTC)
+            .format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'"))
+        val lines = mutableListOf(
+            "BEGIN:VCALENDAR",
+            "VERSION:2.0",
+            "PRODID:-//JAEC//JAEC//DE",
+            "CALSCALE:GREGORIAN",
+            "METHOD:PUBLISH",
+            "BEGIN:VEVENT",
+            "UID:$uid",
+            "DTSTAMP:$dtStamp"
+        )
+        if (allDay) {
+            lines += "DTSTART;VALUE=DATE:${dateCompact(startDate)}"
+            // DTEND of an all-day event is exclusive: advance the end date by one day.
+            val endExclusive = try {
+                LocalDate.parse(endDate).plusDays(1).toString()
+            } catch (_: Exception) {
+                endDate
+            }
+            lines += "DTEND;VALUE=DATE:${dateCompact(endExclusive)}"
+        } else {
+            lines += "DTSTART:${dateTimeCompact(startDate, startTime)}"
+            lines += "DTEND:${dateTimeCompact(endDate, endTime)}"
+        }
+        lines += "SUMMARY:${esc(title)}"
+        if (question.isNotBlank()) lines += "DESCRIPTION:${esc(question)}"
+        if (location.isNotBlank()) lines += "LOCATION:${esc(location)}"
+        lines += "END:VEVENT"
+        lines += "END:VCALENDAR"
+        return lines.joinToString("\r\n")
+    }
+
+    /**
      * Builds the answer body (plain text): the selected choice is X-marked, the optional comment
      * is on its own "Kommentar:" line, and the marker carries the choice + comment.
      */

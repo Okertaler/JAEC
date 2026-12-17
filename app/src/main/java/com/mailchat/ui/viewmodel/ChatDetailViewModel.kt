@@ -3598,6 +3598,29 @@ class ChatDetailViewModel @Inject constructor(
             val subject = "📅 $title"
             val groupId = PollFormat.newPollId()
             val isGroupChat = EmailGrouping.isGroupKey(chat.participantEmail)
+            // ICS attachment: recipients can add the proposed appointment to their calendar with
+            // one tap. One file per appointment (same for all recipients); a failure here only
+            // means the email goes out without the attachment.
+            val icsFile = try {
+                val f = java.io.File(appContext.cacheDir, "appointment_${groupId}.ics")
+                f.writeText(
+                    AppointmentFormat.buildIcs(
+                        uid = "$groupId@jaec",
+                        title = title,
+                        question = question,
+                        startDate = startDate,
+                        startTime = startTime,
+                        endDate = endDate,
+                        endTime = endTime,
+                        allDay = allDay,
+                        location = location
+                    )
+                )
+                f
+            } catch (e: Exception) {
+                com.mailchat.ai.AppLogger.log(appContext, "createAppointment: ICS build failed: ${e.message}")
+                null
+            }
             _uiState.update { it.copy(isSending = true, sendError = null) }
             try {
                 // Prepare (build + encrypt) every recipient FIRST, so an encryption failure is
@@ -3627,6 +3650,7 @@ class ChatDetailViewModel @Inject constructor(
                         to = p.recipient,
                         subject = p.enc.subject ?: subject,
                         body = p.enc.body,
+                        attachments = if (icsFile != null) listOf(icsFile) else emptyList(),
                         extraHeaders = extraHeaders,
                         bodyFormat = com.mailchat.network.BodyFormat.PLAIN
                     )
