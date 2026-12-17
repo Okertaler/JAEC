@@ -332,9 +332,25 @@ class SyncEngine @Inject constructor(
             }
             val rating = com.mailchat.util.EmailRating.ALL[idx]
             messageRepository.updateMessage(target.copy(rating = rating))
+            // Store the rating as a per-rater row (group chats: several people can rate the same
+            // message). The rater's address comes from X-MailChat-Rating-From; when missing
+            // (older app version) the row gets an empty rater ("unknown").
+            val rater = fetchedMsg.ratingFrom.trim()
+            messageRepository.upsertMessageRating(
+                messageId = ref,
+                raterEmail = rater,
+                raterName = "",
+                rating = rating,
+                timestamp = System.currentTimeMillis()
+            )
+            if (rater.isNotBlank()) {
+                // Drop the legacy placeholder row (rater unknown) for this message now that a
+                // real rater is known, so the rating is not shown twice.
+                messageRepository.deleteUnknownRaterForMessage(ref)
+            }
             com.mailchat.ai.AppLogger.log(
                 context,
-                "Rating $rating applied to '${target.subject.take(40)}' (ref=$ref)"
+                "Rating $rating applied to '${target.subject.take(40)}' (ref=$ref, rater=${rater.ifBlank { "unknown" }})"
             )
         } catch (e: Exception) {
             android.util.Log.w("MailchatSync", "applying rating from email failed", e)

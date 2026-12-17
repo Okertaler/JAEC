@@ -41,7 +41,10 @@ data class FetchedMessage(
     // X-MailChat-Rating-Value header) and the Message-ID of the rated message (from the
     // X-MailChat-Rating-Ref header). Empty ("") for all other messages.
     val ratingValue: String = "",
-    val ratingRef: String = ""
+    val ratingRef: String = "",
+    // For rating emails only: the email address of the person who rated (from the
+    // X-MailChat-Rating-From header). Empty ("") when the sender's app version did not send it.
+    val ratingFrom: String = ""
 )
 
 data class FetchResult(
@@ -1027,6 +1030,11 @@ class ImapService @Inject constructor(
             } catch (e: Exception) {
                 ""
             }
+            val ratingFromHeader = try {
+                mail.getHeader("X-MailChat-Rating-From")?.firstOrNull()?.trim() ?: ""
+            } catch (e: Exception) {
+                ""
+            }
 
             val cc = parseAddressListHeader(mail, "Cc")
             val bcc = parseAddressListHeader(mail, "Bcc")
@@ -1065,7 +1073,8 @@ class ImapService @Inject constructor(
                 participants = participants,
                 isRatingEmail = isRatingEmailMsg,
                 ratingValue = ratingValueHeader,
-                ratingRef = ratingRefHeader
+                ratingRef = ratingRefHeader,
+                ratingFrom = ratingFromHeader
             )
         } catch (e: Exception) {
             null

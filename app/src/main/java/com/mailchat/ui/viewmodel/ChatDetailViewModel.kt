@@ -171,6 +171,13 @@ class ChatDetailViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(ChatDetailUiState())
     val uiState: StateFlow<ChatDetailUiState> = _uiState.asStateFlow()
 
+    // Ratings (one per rater, e.g. in group chats), keyed by the rated message's Message-ID.
+    // Reactive: the chat bubbles show them as side-by-side chips below the message.
+    private val _ratingsByMessage =
+        MutableStateFlow<Map<String, List<com.mailchat.data.model.MessageRating>>>(emptyMap())
+    val ratingsByMessage: StateFlow<Map<String, List<com.mailchat.data.model.MessageRating>>> =
+        _ratingsByMessage.asStateFlow()
+
     init {
         // The delayed-send manager does the DB cleanup (Message-ID update, message deletion)
         // itself so it works even when no ViewModel is alive; it needs the repository for that.
@@ -234,6 +241,13 @@ class ChatDetailViewModel @Inject constructor(
                 loadAttachments(messages)
                 repairUndecryptedPgpMime(messages)
                 repairMissingAttachments(messages)
+            }
+        }
+        // Ratings (one per rater, e.g. in group chats): reactive map keyed by the rated message's
+        // Message-ID, shown as side-by-side chips below the bubbles.
+        viewModelScope.launch {
+            messageRepository.getRatingsByChatFlow(chatId).collect { ratings ->
+                _ratingsByMessage.value = ratings.groupBy { it.messageId }
             }
         }
         // Delayed sends: keep the countdown state in sync and clean up the local chat copy
@@ -3132,6 +3146,23 @@ class ChatDetailViewModel @Inject constructor(
             } catch (e: Exception) {
                 com.mailchat.ai.AppLogger.log(appContext, "rateMessage: persist failed: ${e.message}")
             }
+            // 1b) Store the rating as a per-rater row (group chats: several people can rate the
+            // same message). Keyed by the rated message's Message-ID; sticky notes (no Message-ID)
+            // rely on the legacy single rating field above.
+            if (message.messageId.isNotBlank()) {
+                try {
+                    val raterAccount = senderAccountFor(chat)
+                    messageRepository.upsertMessageRating(
+                        messageId = message.messageId,
+                        raterEmail = raterAccount?.emailAddress.orEmpty(),
+                        raterName = raterAccount?.displayName.orEmpty(),
+                        rating = rating,
+                        timestamp = System.currentTimeMillis()
+                    )
+                } catch (e: Exception) {
+                    com.mailchat.ai.AppLogger.log(appContext, "rateMessage: rating row failed: ${e.message}")
+                }
+            }
             // 2) Sticky notes are rated locally only — no system email.
             if (message.isStickyNote) {
                 com.mailchat.ai.AppLogger.log(appContext, "Rating $rating for sticky note persisted (no email sent)")
@@ -3193,7 +3224,10 @@ class ChatDetailViewModel @Inject constructor(
                         extraHeaders = mapOf(
                             "X-MailChat-Rating" to "1",
                             "X-MailChat-Rating-Value" to com.mailchat.util.EmailRating.ALL.indexOf(rating).toString(),
-                            "X-MailChat-Rating-Ref" to message.messageId
+                            "X-MailChat-Rating-Ref" to message.messageId,
+                            // Who rated: lets the recipient store the rating per rater (group
+                            // chats: several people can rate the same message).
+                            "X-MailChat-Rating-From" to account.emailAddress
                         )
                     )
                     com.mailchat.ai.AppLogger.log(appContext, "Rating $rating for '$originalSubject' sent to $ratingRecipient (id=$sentMessageId)")

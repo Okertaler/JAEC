@@ -3,9 +3,11 @@ package com.mailchat.data.repository
 import com.mailchat.data.dao.AttachmentDao
 import com.mailchat.data.dao.MessageDao
 import com.mailchat.data.dao.MessageEmbeddingDao
+import com.mailchat.data.dao.MessageRatingDao
 import com.mailchat.data.model.Attachment
 import com.mailchat.data.model.Message
 import com.mailchat.data.model.MessageEmbedding
+import com.mailchat.data.model.MessageRating
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -15,11 +17,20 @@ import javax.inject.Singleton
 class MessageRepository @Inject constructor(
     private val messageDao: MessageDao,
     private val attachmentDao: AttachmentDao,
-    private val messageEmbeddingDao: MessageEmbeddingDao
+    private val messageEmbeddingDao: MessageEmbeddingDao,
+    private val messageRatingDao: MessageRatingDao
 ) {
     fun getMessagesByChat(chatId: Long): Flow<List<Message>> = messageDao.getMessagesByChat(chatId)
 
     suspend fun getMessagesByChatSync(chatId: Long): List<Message> = messageDao.getMessagesByChatSync(chatId)
+
+    /**
+     * Reactive ratings (one per rater, e.g. in group chats) for all messages of a chat, keyed by
+     * the rated message's Message-ID. Sticky notes (no Message-ID) are not covered — they use the
+     * legacy single [Message.rating] field.
+     */
+    fun getRatingsByChatFlow(chatId: Long): Flow<List<MessageRating>> =
+        messageRatingDao.getRatingsByChatFlow(chatId)
 
     suspend fun getLatestMessageByChat(chatId: Long): Message? = messageDao.getLatestMessageByChat(chatId)
 
@@ -93,6 +104,18 @@ class MessageRepository @Inject constructor(
     suspend fun insertMessage(message: Message): Long = messageDao.insertMessage(message)
 
     suspend fun updateMessage(message: Message) = messageDao.updateMessage(message)
+
+    /** Stores (or replaces) one person's rating for a message (group chats: several raters). */
+    suspend fun upsertMessageRating(
+        messageId: String,
+        raterEmail: String,
+        raterName: String,
+        rating: String,
+        timestamp: Long
+    ) = messageRatingDao.upsert(messageId, raterEmail, raterName, rating, timestamp)
+
+    /** Removes the legacy placeholder row (rater unknown) once a real rater is known. */
+    suspend fun deleteUnknownRaterForMessage(messageId: String) = messageRatingDao.deleteUnknownRater(messageId)
 
     suspend fun deleteMessage(message: Message) = messageDao.deleteMessage(message)
 

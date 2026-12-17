@@ -222,6 +222,8 @@ fun ChatDetailScreen(
     viewModel: ChatDetailViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    // Ratings (one per rater, e.g. in group chats), keyed by the rated message's Message-ID.
+    val ratingsByMessage by viewModel.ratingsByMessage.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val aiEnabled = SettingsUtils.getAiEnabled(context)
@@ -1883,6 +1885,9 @@ fun ChatDetailScreen(
                                         // there). An existing rating is still shown on outgoing
                                         // messages (handled inside ChatBubble), just not editable.
                                         onRate = if (chatAllowsReply && message.isIncoming) ({ ratingMessage = message }) else null,
+                                        // All ratings for this message (one per rater), shown as
+                                        // chips side by side below the bubble.
+                                        ratings = ratingsByMessage[message.messageId].orEmpty(),
                                         onImportKey = {
                                             val parsed = com.mailchat.crypto.KeyExchangeService.parseQrScanResult(message.bodyFull)
                                             if (parsed != null) {
