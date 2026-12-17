@@ -94,10 +94,15 @@ fun ChatBubble(
     /** When set, a yellow "Bewerten" (rate) chip hangs below the bubble; tapping it opens the
      *  rating dialog. Only passed for chats that allow replies (not for no-reply chats). */
     onRate: (() -> Unit)? = null,
-    /** All ratings for this message (one per rater, e.g. in group chats), shown as chips side by
-     *  side below the bubble. Empty when the message has no per-rater ratings (e.g. sticky notes,
-     *  which use the legacy single [Message.rating] field). */
+    /** All ratings for this message (one per rater, e.g. in group chats). Used only to decide
+     *  whether the message is already rated (the pen-smiley entry point is hidden then); who rated
+     *  a message is no longer shown in the chat — it is visible in the message's details dialog. */
     ratings: List<com.mailchat.data.model.MessageRating> = emptyList(),
+    /** When set, tapping a tag chip (a spam category other than newsletter, or the custom tag)
+     *  opens the message's details dialog. */
+    onShowDetails: (() -> Unit)? = null,
+    /** When set, tapping the green "Newsletter" spam tag opens the newsletter unsubscribe dialog. */
+    onNewsletterTag: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -352,10 +357,18 @@ fun ChatBubble(
                             "newsletter" -> stringResource(R.string.spam_newsletter)
                             else -> stringResource(R.string.spam)
                         }
+                        // Tapping the tag opens the message's details dialog — except for the
+                        // green "Newsletter" tag, which opens the unsubscribe dialog instead.
+                        val spamTagClick = if (message.spamCategory == "newsletter") {
+                            onNewsletterTag?.let { fn -> Modifier.clickable { fn.invoke() } }
+                        } else {
+                            onShowDetails?.let { fn -> Modifier.clickable { fn.invoke() } }
+                        }
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(spamColor)
+                                .then(spamTagClick ?: Modifier)
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Text(
@@ -381,10 +394,12 @@ fun ChatBubble(
                         }
                     }
                     if (firstTag.isNotBlank()) {
+                        // Tapping the custom tag opens the message's details dialog.
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(Color(0xFF1565C0))
+                                .then(onShowDetails?.let { fn -> Modifier.clickable { fn.invoke() } } ?: Modifier)
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Text(
@@ -612,55 +627,31 @@ fun ChatBubble(
                     }
                 }
                 }
-                // Rate (Bewerten): chips hanging below the bubble with a transparent background.
-                // Unrated: a black laughing smiley with a pen (tapping opens the rating dialog).
-                // Rated: the chosen smileys replace the pen-smiley — one chip per rater, side by
-                // side (group chats: several people can rate the same message).
-                // The rating entry point (pen-smiley + tap) is only offered for incoming messages
-                // (onRate != null): the sender cannot rate their own outgoing emails. Existing
-                // ratings (e.g. from the chat partner) are still shown on outgoing messages, but
-                // are not clickable there.
-                val validRatings = ratings.filter { com.mailchat.util.EmailRating.isValid(it.rating) }
-                val legacyRating = message.rating.takeIf { com.mailchat.util.EmailRating.isValid(it) }
-                if (onRate != null || validRatings.isNotEmpty() || legacyRating != null) {
+                // Rate (Bewerten): a pen-smiley chip hanging below the bubble for unrated incoming
+                // messages (tapping opens the rating dialog). Who rated a message is no longer
+                // shown in the chat — it is visible in the message's details dialog instead. The
+                // entry point is only offered for incoming messages (onRate != null): the sender
+                // cannot rate their own outgoing emails.
+                val hasRating = ratings.any { com.mailchat.util.EmailRating.isValid(it.rating) } ||
+                    com.mailchat.util.EmailRating.isValid(message.rating)
+                if (onRate != null && !hasRating) {
                     Row(
                         modifier = Modifier
                             .align(if (isOutgoing) Alignment.End else Alignment.Start)
                             .padding(top = 2.dp)
                             .clip(RoundedCornerShape(4.dp))
-                            .then(if (onRate != null) Modifier.clickable { onRate.invoke() } else Modifier)
+                            .clickable { onRate.invoke() }
                             .padding(horizontal = 4.dp, vertical = 1.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        when {
-                            validRatings.isNotEmpty() -> validRatings.forEach { r ->
-                                val raterLabel = r.raterName.ifBlank { r.raterEmail }
-                                Text(
-                                    text = r.rating,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    modifier = if (raterLabel.isNotBlank()) {
-                                        Modifier.semantics { contentDescription = "${r.rating} $raterLabel" }
-                                    } else {
-                                        Modifier
-                                    }
-                                )
-                            }
-                            legacyRating != null -> Text(
-                                // Fallback for messages without per-rater rows (e.g. sticky notes,
-                                // which are rated locally only).
-                                text = legacyRating,
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                            else -> Icon(
-                                painter = androidx.compose.ui.res.painterResource(R.drawable.ic_rate_smiley),
-                                contentDescription = stringResource(R.string.rate_email),
-                                modifier = Modifier.size(18.dp),
-                                // Black on light backgrounds; white in dark theme so the icon
-                                // stays visible on the dark chat background.
-                                tint = if (darkTheme) Color.White else Color.Black
-                            )
-                        }
+                        Icon(
+                            painter = androidx.compose.ui.res.painterResource(R.drawable.ic_rate_smiley),
+                            contentDescription = stringResource(R.string.rate_email),
+                            modifier = Modifier.size(18.dp),
+                            // Black on light backgrounds; white in dark theme so the icon
+                            // stays visible on the dark chat background.
+                            tint = if (darkTheme) Color.White else Color.Black
+                        )
                     }
                 }
             }

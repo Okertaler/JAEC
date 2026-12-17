@@ -233,6 +233,9 @@ fun ChatDetailScreen(
     var messageMenuFor by remember { mutableStateOf<Message?>(null) }
     // Message whose details (tags + authentication) are shown in a dialog.
     var detailsMessage by remember { mutableStateOf<Message?>(null) }
+    // Message whose newsletter unsubscribe dialog is shown (opened by tapping the green
+    // "Newsletter" tag in the chat).
+    var unsubMessage by remember { mutableStateOf<Message?>(null) }
     // Message pending a smiley rating (one of EmailRating.ALL). Shown in a dialog with the smileys.
     var ratingMessage by remember { mutableStateOf<Message?>(null) }
     var customTagMessage by remember { mutableStateOf<Message?>(null) }
@@ -1886,9 +1889,16 @@ fun ChatDetailScreen(
                                         // there). An existing rating is still shown on outgoing
                                         // messages (handled inside ChatBubble), just not editable.
                                         onRate = if (chatAllowsReply && message.isIncoming) ({ ratingMessage = message }) else null,
-                                        // All ratings for this message (one per rater), shown as
-                                        // chips side by side below the bubble.
+                                        // All ratings for this message (one per rater). Used only to
+                                        // decide whether the pen-smiley entry point is shown; who
+                                        // rated is visible in the details dialog, not in the chat.
                                         ratings = ratingsByMessage[message.messageId].orEmpty(),
+                                        // Tapping a tag (spam category other than newsletter, or the
+                                        // custom tag) opens the message's details dialog.
+                                        onShowDetails = { detailsMessage = message },
+                                        // Tapping the green "Newsletter" tag opens the unsubscribe
+                                        // dialog.
+                                        onNewsletterTag = { unsubMessage = message },
                                         onImportKey = {
                                             val parsed = com.mailchat.crypto.KeyExchangeService.parseQrScanResult(message.bodyFull)
                                             if (parsed != null) {
@@ -2368,7 +2378,22 @@ fun ChatDetailScreen(
                 }
             )
         }
-        if (com.mailchat.util.EmailRating.isValid(msg.rating)) {
+        // Ratings (one per rater, e.g. in group chats): show who rated this message. Sticky notes
+        // and legacy messages without per-rater rows fall back to the single Message.rating field.
+        val msgRatings = ratingsByMessage[msg.messageId].orEmpty()
+            .filter { com.mailchat.util.EmailRating.isValid(it.rating) }
+        if (msgRatings.isNotEmpty()) {
+            msgRatings.forEach { r ->
+                val raterLabel = r.raterName.ifBlank { r.raterEmail }
+                tags.add(
+                    if (raterLabel.isNotBlank()) {
+                        "${r.rating} ${stringResource(R.string.rating_by, raterLabel)}"
+                    } else {
+                        "${r.rating} ${stringResource(R.string.rate_email)}"
+                    }
+                )
+            }
+        } else if (com.mailchat.util.EmailRating.isValid(msg.rating)) {
             tags.add("${stringResource(R.string.rate_email)}: ${msg.rating}")
         }
         if (msg.isEncrypted) tags.add(stringResource(R.string.secure_encrypted))
@@ -2598,6 +2623,36 @@ fun ChatDetailScreen(
             confirmButton = {
                 TextButton(onClick = { detailsMessage = null }) {
                     Text(stringResource(R.string.close))
+                }
+            }
+        )
+    }
+
+    // Newsletter unsubscribe dialog, opened by tapping the green "Newsletter" tag in the chat.
+    // Same behaviour as in the full email view: mailto: prefills the in-app compose, https: opens
+    // the browser (fallback: show the URL as a toast).
+    unsubMessage?.let { msg ->
+        NewsletterUnsubscribeDialog(
+            listUnsubscribe = msg.listUnsubscribe,
+            onDismiss = { unsubMessage = null },
+            onMailto = { addr ->
+                unsubMessage = null
+                if (addr.isNotBlank()) {
+                    viewModel.setSelectedRecipient(addr)
+                    viewModel.openFullCompose()
+                }
+            },
+            onUrl = { url ->
+                unsubMessage = null
+                try {
+                    context.startActivity(
+                        android.content.Intent(
+                            android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse(url)
+                        )
+                    )
+                } catch (_: Exception) {
+                    android.widget.Toast.makeText(context, url, android.widget.Toast.LENGTH_LONG).show()
                 }
             }
         )
