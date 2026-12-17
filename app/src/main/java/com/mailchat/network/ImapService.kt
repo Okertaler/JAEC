@@ -1035,6 +1035,19 @@ class ImapService @Inject constructor(
             } catch (e: Exception) {
                 ""
             }
+            // Mailing list detection: List-Unsubscribe (first entry, angle brackets stripped) and
+            // List-Id. "" = not a mailing list email.
+            val listUnsubscribeHeader = try {
+                mail.getHeader("List-Unsubscribe")?.firstOrNull()?.trim()
+                    ?.substringBefore(',')?.trim()?.trim('<', '>') ?: ""
+            } catch (e: Exception) {
+                ""
+            }
+            val listIdHeader = try {
+                mail.getHeader("List-Id")?.firstOrNull()?.trim()?.trim('<', '>') ?: ""
+            } catch (e: Exception) {
+                ""
+            }
 
             val cc = parseAddressListHeader(mail, "Cc")
             val bcc = parseAddressListHeader(mail, "Bcc")
@@ -1055,7 +1068,9 @@ class ImapService @Inject constructor(
                 bcc = bcc,
                 isEncrypted = isEncryptedMsg,
                 signatureStatus = signatureStatus,
-                authStatus = authStatus
+                authStatus = authStatus,
+                listUnsubscribe = listUnsubscribeHeader,
+                listId = listIdHeader
             )
 
             val toRecipients = (mail.getRecipients(javax.mail.Message.RecipientType.TO) ?: emptyArray())

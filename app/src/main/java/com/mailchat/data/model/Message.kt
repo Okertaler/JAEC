@@ -84,5 +84,13 @@ data class Message(
      * The authoritative source for the chat UI is the message_ratings table (multiple ratings per
      * message, e.g. in group chats), delivered as a flow by the ViewModel.
      */
-    val rating: String = ""
+    val rating: String = "",
+    /**
+     * Mailing list detection: the first entry of the List-Unsubscribe header ("" = not a mailing
+     * list email). Either a "mailto:..." address or an "https://..." URL. Shown in the full email
+     * view with an "Abmelden" (unsubscribe) action.
+     */
+    val listUnsubscribe: String = "",
+    /** The List-Id header (the mailing list's identifier, "" = unknown). */
+    val listId: String = ""
 )

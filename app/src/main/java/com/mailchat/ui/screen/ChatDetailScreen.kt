@@ -6647,6 +6647,63 @@ private fun FullEmailView(
                         )
                     }
                 }
+                // Mailing list: detected via the List-Unsubscribe header. Offer an unsubscribe
+                // action: mailto: opens the in-app compose with the unsubscribe address, an
+                // https: URL opens in the browser (where the list confirms the unsubscribe).
+                val listUnsub = message.listUnsubscribe.trim().trim('<', '>')
+                if (listUnsub.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            modifier = Modifier.weight(1f, fill = false)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.mailing_list),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        TextButton(onClick = {
+                            when {
+                                listUnsub.startsWith("mailto:", ignoreCase = true) -> {
+                                    val addr = listUnsub.removePrefix("mailto:")
+                                        .substringBefore('?').trim()
+                                    if (addr.isNotBlank()) {
+                                        viewModel.setSelectedRecipient(addr)
+                                        onBack()
+                                        viewModel.openFullCompose()
+                                    }
+                                }
+                                listUnsub.startsWith("http://", ignoreCase = true) ||
+                                    listUnsub.startsWith("https://", ignoreCase = true) -> {
+                                    try {
+                                        context.startActivity(
+                                            android.content.Intent(
+                                                android.content.Intent.ACTION_VIEW,
+                                                android.net.Uri.parse(listUnsub)
+                                            )
+                                        )
+                                    } catch (_: Exception) {
+                                        android.widget.Toast.makeText(
+                                            context,
+                                            listUnsub,
+                                            android.widget.Toast.LENGTH_LONG
+                                        ).show()
+                                    }
+                                }
+                            }
+                        }) {
+                            Text(stringResource(R.string.unsubscribe))
+                        }
+                    }
+                }
             }
             if (isPoll) {
                 PollOrApptView(message = message, viewModel = viewModel)
