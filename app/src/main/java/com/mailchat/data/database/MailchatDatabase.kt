@@ -439,8 +439,13 @@ abstract class MailchatDatabase : RoomDatabase() {
                     "CREATE UNIQUE INDEX IF NOT EXISTS `index_message_ratings_messageId_raterEmail` " +
                         "ON `message_ratings` (`messageId`, `raterEmail`)"
                 )
+                // INSERT OR IGNORE: the unique index is (messageId, raterEmail). The same email
+                // can exist as several message rows (e.g. synced from two folders — sync only
+                // dedups by sender/subject/timestamp when the Message-ID is blank), so two rated
+                // rows could share a messageId. Without OR IGNORE the migration would fail with
+                // a unique-constraint violation and the app would crash on startup.
                 db.execSQL(
-                    "INSERT INTO `message_ratings` (`messageId`, `raterEmail`, `raterName`, `rating`, `timestamp`) " +
+                    "INSERT OR IGNORE INTO `message_ratings` (`messageId`, `raterEmail`, `raterName`, `rating`, `timestamp`) " +
                         "SELECT `messageId`, '', '', `rating`, `timestamp` FROM `messages` " +
                         "WHERE `rating` != '' AND `messageId` != ''"
                 )
