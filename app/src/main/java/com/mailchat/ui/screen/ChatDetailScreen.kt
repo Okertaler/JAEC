@@ -5556,9 +5556,10 @@ private fun PollView(message: Message, viewModel: ChatDetailViewModel) {
     }
     // Live re-sync while the poll is open. The one-shot sync above only catches answers that
     // arrived before the view was opened; new votes then depend on the IMAP push (which can miss
-    // mail) or the 60s fallback poll — too slow to feel live. Re-syncing every few seconds (an
-    // incremental, lightweight UID fetch) makes each new vote appear almost immediately while the
-    // creator watches. Stops syncing once every recipient has answered (no more votes can arrive).
+    // mail) or the periodic fallback poll — too slow to feel live. Re-syncing every few seconds
+    // (an incremental, lightweight UID fetch) makes each new vote appear almost immediately while
+    // the creator watches. Stops syncing once every recipient has answered (no more votes can
+    // arrive).
     LaunchedEffect(pollId) {
         val periodStart = if (message.timestamp > 0) message.timestamp - 3_600_000 else null
         while (true) {

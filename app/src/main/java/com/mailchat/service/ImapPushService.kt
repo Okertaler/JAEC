@@ -127,11 +127,11 @@ class ImapPushService : Service() {
         // Fallback: poll periodically in case IDLE misses mail (stale connection, server not
         // sending EXISTS updates). This guarantees mail is picked up even when the IDLE loop is
         // not detecting it, so emails load in every screen (chat, settings) and in the background.
-        // The FIRST sync runs immediately on start (not after the first 60s tick): the IDLE loop
-        // only reacts to NEW mail and never fetches messages that already arrived while the
-        // service was stopped. Without this immediate catch-up, mail that came in overnight
-        // (app killed / phone off) would stay un-fetched — and therefore un-summarized and
-        // un-classified (no phishing warning) — for up to a minute after the app is opened.
+        // The FIRST sync runs immediately on start (not after waiting for the first interval
+        // tick): the IDLE loop only reacts to NEW mail and never fetches messages that already
+        // arrived while the service was stopped. Without this immediate catch-up, mail that came
+        // in overnight (app killed / phone off) would stay un-fetched — and therefore un-summarized
+        // and un-classified (no phishing warning) — until the first periodic tick.
         scope.launch {
             while (running) {
                 triggerSync()
@@ -275,9 +275,12 @@ class ImapPushService : Service() {
         const val ACTION_STOP = "com.mailchat.service.IMAP_PUSH_STOP"
         /** Fallback poll interval in case IDLE misses incoming mail. Some providers (e.g. GMX)
          *  do not deliver EXISTS updates during IDLE, so this poll is the real-time mechanism.
-         *  60s keeps the delay low; the sync is cheap because the wake lock is only held during
-         *  the fetch (see acquireWakeLock). */
-        private const val PERIODIC_SYNC_INTERVAL_MS = 60 * 1000L
+         *  3 minutes balances battery against mail freshness: every tick opens a fresh IMAP-TLS
+         *  connection per account, and polling every 60s around the clock was the largest constant
+         *  battery drain (~2880 handshakes/day/account). Push-capable providers still get mail
+         *  instantly via IDLE; this interval only delays mail for push-weak providers (and the
+         *  offline-outbox safety-net flush) by up to 3 minutes. */
+        private const val PERIODIC_SYNC_INTERVAL_MS = 3 * 60 * 1000L
         /** Safety timeout for the sync wake lock (released early when the sync completes). */
         private const val WAKE_LOCK_TIMEOUT_MS = 10 * 60 * 1000L
 
