@@ -50,8 +50,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -78,7 +76,6 @@ fun ChatBubble(
     onLongClick: (() -> Unit)? = null,
     onAttachmentClick: ((Attachment) -> Unit)? = null,
     onImageClick: ((Attachment) -> Unit)? = null,
-    senderEmail: String? = null,
     senderName: String? = null,
     senderPhotoUri: String? = null,
     isGroup: Boolean = false,
@@ -94,9 +91,9 @@ fun ChatBubble(
     /** When set, a yellow "Bewerten" (rate) chip hangs below the bubble; tapping it opens the
      *  rating dialog. Only passed for chats that allow replies (not for no-reply chats). */
     onRate: (() -> Unit)? = null,
-    /** All ratings for this message (one per rater, e.g. in group chats). Used only to decide
-     *  whether the message is already rated (the pen-smiley entry point is hidden then); who rated
-     *  a message is no longer shown in the chat — it is visible in the message's details dialog. */
+    /** All ratings for this message (one per rater, e.g. in group chats). The chosen smileys are
+     *  shown below the bubble (one chip per rater); WHO rated is not shown in the chat — it is
+     *  visible in the message's details dialog. */
     ratings: List<com.mailchat.data.model.MessageRating> = emptyList(),
     /** When set, tapping a tag chip (a spam category other than newsletter/unwanted, or the custom
      *  tag) opens the message's details dialog. */
@@ -193,16 +190,8 @@ fun ChatBubble(
                     .widthIn(max = bubbleMaxWidth)
                     .align(Alignment.Bottom)
             ) {
-                if (isOutgoing && senderEmail != null) {
-                    Text(
-                        text = senderEmail,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (darkTheme) WhatsAppDarkTextSecondary else WhatsAppTextSecondary,
-                        modifier = Modifier
-                            .align(Alignment.End)
-                            .padding(bottom = 2.dp)
-                    )
-                }
+                // The sending email address is no longer shown above outgoing bubbles (it is
+                // visible in the message's details dialog).
                 if (!isOutgoing && isGroup && senderName != null) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -264,10 +253,12 @@ fun ChatBubble(
                         }
                     }
                     if (isEncrypted) {
+                        // Tapping the encryption badge opens the message's details dialog.
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(Color(0xFF4CAF50))
+                                .then(onShowDetails?.let { fn -> Modifier.clickable { fn.invoke() } } ?: Modifier)
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Icon(
@@ -302,6 +293,8 @@ fun ChatBubble(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(sigColor)
+                                // Tapping the signature badge opens the message's details dialog.
+                                .then(onShowDetails?.let { fn -> Modifier.clickable { fn.invoke() } } ?: Modifier)
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -386,6 +379,8 @@ fun ChatBubble(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(Color(0xFF7C4DFF))
+                                // Tapping the AI badge opens the message's details dialog.
+                                .then(onShowDetails?.let { fn -> Modifier.clickable { fn.invoke() } } ?: Modifier)
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Text(
@@ -629,31 +624,50 @@ fun ChatBubble(
                     }
                 }
                 }
-                // Rate (Bewerten): a pen-smiley chip hanging below the bubble for unrated incoming
-                // messages (tapping opens the rating dialog). Who rated a message is no longer
-                // shown in the chat — it is visible in the message's details dialog instead. The
-                // entry point is only offered for incoming messages (onRate != null): the sender
-                // cannot rate their own outgoing emails.
-                val hasRating = ratings.any { com.mailchat.util.EmailRating.isValid(it.rating) } ||
-                    com.mailchat.util.EmailRating.isValid(message.rating)
-                if (onRate != null && !hasRating) {
+                // Rate (Bewerten): chips hanging below the bubble with a transparent background.
+                // Unrated incoming messages: a black laughing smiley with a pen (tapping opens the
+                // rating dialog). Rated messages: the chosen smileys replace the pen-smiley — one
+                // chip per rater, side by side (group chats: several people can rate the same
+                // message). WHO rated is not shown here (it is in the message's details dialog).
+                // The rating entry point (pen-smiley + tap) is only offered for incoming messages
+                // (onRate != null): the sender cannot rate their own outgoing emails. Existing
+                // ratings (e.g. from the chat partner) are still shown on outgoing messages, but
+                // are not clickable there.
+                val validRatings = ratings.filter { com.mailchat.util.EmailRating.isValid(it.rating) }
+                val legacyRating = message.rating.takeIf { com.mailchat.util.EmailRating.isValid(it) }
+                if (onRate != null || validRatings.isNotEmpty() || legacyRating != null) {
                     Row(
                         modifier = Modifier
                             .align(if (isOutgoing) Alignment.End else Alignment.Start)
                             .padding(top = 2.dp)
                             .clip(RoundedCornerShape(4.dp))
-                            .clickable { onRate.invoke() }
+                            .then(if (onRate != null) Modifier.clickable { onRate.invoke() } else Modifier)
                             .padding(horizontal = 4.dp, vertical = 1.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            painter = androidx.compose.ui.res.painterResource(R.drawable.ic_rate_smiley),
-                            contentDescription = stringResource(R.string.rate_email),
-                            modifier = Modifier.size(18.dp),
-                            // Black on light backgrounds; white in dark theme so the icon
-                            // stays visible on the dark chat background.
-                            tint = if (darkTheme) Color.White else Color.Black
-                        )
+                        when {
+                            validRatings.isNotEmpty() -> validRatings.forEach { r ->
+                                Text(
+                                    text = r.rating,
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                            }
+                            legacyRating != null -> Text(
+                                // Fallback for messages without per-rater rows (e.g. sticky notes,
+                                // which are rated locally only).
+                                text = legacyRating,
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            else -> Icon(
+                                painter = androidx.compose.ui.res.painterResource(R.drawable.ic_rate_smiley),
+                                contentDescription = stringResource(R.string.rate_email),
+                                modifier = Modifier.size(18.dp),
+                                // Black on light backgrounds; white in dark theme so the icon
+                                // stays visible on the dark chat background.
+                                tint = if (darkTheme) Color.White else Color.Black
+                            )
+                        }
                     }
                 }
             }

@@ -1875,7 +1875,6 @@ fun ChatDetailScreen(
                                                 openImageFullScreen(attachment)
                                             }
                                         },
-                                        senderEmail = if (!message.isIncoming) message.from else null,
                                         senderName = if (!message.isIncoming && isGroupChat) (uiState.contactNames[senderEmailLower] ?: message.from) else null,
                                         senderPhotoUri = if (!message.isIncoming && isGroupChat) uiState.contactPhotos[senderEmailLower] else null,
                                         isGroup = isGroupChat,
