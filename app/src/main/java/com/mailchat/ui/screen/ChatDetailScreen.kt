@@ -819,13 +819,14 @@ fun ChatDetailScreen(
                                     )
                                     androidx.compose.material3.HorizontalDivider()
                                     // Smiley rating (Bewerten): rate the selected email. Only
-                                    // available when exactly one message is selected (the rating
-                                    // is per-message). This replaces the rating entry that used to
+                                    // available when exactly one INCOMING message is selected (the
+                                    // rating is per-message, and the sender cannot rate their own
+                                    // outgoing emails). This replaces the rating entry that used to
                                     // live in the long-press action menu.
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.rate_email)) },
                                         leadingIcon = { Text("😄", fontSize = 20.sp) },
-                                        enabled = isSingle,
+                                        enabled = isSingle && singleMsg?.isIncoming == true,
                                         onClick = {
                                             singleMsg?.let { ratingMessage = it }
                                         }
@@ -1877,7 +1878,11 @@ fun ChatDetailScreen(
                                         pendingSend = uiState.pendingSends[message.id],
                                         onStopSend = { viewModel.stopDelayedSend(message.id) },
                                         queued = message.id in uiState.queuedMessageIds,
-                                        onRate = if (chatAllowsReply) ({ ratingMessage = message }) else null,
+                                        // Only incoming emails can be rated: the sender must not be
+                                        // able to rate their own outgoing emails (no pen-smiley icon
+                                        // there). An existing rating is still shown on outgoing
+                                        // messages (handled inside ChatBubble), just not editable.
+                                        onRate = if (chatAllowsReply && message.isIncoming) ({ ratingMessage = message }) else null,
                                         onImportKey = {
                                             val parsed = com.mailchat.crypto.KeyExchangeService.parseQrScanResult(message.bodyFull)
                                             if (parsed != null) {

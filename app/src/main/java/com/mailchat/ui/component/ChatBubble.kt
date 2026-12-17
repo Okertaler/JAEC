@@ -608,18 +608,22 @@ fun ChatBubble(
                 }
                 // Rate (Bewerten): chip hanging below the bubble with a transparent background.
                 // Unrated: a black laughing smiley with a pen (tapping opens the rating dialog).
-                // Rated: the chosen smiley replaces the pen-smiley (slightly larger). Only shown
-                // when the chat allows replies (onRate != null), i.e. not for no-reply chats.
-                if (onRate != null) {
+                // Rated: the chosen smiley replaces the pen-smiley (slightly larger).
+                // The rating entry point (pen-smiley + tap) is only offered for incoming messages
+                // (onRate != null): the sender cannot rate their own outgoing emails. An existing
+                // rating (e.g. from the chat partner) is still shown on outgoing messages, but is
+                // not clickable there.
+                val hasRating = com.mailchat.util.EmailRating.isValid(message.rating)
+                if (onRate != null || hasRating) {
                     Box(
                         modifier = Modifier
                             .align(if (isOutgoing) Alignment.End else Alignment.Start)
                             .padding(top = 2.dp)
                             .clip(RoundedCornerShape(4.dp))
-                            .clickable { onRate.invoke() }
+                            .then(if (onRate != null) Modifier.clickable { onRate.invoke() } else Modifier)
                             .padding(horizontal = 4.dp, vertical = 1.dp)
                     ) {
-                        if (com.mailchat.util.EmailRating.isValid(message.rating)) {
+                        if (hasRating) {
                             // After rating: the chosen smiley (a bit larger than the status-row text).
                             Text(
                                 text = message.rating,
