@@ -1,7 +1,9 @@
 package com.mailchat.ui.screen
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -150,6 +152,48 @@ fun HelpScreen(
             HelpSection(
                 title = stringResource(R.string.help_digital_signature_title),
                 text = stringResource(R.string.help_digital_signature_text)
+            )
+            HelpSection(
+                title = stringResource(R.string.help_sign_only_title),
+                text = stringResource(R.string.help_sign_only_text)
+            )
+            HelpSection(
+                title = stringResource(R.string.help_sig_vs_auth_title),
+                text = stringResource(R.string.help_sig_vs_auth_text)
+            )
+            HelpComparisonTable(
+                headers = listOf(
+                    "",
+                    stringResource(R.string.sig_vs_auth_h_pgp),
+                    stringResource(R.string.sig_vs_auth_h_auth)
+                ),
+                rows = listOf(
+                    listOf(
+                        stringResource(R.string.sig_vs_auth_r1_label),
+                        stringResource(R.string.sig_vs_auth_r1_pgp),
+                        stringResource(R.string.sig_vs_auth_r1_auth)
+                    ),
+                    listOf(
+                        stringResource(R.string.sig_vs_auth_r2_label),
+                        stringResource(R.string.sig_vs_auth_r2_pgp),
+                        stringResource(R.string.sig_vs_auth_r2_auth)
+                    ),
+                    listOf(
+                        stringResource(R.string.sig_vs_auth_r3_label),
+                        stringResource(R.string.sig_vs_auth_r3_pgp),
+                        stringResource(R.string.sig_vs_auth_r3_auth)
+                    ),
+                    listOf(
+                        stringResource(R.string.sig_vs_auth_r4_label),
+                        stringResource(R.string.sig_vs_auth_r4_pgp),
+                        stringResource(R.string.sig_vs_auth_r4_auth)
+                    ),
+                    listOf(
+                        stringResource(R.string.sig_vs_auth_r5_label),
+                        stringResource(R.string.sig_vs_auth_r5_pgp),
+                        stringResource(R.string.sig_vs_auth_r5_auth)
+                    )
+                )
             )
 
             // ── AI ─────────────────────────────────────────────────────────
@@ -304,5 +348,49 @@ private fun HelpSection(title: String, text: String) {
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(top = 4.dp)
         )
+    }
+}
+
+/**
+ * A compact comparison table (label column + two value columns) used in the help screen, e.g. to
+ * contrast OpenPGP signatures with SPF/DKIM/DMARC. The first column is slightly wider.
+ */
+@Composable
+private fun HelpComparisonTable(headers: List<String>, rows: List<List<String>>) {
+    Column(
+        modifier = Modifier
+            .padding(vertical = 12.dp)
+            .fillMaxWidth()
+    ) {
+        Row(modifier = Modifier.fillMaxWidth()) {
+            headers.forEachIndexed { i, h ->
+                Text(
+                    text = h,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .weight(if (i == 0) 1.1f else 1f)
+                        .padding(4.dp)
+                )
+            }
+        }
+        androidx.compose.material3.HorizontalDivider()
+        rows.forEach { row ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp)
+            ) {
+                row.forEachIndexed { i, cell ->
+                    Text(
+                        text = cell,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier
+                            .weight(if (i == 0) 1.1f else 1f)
+                            .padding(4.dp)
+                    )
+                }
+            }
+        }
     }
 }

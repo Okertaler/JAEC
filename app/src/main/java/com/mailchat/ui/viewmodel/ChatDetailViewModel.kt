@@ -2631,12 +2631,31 @@ class ChatDetailViewModel @Inject constructor(
                 val bcOk = com.mailchat.crypto.OpenPgpKeyService.ensureProviderRegistered()
                 com.mailchat.ai.AppLogger.log(appContext, "sendEmail: to=$firstRecipient hasIdentity=$hasId bcProvider=$bcOk forceUnencrypted=$forceUnencrypted")
 
+                // --- Sign-only mode: sign with an OpenPGP *cleartext signature* instead of
+                // encrypting. The body stays readable plaintext; recipients can verify the
+                // sender's identity. Takes precedence over the automatic encryption below; if
+                // signing fails we fall back to the normal (encrypted) send. ---
+                val signOnly = com.mailchat.util.SettingsUtils.isSignOnlyEnabled(appContext)
+                var signedOnly = false
+                if (signOnly && !forceUnencrypted && hasId) {
+                    try {
+                        finalBody = withContext(Dispatchers.IO) {
+                            com.mailchat.crypto.OpenPgpKeyService.signCleartext(appContext, body, account.emailAddress)
+                        }
+                        extraHeaders["X-MailChat-Encryption"] = "OpenPGP-Signature"
+                        signedOnly = true
+                        com.mailchat.ai.AppLogger.log(appContext, "sendEmail: signed with cleartext signature (not encrypted)")
+                    } catch (e: Exception) {
+                        com.mailchat.ai.AppLogger.log(appContext, "sendEmail: cleartext signing failed, falling back: ${e.message}")
+                    }
+                }
+
                 // --- OpenPGP (primary): current peer key; when auto-lookup is enabled the
                 // key freshness is checked on keys.openpgp.org before every send ---
                 // Group chats are only encrypted when they were created as encrypted; 1:1 chats
                 // keep the automatic behavior (encrypt when the recipient has a key).
                 val shouldEncrypt = if (isGroupChat) chat.isEncrypted else true
-                if (!forceUnencrypted && hasId && shouldEncrypt) {
+                if (!forceUnencrypted && hasId && shouldEncrypt && !signedOnly) {
                     // Returns an error string when encryption was attempted (peer key found)
                     // but failed; null otherwise. withContext is not inline, so the error is
                     // returned instead of using a non-local return.
@@ -2702,7 +2721,7 @@ class ChatDetailViewModel @Inject constructor(
                 }
 
                 // --- Legacy MAILCHAT_ENC fallback ---
-                if (!isEncryptedMsg && !forceUnencrypted) {
+                if (!isEncryptedMsg && !forceUnencrypted && !signedOnly) {
                     val peer = com.mailchat.crypto.CryptoService.getPeers(appContext)
                         .firstOrNull { it.email.lowercase() == firstRecipient && it.pinVerified }
                     if (peer != null) {
@@ -2732,8 +2751,8 @@ class ChatDetailViewModel @Inject constructor(
                         }
                     }
                 }
-                com.mailchat.ai.AppLogger.log(appContext, "sendEmail: final isEncrypted=$isEncryptedMsg")
-                val bodyFormat = if (isEncryptedMsg) com.mailchat.network.BodyFormat.PLAIN
+                com.mailchat.ai.AppLogger.log(appContext, "sendEmail: final isEncrypted=$isEncryptedMsg signedOnly=$signedOnly")
+                val bodyFormat = if (isEncryptedMsg || signedOnly) com.mailchat.network.BodyFormat.PLAIN
                     else if (com.mailchat.network.SmtpService.looksLikeHtml(body)) com.mailchat.network.BodyFormat.HTML
                     else com.mailchat.network.BodyFormat.PLAIN_AS_HTML
                 

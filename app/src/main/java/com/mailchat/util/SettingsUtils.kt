@@ -221,6 +221,7 @@ object SettingsUtils {
     private const val KEY_OPENAI_MODEL = "openai_model"
     private const val KEY_OPENAI_CONTEXT_SIZE = "openai_context_size"
     private const val KEY_IMAP_PUSH_ENABLED = "imap_push_enabled"
+    private const val KEY_SIGN_ONLY = "sign_only"
     private const val KEY_ENCRYPTED_KEY_SIGNATURE = "encrypted_key_signature"
 
     const val DEFAULT_AI_MODEL = "gemma-4-e2b"
@@ -450,6 +451,23 @@ object SettingsUtils {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit()
             .putBoolean(KEY_IMAP_PUSH_ENABLED, enabled)
+            .apply()
+    }
+
+    /**
+     * When enabled, outgoing messages are signed with an OpenPGP *cleartext signature* instead of
+     * being encrypted: the body stays readable plaintext, but recipients can verify the sender's
+     * identity ("sign only, do not encrypt"). Incoming signed messages are always verified
+     * regardless of this setting.
+     */
+    fun isSignOnlyEnabled(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean(KEY_SIGN_ONLY, false)
+
+    fun setSignOnlyEnabled(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_SIGN_ONLY, enabled)
             .apply()
     }
 

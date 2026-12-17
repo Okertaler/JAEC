@@ -1894,6 +1894,23 @@ fun SettingsScreen(
                 }
             )
 
+            if (remember { com.mailchat.crypto.OpenPgpKeyService.hasIdentity(context) }) {
+                var signOnlyEnabled by remember { mutableStateOf(SettingsUtils.isSignOnlyEnabled(context)) }
+                ListItem(
+                    headlineContent = { Text("✍️ " + stringResource(R.string.secure_sign_only_title)) },
+                    supportingContent = { Text(stringResource(R.string.secure_sign_only_hint)) },
+                    trailingContent = {
+                        Switch(
+                            checked = signOnlyEnabled,
+                            onCheckedChange = {
+                                signOnlyEnabled = it
+                                SettingsUtils.setSignOnlyEnabled(context, it)
+                            }
+                        )
+                    }
+                )
+            }
+
             var writeBackEnabled by remember { mutableStateOf(com.mailchat.crypto.OpenPgpKeyService.isAutoWriteBackEnabled(context)) }
             var writeBackInboxEnabled by remember { mutableStateOf(com.mailchat.crypto.OpenPgpKeyService.isAutoWriteBackInboxEnabled(context)) }
             var showWriteBackDialog by remember { mutableStateOf(false) }

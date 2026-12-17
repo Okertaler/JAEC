@@ -956,6 +956,23 @@ class ImapService @Inject constructor(
                 } catch (e: Exception) {
                     com.mailchat.ai.AppLogger.log(context, "Incoming email body decrypt failed: ${e.message}")
                 }
+            } else if (isIncoming && com.mailchat.crypto.OpenPgpKeyService.isSignedContent(bodyFull)) {
+                // Signed but NOT encrypted: verify the inline cleartext signature so the chat can
+                // show the "signed & verified" badge. Verifying only needs the sender's public key
+                // (not our own identity). The body is replaced with the signed text (signature
+                // block stripped) so the chat shows clean plaintext instead of the armor block.
+                try {
+                    val result = com.mailchat.crypto.OpenPgpKeyService
+                        .verifyCleartextSignature(bodyFull, senderKey())
+                    signatureStatus = result.signatureStatus.name
+                    bodyFull = result.plaintext
+                    com.mailchat.ai.AppLogger.log(
+                        context,
+                        "Verified incoming cleartext signature: subject=${subject.take(40)} sig=${signatureStatus} signer=${result.signerFingerprint}"
+                    )
+                } catch (e: Exception) {
+                    com.mailchat.ai.AppLogger.log(context, "Incoming cleartext signature verify failed: ${e.message}")
+                }
             }
             val body = bodyFull.stripHtml().truncateToLines(5)
             val timestamp = messageDate(mail).time

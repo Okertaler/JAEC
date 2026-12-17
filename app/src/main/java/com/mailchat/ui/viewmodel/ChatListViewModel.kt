@@ -394,6 +394,23 @@ class ChatListViewModel @Inject constructor(
                 msgBodyFull = decrypted
             } catch (_: Exception) {
             }
+        } else if (fetchedMsg.isIncoming && signatureStatus.isBlank() &&
+            com.mailchat.crypto.OpenPgpKeyService.isSignedContent(sourceBody)
+        ) {
+            // Signed but NOT encrypted: verify the inline cleartext signature so the "signed &
+            // verified" badge can be shown. Only runs when the primary fetch path (ImapService)
+            // has not already determined the status. Verifying needs only the sender's public key.
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    val senderPubKey = com.mailchat.crypto.OpenPgpKeyService.getPeer(appContext, fetchedMsg.message.from)?.publicKeyArmored
+                        ?: com.mailchat.crypto.OpenPgpKeyService.fetchKeyByEmail(fetchedMsg.message.from, 5000, 8000)
+                    com.mailchat.crypto.OpenPgpKeyService.verifyCleartextSignature(sourceBody, senderPubKey)
+                }
+                msgBody = result.plaintext
+                msgBodyFull = result.plaintext
+                signatureStatus = result.signatureStatus.name
+            } catch (_: Exception) {
+            }
         }
         // Phishing blacklist: a blacklisted sender is marked as phishing immediately, even if
         // AI is disabled. This decision persists (SharedPreferences) and survives chat deletion.

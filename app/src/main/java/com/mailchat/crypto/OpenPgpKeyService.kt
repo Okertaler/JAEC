@@ -1351,6 +1351,144 @@ object OpenPgpKeyService {
     }
 
     // ------------------------------------------------------------------
+    // Cleartext signatures ("sign only, do not encrypt")
+    // ------------------------------------------------------------------
+
+    /** Marker of an OpenPGP cleartext signature block (inline "PGP SIGNED MESSAGE", RFC 4880 §7). */
+    private const val CLEARTXT_BEGIN = "-----BEGIN PGP SIGNED MESSAGE-----"
+    private const val CLEARTXT_SIG_BEGIN = "-----BEGIN PGP SIGNATURE-----"
+    private const val CLEARTXT_SIG_END = "-----END PGP SIGNATURE-----"
+
+    /** True when [content] carries an inline OpenPGP cleartext signature (signed, not encrypted). */
+    fun isSignedContent(content: String): Boolean = content.contains(CLEARTXT_BEGIN)
+
+    /**
+     * Canonical text form per RFC 4880 §5.2.1: CRLF line endings and no trailing whitespace on any
+     * line. This is the byte sequence a CANONICAL_TEXT_DOCUMENT signature is computed over. A
+     * trailing newline terminates the last line and does not add an extra empty line.
+     */
+    private fun canonicalizeCleartext(text: String): ByteArray {
+        val normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+        val lines = normalized.split("\n")
+        val lineCount =
+            if (normalized.isNotEmpty() && normalized.endsWith("\n")) lines.size - 1 else lines.size
+        val sb = StringBuilder()
+        for (idx in 0 until lineCount) {
+            sb.append(lines[idx].trimEnd(' ', '\t')).append("\r\n")
+        }
+        return sb.toString().toByteArray(Charsets.UTF_8)
+    }
+
+    /**
+     * Sign [plaintext] with the stored identity and return an OpenPGP *cleartext signature*
+     * (inline "PGP SIGNED MESSAGE"). The message stays fully readable — only a signature is added
+     * — so it can be sent without encryption while still proving the sender's identity. When
+     * [accountEmail] is given and has its own key pair, that key signs (see [resolveSigningKey]).
+     */
+    fun signCleartext(
+        context: Context,
+        plaintext: String,
+        accountEmail: String? = null
+    ): String {
+        ensureProvider()
+        val (secretKeyArmored, pass) = resolveSigningKey(context, accountEmail)
+        val secretKeyRing = parseSecretKeyRing(secretKeyArmored)
+        val signingKey = secretKeyRing.secretKeys.asSequence().firstOrNull { it.isSigningKey }
+            ?: secretKeyRing.secretKey
+        val privateKey = signingKey.extractPrivateKey(JcePBESecretKeyDecryptorBuilder().build(pass))
+
+        val sigGen = PGPSignatureGenerator(
+            JcaPGPContentSignerBuilder(PublicKeyAlgorithmTags.RSA_SIGN, HashAlgorithmTags.SHA256)
+        )
+        sigGen.init(PGPSignature.CANONICAL_TEXT_DOCUMENT, privateKey)
+        // The signature covers the canonical text form of the message. The embedded text always
+        // ends with a newline so the signature block starts on its own line.
+        val embedded = if (plaintext.endsWith("\n")) plaintext else "$plaintext\n"
+        sigGen.update(canonicalizeCleartext(embedded))
+        val sig = sigGen.generate()
+
+        // Armor the signature packet; ArmoredOutputStream detects the packet type and emits a
+        // "-----BEGIN PGP SIGNATURE-----" block (with CRC) automatically.
+        val sigOut = ByteArrayOutputStream()
+        val armorOut = ArmoredOutputStream(sigOut)
+        sig.encode(armorOut)
+        armorOut.close()
+
+        val sb = StringBuilder()
+        sb.append(CLEARTXT_BEGIN).append('\n')
+        sb.append("Hash: SHA256").append('\n')
+        sb.append('\n')
+        sb.append(embedded)
+        sb.append(sigOut.toString("UTF-8"))
+        return sb.toString()
+    }
+
+    /**
+     * Verify the OpenPGP cleartext signature in [content] (an inline "PGP SIGNED MESSAGE") against
+     * [senderPublicKeyArmored]. Returns a [DecryptResult] whose plaintext is the signed message
+     * text (signature block stripped) and whose signatureStatus reflects the verification. When
+     * [senderPublicKeyArmored] is null/blank the status is [SignatureStatus.NO_KEY].
+     */
+    fun verifyCleartextSignature(
+        content: String,
+        senderPublicKeyArmored: String?
+    ): DecryptResult {
+        ensureProvider()
+        val beginIdx = content.indexOf(CLEARTXT_BEGIN)
+        val sigBeginIdx = content.indexOf(CLEARTXT_SIG_BEGIN)
+        val sigEndIdx = content.indexOf(CLEARTXT_SIG_END)
+        if (beginIdx < 0 || sigBeginIdx < beginIdx || sigEndIdx < sigBeginIdx) {
+            return DecryptResult(content, SignatureStatus.NOT_CHECKED, "")
+        }
+        // The signed text lies between the blank line after the headers and the signature block.
+        var pos = beginIdx + CLEARTXT_BEGIN.length
+        val nlAfterBegin = content.indexOf('\n', pos)
+        if (nlAfterBegin < 0) return DecryptResult(content, SignatureStatus.INVALID, "")
+        pos = nlAfterBegin + 1
+        while (pos < content.length) {
+            val nl = content.indexOf('\n', pos)
+            val lineEnd = if (nl < 0) content.length else nl
+            if (content.substring(pos, lineEnd).isBlank()) {
+                pos = lineEnd + 1
+                break
+            }
+            if (nl < 0) {
+                pos = content.length
+                break
+            }
+            pos = nl + 1
+        }
+        val text = if (pos < sigBeginIdx) content.substring(pos, sigBeginIdx) else ""
+        if (senderPublicKeyArmored.isNullOrBlank()) {
+            return DecryptResult(text, SignatureStatus.NO_KEY, "")
+        }
+        return try {
+            val sigArmor = content.substring(sigBeginIdx, sigEndIdx + CLEARTXT_SIG_END.length)
+            val decoderStream =
+                PGPUtil.getDecoderStream(ByteArrayInputStream(sigArmor.toByteArray(Charsets.UTF_8)))
+            val obj = PGPObjectFactory(decoderStream, JcaKeyFingerprintCalculator()).nextObject()
+            val sig = when (obj) {
+                is PGPSignature -> obj
+                is PGPSignatureList -> if (obj.size() > 0) obj.get(0) else null
+                else -> null
+            } ?: return DecryptResult(text, SignatureStatus.INVALID, "")
+            val ring = parsePublicKeyRing(senderPublicKeyArmored)
+            val signerKey = ring.publicKeys.asSequence().firstOrNull { it.keyID == sig.keyID }
+                ?: ring.publicKey
+            sig.init(JcaPGPContentVerifierBuilderProvider(), signerKey)
+            sig.update(canonicalizeCleartext(text))
+            val ok = sig.verify()
+            DecryptResult(
+                text,
+                if (ok) SignatureStatus.VERIFIED else SignatureStatus.INVALID,
+                fingerprintHex(signerKey.getFingerprint())
+            )
+        } catch (e: Exception) {
+            DecryptResult(text, SignatureStatus.INVALID, "")
+        }
+    }
+
+    // ------------------------------------------------------------------
     // Key lookup (keys.openpgp.org)
     // ------------------------------------------------------------------
 
