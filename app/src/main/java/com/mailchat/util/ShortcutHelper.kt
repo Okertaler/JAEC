@@ -21,7 +21,7 @@ import kotlinx.coroutines.withContext
  * app in that row when it publishes dynamic shortcuts, so this is the mechanism that makes
  * JAEC a first-class share target.
  *
- * The shortcut set is: a "Neue E-Mail" compose shortcut (always) plus the most recent chats
+ * The shortcut set is: a "Neue E-Mail" compose shortcut (always) plus the favorite chats
  * (with their contact photo as the icon). Tapping a chat shortcut opens that chat; if the
  * shortcut was tapped from the share sheet, the shared content is delivered with it.
  *
@@ -78,10 +78,11 @@ object ShortcutHelper {
                     .build()
             )
 
-            // 2. Recent chats (most recent activity first), with contact photos as icons.
+            // 2. Favorite chats (marked as favorite in the app), most recent activity first,
+            // with contact photos as icons. Non-favorite chats are no longer listed here.
             if (maxChats > 0) {
                 val chats = chatRepository.getAllChats().first()
-                    .filter { !it.hidden }
+                    .filter { !it.hidden && it.favorite }
                     .sortedByDescending { it.lastMessageTimestamp }
                     .take(maxChats)
                 val photos = contactService.getPhotoUrisByEmails(chats.map { it.participantEmail })

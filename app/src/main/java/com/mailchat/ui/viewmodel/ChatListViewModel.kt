@@ -1651,6 +1651,9 @@ class ChatListViewModel @Inject constructor(
                 val isFavorite = chat?.favorite == true
                 chatRepository.setChatFavorite(id, !isFavorite)
             }
+            // Refresh the dynamic shortcuts so the share sheet's direct-share row reflects the
+            // new favorite set right away (it only lists favorite chats now).
+            com.mailchat.util.ShortcutHelper.refreshShortcuts(appContext, chatRepository, contactService)
             exitSelectionMode()
         }
     }
