@@ -2983,6 +2983,8 @@ fun ChatDetailScreen(
             message = liveMessage,
             toAddress = toAddress,
             attachments = attachments,
+            // All ratings for this message (one per rater), shown in the header as "who rated".
+            ratings = ratingsByMessage[liveMessage.messageId].orEmpty(),
             noReply = uiState.chat?.let { EmailGrouping.isNoReply(it) } ?: false,
             onBack = { selectedMessage = null },
             onReplyWithQuote = { msg ->
@@ -6111,6 +6113,9 @@ private fun FullEmailView(
     message: Message,
     toAddress: String,
     attachments: List<Attachment>,
+    // All ratings for this message (one per rater, e.g. in group chats), shown in the header as
+    // "smiley + who rated". Empty when there are none.
+    ratings: List<com.mailchat.data.model.MessageRating> = emptyList(),
     noReply: Boolean,
     onBack: () -> Unit,
     onReplyWithQuote: (Message) -> Unit,
@@ -6569,6 +6574,45 @@ private fun FullEmailView(
                 }
                 HeaderRow(stringResource(R.string.to_label), toAddress)
                 HeaderRow(stringResource(R.string.date), DateUtils.formatFull(message.timestamp))
+                // Ratings (one per rater, e.g. in group chats): show who rated this email.
+                // Sticky notes / legacy messages without per-rater rows fall back to the single
+                // Message.rating field (shown without a rater name).
+                val validRatings = ratings.filter { com.mailchat.util.EmailRating.isValid(it.rating) }
+                if (validRatings.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        validRatings.forEach { r ->
+                            val raterLabel = r.raterName.ifBlank { r.raterEmail }
+                            Row(
+                                modifier = Modifier.padding(vertical = 1.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(text = r.rating, style = MaterialTheme.typography.titleMedium)
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = if (raterLabel.isNotBlank()) {
+                                        stringResource(R.string.rating_by, raterLabel)
+                                    } else {
+                                        stringResource(R.string.rate_email)
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                } else if (com.mailchat.util.EmailRating.isValid(message.rating)) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(text = message.rating, style = MaterialTheme.typography.titleMedium)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.rate_email),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
             }
             if (isPoll) {
                 PollOrApptView(message = message, viewModel = viewModel)

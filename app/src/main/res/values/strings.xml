@@ -455,6 +455,7 @@
     <string name="rate_email_dialog_contact_hint">The rating is sent to the contact by email immediately.</string>
     <string name="rating_sent">Rating sent: %1$s</string>
     <string name="rating_saved">Rating saved: %1$s</string>
+    <string name="rating_by">Rated by %1$s</string>
     <string name="rating_send_failed">Could not send the rating email</string>
     <string name="rating_email_subject_prefix">Rating</string>
     <string name="rating_email_body_title">JAEC email rating</string>

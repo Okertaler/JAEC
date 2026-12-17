@@ -455,6 +455,7 @@
     <string name="rate_email_dialog_contact_hint">Die Bewertung wird sofort per E-Mail an den Kontakt gesendet.</string>
     <string name="rating_sent">Bewertung gesendet: %1$s</string>
     <string name="rating_saved">Bewertung gespeichert: %1$s</string>
+    <string name="rating_by">Bewertet von %1$s</string>
     <string name="rating_send_failed">Die Bewertungs-E-Mail konnte nicht gesendet werden</string>
     <string name="rating_email_subject_prefix">Bewertung</string>
     <string name="rating_email_body_title">JAEC E-Mail-Bewertung</string>
