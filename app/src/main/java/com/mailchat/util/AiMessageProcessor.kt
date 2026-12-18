@@ -33,7 +33,10 @@ object AiMessageProcessor {
         }
         val originalFull = message.bodyFull.ifBlank { message.body }
         if (originalFull.isBlank()) return message
-        val lang = LanguageUtils.getLanguage(context)
+        // The summary is written in the configured AI translation language — the SAME target
+        // language as the one-tap "Translate" action — so both share one setting. Falls back to
+        // the app UI language when nothing was configured (see getTranslationLanguage).
+        val lang = SettingsUtils.getTranslationLanguage(context)
 
         // Spam classification: heuristic + AI (the heuristic can force "phishing").
         val senderDomain = SpamHeuristics.extractDomain(message.from)

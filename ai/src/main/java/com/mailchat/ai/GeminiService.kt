@@ -408,9 +408,17 @@ object GeminiService {
     }
 
     suspend fun summarize(text: String, targetLanguage: String): String = withContext(Dispatchers.IO) {
+        // Same language set as translate(): the summary uses the configured AI translation
+        // language, so it must cover every language offered in Settings.
         val lang = when (targetLanguage) {
             "de" -> "German (Deutsch)"
             "en" -> "English"
+            "es" -> "Spanish (Español)"
+            "it" -> "Italian (Italiano)"
+            "fr" -> "French (Français)"
+            "ru" -> "Russian (Русский)"
+            "ko" -> "Korean (한국어)"
+            "ja" -> "Japanese (日本語)"
             else -> "German (Deutsch)"
         }
         val truncated = text.stripHtml().take(10000)
