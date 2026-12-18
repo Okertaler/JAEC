@@ -123,8 +123,11 @@ object ShortcutHelper {
                 context.contentResolver.openInputStream(uri)?.use {
                     BitmapFactory.decodeStream(it, null, bounds)
                 }
+                // Double the sample size until the image is at most ~2x the icon size.
+                // NOTE: `sample` must be part of the condition — without it the loop
+                // never terminates for photos larger than 2*ICON_SIZE (busy-loop bug).
                 var sample = 1
-                while (bounds.outWidth / 2 > ICON_SIZE || bounds.outHeight / 2 > ICON_SIZE) sample *= 2
+                while (bounds.outWidth / (sample * 2) > ICON_SIZE || bounds.outHeight / (sample * 2) > ICON_SIZE) sample *= 2
                 val opts = BitmapFactory.Options().apply { inSampleSize = sample }
                 val bitmap = context.contentResolver.openInputStream(uri)?.use {
                     BitmapFactory.decodeStream(it, null, opts)
