@@ -302,6 +302,7 @@
     <string name="appt_editor_title">Appointment poll</string>
     <string name="appt_pick_recipient">Choose recipient / group</string>
     <string name="appt_pick_recipient_empty">No chats found</string>
+    <string name="appt_pick_recipient_use_address">Use this address: %1$s</string>
     <string name="appt_title_label">Title</string>
     <string name="appt_question_label">Question / note</string>
     <string name="appt_start_date">Start date</string>

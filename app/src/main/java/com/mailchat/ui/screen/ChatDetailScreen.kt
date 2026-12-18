@@ -267,6 +267,8 @@ fun ChatDetailScreen(
     // When starting an appointment poll from an AI-detected appointment, the user first picks the
     // recipient/group (chat). Null = use the current chat.
     var apptTargetChat by remember { mutableStateOf<com.mailchat.data.model.Chat?>(null) }
+    // When forwarding a regular poll, the recipient/group picked in the picker (null = current chat).
+    var pollTargetChat by remember { mutableStateOf<com.mailchat.data.model.Chat?>(null) }
     var showApptChatPicker by remember { mutableStateOf(false) }
     var apptPickerChats by remember { mutableStateOf<List<com.mailchat.data.model.Chat>>(emptyList()) }
     var apptPickerQuery by remember { mutableStateOf("") }
@@ -956,10 +958,13 @@ fun ChatDetailScreen(
                                                             location = data.poll.location
                                                         )
                                                         apptTargetChat = null
-                                                        showAppointmentEditor = true
+                                                        // Pick the destination address (Zieladresse) first.
+                                                        showApptChatPicker = true
                                                     } else {
                                                         forwardPollInitial = data.poll
-                                                        showPollEditor = true
+                                                        pollTargetChat = null
+                                                        // Pick the destination address (Zieladresse) first.
+                                                        showApptChatPicker = true
                                                     }
                                                 }
                                             }
@@ -3519,13 +3524,20 @@ fun ChatDetailScreen(
                 showPollEditor = false
                 forwardPollInitial = null
                 forwardResultsText = null
+                pollTargetChat = null
             },
             onCreate = { title, question, options, multi, numberMode, personMode ->
                 showPollEditor = false
                 val results = forwardResultsText
                 forwardPollInitial = null
                 forwardResultsText = null
-                viewModel.createPoll(title, question, options, multi, numberMode, personMode, forwardedResults = results)
+                // pollTargetChat is set in the recipient picker (forwarding flow); null means
+                // "use the current chat". A contact that is not in the chats has id = 0: pass its
+                // email so the poll is sent to that contact.
+                val targetChatId = pollTargetChat?.takeIf { it.id != 0L }?.id
+                val targetEmail = pollTargetChat?.takeIf { it.id == 0L }?.participantEmail
+                pollTargetChat = null
+                viewModel.createPoll(title, question, options, multi, numberMode, personMode, targetChatId = targetChatId, targetEmail = targetEmail, forwardedResults = results)
                 // The poll is a standalone email — close the compose overlay for a clean flow.
                 viewModel.closeFullCompose()
             }
@@ -3671,6 +3683,51 @@ fun ChatDetailScreen(
                         singleLine = true
                     )
                     Spacer(Modifier.height(8.dp))
+                    // Free-form destination address: when the query looks like an email address
+                    // that is not an existing chat, offer to use it directly — so any Zieladresse
+                    // can be entered, not just contacts that already have a chat.
+                    val trimmedPickerQuery = apptPickerQuery.trim()
+                    val pickerQueryIsEmail = trimmedPickerQuery.contains('@') &&
+                        trimmedPickerQuery.substringAfter('@').contains('.')
+                    val pickerQueryIsExistingChat = apptPickerChats.any {
+                        it.participantEmail.equals(trimmedPickerQuery, ignoreCase = true)
+                    }
+                    if (pickerQueryIsEmail && !pickerQueryIsExistingChat) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    val synthetic = com.mailchat.data.model.Chat(
+                                        id = 0,
+                                        participantEmail = trimmedPickerQuery,
+                                        participantName = trimmedPickerQuery.substringBefore('@'),
+                                        accountId = 0
+                                    )
+                                    if (forwardPollInitial != null) {
+                                        pollTargetChat = synthetic
+                                        showPollEditor = true
+                                    } else {
+                                        apptTargetChat = synthetic
+                                        showAppointmentEditor = true
+                                    }
+                                    showApptChatPicker = false
+                                }
+                                .padding(vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Default.Email,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Text(
+                                stringResource(R.string.appt_pick_recipient_use_address, trimmedPickerQuery),
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                        }
+                        Spacer(Modifier.height(8.dp))
+                    }
                     if (filteredApptChats.isEmpty()) {
                         Text(stringResource(R.string.appt_pick_recipient_empty))
                     } else {
@@ -3682,9 +3739,16 @@ fun ChatDetailScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable {
-                                            apptTargetChat = chat
+                                            if (forwardPollInitial != null) {
+                                                // Forwarding a regular poll: remember the target and
+                                                // open the poll editor.
+                                                pollTargetChat = chat
+                                                showPollEditor = true
+                                            } else {
+                                                apptTargetChat = chat
+                                                showAppointmentEditor = true
+                                            }
                                             showApptChatPicker = false
-                                            showAppointmentEditor = true
                                         }
                                         .padding(vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically

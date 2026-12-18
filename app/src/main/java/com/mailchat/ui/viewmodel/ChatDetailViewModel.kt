@@ -3546,11 +3546,32 @@ class ChatDetailViewModel @Inject constructor(
         multi: Boolean,
         numberMode: Boolean = false,
         personMode: Boolean = false,
+        targetChatId: Long? = null,
+        targetEmail: String? = null,
         forceUnencrypted: Boolean = false,
         forwardedResults: String? = null
     ) {
         viewModelScope.launch {
-            val chat = _uiState.value.chat ?: return@launch
+            // Resolve the target chat: an explicit recipient (forwarding flow) overrides the
+            // current chat. A contact that is not in the chats (targetEmail) is wrapped in a
+            // synthetic chat using the current account. Mirrors createAppointment.
+            val chat = when {
+                targetEmail != null -> {
+                    val currentChat = _uiState.value.chat ?: return@launch
+                    com.mailchat.data.model.Chat(
+                        id = 0,
+                        participantEmail = targetEmail,
+                        participantName = targetEmail.substringBefore('@'),
+                        accountId = currentChat.accountId
+                    )
+                }
+                targetChatId != null -> {
+                    chatRepository.getChatById(targetChatId) ?: _uiState.value.chat ?: return@launch
+                }
+                else -> {
+                    _uiState.value.chat ?: return@launch
+                }
+            }
             val account = senderAccountFor(chat) ?: return@launch
             val recipients = recipientEmailsForChat(chat, account)
             if (recipients.isEmpty()) {
@@ -3680,7 +3701,7 @@ class ChatDetailViewModel @Inject constructor(
                 )
                 _uiState.update { it.copy(isSending = false) }
             } catch (e: com.mailchat.crypto.EncryptionHelper.EncryptionFailed) {
-                encryptionErrorRetry = { createPoll(title, question, options, multi, numberMode, personMode, forceUnencrypted = true, forwardedResults = forwardedResults) }
+                encryptionErrorRetry = { createPoll(title, question, options, multi, numberMode, personMode, targetChatId = targetChatId, targetEmail = targetEmail, forceUnencrypted = true, forwardedResults = forwardedResults) }
                 _uiState.update { it.copy(isSending = false, encryptionErrorDialog = e.message) }
             } catch (e: Exception) {
                 _uiState.update { it.copy(isSending = false, sendError = e.message) }
@@ -3887,7 +3908,7 @@ class ChatDetailViewModel @Inject constructor(
                 )
                 _uiState.update { it.copy(isSending = false) }
             } catch (e: com.mailchat.crypto.EncryptionHelper.EncryptionFailed) {
-                encryptionErrorRetry = { createAppointment(title, question, startDate, startTime, endDate, endTime, allDay, location, targetChatId, forceUnencrypted = true, forwardedResults = forwardedResults) }
+                encryptionErrorRetry = { createAppointment(title, question, startDate, startTime, endDate, endTime, allDay, location, targetChatId, targetEmail, forceUnencrypted = true, forwardedResults = forwardedResults) }
                 _uiState.update { it.copy(isSending = false, encryptionErrorDialog = e.message) }
             } catch (e: Exception) {
                 _uiState.update { it.copy(isSending = false, sendError = e.message) }

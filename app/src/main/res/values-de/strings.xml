@@ -302,6 +302,7 @@
     <string name="appt_editor_title">Terminabfrage</string>
     <string name="appt_pick_recipient">Empfänger / Gruppe wählen</string>
     <string name="appt_pick_recipient_empty">Keine Chats gefunden</string>
+    <string name="appt_pick_recipient_use_address">Diese Adresse verwenden: %1$s</string>
     <string name="appt_title_label">Titel</string>
     <string name="appt_question_label">Frage / Hinweis</string>
     <string name="appt_start_date">Startdatum</string>
