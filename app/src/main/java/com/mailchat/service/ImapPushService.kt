@@ -184,16 +184,43 @@ class ImapPushService : Service() {
                 val imapFolder = folder as? IMAPFolder
 
                 if (imapFolder != null) {
+                    // Track how long each IDLE session lasted. A healthy IDLE blocks for minutes
+                    // (server timeout is typically ~29 min). If the server ends IDLE almost
+                    // immediately (IDLE not really supported, a proxy/gateway in between, or a
+                    // flaky connection), reconnecting right away would turn this into a
+                    // reconnect+sync storm (~1x/second) — a major CPU/battery drain. In that case
+                    // back off exponentially instead; the periodic fallback poll still picks up
+                    // mail in the meantime, and a healthy long IDLE resets the backoff.
+                    var fastIdleStreak = 0
                     while (running) {
+                        val idleStart = System.currentTimeMillis()
                         imapFolder.idle()
-                        com.mailchat.ai.AppLogger.log(this@ImapPushService, "IMAP Push: idle ended for ${account.emailAddress}, triggering sync")
+                        val idleMs = System.currentTimeMillis() - idleStart
+                        com.mailchat.ai.AppLogger.log(this@ImapPushService, "IMAP Push: idle ended for ${account.emailAddress} after ${idleMs / 1000}s, triggering sync")
                         triggerSync()
-                        delay(1000)
+                        if (idleMs < MIN_HEALTHY_IDLE_MS) {
+                            fastIdleStreak++
+                            val backoff = (IDLE_FAST_BACKOFF_BASE_MS * (1L shl (fastIdleStreak - 1).coerceAtMost(6)))
+                                .coerceAtMost(IDLE_FAST_BACKOFF_MAX_MS)
+                            com.mailchat.ai.AppLogger.log(this@ImapPushService, "IMAP Push: IDLE ended too fast (${idleMs}ms) for ${account.emailAddress} — backing off ${backoff / 1000}s")
+                            delay(backoff)
+                        } else {
+                            fastIdleStreak = 0
+                            delay(1000)
+                        }
                     }
                 }
 
                 try { folder.close() } catch (_: Exception) {}
                 try { store.close() } catch (_: Exception) {}
+                if (imapFolder == null) {
+                    // The folder is not an IMAPFolder (should not happen with imaps): reconnecting
+                    // immediately would spin in a tight loop. Wait before retrying.
+                    com.mailchat.ai.AppLogger.log(this@ImapPushService, "IMAP Push: folder for ${account.emailAddress} is not an IMAPFolder — retrying in ${retryDelay}ms")
+                    delay(retryDelay)
+                    retryDelay = (retryDelay * 2).coerceAtMost(300000L)
+                    continue
+                }
                 retryDelay = 5000L
             } catch (e: CancellationException) {
                 throw e
@@ -299,6 +326,12 @@ class ImapPushService : Service() {
         private const val FALLBACK_SETTING_RECHECK_MS = 60 * 1000L
         /** Safety timeout for the sync wake lock (released early when the sync completes). */
         private const val WAKE_LOCK_TIMEOUT_MS = 10 * 60 * 1000L
+        /** An IDLE session lasting at least this long counts as healthy (server timeout is
+         *  typically ~29 min). Shorter sessions trigger the fast-IDLE backoff below. */
+        private const val MIN_HEALTHY_IDLE_MS = 60 * 1000L
+        /** Base/maximum backoff when IDLE ends too fast (5s doubling up to 5 min). */
+        private const val IDLE_FAST_BACKOFF_BASE_MS = 5 * 1000L
+        private const val IDLE_FAST_BACKOFF_MAX_MS = 5 * 60 * 1000L
 
         fun start(context: android.content.Context) {
             val intent = Intent(context, ImapPushService::class.java)

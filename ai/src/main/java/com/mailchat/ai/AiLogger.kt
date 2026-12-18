@@ -24,8 +24,12 @@ object AppLogger {
             }
             val timestamp = format.format(Date())
             file.appendText("[$timestamp] $message\n")
-            val lines = file.readLines()
-            if (lines.size > 1000) {
+            // Trim only when the file grew past a size threshold. The cheap length() check keeps
+            // the common path O(1); reading the WHOLE file on every log call (the old behaviour)
+            // was O(n) per line and a significant CPU drain when logging frequently (e.g. the
+            // IMAP IDLE loop logging on every wake).
+            if (file.length() > MAX_LOG_BYTES) {
+                val lines = file.readLines()
                 file.writeText(lines.takeLast(500).joinToString("\n"))
             }
         } catch (_: Exception) {
@@ -56,4 +60,7 @@ object AppLogger {
         } catch (_: Exception) {
         }
     }
+
+    /** Trim the log once it grows past this size (keeps the last 500 lines). */
+    private const val MAX_LOG_BYTES = 200 * 1024L
 }
