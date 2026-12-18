@@ -21,14 +21,14 @@ JAEC – Just Another Email Client – but it's a chat client.
 
 In der Play Console unter **Release → What's new** eintragen.
 
-### Englisch (466 Zeichen)
+### Englisch (460 Zeichen)
 ```
-New: "Sign only, don't encrypt" – outgoing emails get an OpenPGP cleartext signature (readable, verifiable sender); incoming signed mail is verified (✓/✗ badge). New: mailing list detection with unsubscribe button + dialog. New: multiple ratings per email in group chats. New: live poll votes. New: appointment editor with time defaults + .ics. Improved: sync interval 60 s → 3 min (less battery); polished details dialog. Fixed: timestamp + rating migration issues.
+New: AI translation language – target language for "Translate"; AI summaries, replies and quick replies use it too. New: smartwatch quick replies. New: add/edit contact from a recipient. New: forward polls & appointments with an address picker. New: reply-prohibition icon in chats. New: five more rating smileys. Improved: configurable IMAP fallback sync (incl. off); colored settings tiles. Fixed: 100% CPU bug in the shortcut icon loader; lower battery use.
 ```
 
-### Deutsch (500 Zeichen)
+### Deutsch (475 Zeichen)
 ```
-Neu: „Nur signieren, nicht verschlüsseln" – ausgehende Mails erhalten eine OpenPGP-Klartextsignatur (lesbar, verifizierbarer Absender); signierte Mails werden automatisch geprüft (✓/✗-Badge). Neu: Mailinglisten-Erkennung mit Abmelden-Button + Dialog. Neu: Mehrere Bewertungen pro Mail in Gruppenchats. Neu: Live-Umfrage-Stimmen. Neu: Termin-Editor mit Zeit-Defaults + .ics. Verbessert: Sync-Intervall 60 s → 3 Min. (weniger Akku); polierter Details-Dialog. Behoben: Zeitstempel-/Bewertungs-Migration.
+Neu: KI-Übersetzungssprache – Ziel-Sprache für „Übersetzen"; KI-Zusammenfassungen, -Antworten und Quick-Replies nutzen sie auch. Neu: Smartwatch-Quick-Replies. Neu: Kontakt hinzufügen/bearbeiten. Neu: Umfragen & Termine weiterleiten mit Adress-Auswahl. Neu: Antwort-Verbot-Symbol im Chat. Neu: fünf weitere Bewertungs-Smileys. Verbessert: wählbares IMAP-Fallback-Sync-Intervall (auch aus); farbige Settings-Kacheln. Behoben: 100-%-CPU-Fehler beim Shortcut-Icon; weniger Akku.
 ```
 
 > Hinweis: In der Play Console unter **Release → What's new** wird der Text **ohne** die `<de-DE>`/`<en-GB>`-Tags eingetragen (die Tags sind nur für `version.md` im Repo). Pro Sprache ein eigener Eintrag, jeweils ≤ 500 Zeichen.

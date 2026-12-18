@@ -116,12 +116,16 @@
     <string name="help_smtp_text">The SMTP server is configured per account. If no SMTP host is set for an account, sending is disabled and "No sending" is shown in red in the settings.</string>
     <string name="help_sync_title">Sync</string>
     <string name="help_sync_text">New emails are fetched automatically when you open the app. You can also sync manually: pull the refresh icon in the chat overview, or tap the sync button in a chat (it spins while the sync is running and also repairs any missing images or attachments).</string>
+    <string name="help_fallback_sync_title">IMAP fallback sync</string>
+    <string name="help_fallback_sync_text">While IMAP push is active, JAEC additionally pulls new emails at a configurable interval (Settings → General → IMAP fallback sync). Each pull opens a new connection per account, so shorter intervals mean fresher mail but more battery and data usage. Choose \"Off\" to rely on push only (lowest battery use).</string>
     <string name="help_poll_title">Polls</string>
     <string name="help_poll_text">Create a poll in a chat with the poll icon in the top bar. Choose single or multiple choice and add the options. The poll is sent as a normal email, so it also works with regular email clients (e.g. Thunderbird). You can also answer by email: an X inside or in front of the checkbox ("[X] Option" or "X [ ] Option") is evaluated as a vote. Answers are collected as a bar chart; the creator sees votes appear live while the poll is open. After the last vote the poll closes automatically and a result email is sent. After closing, everyone sees the same result view (bar chart and who has answered, with contact names). In group chats each recipient gets their own poll.</string>
     <string name="help_appt_title">Appointment polls</string>
     <string name="help_appt_text">Create an appointment poll in a chat via the plus menu: title, date/time (or all-day), an optional location and a question. Choose the recipients – existing chats or contacts from your address book (alphabetical, with search). The poll is sent as a regular email and works with regular email clients (e.g. Thunderbird). Recipients answer Yes/No/Maybe with an optional comment. You see the responses live; after closing (automatically after the last answer or manually) everyone sees the same graphical result. With "Add to calendar" the appointment (title, location, time range) is added directly to your calendar app. When the AI detects an appointment in an email, you can send it as an appointment poll or add it to your own calendar.</string>
     <string name="help_mailing_title">Mailing lists</string>
     <string name="help_mailing_text">Emails from mailing lists are recognized by their List-Id and List-Unsubscribe headers. Such emails show a mailing list chip in the chat; tapping it opens a dialog with the list information and an unsubscribe button. The Newsletter tag also opens this unsubscribe dialog, so you can easily leave a newsletter you no longer want.</string>
+    <string name="help_forward_poll_title">Forward polls and appointments</string>
+    <string name="help_forward_poll_text">Select a poll or appointment message, then use Edit → Forward poll (\"Abfrage/Umfrage weiterleiten\") to forward it to another chat or contact. A destination picker lets you choose the recipient address — including addresses that are not yet a chat.</string>
     <string name="help_language_title">Language</string>
     <string name="help_language_text">The app follows your device language. German and English are supported.</string>
     <string name="help_dark_mode_title">Dark mode</string>
@@ -589,6 +593,8 @@
     <string name="help_contact_text">Use "Contact Developer" in Settings to open a chat with the developer directly in the app. The subject is pre-filled with "Help Request for JAEC".</string>
     <string name="help_contact_header_title">Contact photo and name</string>
     <string name="help_contact_header_text">If the sender of a chat is one of your known contacts, the chat header shows the contact photo and the contact name instead of the email address. If the contact is unknown, the circle uses the color of the account the chat belongs to.</string>
+    <string name="help_add_contact_title">Add/edit contact</string>
+    <string name="help_add_contact_text">Use \"Add/edit contact\" in the \"Select recipient\" dialog to save a recipient in the Android contacts app — or to edit the existing contact. Saved contacts then show their photo and name in the chat list and chat header.</string>
     <string name="help_ai_reply_title">AI reply</string>
     <string name="help_ai_reply_text">Use "AI reply" (in the "+" menu next to the subject or in the message menu via long press) to write a reply. You choose between a formal (you) or a personal (you) tone. The AI creates a fitting subject and uses any text already in the reply field as a starting point.</string>
     <string name="help_two_pane_title">Two-pane view</string>
@@ -700,6 +706,18 @@
         <item>Group chats: emails with multiple recipients are collected in one chat</item>
         <item>New emails can be sent to multiple recipients (comma separated)</item>
         <item>Replies in a group chat are sent to all members</item>
+    </string-array>
+    <string-array name="version_3_7_changes">
+        <item>New: AI translation language – the target language for the \"Translate\" action; AI summaries, replies, subjects and quick replies are written in this language too</item>
+        <item>New: Smartwatch quick replies – answer incoming emails directly from the notification on your watch</item>
+        <item>New: Add/edit contact – save a recipient in the Android contacts app (or edit the existing contact)</item>
+        <item>New: Forward polls and appointments – the edit menu can forward a poll or appointment to another chat, with an address picker for the destination</item>
+        <item>New: Reply-prohibition icon in the chat – the manual \"no reply\" flag is now honored everywhere, not just the no-reply sender address</item>
+        <item>New: Five more rating smileys – 👎 😢 😋 😮 🤯</item>
+        <item>Improved: IMAP fallback sync interval is configurable – shorter intervals for fresher mail, or \"Off\" to rely on push only</item>
+        <item>Improved: Colored settings tiles; search fields focus and raise the keyboard; the appointment comment stays above it</item>
+        <item>Improved: Much lower battery usage – faster IDLE backoff and O(1) app logging</item>
+        <item>Fixed: 100% CPU bug – the shortcut icon loader could loop forever on large contact photos</item>
     </string-array>
     <string-array name="version_3_6_changes">
         <item>New: "Sign only, don\'t encrypt" – outgoing emails get an OpenPGP cleartext signature: the text stays readable, but recipients can verify it really came from you</item>
@@ -1483,6 +1501,10 @@
     <string name="help_selection_text">Long-press a chat in the overview to enter selection mode (long-pressing a message inside a chat opens its action menu instead). Use the edit menu (top right) for batch actions: select all, invert, select by direction, mark as processed, set spam category, AI summarize, and more. Swipe right-to-left to deselect, left-to-right to select. The edit menu stays open until you exit selection mode.</string>
     <string name="help_rating_title">Smiley Rating</string>
     <string name="help_rating_text">Tap the yellow "Rate" chip below a chat bubble (or long-press the bubble and tap "Rate" in its action menu) to rate the email with a smiley (😄 😂 😭 👍 🚀 💩 😉 ❤️ 👎 😢 😋 😮 🤯). The smiley is shown below the email in the chat; after rating, the "Rate" chip shows the smiley as its icon. The rating is sent immediately as a plain-text system email to the contact (chat partner): the subject carries the smiley and the original subject, and the body references the original subject, sender and date. Tapping the smiley or the chip again updates the rating and sends a new rating email. In group chats several people can rate the same email – the details dialog and the full email view show who rated it. Sticky notes can be rated too — the smiley is shown below the note, but no email is sent.</string>
+    <string name="help_no_reply_title">Reply prohibition</string>
+    <string name="help_no_reply_text">Chats with a no-reply sender address (e.g. noreply@…) or with the manual \"no reply\" flag show a reply-prohibition icon in the chat list and chat header, and the compose area is hidden — replies and attachments are not possible there. The manual flag is honored everywhere: chat list, chat header and quick replies (a blocked quick reply shows a note instead of sending).</string>
+    <string name="help_watch_reply_title">Smartwatch quick replies</string>
+    <string name="help_watch_reply_text">Incoming email notifications offer a \"Reply\" quick action on smartwatches (Wear OS / Garmin). Tapping it opens a quick-reply screen where you can dictate or type a short answer; it is sent in the background as a reply to the original email. Quick replies respect the reply-prohibition flag — for blocked contacts a note is left in the chat instead of sending.</string>
     <string name="help_filter_menu_title">Filter Menu</string>
     <string name="help_filter_menu_text">Tap the filter icon (top right) to open the filter dropdown. Toggle filters for favorites, unread, processed, todo, hidden, sticky notes, phishing, unwanted, newsletter, and custom tags. The badge shows the total number of active filters including custom tags. Filters are kept between sessions; the "Clear filters" entry at the top of the menu resets all filters.</string>
     <string name="help_sticky_note_title">Sticky Notes</string>
@@ -1497,6 +1519,8 @@
     <string name="help_pinch_zoom_text">In the email detail view, use two fingers to pinch and zoom in/out on the content. This is useful for reading small text or examining images closely.</string>
     <string name="help_ai_summarize_menu_title">AI Summarize (Edit Menu)</string>
     <string name="help_ai_summarize_menu_text">Select one or more chats, then use Edit → AI Summarize to generate summaries, categorize spam, and assign custom tags to all messages in the selected chats. Emails that already have a summary or a custom tag are skipped. Note: This takes approx. 30 seconds per email and may drain the battery.</string>
+    <string name="help_ai_translation_title">AI translation language</string>
+    <string name="help_ai_translation_text">The AI translation language (Settings → AI) is the default target language for the \"Translate\" action on emails. It is also used as the output language for AI summaries, AI replies (including their subjects) and quick replies — so all AI-generated text appears in the language you choose.</string>
     <string name="help_backup_title">Backup &amp; Restore</string>
     <string name="help_backup_text">Export all your data (accounts, chats, messages, settings) to a password-protected file. Import a backup to restore on a new device. The backup includes all local data but not server-side emails.\n\nNote: The OpenPGP key passphrase is protected by this device\'s secure hardware (Android Keystore) and cannot be transferred to another device. After restoring on a different device, your OpenPGP secret key may not be usable. Workaround: export your private key with your own passphrase (Settings → Encryption → Export private key) and import it on the new device.</string>
     <string name="help_recipient_title">Select Recipient</string>

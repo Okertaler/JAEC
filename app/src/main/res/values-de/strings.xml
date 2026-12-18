@@ -116,12 +116,16 @@
     <string name="help_smtp_text">Der SMTP-Server wird pro Konto konfiguriert. Wenn kein SMTP-Host für ein Konto eingetragen ist, ist das Senden deaktiviert und in den Einstellungen wird „Kein Senden" in rot angezeigt.</string>
     <string name="help_sync_title">Synchronisation</string>
     <string name="help_sync_text">Neue E-Mails werden automatisch abgerufen, wenn du die App öffnest. Du kannst auch manuell synchronisieren: das Aktualisieren-Symbol in der Chat-Übersicht ziehen oder den Sync-Button in einem Chat antippen (er dreht sich während des Syncs und repariert dabei fehlende Bilder oder Anhänge).</string>
+    <string name="help_fallback_sync_title">IMAP-Fallback-Sync</string>
+    <string name="help_fallback_sync_text">Solange IMAP-Push aktiv ist, ruft JAEC zusätzlich in einem konfigurierbaren Intervall neue E-Mails ab (Einstellungen → Allgemein → IMAP-Fallback-Sync). Jeder Abruf öffnet eine neue Verbindung pro Konto – kürzere Intervalle bedeuten frischere Mails, aber mehr Akku- und Datenverbrauch. Wähle „Aus", um nur auf Push zu setzen (minimaler Akkuverbrauch).</string>
     <string name="help_poll_title">Umfragen</string>
     <string name="help_poll_text">Lege in einem Chat über das Umfrage-Icon in der Top-Bar eine Umfrage an. Wähle Einzel- oder Mehrfachauswahl und füge die Optionen hinzu. Die Umfrage wird als normale E-Mail gesendet, funktioniert also auch mit normalen E-Mail-Programmen (z. B. Thunderbird). Antworten kannst du auch per E-Mail senden: Ein X innerhalb oder vor der Checkbox („[X] Option" oder „X [ ] Option") wird als Stimme ausgewertet. Die Antworten werden als Balkendiagramm gesammelt; der Ersteller sieht Stimmen live, während die Umfrage offen ist. Nach der letzten Stimme schließt sich die Umfrage automatisch und es wird eine Ergebnis-E-Mail gesendet. Nach dem Abschluss sehen alle dieselbe Ergebnisansicht (Balkendiagramm und wer geantwortet hat, mit Kontaktnamen). In Gruppenchats erhält jeder Empfänger seine eigene Umfrage.</string>
     <string name="help_appt_title">Terminabfragen</string>
     <string name="help_appt_text">Lege in einem Chat über das Plus-Menü eine Terminabfrage an: Titel, Datum/Zeit (oder ganztägig), optionaler Ort und eine Frage. Wähle die Empfänger – bestehende Chats oder Kontakte aus dem Adressbuch (alphabetisch, mit Suche). Die Umfrage wird als normale E-Mail gesendet und funktioniert auch mit normalen E-Mail-Programmen (z. B. Thunderbird). Die Empfänger antworten mit Ja/Nein/Vielleicht und optionaler Bemerkung. Du siehst die Antworten live; nach dem Abschluss (automatisch nach der letzten Antwort oder manuell) sehen alle dasselbe graphische Ergebnis. Mit „In Kalender übernehmen" wird der Termin (Titel, Ort, Zeitraum) direkt in deine Kalender-App übernommen. Erkennt die KI einen Termin in einer E-Mail, kannst du ihn als Terminabfrage senden oder in deinen eigenen Kalender übernehmen.</string>
     <string name="help_mailing_title">Mailinglisten</string>
     <string name="help_mailing_text">E-Mails von Mailinglisten werden an ihren List-Id- und List-Unsubscribe-Headern erkannt. Solche E-Mails zeigen einen Mailinglisten-Chip im Chat; ein Tippen öffnet einen Dialog mit den Listen-Infos und einem Abmelden-Button. Auch der Newsletter-Tag öffnet diesen Abmelde-Dialog, damit du Newsletter, die du nicht mehr willst, einfach verlassen kannst.</string>
+    <string name="help_forward_poll_title">Umfragen und Termine weiterleiten</string>
+    <string name="help_forward_poll_text">Wähle eine Umfrage- oder Termin-Nachricht aus und nutze Bearbeiten → „Abfrage/Umfrage weiterleiten", um sie in einen anderen Chat oder Kontakt weiterzuleiten. Eine Adress-Auswahl ermöglicht die Zielwahl – auch Adressen, die noch kein Chat sind.</string>
     <string name="help_language_title">Sprache</string>
     <string name="help_language_text">Die App folgt der Sprache deines Geräts. Deutsch und Englisch werden unterstützt.</string>
     <string name="help_dark_mode_title">Dark Mode</string>
@@ -589,6 +593,8 @@
     <string name="help_contact_text">Nutze "Entwickler kontaktieren" in den Einstellungen, um einen Chat mit dem Entwickler direkt in der App zu öffnen. Der Betreff wird automatisch mit "Hilfe Anfrage zu JAEC" gefüllt.</string>
     <string name="help_contact_header_title">Kontaktfoto und Name</string>
     <string name="help_contact_header_text">Ist der Absender eines Chats ein bekannter Kontakt, zeigt die Chat-Kopfzeile das Kontaktfoto und den Kontaktnamen statt der E-Mail-Adresse. Ist der Kontakt unbekannt, nutzt der Kreis die Farbe des Kontos, dem der Chat zugeordnet ist.</string>
+    <string name="help_add_contact_title">Kontakt hinzufügen/bearbeiten</string>
+    <string name="help_add_contact_text">Mit „Kontakt hinzufügen/bearbeiten" im Dialog „Empfänger auswählen" speicherst du einen Empfänger in der Android-Kontakte-App – oder bearbeitest den bestehenden Kontakt. Gespeicherte Kontakte zeigen dann ihr Foto und ihren Namen in Chat-Liste und Chat-Kopfzeile.</string>
     <string name="help_ai_reply_title">KI-Antwort</string>
     <string name="help_ai_reply_text">Nutze „KI-Antwort" (im „+"-Menü neben dem Betreff oder im Nachrichtenmenü per langem Druck), um eine Antwort zu schreiben. Du wählst zwischen formellem (Sie) und persönlichem (Du) Ton. Die KI erstellt einen passenden Betreff und nutzt vorhandenen Text im Antwortfeld als Ausgangspunkt.</string>
     <string name="help_two_pane_title">Zwei-Spalten-Ansicht</string>
@@ -700,6 +706,18 @@
         <item>Gruppenchats: E-Mails mit mehreren Empfängern werden in einem Chat gesammelt</item>
         <item>Neue E-Mails können an mehrere Empfänger (kommagetrennt) gesendet werden</item>
         <item>Antworten in einem Gruppenchat gehen an alle Mitglieder</item>
+    </string-array>
+    <string-array name="version_3_7_changes">
+        <item>Neu: KI-Übersetzungssprache – die Ziel-Sprache für die Aktion „Übersetzen"; KI-Zusammenfassungen, -Antworten, -Betreffe und Quick-Replies erscheinen ebenfalls in dieser Sprache</item>
+        <item>Neu: Smartwatch-Quick-Replies – eingehende E-Mails direkt aus der Benachrichtigung auf der Uhr beantworten</item>
+        <item>Neu: Kontakt hinzufügen/bearbeiten – Empfänger in der Android-Kontakte-App speichern (oder bestehenden Kontakt bearbeiten)</item>
+        <item>Neu: Umfragen und Termine weiterleiten – das Bearbeiten-Menü leitet eine Umfrage oder einen Termin in einen anderen Chat weiter, mit Adress-Auswahl für das Ziel</item>
+        <item>Neu: Antwort-Verbot-Symbol im Chat – das manuelle „Antwort-Verbot"-Flag wird jetzt überall beachtet, nicht nur die No-Reply-Absenderadresse</item>
+        <item>Neu: Fünf weitere Bewertungs-Smileys – 👎 😢 😋 😮 🤯</item>
+        <item>Verbessert: IMAP-Fallback-Sync-Intervall wählbar – kürzere Intervalle für frischere Mails oder „Aus" (nur Push)</item>
+        <item>Verbessert: Farbige Settings-Kacheln; Suchfelder erhalten den Fokus und öffnen die Tastatur; der Termin-Kommentar bleibt darüber</item>
+        <item>Verbessert: Deutlich weniger Akkuverbrauch – schnellerer IDLE-Backoff und O(1)-App-Logging</item>
+        <item>Behoben: 100-%-CPU-Fehler – der Shortcut-Icon-Lader konnte bei großen Kontaktfotos endlos schleifen</item>
     </string-array>
     <string-array name="version_3_6_changes">
         <item>Neu: „Nur signieren, nicht verschlüsseln" – ausgehende E-Mails erhalten eine OpenPGP-Klartextsignatur: Der Text bleibt lesbar, aber Empfänger können prüfen, dass er wirklich von dir stammt</item>
@@ -1483,6 +1501,10 @@
     <string name="help_selection_text">Langdrücken auf einen Chat in der Übersicht aktiviert den Auswahlmodus (Langdrücken auf eine Nachricht im Chat öffnet stattdessen ihr Aktionsmenü). Das Bearbeitungsmenü (oben rechts) bietet Massenaktionen: Alle auswählen, umkehren, nach Richtung auswählen, als bearbeitet markieren, Spam-Kategorie setzen, KI-Zusammenfassung und mehr. Wischen von rechts nach links zum Abwählen, von links nach rechts zum Auswählen. Das Menü bleibt offen, bis der Auswahlmodus beendet wird.</string>
     <string name="help_rating_title">Smiley-Bewertung</string>
     <string name="help_rating_text">Tippe auf den gelben „Bewerten"-Chip unter einer Chatblase (oder lange auf die Blase und im Aktionsmenü „Bewerten" antippen), um die E-Mail mit einem Smiley zu bewerten (😄 😂 😭 👍 🚀 💩 😉 ❤️ 👎 😢 😋 😮 🤯). Der Smiley wird unter der E-Mail im Chat angezeigt; nach der Bewertung zeigt der „Bewerten"-Chip das Smiley als Icon. Die Bewertung wird sofort als Klartext-System-E-Mail an den Kontakt (Chat-Partner) gesendet: Der Betreff enthält den Smiley und den ursprünglichen Betreff, der Text verweist auf den ursprünglichen Betreff, Absender und Datum. Smiley oder Chip erneut antippen aktualisiert die Bewertung und sendet eine neue Bewertungs-E-Mail. In Gruppenchats können mehrere Personen dieselbe E-Mail bewerten – Details-Dialog und Volltext-Ansicht zeigen, wer bewertet hat. Auch Notizzettel können bewertet werden – der Smiley wird unter der Notiz angezeigt, es wird aber keine E-Mail gesendet.</string>
+    <string name="help_no_reply_title">Antwort-Verbot</string>
+    <string name="help_no_reply_text">Chats mit No-Reply-Absenderadresse (z. B. noreply@…) oder mit manuellem „Antwort-Verbot"-Flag zeigen in Chat-Liste und Chat-Kopfzeile ein Antwort-Verbot-Symbol; der Schreibbereich ist dort ausgeblendet – Antworten und Anhänge sind nicht möglich. Das manuelle Flag wird überall beachtet: Chat-Liste, Chat-Kopfzeile und Quick-Replies (ein blockierter Quick-Reply zeigt einen Hinweis statt zu senden).</string>
+    <string name="help_watch_reply_title">Smartwatch-Quick-Replies</string>
+    <string name="help_watch_reply_text">Eingehende E-Mail-Benachrichtigungen bieten auf Smartwatches (Wear OS / Garmin) eine „Antworten"-Schnellaktion. Ein Tippen öffnet einen Quick-Reply-Bildschirm, auf dem du eine kurze Antwort diktieren oder tippen kannst; sie wird im Hintergrund als Antwort auf die ursprüngliche E-Mail gesendet. Quick-Replies beachten das Antwort-Verbot – bei blockierten Kontakten bleibt ein Hinweis im Chat stehen, statt gesendet zu werden.</string>
     <string name="help_filter_menu_title">Filter-Menü</string>
     <string name="help_filter_menu_text">Tippe auf das Filter-Icon (oben rechts), um das Dropdown-Menü zu öffnen. Filter für Favoriten, Ungelesen, Erledigt, Offen, Ausgeblendet, Notizzettel, Phishing, Unerwünscht, Newsletter und eigene Tags aktivieren. Das Badge zeigt die Gesamtzahl der aktiven Filter einschließlich eigener Tags. Die Filter bleiben zwischen den Sitzungen erhalten; der Eintrag „Filter löschen" oben im Menü setzt alle Filter zurück.</string>
     <string name="help_sticky_note_title">Notizzettel</string>
@@ -1497,6 +1519,8 @@
     <string name="help_pinch_zoom_text">In der E-Mail-Detailansicht kannst du mit zwei Fingern hinein- und herauszoomen. Nützlich zum Lesen kleiner Texte oder zum genauen Betrachten von Bildern.</string>
     <string name="help_ai_summarize_menu_title">KI-Zusammenfassung (Bearbeiten-Menü)</string>
     <string name="help_ai_summarize_menu_text">Wähle einen oder mehrere Chats aus und nutze Bearbeiten → KI-Zusammenfassung, um Zusammenfassungen zu erstellen, Spam zu kategorisieren und eigene Tags zuzuweisen. E-Mails, die bereits eine Zusammenfassung oder ein eigenes Tag haben, werden übersprungen. Hinweis: Dauert ca. 30 Sekunden pro E-Mail und kann den Akku belasten.</string>
+    <string name="help_ai_translation_title">KI-Übersetzungssprache</string>
+    <string name="help_ai_translation_text">Die KI-Übersetzungssprache (Einstellungen → KI) ist die Ziel-Sprache für die Aktion „Übersetzen" von E-Mails. Sie wird auch als Ausgabesprache für KI-Zusammenfassungen, KI-Antworten (inkl. Betreff) und Quick-Replies verwendet – alle KI-generierten Texte erscheinen also in der von dir gewählten Sprache.</string>
     <string name="help_backup_title">Sichern &amp; Wiederherstellen</string>
     <string name="help_backup_text">Exportiere alle Daten (Konten, Chats, Nachrichten, Einstellungen) in eine passwortgeschützte Datei. Importiere ein Backup zur Wiederherstellung auf einem neuen Gerät. Das Backup enthält alle lokalen Daten, aber keine serverseitigen E-Mails.\n\nHinweis: Die OpenPGP-Schlüssel-Passphrase ist durch die sichere Hardware (Android Keystore) dieses Geräts geschützt und kann nicht auf ein anderes Gerät übertragen werden. Nach der Wiederherstellung auf einem anderen Gerät ist dein OpenPGP-Privatschlüssel möglicherweise nicht nutzbar. Workaround: Exportiere deinen privaten Schlüssel mit eigener Passphrase (Einstellungen → Verschlüsselung → Privaten Schlüssel exportieren) und importiere ihn auf dem neuen Gerät.</string>
     <string name="help_recipient_title">Empfänger auswählen</string>

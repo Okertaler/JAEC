@@ -87,6 +87,10 @@ fun HelpScreen(
                 text = stringResource(R.string.help_sync_text)
             )
             HelpSection(
+                title = stringResource(R.string.help_fallback_sync_title),
+                text = stringResource(R.string.help_fallback_sync_text)
+            )
+            HelpSection(
                 title = stringResource(R.string.help_offline_title),
                 text = stringResource(R.string.help_offline_text)
             )
@@ -97,6 +101,10 @@ fun HelpScreen(
             HelpSection(
                 title = stringResource(R.string.help_contact_header_title),
                 text = stringResource(R.string.help_contact_header_text)
+            )
+            HelpSection(
+                title = stringResource(R.string.help_add_contact_title),
+                text = stringResource(R.string.help_add_contact_text)
             )
             HelpSection(
                 title = stringResource(R.string.help_group_title),
@@ -145,6 +153,10 @@ fun HelpScreen(
             HelpSection(
                 title = stringResource(R.string.help_mailing_title),
                 text = stringResource(R.string.help_mailing_text)
+            )
+            HelpSection(
+                title = stringResource(R.string.help_forward_poll_title),
+                text = stringResource(R.string.help_forward_poll_text)
             )
 
             // ── Encryption ─────────────────────────────────────────────────
@@ -246,6 +258,10 @@ fun HelpScreen(
                 title = stringResource(R.string.help_ai_summarize_menu_title),
                 text = stringResource(R.string.help_ai_summarize_menu_text)
             )
+            HelpSection(
+                title = stringResource(R.string.help_ai_translation_title),
+                text = stringResource(R.string.help_ai_translation_text)
+            )
 
             // ── Handling ───────────────────────────────────────────────────
             HelpCategory(stringResource(R.string.help_category_handling))
@@ -296,6 +312,14 @@ fun HelpScreen(
             HelpSection(
                 title = stringResource(R.string.help_rating_title),
                 text = stringResource(R.string.help_rating_text)
+            )
+            HelpSection(
+                title = stringResource(R.string.help_no_reply_title),
+                text = stringResource(R.string.help_no_reply_text)
+            )
+            HelpSection(
+                title = stringResource(R.string.help_watch_reply_title),
+                text = stringResource(R.string.help_watch_reply_text)
             )
             HelpSection(
                 title = stringResource(R.string.help_permissions_title),
