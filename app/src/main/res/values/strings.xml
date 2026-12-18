@@ -1465,6 +1465,7 @@
     <string name="notification_masked_title">New email received</string>
     <string name="quick_reply_action">Quick reply</string>
     <string name="quick_reply_label">Reply</string>
+    <string name="quick_reply_blocked_note">Reply prohibition is active for this contact. %1$s was not sent.</string>
     <string name="lock_prompt_title">Unlock JAEC</string>
     <string name="lock_prompt_settings_desc">Unlock to open the settings.</string>
     <string name="lock_error_title">Lock error</string>
@@ -1479,7 +1480,7 @@
     <string name="help_selection_title">Selection Mode</string>
     <string name="help_selection_text">Long-press a chat in the overview to enter selection mode (long-pressing a message inside a chat opens its action menu instead). Use the edit menu (top right) for batch actions: select all, invert, select by direction, mark as processed, set spam category, AI summarize, and more. Swipe right-to-left to deselect, left-to-right to select. The edit menu stays open until you exit selection mode.</string>
     <string name="help_rating_title">Smiley Rating</string>
-    <string name="help_rating_text">Tap the yellow "Rate" chip below a chat bubble (or long-press the bubble and tap "Rate" in its action menu) to rate the email with a smiley (😄 😂 😭 👍 🚀 💩 😉 ❤️). The smiley is shown below the email in the chat; after rating, the "Rate" chip shows the smiley as its icon. The rating is sent immediately as a plain-text system email to the contact (chat partner): the subject carries the smiley and the original subject, and the body references the original subject, sender and date. Tapping the smiley or the chip again updates the rating and sends a new rating email. In group chats several people can rate the same email – the details dialog and the full email view show who rated it. Sticky notes can be rated too — the smiley is shown below the note, but no email is sent.</string>
+    <string name="help_rating_text">Tap the yellow "Rate" chip below a chat bubble (or long-press the bubble and tap "Rate" in its action menu) to rate the email with a smiley (😄 😂 😭 👍 🚀 💩 😉 ❤️ 👎 😢 😋 😮 🤯). The smiley is shown below the email in the chat; after rating, the "Rate" chip shows the smiley as its icon. The rating is sent immediately as a plain-text system email to the contact (chat partner): the subject carries the smiley and the original subject, and the body references the original subject, sender and date. Tapping the smiley or the chip again updates the rating and sends a new rating email. In group chats several people can rate the same email – the details dialog and the full email view show who rated it. Sticky notes can be rated too — the smiley is shown below the note, but no email is sent.</string>
     <string name="help_filter_menu_title">Filter Menu</string>
     <string name="help_filter_menu_text">Tap the filter icon (top right) to open the filter dropdown. Toggle filters for favorites, unread, processed, todo, hidden, sticky notes, phishing, unwanted, newsletter, and custom tags. The badge shows the total number of active filters including custom tags. Filters are kept between sessions; the "Clear filters" entry at the top of the menu resets all filters.</string>
     <string name="help_sticky_note_title">Sticky Notes</string>

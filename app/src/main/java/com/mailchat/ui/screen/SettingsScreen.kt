@@ -175,8 +175,27 @@ private fun TemplatePlaceholderChips(onInsert: (String) -> Unit) {
 }
 
 /**
+ * Color of a settings section header tile. [background] fills the rounded tile, [content]
+ * is used for the title text and the expand/collapse chevron so both stay readable on it.
+ */
+private enum class SectionTileColor(val background: Color, val content: Color) {
+    /** Yellow — accounts, mail, auto-reply, signature, templates. */
+    YELLOW(Color(0xFFFDD835), Color(0xFF3E2723)),
+    /** Green — AI, chat with your data, custom tags. */
+    GREEN(Color(0xFF43A047), Color.White),
+    /** Red — encryption, security, backup/restore. */
+    RED(Color(0xFFE53935), Color.White),
+    /** Pink — home-screen widget. */
+    PINK(Color(0xFFD81B60), Color.White),
+    /** Blue — general. */
+    BLUE(Color(0xFF1E88E5), Color.White)
+}
+
+/**
  * A single-line, tappable section header with a help icon and an expand/collapse chevron.
  * The whole row toggles the section; the help icon shows its own dialog without toggling.
+ * When [tileColor] is set the header is rendered as a colored tile (rounded background,
+ * title and chevron in the tile's content color).
  */
 @Composable
 private fun CollapsibleSectionHeader(
@@ -185,11 +204,15 @@ private fun CollapsibleSectionHeader(
     onToggle: () -> Unit,
     helpTitle: String? = null,
     helpText: String? = null,
-    icon: Painter? = null
+    icon: Painter? = null,
+    tileColor: SectionTileColor? = null
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(tileColor?.background ?: Color.Transparent)
             .clickable { onToggle() }
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -207,7 +230,7 @@ private fun CollapsibleSectionHeader(
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.primary,
+            color = tileColor?.content ?: MaterialTheme.colorScheme.primary,
             modifier = Modifier.weight(1f)
         )
         if (helpTitle != null && helpText != null) {
@@ -220,7 +243,7 @@ private fun CollapsibleSectionHeader(
         Icon(
             imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
+            tint = tileColor?.content ?: MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -486,6 +509,7 @@ fun SettingsScreen(
         ) {
             CollapsibleSectionHeader(
                 title = "📧 " + stringResource(R.string.accounts),
+                tileColor = SectionTileColor.YELLOW,
                 expanded = accountsExpanded,
                 onToggle = { accountsExpanded = !accountsExpanded },
                 helpTitle = stringResource(R.string.help_accounts_title),
@@ -546,6 +570,7 @@ fun SettingsScreen(
 
             CollapsibleSectionHeader(
                 title = "⚙️ " + stringResource(R.string.mail_settings),
+                tileColor = SectionTileColor.YELLOW,
                 expanded = mailSettingsExpanded,
                 onToggle = { mailSettingsExpanded = !mailSettingsExpanded },
                 helpTitle = stringResource(R.string.help_smtp_title),
@@ -889,6 +914,7 @@ fun SettingsScreen(
 
             CollapsibleSectionHeader(
                 title = "✉️ " + stringResource(R.string.auto_reply_settings_title),
+                tileColor = SectionTileColor.YELLOW,
                 expanded = awayAutoReplyExpanded,
                 onToggle = { awayAutoReplyExpanded = !awayAutoReplyExpanded },
                 helpTitle = stringResource(R.string.help_auto_reply_title),
@@ -953,6 +979,7 @@ fun SettingsScreen(
 
             CollapsibleSectionHeader(
                 title = "✍️ " + stringResource(R.string.signature),
+                tileColor = SectionTileColor.YELLOW,
                 expanded = signatureExpanded,
                 onToggle = { signatureExpanded = !signatureExpanded },
                 helpTitle = stringResource(R.string.help_signature_title),
@@ -1017,6 +1044,7 @@ fun SettingsScreen(
 
             CollapsibleSectionHeader(
                 title = "📄 " + stringResource(R.string.templates),
+                tileColor = SectionTileColor.YELLOW,
                 expanded = templatesExpanded,
                 onToggle = { templatesExpanded = !templatesExpanded },
                 helpTitle = stringResource(R.string.help_templates_title),
@@ -1081,6 +1109,7 @@ fun SettingsScreen(
 
             CollapsibleSectionHeader(
                 title = "🤖 " + stringResource(R.string.ai_settings),
+                tileColor = SectionTileColor.GREEN,
                 expanded = aiSettingsExpanded,
                 onToggle = { aiSettingsExpanded = !aiSettingsExpanded },
                 helpTitle = stringResource(R.string.help_ai_settings_title),
@@ -1390,6 +1419,7 @@ fun SettingsScreen(
 
             CollapsibleSectionHeader(
                 title = stringResource(R.string.assistant_title),
+                tileColor = SectionTileColor.GREEN,
                 expanded = assistantPromptsExpanded,
                 onToggle = { assistantPromptsExpanded = !assistantPromptsExpanded },
                 helpTitle = stringResource(R.string.help_assistant_prompts_title),
@@ -1455,6 +1485,7 @@ fun SettingsScreen(
             // ("Chat with your data") section — not nested as a sub-block.
             CollapsibleSectionHeader(
                 title = "🏷️ " + stringResource(R.string.ai_custom_tags),
+                tileColor = SectionTileColor.GREEN,
                 expanded = customTagsExpanded,
                 onToggle = { customTagsExpanded = !customTagsExpanded },
                 helpTitle = stringResource(R.string.help_custom_tags_title),
@@ -1517,6 +1548,7 @@ fun SettingsScreen(
 
             CollapsibleSectionHeader(
                 title = "🔒 " + stringResource(R.string.secure_settings_title),
+                tileColor = SectionTileColor.RED,
                 expanded = secureSettingsExpanded,
                 onToggle = { secureSettingsExpanded = !secureSettingsExpanded },
                 helpTitle = stringResource(R.string.help_secure_title),
@@ -2199,6 +2231,7 @@ fun SettingsScreen(
 
             CollapsibleSectionHeader(
                 title = "🛡️ " + stringResource(R.string.security_settings_title),
+                tileColor = SectionTileColor.RED,
                 expanded = securityExpanded,
                 onToggle = { securityExpanded = !securityExpanded },
                 helpTitle = stringResource(R.string.help_security_title),
@@ -2270,6 +2303,7 @@ fun SettingsScreen(
 
             CollapsibleSectionHeader(
                 title = "💾 " + stringResource(R.string.backup_restore),
+                tileColor = SectionTileColor.RED,
                 expanded = backupExpanded,
                 onToggle = { backupExpanded = !backupExpanded },
                 helpTitle = stringResource(R.string.help_backup_title),
@@ -2514,6 +2548,7 @@ fun SettingsScreen(
 
             CollapsibleSectionHeader(
                 title = "📱 " + stringResource(R.string.widget_title),
+                tileColor = SectionTileColor.PINK,
                 expanded = widgetExpanded,
                 onToggle = { widgetExpanded = !widgetExpanded },
                 helpTitle = stringResource(R.string.help_widget_title),
@@ -2674,6 +2709,7 @@ fun SettingsScreen(
 
             CollapsibleSectionHeader(
                 title = "📋 " + stringResource(R.string.general),
+                tileColor = SectionTileColor.BLUE,
                 expanded = generalExpanded,
                 onToggle = { generalExpanded = !generalExpanded },
                 helpTitle = stringResource(R.string.help_contact_title),

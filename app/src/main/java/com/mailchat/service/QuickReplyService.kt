@@ -1,6 +1,7 @@
 package com.mailchat.service
 
 import android.content.Context
+import com.mailchat.R
 import com.mailchat.data.model.Message
 import com.mailchat.data.repository.AccountRepository
 import com.mailchat.data.repository.ChatRepository
@@ -21,7 +22,8 @@ import kotlinx.coroutines.withContext
  * logic as the normal send flow, so it appears in the chat and is threaded to the original mail.
  *
  * Replies to chats where replying is prohibited ("Antwortverbot": explicit no-reply setting,
- * a no-reply address, or a phishing email in the chat) are discarded — nothing is sent.
+ * a no-reply address, or a phishing email in the chat) are NOT sent — instead a pink sticky
+ * note is left in the chat telling the user that the quick reply was not delivered.
  */
 @Singleton
 class QuickReplyService @Inject constructor(
@@ -34,8 +36,8 @@ class QuickReplyService @Inject constructor(
 
     /**
      * Sends [text] as a reply in the chat with [chatId]. Returns true if the reply was sent.
-     * Discards the reply (returns false) when the chat does not allow replies or the chat /
-     * account / recipients cannot be resolved.
+     * Returns false when the chat does not allow replies (a pink sticky note is left in the
+     * chat instead) or the chat / account / recipients cannot be resolved.
      */
     suspend fun sendQuickReply(chatId: Long, text: String): Boolean = withContext(Dispatchers.IO) {
         val chat = chatRepository.getChatById(chatId)
@@ -44,12 +46,34 @@ class QuickReplyService @Inject constructor(
             return@withContext false
         }
         val messages = messageRepository.getMessagesByChatSync(chatId)
-        // "Antwortverbot": discard the reply when the chat does not allow replies — explicit
-        // no-reply setting, a no-reply address, or a phishing email in the chat (same rule that
-        // hides the compose area in the chat detail view).
+        // "Antwortverbot": the chat does not allow replies — explicit no-reply setting, a
+        // no-reply address, or a phishing email in the chat (same rule that hides the compose
+        // area in the chat detail view). The reply is not sent; instead a pink sticky note is
+        // left in the chat so the user sees that the quick reply was not delivered.
         val hasPhishing = messages.any { it.isIncoming && it.spamCategory == "phishing" }
         if (EmailGrouping.isNoReply(chat) || hasPhishing) {
-            com.mailchat.ai.AppLogger.log(appContext, "QuickReply: replies prohibited for chat $chatId — discarded")
+            com.mailchat.ai.AppLogger.log(appContext, "QuickReply: replies prohibited for chat $chatId — pink note added")
+            try {
+                val noteText = appContext.getString(R.string.quick_reply_blocked_note, text)
+                val note = Message(
+                    chatId = chatId,
+                    accountId = chat.accountId,
+                    from = "Notizzettel",
+                    subject = "",
+                    body = noteText,
+                    bodyFull = noteText,
+                    timestamp = System.currentTimeMillis(),
+                    isRead = true,
+                    isIncoming = false,
+                    isProcessed = true,
+                    messageId = "sticky-${System.currentTimeMillis()}",
+                    isStickyNote = true,
+                    stickyNoteColor = com.mailchat.util.StickyNoteColors.PINK
+                )
+                messageRepository.insertMessage(note)
+            } catch (e: Exception) {
+                com.mailchat.ai.AppLogger.log(appContext, "QuickReply: blocked-note save failed: ${e.message}")
+            }
             NotificationHelper.cancelChatNotification(appContext, chatId)
             return@withContext false
         }

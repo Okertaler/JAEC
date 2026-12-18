@@ -15,7 +15,8 @@ import kotlinx.coroutines.launch
 /**
  * Receives quick replies from notification actions (Wear OS / Garmin notification replies). It
  * extracts the typed text and sends it in the background via [QuickReplyService]. Replies to
- * chats where replying is prohibited (no-reply address, phishing) are discarded by the service.
+ * chats where replying is prohibited (no-reply address, phishing) are not sent by the service —
+ * instead a pink sticky note is left in the chat.
  *
  * The receiver is only ever triggered by the app's own notification-action PendingIntent, so it
  * is not exported.

@@ -144,7 +144,8 @@ object NotificationHelper {
         // Quick-reply action: a standard notification reply (RemoteInput). This is the platform
         // mechanism used by Wear OS and Garmin notification replies — the watch shows the usual
         // reply input / preset suggestions. The typed text is sent in the background by
-        // QuickReplyReceiver; replies to chats where replying is prohibited are discarded there.
+        // QuickReplyReceiver; replies to chats where replying is prohibited are not sent —
+        // a pink sticky note is left in the chat instead.
         builder.addAction(buildQuickReplyAction(context, chatId))
         val notification = builder.build()
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

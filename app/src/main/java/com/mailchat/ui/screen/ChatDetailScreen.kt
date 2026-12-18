@@ -35,6 +35,9 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -157,6 +160,7 @@ import com.mailchat.util.stripHtml
 import com.mailchat.util.normalizeWhitespace
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -165,6 +169,7 @@ import kotlin.math.abs
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.onFocusEvent
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
@@ -1459,6 +1464,9 @@ fun ChatDetailScreen(
                         selectedSubject = ""
                         viewModel.onSubjectChange("")
                     },
+                    // Group chats use a fixed (non-editable) group-name subject, so the clear
+                    // "X" only depends on the message text there.
+                    subject = if (EmailGrouping.isGroupKey(uiState.chat?.participantEmail ?: "")) "" else selectedSubject,
                     attachments = uiState.composeAttachments,
                     onRemoveAttachment = viewModel::removeComposeAttachment,
                     onRemoveAllAttachments = viewModel::removeAllComposeAttachments,
@@ -2285,7 +2293,7 @@ fun ChatDetailScreen(
         }
     }
 
-    // Smiley rating dialog: the eight smileys (EmailRating.ALL). Tapping one rates the message
+    // Smiley rating dialog: all smileys (EmailRating.ALL). Tapping one rates the message
     // (shown below it in the chat); for emails the rating is forwarded as a system email to the
     // contact (chat partner), for sticky notes it is stored locally only.
     ratingMessage?.let { msg ->
@@ -2300,7 +2308,11 @@ fun ChatDetailScreen(
             },
             text = {
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
+                    // verticalScroll keeps the dialog usable on short screens now that the smiley
+                    // grid can span several rows (13 smileys -> 4 rows of 4).
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     com.mailchat.util.EmailRating.ALL.chunked(4).forEach { rowSmileys ->
@@ -5184,14 +5196,14 @@ private fun PollEditor(
                         onValueChange = { title = it },
                         label = { Text(stringResource(R.string.poll_title_label)) },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().keepVisibleOnIme()
                     )
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
                         value = question,
                         onValueChange = { question = it },
                         label = { Text(stringResource(R.string.poll_question_label)) },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().keepVisibleOnIme()
                     )
                     Spacer(Modifier.height(8.dp))
                     for (i in options.indices) {
@@ -5205,7 +5217,7 @@ private fun PollEditor(
                                 },
                                 label = { Text(stringResource(R.string.poll_option_label, i + 1)) },
                                 singleLine = true,
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f).keepVisibleOnIme()
                             )
                             if (options.size > 2) {
                                 IconButton(onClick = {
@@ -5293,6 +5305,31 @@ private fun PollEditor(
 }
 
 /**
+ * Keeps a focused text field visible when the soft keyboard opens. Attach to any text field
+ * inside a scrollable container (e.g. the poll/appointment editors). On focus the field is
+ * scrolled into view; because the keyboard animates in and shrinks the viewport afterwards,
+ * the scroll is repeated briefly so the field stays above the keyboard.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun Modifier.keepVisibleOnIme(): Modifier {
+    val bringIntoViewRequester = remember { BringIntoViewRequester() }
+    val coroutineScope = rememberCoroutineScope()
+    return this
+        .bringIntoViewRequester(bringIntoViewRequester)
+        .onFocusEvent { focusState ->
+            if (focusState.isFocused) {
+                coroutineScope.launch {
+                    repeat(4) {
+                        bringIntoViewRequester.bringIntoView()
+                        delay(90)
+                    }
+                }
+            }
+        }
+}
+
+/**
  * TERMIN (appointment) editor: title, question, start/end date+time, all-day toggle and location.
  * Shown as a full-screen overlay; [onCreate] is called with the validated appointment data. When
  * [initial] is set (an AI-detected appointment), the fields are pre-filled with it.
@@ -5372,14 +5409,14 @@ private fun AppointmentEditor(
                         onValueChange = { title = it },
                         label = { Text(stringResource(R.string.appt_title_label)) },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().keepVisibleOnIme()
                     )
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
                         value = question,
                         onValueChange = { question = it },
                         label = { Text(stringResource(R.string.appt_question_label)) },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().keepVisibleOnIme()
                     )
                     Spacer(Modifier.height(8.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -5404,7 +5441,7 @@ private fun AppointmentEditor(
                         onValueChange = { location = it },
                         label = { Text(stringResource(R.string.appt_location_label)) },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().keepVisibleOnIme()
                     )
                     if (!validDates) {
                         Spacer(Modifier.height(8.dp))
@@ -5439,7 +5476,17 @@ private fun AppointmentEditor(
             onDismissRequest = { showStartDatePicker = false },
             confirmButton = {
                 TextButton(onClick = {
-                    state.selectedDateMillis?.let { startDate = apptMillisToDate(it) }
+                    state.selectedDateMillis?.let { millis ->
+                        val newDate = apptMillisToDate(millis)
+                        // Keep the appointment duration: move the end by the same amount the start
+                        // moved (the start time is unchanged here, so only the date shifts).
+                        apptShiftEndKeepDuration(startDate, startTime, endDate, endTime, newDate, startTime, allDay)
+                            ?.let { (newEndDate, newEndTime) ->
+                                endDate = newEndDate
+                                endTime = newEndTime
+                            }
+                        startDate = newDate
+                    }
                     showStartDatePicker = false
                 }) { Text(stringResource(R.string.ok)) }
             },
@@ -5473,7 +5520,16 @@ private fun AppointmentEditor(
         ApptTimePickerDialog(
             initialTime = startTime,
             onDismiss = { showStartTimePicker = false },
-            onConfirm = { startTime = it; showStartTimePicker = false }
+            onConfirm = { newTime ->
+                // Keep the appointment duration: move the end by the same amount the start moved.
+                apptShiftEndKeepDuration(startDate, startTime, endDate, endTime, startDate, newTime, allDay)
+                    ?.let { (newEndDate, newEndTime) ->
+                        endDate = newEndDate
+                        endTime = newEndTime
+                    }
+                startTime = newTime
+                showStartTimePicker = false
+            }
         )
     }
     if (showEndTimePicker) {
@@ -5529,6 +5585,41 @@ private fun apptMillisToDate(millis: Long): String =
 private fun apptTimeParts(time: String): Pair<Int, Int> {
     val parts = time.split(":")
     return (parts.getOrNull(0)?.toIntOrNull() ?: 0) to (parts.getOrNull(1)?.toIntOrNull() ?: 0)
+}
+
+/**
+ * Computes the new end date/time that keeps the appointment's duration unchanged when the start
+ * moves from (oldStartDate, oldStartTime) to (newStartDate, newStartTime). Returns
+ * Pair(newEndDate, newEndTime), or null when an input can't be parsed (caller keeps the old end).
+ *
+ * Handles both modes: the timed case (LocalDateTime, duration in minutes/seconds) and the all-day
+ * case (LocalDate, duration in whole days — the time fields are not used and stay untouched).
+ */
+private fun apptShiftEndKeepDuration(
+    oldStartDate: String,
+    oldStartTime: String,
+    oldEndDate: String,
+    oldEndTime: String,
+    newStartDate: String,
+    newStartTime: String,
+    allDay: Boolean
+): Pair<String, String>? = try {
+    if (allDay) {
+        val oldStartD = java.time.LocalDate.parse(oldStartDate)
+        val oldEndD = java.time.LocalDate.parse(oldEndDate)
+        val days = java.time.temporal.ChronoUnit.DAYS.between(oldStartD, oldEndD)
+        val newEndD = java.time.LocalDate.parse(newStartDate).plusDays(days)
+        newEndD.toString() to oldEndTime
+    } else {
+        val oldStart = java.time.LocalDateTime.parse("${oldStartDate}T${oldStartTime}")
+        val oldEnd = java.time.LocalDateTime.parse("${oldEndDate}T${oldEndTime}")
+        val duration = java.time.Duration.between(oldStart, oldEnd)
+        val newStart = java.time.LocalDateTime.parse("${newStartDate}T${newStartTime}")
+        val newEnd = newStart.plus(duration)
+        newEnd.toLocalDate().toString() to "%02d:%02d".format(newEnd.hour, newEnd.minute)
+    }
+} catch (_: Exception) {
+    null
 }
 
 /** A read-only date field that opens a date picker when tapped (trailing icon). */
@@ -7699,6 +7790,7 @@ private fun ComposeBar(
     text: String,
     onTextChange: (String) -> Unit,
     onClear: () -> Unit,
+    subject: String = "",
     attachments: List<File>,
     onRemoveAttachment: (File) -> Unit,
     onRemoveAllAttachments: () -> Unit,
@@ -7976,15 +8068,15 @@ private fun ComposeBar(
                     )
                 }
 
-                // Clear text (X) — always visible, greyed out when the field is empty.
-                // Clears the message text AND the subject (onClear), so a fresh compose
-                // starts from a clean slate.
+                // Clear text (X) — always visible, greyed out when both the message text AND
+                // the subject are empty. Clears the message text AND the subject (onClear), so
+                // a fresh compose starts from a clean slate.
                 CircleIconButton(
                     onClick = onClear,
                     icon = Icons.Default.Close,
                     contentDescription = stringResource(R.string.clear_text),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    enabled = text.isNotEmpty()
+                    enabled = text.isNotEmpty() || subject.isNotEmpty()
                 )
             }
 

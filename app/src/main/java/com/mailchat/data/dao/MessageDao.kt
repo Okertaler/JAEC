@@ -103,22 +103,17 @@ interface MessageDao {
     suspend fun getFlaggedMessages(since: Long, limit: Int): List<Message>
 
     /**
-     * Stored rating system emails (subject "<emoji> Rating: ..." / "<emoji> Bewertung: ...").
-     * They are invisible in the app; this is used for the one-time cleanup of emails stored by
-     * an earlier app version.
+     * Candidate rating system emails (subject contains " Rating:" / " Bewertung:"). This is a
+     * broad SQL pre-filter only — the exact check ("subject starts with a known rating emoji")
+     * happens in Kotlin in [MessageRepository.getRatingEmails] via
+     * [com.mailchat.util.EmailRating.isRatingEmail]. Reason: a long chain of OR-ed LIKE
+     * conditions (one per emoji) makes Room's ANTLR SQL parser blow up during KSP (endless
+     * ParserATNSimulator.closure_ recursion), so the emoji enumeration lives in Kotlin instead.
      */
     @Query(
-        "SELECT * FROM messages WHERE " +
-            "subject LIKE '😄 Rating:%' OR subject LIKE '😄 Bewertung:%' OR " +
-            "subject LIKE '😂 Rating:%' OR subject LIKE '😂 Bewertung:%' OR " +
-            "subject LIKE '😭 Rating:%' OR subject LIKE '😭 Bewertung:%' OR " +
-            "subject LIKE '👍 Rating:%' OR subject LIKE '👍 Bewertung:%' OR " +
-            "subject LIKE '🚀 Rating:%' OR subject LIKE '🚀 Bewertung:%' OR " +
-            "subject LIKE '💩 Rating:%' OR subject LIKE '💩 Bewertung:%' OR " +
-            "subject LIKE '😉 Rating:%' OR subject LIKE '😉 Bewertung:%' OR " +
-            "subject LIKE '❤️ Rating:%' OR subject LIKE '❤️ Bewertung:%'"
+        "SELECT * FROM messages WHERE subject LIKE '% Rating:%' OR subject LIKE '% Bewertung:%'"
     )
-    suspend fun getRatingEmails(): List<Message>
+    suspend fun getRatingEmailCandidates(): List<Message>
 
     @Query(
         "SELECT m.* FROM messages m LEFT JOIN message_embeddings e ON e.messageId = m.id " +

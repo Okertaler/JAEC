@@ -86,7 +86,15 @@ class MessageRepository @Inject constructor(
 
     suspend fun getFlaggedMessages(since: Long, limit: Int): List<Message> = messageDao.getFlaggedMessages(since, limit)
 
-    suspend fun getRatingEmails(): List<Message> = messageDao.getRatingEmails()
+    /**
+     * Rating system emails for the one-time cleanup in SyncEngine (they are invisible in the
+     * app). Two-stage: broad SQL pre-filter ([MessageDao.getRatingEmailCandidates]) narrowed
+     * down in Kotlin with [com.mailchat.util.EmailRating.isRatingEmail] — a long OR-ed LIKE
+     * chain in SQL would make Room's ANTLR parser blow up during KSP.
+     */
+    suspend fun getRatingEmails(): List<Message> =
+        messageDao.getRatingEmailCandidates()
+            .filter { com.mailchat.util.EmailRating.isRatingEmail(it.subject) }
 
     suspend fun getEmbeddingsByMessageIds(ids: List<Long>): List<MessageEmbedding> =
         messageEmbeddingDao.getByMessageIds(ids)

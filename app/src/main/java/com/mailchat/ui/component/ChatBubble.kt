@@ -573,7 +573,7 @@ fun ChatBubble(
                                 imageVector = Icons.Default.CheckCircle,
                                 contentDescription = null,
                                 tint = Color(0xFF4CAF50),
-                                modifier = Modifier.size(14.dp)
+                                modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                         }
@@ -582,7 +582,7 @@ fun ChatBubble(
                                 imageVector = Icons.Default.Flag,
                                 contentDescription = null,
                                 tint = Color(0xFFF44336),
-                                modifier = Modifier.size(14.dp)
+                                modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                         }

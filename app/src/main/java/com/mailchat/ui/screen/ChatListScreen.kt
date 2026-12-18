@@ -97,6 +97,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
@@ -166,6 +168,10 @@ fun ChatListScreen(
     var newEmailGroupName by remember { mutableStateOf("") }
     var showSearch by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
+    // Focus target for the search field: tapping the magnifying glass gives the field cursor
+    // focus, and a focused text field raises the soft keyboard automatically (see the
+    // LaunchedEffect(showSearch) below).
+    val searchFocusRequester = remember { FocusRequester() }
     var showFavoritesOnly by remember { mutableStateOf(false) }
     var showTodoOnly by remember { mutableStateOf(false) }
     var showProcessedOnly by remember { mutableStateOf(false) }
@@ -402,6 +408,14 @@ fun ChatListScreen(
     BackHandler(enabled = showSearch) {
         showSearch = false
         searchQuery = ""
+    }
+
+    // When the search field appears (magnifying glass tapped), move the cursor focus into it —
+    // the focused field raises the soft keyboard on its own.
+    LaunchedEffect(showSearch) {
+        if (showSearch) {
+            searchFocusRequester.requestFocus()
+        }
     }
 
     BackHandler(enabled = uiState.selectionMode) {
@@ -992,6 +1006,7 @@ fun ChatListScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 4.dp)
+                        .focusRequester(searchFocusRequester)
                 )
             }
             if (uiState.isAiProcessing) {
