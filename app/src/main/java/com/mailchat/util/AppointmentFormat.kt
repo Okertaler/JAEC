@@ -118,7 +118,8 @@ object AppointmentFormat {
         apptId: String,
         startISO: String,
         endISO: String,
-        allDay: Boolean
+        allDay: Boolean,
+        forwardedResults: String? = null
     ): String = buildString {
         append("📅 ").append(title).append('\n')
         if (question.isNotBlank()) append("❓ ").append(question).append('\n')
@@ -128,6 +129,15 @@ object AppointmentFormat {
         append('\n')
         for (opt in options) {
             append("[ ] ").append(opt).append('\n')
+        }
+        // Forwarded appointment: the original poll's responses so far are carried along as an
+        // informational section (between the options and the answer instruction). The result text
+        // is plain ASCII (no "[ ]" checkbox lines), so it never interferes with option parsing.
+        if (!forwardedResults.isNullOrBlank()) {
+            append('\n')
+            append("━━━━━━━━━━━━━━━\n")
+            append(forwardedResults)
+            append('\n')
         }
         append("\n━━━━━━━━━━━━━━━\n")
         append(instruction).append('\n')

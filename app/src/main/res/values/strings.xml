@@ -198,6 +198,7 @@
     <string name="spam_category_info">Filter: Alle → Rot → Gelb → Grün → Aus. Tappe wiederholt um zu wechseln.</string>
     <string name="copy_5_lines">5 Zeilen kopieren</string>
     <string name="forward_5_lines">5 Zeilen weiterleiten</string>
+    <string name="forward_poll">Abfrage/Umfrage weiterleiten</string>
     <string name="mark_spam">Als Spam markieren</string>
     <string name="not_spam">Kein Spam</string>
     <string name="reply_quote_5">Antwort mit Zitat (5 Zeilen)</string>

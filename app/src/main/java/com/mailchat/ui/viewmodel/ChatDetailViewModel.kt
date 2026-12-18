@@ -3403,6 +3403,133 @@ class ChatDetailViewModel @Inject constructor(
     }
 
     /**
+     * The data needed to forward a poll/appointment as a NEW poll: the poll record (to pre-fill
+     * the editor) and the results so far (a plain-text section embedded in the forwarded body).
+     */
+    data class ForwardPollData(
+        val poll: Poll,
+        val resultsText: String?
+    )
+
+    /**
+     * Resolves the poll behind a selected message for forwarding ("Abfrage/Umfrage weiterleiten").
+     * The message must be a poll/appointment message (pollId set, not an answer, not a result
+     * email). Returns the poll record (for pre-filling the editor) and the results so far as a
+     * plain-text section (null when there is nothing to show yet).
+     *
+     * Votes: the creator's group aggregates ALL per-recipient polls across ALL accounts (the same
+     * as the chat's result view); a recipient-side poll only has its own local votes — for a
+     * CLOSED poll the structured result of the result email is preferred (the full aggregated
+     * data the recipient sees in the chat).
+     */
+    suspend fun resolveForwardPoll(message: Message): ForwardPollData? {
+        val chat = _uiState.value.chat ?: return null
+        val pollId = message.pollId
+        if (pollId.isBlank()) return null
+        val isGerman = SettingsUtils.isGermanUi(appContext)
+
+        // The creator's poll message carries pollId = groupId (the logical poll linking the
+        // per-recipient poll records); a recipient's poll message carries its per-recipient
+        // poll ID (a record ID). Resolve the poll record either way.
+        val groupPolls = pollRepository.getPollsByGroupSync(pollId, chat.accountId)
+        val poll = if (groupPolls.isNotEmpty()) {
+            groupPolls.first()
+        } else {
+            pollRepository.getPoll(pollId, chat.accountId)
+                ?: pollRepository.getPollAnyAccount(pollId)
+                ?: return null
+        }
+
+        // Votes: the creator's group aggregates ALL per-recipient polls across ALL accounts (the
+        // same as the chat's result view); a recipient-side poll only has its own local votes —
+        // for a CLOSED poll the structured result of the result email is preferred (the full
+        // aggregated data the recipient sees in the chat).
+        val votes: List<PollVote> = if (groupPolls.isNotEmpty()) {
+            pollRepository.getVotesForPollsAllAccountsFlow(groupPolls.map { it.id }).first()
+        } else {
+            pollRepository.getVotes(poll.id, poll.accountId).first()
+        }
+        val deduped = dedupeVotesByVoter(votes)
+
+        // Closed recipient-side poll: prefer the structured result from the result email.
+        var resultData: PollFormat.PollResultData? = null
+        var apptResultData: AppointmentFormat.ApptResultData? = null
+        if (groupPolls.isEmpty() && poll.status == Poll.STATUS_CLOSED) {
+            val bodies = messageRepository.getMessagesByPollId(poll.id).map { it.bodyFull.ifBlank { it.body } }
+            resultData = bodies.mapNotNull { PollFormat.parseResultData(it) }.firstOrNull()
+            apptResultData = bodies.mapNotNull { AppointmentFormat.parseApptResultData(it) }.firstOrNull()
+        }
+
+        return ForwardPollData(poll, buildForwardedResults(poll, deduped, resultData, apptResultData, isGerman))
+    }
+
+    /**
+     * Builds the plain-text "results so far" section for a forwarded poll/appointment (embedded
+     * between the options and the answer instruction of the new poll's body). Returns null when
+     * there is nothing to show (no votes and no structured result).
+     */
+    private fun buildForwardedResults(
+        poll: Poll,
+        votes: List<PollVote>,
+        resultData: PollFormat.PollResultData?,
+        apptResultData: AppointmentFormat.ApptResultData?,
+        isGerman: Boolean
+    ): String? {
+        val options = PollFormat.optionsFromJson(poll.options)
+        val resultLabel = if (isGerman) "Ergebnis bisher" else "Results so far"
+        if (poll.appointmentMode) {
+            // Responses: the structured result (recipient's closed view) or the local votes.
+            val responses = apptResultData?.responses?.takeIf { it.isNotEmpty() }
+                ?: votes.map { vote ->
+                    AppointmentFormat.ApptResponse(
+                        vote.voterEmail,
+                        PollFormat.indicesFromJson(vote.optionIndices).firstOrNull() ?: -1,
+                        vote.comment
+                    )
+                }.takeIf { it.isNotEmpty() }
+                ?: return null
+            return AppointmentFormat.buildApptAsciiResult(
+                title = poll.title,
+                question = poll.question,
+                dateLabel = AppointmentFormat.dateLabel(poll.startDate, poll.startTime, poll.endDate, poll.endTime, poll.allDay, isGerman),
+                location = poll.location,
+                responses = responses,
+                optionLabels = options,
+                resultLabel = resultLabel,
+                personLabel = "Person",
+                answerLabel = if (isGerman) "Antwort" else "Answer",
+                commentLabel = if (isGerman) "Kommentar" else "Comment"
+            )
+        }
+        if (poll.personMode) {
+            val rows = resultData?.rows?.takeIf { it.isNotEmpty() }
+                ?: PollFormat.personTableRows(options, votes, poll.numberMode).takeIf { it.isNotEmpty() }
+                ?: return null
+            val sums = resultData?.sums?.takeIf { it.isNotEmpty() }
+                ?: PollFormat.personColumnSums(options, votes, poll.numberMode)
+            val header = listOf("Person") + options
+            val footer = listOf(if (isGerman) "Summe" else "Sum") + sums.map { it.toString() }
+            return PollFormat.buildAsciiTable(poll.title, poll.question, header, rows, footer, resultLabel)
+        }
+        // Bar-chart poll: counts from the structured result (recipient's closed view) or the votes.
+        val (computedCounts, computedTotal) = computePollCounts(options, votes, poll.numberMode)
+        val structured = resultData?.takeIf { it.counts.isNotEmpty() }
+        val counts = structured?.counts ?: computedCounts
+        val total = if (structured != null) structured.total else computedTotal
+        if (counts.all { it == 0 } && total == 0) return null
+        return PollFormat.buildAsciiResult(
+            title = poll.title,
+            question = poll.question,
+            options = options,
+            counts = counts,
+            totalVotes = total,
+            resultLabel = resultLabel,
+            votesLabel = if (poll.numberMode) (if (isGerman) "Summe" else "Total")
+                else (if (isGerman) "Stimmen" else "votes")
+        )
+    }
+
+    /**
      * Creates and sends a poll to the current chat (1:1 or group). The creator sends ONE poll
      * email per recipient, each with its own poll-ID. All per-recipient poll-IDs are linked by a
      * shared [groupId] (the logical poll) and managed together until the poll is closed.
@@ -3414,7 +3541,8 @@ class ChatDetailViewModel @Inject constructor(
         multi: Boolean,
         numberMode: Boolean = false,
         personMode: Boolean = false,
-        forceUnencrypted: Boolean = false
+        forceUnencrypted: Boolean = false,
+        forwardedResults: String? = null
     ) {
         viewModelScope.launch {
             val chat = _uiState.value.chat ?: return@launch
@@ -3457,7 +3585,7 @@ class ChatDetailViewModel @Inject constructor(
                 val prepared = mutableListOf<Prepared>()
                 for (recipient in recipients) {
                     val pollId = PollFormat.newPollId()
-                    val body = PollFormat.buildPollBody(title, question, options, multi, pollId, choiceLabel, instruction, numberMode, personMode)
+                    val body = PollFormat.buildPollBody(title, question, options, multi, pollId, choiceLabel, instruction, numberMode, personMode, forwardedResults)
                     val enc = com.mailchat.crypto.EncryptionHelper.encryptForRecipients(
                         appContext, body, listOf(recipient.trim().lowercase()), isGroupChat, chat.isEncrypted, forceUnencrypted, subject, account.emailAddress
                     )
@@ -3547,7 +3675,7 @@ class ChatDetailViewModel @Inject constructor(
                 )
                 _uiState.update { it.copy(isSending = false) }
             } catch (e: com.mailchat.crypto.EncryptionHelper.EncryptionFailed) {
-                encryptionErrorRetry = { createPoll(title, question, options, multi, numberMode, personMode, forceUnencrypted = true) }
+                encryptionErrorRetry = { createPoll(title, question, options, multi, numberMode, personMode, forceUnencrypted = true, forwardedResults = forwardedResults) }
                 _uiState.update { it.copy(isSending = false, encryptionErrorDialog = e.message) }
             } catch (e: Exception) {
                 _uiState.update { it.copy(isSending = false, sendError = e.message) }
@@ -3575,7 +3703,8 @@ class ChatDetailViewModel @Inject constructor(
         location: String,
         targetChatId: Long? = null,
         targetEmail: String? = null,
-        forceUnencrypted: Boolean = false
+        forceUnencrypted: Boolean = false,
+        forwardedResults: String? = null
     ) {
         viewModelScope.launch {
             val chat = when {
@@ -3651,7 +3780,7 @@ class ChatDetailViewModel @Inject constructor(
                     val apptId = PollFormat.newPollId()
                     val body = AppointmentFormat.buildApptBody(
                         title, question, dateLabel, location, options, instruction,
-                        apptId, startISO, endISO, allDay
+                        apptId, startISO, endISO, allDay, forwardedResults
                     )
                     val enc = com.mailchat.crypto.EncryptionHelper.encryptForRecipients(
                         appContext, body, listOf(recipient.trim().lowercase()), isGroupChat, chat.isEncrypted, forceUnencrypted, subject, account.emailAddress
@@ -3753,7 +3882,7 @@ class ChatDetailViewModel @Inject constructor(
                 )
                 _uiState.update { it.copy(isSending = false) }
             } catch (e: com.mailchat.crypto.EncryptionHelper.EncryptionFailed) {
-                encryptionErrorRetry = { createAppointment(title, question, startDate, startTime, endDate, endTime, allDay, location, targetChatId, forceUnencrypted = true) }
+                encryptionErrorRetry = { createAppointment(title, question, startDate, startTime, endDate, endTime, allDay, location, targetChatId, forceUnencrypted = true, forwardedResults = forwardedResults) }
                 _uiState.update { it.copy(isSending = false, encryptionErrorDialog = e.message) }
             } catch (e: Exception) {
                 _uiState.update { it.copy(isSending = false, sendError = e.message) }

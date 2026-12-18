@@ -251,7 +251,13 @@ fun ChatDetailScreen(
     var showPollEditor by remember { mutableStateOf(false) }
     var showAppointmentEditor by remember { mutableStateOf(false) }
     // When set (an AI-detected appointment), the appointment editor is pre-filled with it.
-    var appointmentEditorInitial by remember { mutableStateOf<com.mailchat.ai.GeminiService.Appointment?>(null) }
+    var appointmentEditorInitial by remember { mutableStateOf<AppointmentInitial?>(null) }
+    // Forwarding a poll/appointment ("Abfrage/Umfrage weiterleiten"): pre-fill for the editors
+    // and the results-so-far section embedded in the forwarded poll/appointment body.
+    // Pre-fill for the poll editor when forwarding a regular poll (null = normal creation).
+    var forwardPollInitial by remember { mutableStateOf<com.mailchat.data.model.Poll?>(null) }
+    // Results-so-far section embedded in the forwarded poll/appointment body (null = none).
+    var forwardResultsText by remember { mutableStateOf<String?>(null) }
     // An AI appointment was detected: (appointment, subject) pending the user's choice
     // ("send as appointment poll" vs. "add to my calendar"). Null = none.
     var pendingApptAction by remember { mutableStateOf<Pair<com.mailchat.ai.GeminiService.Appointment, String>?>(null) }
@@ -903,6 +909,45 @@ fun ChatDetailScreen(
                                             singleMsg?.let { forwardMessage = it }
                                         }
                                     )
+                                    // Forward a poll/appointment as a NEW poll: the editor is
+                                    // pre-filled with the original data and the results so far are
+                                    // embedded in the new body. Only available when exactly one
+                                    // poll/appointment message is selected (answers and result
+                                    // emails are already filtered out of the chat list, so a
+                                    // selected message with a pollId IS a poll/appointment).
+                                    val singleMsgIsPoll = isSingle && singleMsg?.pollId?.isNotBlank() == true
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.forward_poll)) },
+                                        leadingIcon = { Icon(Icons.Default.Poll, null, tint = if (singleMsgIsPoll) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)) },
+                                        enabled = singleMsgIsPoll,
+                                        onClick = {
+                                            val msg = singleMsg ?: return@DropdownMenuItem
+                                            showMessageEditSheet = false
+                                            scope.launch {
+                                                val data = viewModel.resolveForwardPoll(msg)
+                                                if (data != null) {
+                                                    forwardResultsText = data.resultsText
+                                                    if (data.poll.appointmentMode) {
+                                                        appointmentEditorInitial = AppointmentInitial(
+                                                            title = data.poll.title,
+                                                            question = data.poll.question,
+                                                            startDate = data.poll.startDate,
+                                                            startTime = data.poll.startTime,
+                                                            endDate = data.poll.endDate,
+                                                            endTime = data.poll.endTime,
+                                                            allDay = data.poll.allDay,
+                                                            location = data.poll.location
+                                                        )
+                                                        apptTargetChat = null
+                                                        showAppointmentEditor = true
+                                                    } else {
+                                                        forwardPollInitial = data.poll
+                                                        showPollEditor = true
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    )
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.copy_5_lines)) },
                                         leadingIcon = { Icon(Icons.Default.ContentCopy, null, tint = if (isSingle) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)) },
@@ -1540,9 +1585,14 @@ fun ChatDetailScreen(
                         selectedEmailIds = emptySet()
                         showEmailAttachDialog = true
                     },
-                    onCreatePoll = { showPollEditor = true },
+                    onCreatePoll = {
+                        forwardPollInitial = null
+                        forwardResultsText = null
+                        showPollEditor = true
+                    },
                     onCreateAppointment = {
                         appointmentEditorInitial = null
+                        forwardResultsText = null
                         showAppointmentEditor = true
                     },
                     onAddMyLocation = {
@@ -3445,10 +3495,19 @@ fun ChatDetailScreen(
     if (showPollEditor) {
         PollEditor(
             isSending = uiState.isSending,
-            onDismiss = { showPollEditor = false },
+            // Forwarding a poll: pre-filled with the original poll's data (null = normal creation).
+            initial = forwardPollInitial,
+            onDismiss = {
+                showPollEditor = false
+                forwardPollInitial = null
+                forwardResultsText = null
+            },
             onCreate = { title, question, options, multi, numberMode, personMode ->
                 showPollEditor = false
-                viewModel.createPoll(title, question, options, multi, numberMode, personMode)
+                val results = forwardResultsText
+                forwardPollInitial = null
+                forwardResultsText = null
+                viewModel.createPoll(title, question, options, multi, numberMode, personMode, forwardedResults = results)
                 // The poll is a standalone email — close the compose overlay for a clean flow.
                 viewModel.closeFullCompose()
             }
@@ -3462,17 +3521,20 @@ fun ChatDetailScreen(
             onDismiss = {
                 showAppointmentEditor = false
                 appointmentEditorInitial = null
+                forwardResultsText = null
             },
             onCreate = { title, question, startDate, startTime, endDate, endTime, allDay, location ->
                 showAppointmentEditor = false
                 appointmentEditorInitial = null
+                val results = forwardResultsText
+                forwardResultsText = null
                 // apptTargetChat is set only in the AI flow (recipient/group picked first);
                 // null in the "+"-menu flow means "use the current chat". A contact that is not
                 // in the chats has id = 0: pass its email so the poll is sent to that contact.
                 val targetChatId = apptTargetChat?.takeIf { it.id != 0L }?.id
                 val targetEmail = apptTargetChat?.takeIf { it.id == 0L }?.participantEmail
                 apptTargetChat = null
-                viewModel.createAppointment(title, question, startDate, startTime, endDate, endTime, allDay, location, targetChatId, targetEmail)
+                viewModel.createAppointment(title, question, startDate, startTime, endDate, endTime, allDay, location, targetChatId, targetEmail, forwardedResults = results)
                 // The appointment is a standalone email — close the compose overlay for a clean flow.
                 viewModel.closeFullCompose()
             }
@@ -3537,7 +3599,14 @@ fun ChatDetailScreen(
                     pendingApptAction = null
                     // Remember the appointment for the editor, then let the user choose the
                     // recipient/group before the editor opens.
-                    appointmentEditorInitial = appt
+                    appointmentEditorInitial = AppointmentInitial(
+                        title = appt.title,
+                        startDate = appt.date,
+                        startTime = appt.time,
+                        endDate = appt.date,
+                        endTime = addMinutesToTime(appt.time, appt.durationMin),
+                        location = appt.location
+                    )
                     apptTargetChat = null
                     showApptChatPicker = true
                 }) {
@@ -5125,27 +5194,33 @@ private fun launchCalendarEventInsert(
 @Composable
 private fun PollEditor(
     isSending: Boolean,
+    // Forwarding a poll: pre-filled with the original poll's data (null = normal creation).
+    initial: com.mailchat.data.model.Poll? = null,
     onDismiss: () -> Unit,
     onCreate: (title: String, question: String, options: List<String>, multi: Boolean, numberMode: Boolean, personMode: Boolean) -> Unit
 ) {
     val context = LocalContext.current
     // Pre-fill the title with "Umfrage: " / "Poll: " (editable) so the poll start email
-    // contains the word "Umfrage:" by default.
+    // contains the word "Umfrage:" by default. A forwarded poll keeps its original title.
     val isGermanUi = com.mailchat.util.SettingsUtils.isGermanUi(context)
-    var title by remember { mutableStateOf(if (isGermanUi) "Umfrage: " else "Poll: ") }
-    var question by remember { mutableStateOf("") }
+    var title by remember { mutableStateOf(initial?.title?.takeIf { it.isNotBlank() } ?: (if (isGermanUi) "Umfrage: " else "Poll: ")) }
+    var question by remember { mutableStateOf(initial?.question ?: "") }
     // IMPORTANT: always replace the list with a NEW instance (never mutate in place) so Compose
     // detects the change and recomposes (in-place mutation of a list in mutableStateOf is not
     // observed → text fields wouldn't update and deleting an option would crash).
-    var options by remember { mutableStateOf(listOf("", "")) }
-    var multi by remember { mutableStateOf(false) }
+    var options by remember {
+        mutableStateOf(
+            initial?.let { PollFormat.optionsFromJson(it.options) }?.takeIf { it.isNotEmpty() } ?: listOf("", "")
+        )
+    }
+    var multi by remember { mutableStateOf(initial?.multi ?: false) }
     // Numeric poll: respondents enter a number per option (summed up). Outside person mode it is
     // mutually exclusive with the multiple-choice toggle (a poll is either a checkbox poll or a
     // numeric poll). In person mode, numbers FORCE multiple choice (a person can fill in several
     // options), so the multi toggle is locked on while numbers is on.
-    var numberMode by remember { mutableStateOf(false) }
+    var numberMode by remember { mutableStateOf(initial?.numberMode ?: false) }
     // Person-related poll: the result is a table (persons × options, bottom row = column sums).
-    var personMode by remember { mutableStateOf(false) }
+    var personMode by remember { mutableStateOf(initial?.personMode ?: false) }
     val validOptions = options.map { it.trim() }.filter { it.isNotBlank() }
     val canSend = title.isNotBlank() && validOptions.size >= 2 && !isSending
 
@@ -5330,44 +5405,62 @@ private fun Modifier.keepVisibleOnIme(): Modifier {
 }
 
 /**
+ * Pre-fill data for the [AppointmentEditor]: an AI-detected appointment or a forwarded
+ * appointment poll (which carries the full start/end + all-day details).
+ */
+private data class AppointmentInitial(
+    val title: String,
+    val question: String = "",
+    val startDate: String,
+    val startTime: String,
+    val endDate: String,
+    val endTime: String,
+    val allDay: Boolean = false,
+    val location: String = ""
+)
+
+/** Adds [minutes] to an "HH:mm" time string (wraps around midnight). */
+private fun addMinutesToTime(time: String, minutes: Int): String {
+    val parts = time.split(":")
+    val h = parts.getOrNull(0)?.toIntOrNull() ?: 9
+    val m = parts.getOrNull(1)?.toIntOrNull() ?: 0
+    val total = h * 60 + m + minutes
+    return "%02d:%02d".format((total / 60) % 24, total % 60)
+}
+
+/**
  * TERMIN (appointment) editor: title, question, start/end date+time, all-day toggle and location.
  * Shown as a full-screen overlay; [onCreate] is called with the validated appointment data. When
- * [initial] is set (an AI-detected appointment), the fields are pre-filled with it.
+ * [initial] is set (an AI-detected appointment or a forwarded appointment poll), the fields are
+ * pre-filled with it.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AppointmentEditor(
     isSending: Boolean,
-    initial: com.mailchat.ai.GeminiService.Appointment?,
+    initial: AppointmentInitial?,
     onDismiss: () -> Unit,
     onCreate: (title: String, question: String, startDate: String, startTime: String, endDate: String, endTime: String, allDay: Boolean, location: String) -> Unit
 ) {
     val context = LocalContext.current
     val isGermanUi = com.mailchat.util.SettingsUtils.isGermanUi(context)
     val today = java.time.LocalDate.now()
-    fun addMinutes(time: String, minutes: Int): String {
-        val parts = time.split(":")
-        val h = parts.getOrNull(0)?.toIntOrNull() ?: 9
-        val m = parts.getOrNull(1)?.toIntOrNull() ?: 0
-        val total = h * 60 + m + minutes
-        return "%02d:%02d".format((total / 60) % 24, total % 60)
-    }
     // Default start time: the next full hour (e.g. 14:23 -> 15:00; exactly on the hour -> the
-    // current hour). The end time defaults to start + 1 hour. An AI-detected appointment keeps
-    // its own times.
+    // current hour). The end time defaults to start + 1 hour. An AI-detected appointment or a
+    // forwarded appointment poll keeps its own times.
     fun nextFullHour(): String {
         val now = java.time.LocalDateTime.now()
         val hour = if (now.minute == 0) now.hour else now.hour + 1
         return "%02d:00".format(hour % 24)
     }
-    val defaultStartTime = initial?.time ?: nextFullHour()
-    var title by remember { mutableStateOf(initial?.title ?: (if (isGermanUi) "Termin: " else "Appointment: ")) }
-    var question by remember { mutableStateOf("") }
-    var startDate by remember { mutableStateOf(initial?.date ?: today.toString()) }
+    val defaultStartTime = initial?.startTime?.takeIf { it.isNotBlank() } ?: nextFullHour()
+    var title by remember { mutableStateOf(initial?.title?.takeIf { it.isNotBlank() } ?: (if (isGermanUi) "Termin: " else "Appointment: ")) }
+    var question by remember { mutableStateOf(initial?.question ?: "") }
+    var startDate by remember { mutableStateOf(initial?.startDate?.takeIf { it.isNotBlank() } ?: today.toString()) }
     var startTime by remember { mutableStateOf(defaultStartTime) }
-    var endDate by remember { mutableStateOf(initial?.date ?: today.toString()) }
-    var endTime by remember { mutableStateOf(initial?.let { addMinutes(it.time, it.durationMin) } ?: addMinutes(defaultStartTime, 60)) }
-    var allDay by remember { mutableStateOf(false) }
+    var endDate by remember { mutableStateOf(initial?.endDate?.takeIf { it.isNotBlank() } ?: today.toString()) }
+    var endTime by remember { mutableStateOf(initial?.endTime?.takeIf { it.isNotBlank() } ?: addMinutesToTime(defaultStartTime, 60)) }
+    var allDay by remember { mutableStateOf(initial?.allDay ?: false) }
     var location by remember { mutableStateOf(initial?.location ?: "") }
     var showStartDatePicker by remember { mutableStateOf(false) }
     var showStartTimePicker by remember { mutableStateOf(false) }

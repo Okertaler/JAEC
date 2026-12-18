@@ -120,13 +120,24 @@ object PollFormat {
         choiceLabel: String,
         instruction: String,
         numberMode: Boolean = false,
-        personMode: Boolean = false
+        personMode: Boolean = false,
+        forwardedResults: String? = null
     ): String = buildString {
         append("📊 ").append(title).append('\n')
         if (question.isNotBlank()) append("❓ ").append(question).append('\n')
         append(if (numberMode) "🔢 " else "🔘 ").append(choiceLabel).append("\n\n")
         for (opt in options) {
             append("[ ] ").append(opt).append('\n')
+        }
+        // Forwarded poll: the original poll's results so far are carried along as an
+        // informational section (between the options and the answer instruction). The result
+        // text is plain ASCII (no "[ ]" checkbox lines, no "📊 "/"❓ " prefixes on its own
+        // lines except the title), so it never interferes with parsing the options above.
+        if (!forwardedResults.isNullOrBlank()) {
+            append('\n')
+            append("━━━━━━━━━━━━━━━\n")
+            append(forwardedResults)
+            append('\n')
         }
         append("\n━━━━━━━━━━━━━━━\n")
         append(instruction).append('\n')
