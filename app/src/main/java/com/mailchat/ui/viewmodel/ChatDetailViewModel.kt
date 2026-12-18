@@ -1267,7 +1267,9 @@ class ChatDetailViewModel @Inject constructor(
                 }
                 val state = _uiState.value
                 val chat = state.chat
-                val language = com.mailchat.util.LanguageUtils.getLanguage(appContext)
+                // AI replies use the configured AI translation language (same setting as the
+                // "Translate" action), not the app UI language.
+                val language = com.mailchat.util.SettingsUtils.getTranslationLanguage(appContext)
                 val subject = subjectHint.ifBlank { state.messages.lastOrNull()?.subject ?: "" }
                 val account = chat?.let { accountRepository.getAccountById(it.accountId) }
                 val senderName = account?.emailAddress ?: ""
@@ -1404,7 +1406,8 @@ class ChatDetailViewModel @Inject constructor(
                 if (!com.mailchat.ai.GeminiService.isEngineReady()) {
                     throw IllegalStateException("No model")
                 }
-                val lang = com.mailchat.util.LanguageUtils.getLanguage(appContext)
+                // AI subject suggestions use the configured AI translation language.
+                val lang = com.mailchat.util.SettingsUtils.getTranslationLanguage(appContext)
                 val result = com.mailchat.ai.GeminiService.suggestSubject(body, lang)
                 if (result.isBlank()) {
                     _uiState.update { it.copy(isSuggestingSubject = false) }
@@ -1449,7 +1452,8 @@ class ChatDetailViewModel @Inject constructor(
                 if (!com.mailchat.ai.GeminiService.isEngineReady()) {
                     throw IllegalStateException("No model")
                 }
-                val lang = com.mailchat.util.LanguageUtils.getLanguage(appContext)
+                // Quick replies use the configured AI translation language.
+                val lang = com.mailchat.util.SettingsUtils.getTranslationLanguage(appContext)
                 val text = latestIncoming.bodyFull.ifBlank { latestIncoming.body }
                 val result = com.mailchat.ai.GeminiService.quickReplies(text, lang)
                 _uiState.update { it.copy(quickReplies = result, isGeneratingQuickReplies = false) }
@@ -1571,7 +1575,8 @@ class ChatDetailViewModel @Inject constructor(
                 if (!com.mailchat.ai.GeminiService.isEngineReady()) {
                     throw IllegalStateException("No model")
                 }
-                val lang = com.mailchat.util.LanguageUtils.getLanguage(appContext)
+                // AI replies use the configured AI translation language.
+                val lang = com.mailchat.util.SettingsUtils.getTranslationLanguage(appContext)
                 val emailText = message.bodyFull.ifBlank { message.body }
                     .stripHtml().normalizeWhitespace().take(3000)
                 val draft = _uiState.value.composeText

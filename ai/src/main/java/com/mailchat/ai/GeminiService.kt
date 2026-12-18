@@ -593,9 +593,16 @@ Regeln:
     }
 
     suspend fun suggestReply(context: String, previousWords: List<String>, language: String = "system", subject: String = "", senderName: String = "", recipientName: String = "", draftText: String = ""): String = withContext(Dispatchers.IO) {
+        // Same language set as translate(): AI replies follow the configured translation language.
         val langInstruction = when (language) {
             "de" -> "Respond in German."
             "en" -> "Respond in English."
+            "es" -> "Respond in Spanish."
+            "it" -> "Respond in Italian."
+            "fr" -> "Respond in French."
+            "ru" -> "Respond in Russian."
+            "ko" -> "Respond in Korean."
+            "ja" -> "Respond in Japanese."
             else -> "Respond in the same language as the conversation."
         }
         val wordsPrompt = if (previousWords.isNotEmpty()) {
@@ -633,9 +640,17 @@ Regeln:
         language: String,
         originalSubject: String
     ): String = withContext(Dispatchers.IO) {
+        // Same language set as translate(): AI replies follow the configured translation language.
+        // Only German uses the "Aw:" subject prefix; all other languages use "Re:".
         val langInstruction = when (language) {
             "de" -> "Write in German. Use the subject prefix \"Aw:\" for the reply subject."
             "en" -> "Write in English. Use the subject prefix \"Re:\" for the reply subject."
+            "es" -> "Write in Spanish. Use the subject prefix \"Re:\" for the reply subject."
+            "it" -> "Write in Italian. Use the subject prefix \"Re:\" for the reply subject."
+            "fr" -> "Write in French. Use the subject prefix \"Re:\" for the reply subject."
+            "ru" -> "Write in Russian. Use the subject prefix \"Re:\" for the reply subject."
+            "ko" -> "Write in Korean. Use the subject prefix \"Re:\" for the reply subject."
+            "ja" -> "Write in Japanese. Use the subject prefix \"Re:\" for the reply subject."
             else -> "Write in the same language as the email. Use \"Re:\" as subject prefix."
         }
         val toneInstruction = if (tone == "formal") {
@@ -692,9 +707,16 @@ Regeln:
      * Returns only the subject, no preamble.
      */
     suspend fun suggestSubject(body: String, language: String): String = withContext(Dispatchers.IO) {
+        // Same language set as translate(): AI subjects follow the configured translation language.
         val lang = when (language) {
             "de" -> "German"
             "en" -> "English"
+            "es" -> "Spanish"
+            "it" -> "Italian"
+            "fr" -> "French"
+            "ru" -> "Russian"
+            "ko" -> "Korean"
+            "ja" -> "Japanese"
             else -> "the same language as the text"
         }
         val truncated = body.stripHtml().take(3000)
@@ -714,9 +736,16 @@ Regeln:
      * being answered). Returns the replies as a list of strings (may be empty).
      */
     suspend fun quickReplies(context: String, language: String): List<String> = withContext(Dispatchers.IO) {
+        // Same language set as translate(): quick replies follow the configured translation language.
         val lang = when (language) {
             "de" -> "German"
             "en" -> "English"
+            "es" -> "Spanish"
+            "it" -> "Italian"
+            "fr" -> "French"
+            "ru" -> "Russian"
+            "ko" -> "Korean"
+            "ja" -> "Japanese"
             else -> "the same language as the message"
         }
         val truncated = context.stripHtml().take(3000)

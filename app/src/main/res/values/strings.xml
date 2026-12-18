@@ -61,7 +61,7 @@
     <string name="language_korean">Korean</string>
     <string name="language_japanese">Japanese</string>
     <string name="ai_translation_language">AI translation language</string>
-    <string name="ai_translation_language_desc">Default target language for the \"Translate\" action and AI summaries</string>
+    <string name="ai_translation_language_desc">Target language for AI features: translate, summarize, reply, subject and quick replies</string>
     <string name="display_name">Display name (optional)</string>
     <string name="email_address">Email address</string>
     <string name="imap_host">IMAP host (e.g. imap.gmail.com)</string>

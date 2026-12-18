@@ -61,7 +61,7 @@
     <string name="language_korean">Koreanisch</string>
     <string name="language_japanese">Japanisch</string>
     <string name="ai_translation_language">Sprache für KI-Übersetzung</string>
-    <string name="ai_translation_language_desc">Zielsprache für die Aktion „Übersetzen" und für KI-Zusammenfassungen</string>
+    <string name="ai_translation_language_desc">Zielsprache für KI-Funktionen: Übersetzen, Zusammenfassung, Antwort, Betreff und Schnellantworten</string>
     <string name="display_name">Anzeigename (optional)</string>
     <string name="email_address">E-Mail-Adresse</string>
     <string name="imap_host">IMAP-Host (z.B. imap.gmail.com)</string>
