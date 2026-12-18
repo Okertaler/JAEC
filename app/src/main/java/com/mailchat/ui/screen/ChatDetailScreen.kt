@@ -313,11 +313,10 @@ fun ChatDetailScreen(
             fullScreenImage = file
         }
     }
-    // The compose area (bottom bar) is hidden for no-reply addresses and for chats that
-    // contain an incoming phishing email ("blocked" contact): replies and attachments are
-    // not possible there.
-    val isNoReply = uiState.chat?.participantEmail
-        ?.let { EmailGrouping.isNoReplyEmail(it) } ?: false
+    // The compose area (bottom bar) is hidden for no-reply chats — either the manual
+    // "Antwort-Verbot" flag or a no-reply sender address — and for chats that contain an
+    // incoming phishing email ("blocked" contact): replies and attachments are not possible there.
+    val isNoReply = uiState.chat?.let { EmailGrouping.isNoReply(it) } ?: false
     val hasPhishing = uiState.messages.any { it.isIncoming && it.spamCategory == "phishing" }
 
     var selectedSubject by remember { mutableStateOf("") }
@@ -626,7 +625,9 @@ fun ChatDetailScreen(
                                         .any { it.email.lowercase() == (uiState.chat?.participantEmail ?: "").lowercase() && it.pinVerified } -> "legacy"
                                     else -> ""
                                 }
-                                val isNoReply = com.mailchat.util.EmailGrouping.isNoReplyEmail(uiState.chat?.participantEmail ?: "")
+                                // Respect the manual "Antwort-Verbot" flag too (same check as the
+                                // chat list), not just the no-reply sender address pattern.
+                                val isNoReply = uiState.chat?.let { com.mailchat.util.EmailGrouping.isNoReply(it) } ?: false
                                 // Auto-reply "Wo bist Du?" indicators on the contact photo.
                                 val mainParticipant = (uiState.chat?.participantEmail ?: "").trim().lowercase()
                                 // Subscribe to auto-reply settings changes so the badges on the
@@ -878,8 +879,7 @@ fun ChatDetailScreen(
                                             singleMsg?.let { detailsMessage = it }
                                         }
                                     )
-                                    val isNoReply = uiState.chat?.participantEmail
-                                        ?.let { com.mailchat.util.EmailGrouping.isNoReplyEmail(it) } ?: false
+                                    val isNoReply = uiState.chat?.let { com.mailchat.util.EmailGrouping.isNoReply(it) } ?: false
                                     val isPhishing = selectedMsgs.any { it.spamCategory == "phishing" }
                                     val canReply = isSingle && !isNoReply && !isPhishing
                                     if (aiEnabled) {
