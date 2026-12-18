@@ -168,6 +168,8 @@ import kotlinx.coroutines.flow.filter
 import kotlin.math.abs
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.onFocusEvent
 import androidx.compose.ui.draw.alpha
@@ -178,6 +180,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -278,6 +281,11 @@ fun ChatDetailScreen(
     var showSizeWarning by remember { mutableStateOf(false) }
     var showSearch by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
+    // Focus target for the in-chat search field: tapping the magnifying glass gives the field
+    // cursor focus AND raises the soft keyboard (see the LaunchedEffect(showSearch) below — a
+    // focused field does not always raise the keyboard on its own, so it is shown explicitly).
+    val searchFocusRequester = remember { FocusRequester() }
+    val searchKeyboardController = LocalSoftwareKeyboardController.current
     var isRecording by remember { mutableStateOf(false) }
     var recordingSeconds by remember { mutableLongStateOf(0L) }
     var showEmailAttachDialog by remember { mutableStateOf(false) }
@@ -560,6 +568,15 @@ fun ChatDetailScreen(
     BackHandler(enabled = showSearch) {
         showSearch = false
         searchQuery = ""
+    }
+
+    // When the search field appears (magnifying glass tapped), move the cursor focus into it
+    // and raise the soft keyboard.
+    LaunchedEffect(showSearch) {
+        if (showSearch) {
+            searchFocusRequester.requestFocus()
+            searchKeyboardController?.show()
+        }
     }
 
     BackHandler(enabled = selectedMessage != null) {
@@ -1702,6 +1719,7 @@ fun ChatDetailScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 4.dp)
+                        .focusRequester(searchFocusRequester)
                 )
             }
             // "AI in use" banner with a stop button (same as in the chat list overview).
@@ -6101,6 +6119,10 @@ private fun AppointmentView(message: Message, viewModel: ChatDetailViewModel) {
     Column(
         Modifier
             .fillMaxSize()
+            // imePadding BEFORE verticalScroll: the keyboard shrinks the scrollable viewport
+            // (instead of covering it), so the answer fields stay above the keyboard. It is a
+            // no-op when the system resized the window instead (adjustResize on older Android).
+            .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
@@ -6144,7 +6166,8 @@ private fun AppointmentView(message: Message, viewModel: ChatDetailViewModel) {
                 value = comment,
                 onValueChange = { comment = it },
                 label = { Text(stringResource(R.string.appt_comment_label)) },
-                modifier = Modifier.fillMaxWidth()
+                // keepVisibleOnIme: scroll the field above the keyboard when it gains focus.
+                modifier = Modifier.fillMaxWidth().keepVisibleOnIme()
             )
             Spacer(Modifier.height(12.dp))
             Button(

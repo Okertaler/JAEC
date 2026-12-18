@@ -105,6 +105,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import java.io.File
@@ -169,9 +170,10 @@ fun ChatListScreen(
     var showSearch by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     // Focus target for the search field: tapping the magnifying glass gives the field cursor
-    // focus, and a focused text field raises the soft keyboard automatically (see the
-    // LaunchedEffect(showSearch) below).
+    // focus AND raises the soft keyboard (see the LaunchedEffect(showSearch) below — a focused
+    // field does not always raise the keyboard on its own, so it is shown explicitly).
     val searchFocusRequester = remember { FocusRequester() }
+    val searchKeyboardController = LocalSoftwareKeyboardController.current
     var showFavoritesOnly by remember { mutableStateOf(false) }
     var showTodoOnly by remember { mutableStateOf(false) }
     var showProcessedOnly by remember { mutableStateOf(false) }
@@ -410,11 +412,12 @@ fun ChatListScreen(
         searchQuery = ""
     }
 
-    // When the search field appears (magnifying glass tapped), move the cursor focus into it —
-    // the focused field raises the soft keyboard on its own.
+    // When the search field appears (magnifying glass tapped), move the cursor focus into it
+    // and raise the soft keyboard.
     LaunchedEffect(showSearch) {
         if (showSearch) {
             searchFocusRequester.requestFocus()
+            searchKeyboardController?.show()
         }
     }
 
