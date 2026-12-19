@@ -63,7 +63,7 @@ class QuickReplyService @Inject constructor(
                     body = noteText,
                     bodyFull = noteText,
                     timestamp = System.currentTimeMillis(),
-                    isRead = true,
+                    isRead = false,
                     isIncoming = false,
                     isProcessed = true,
                     messageId = "sticky-${System.currentTimeMillis()}",
@@ -71,6 +71,9 @@ class QuickReplyService @Inject constructor(
                     stickyNoteColor = com.mailchat.util.StickyNoteColors.PINK
                 )
                 messageRepository.insertMessage(note)
+                // Mark the chat unread so the note shows a badge in the chat list. The note is an
+                // outgoing message, so the unread badge would not appear on its own.
+                chatRepository.updateChat(chat.copy(unreadCount = chat.unreadCount + 1))
             } catch (e: Exception) {
                 com.mailchat.ai.AppLogger.log(appContext, "QuickReply: blocked-note save failed: ${e.message}")
             }

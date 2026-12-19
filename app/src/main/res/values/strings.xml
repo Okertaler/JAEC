@@ -1485,7 +1485,7 @@
     <string name="notification_masked_title">New email received</string>
     <string name="quick_reply_action">Quick reply</string>
     <string name="quick_reply_label">Reply</string>
-    <string name="quick_reply_blocked_note">Reply prohibition is active for this contact. %1$s was not sent.</string>
+    <string name="quick_reply_blocked_note">Reply prohibition is active for this contact.\nSmartwatch message: \"%1$s\"\nThe message was NOT sent.</string>
     <string name="lock_prompt_title">Unlock JAEC</string>
     <string name="lock_prompt_settings_desc">Unlock to open the settings.</string>
     <string name="lock_error_title">Lock error</string>

@@ -185,9 +185,9 @@ private enum class SectionTileColor(val background: Color, val content: Color) {
     GREEN(Color(0xFF43A047), Color.White),
     /** Red — encryption, security, backup/restore. */
     RED(Color(0xFFE53935), Color.White),
-    /** Pink — home-screen widget. */
-    PINK(Color(0xFFD81B60), Color.White),
-    /** Blue — general. */
+    /** Orange — info. */
+    ORANGE(Color(0xFFFB8C00), Color.White),
+    /** Blue — general, home-screen widget. */
     BLUE(Color(0xFF1E88E5), Color.White)
 }
 
@@ -2548,7 +2548,7 @@ fun SettingsScreen(
 
             CollapsibleSectionHeader(
                 title = "📱 " + stringResource(R.string.widget_title),
-                tileColor = SectionTileColor.PINK,
+                tileColor = SectionTileColor.BLUE,
                 expanded = widgetExpanded,
                 onToggle = { widgetExpanded = !widgetExpanded },
                 helpTitle = stringResource(R.string.help_widget_title),
@@ -2860,6 +2860,7 @@ fun SettingsScreen(
 
             CollapsibleSectionHeader(
                 title = "ℹ️ " + stringResource(R.string.info),
+                tileColor = SectionTileColor.ORANGE,
                 expanded = infoExpanded,
                 onToggle = { infoExpanded = !infoExpanded }
             )

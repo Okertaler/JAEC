@@ -1485,7 +1485,7 @@
     <string name="notification_masked_title">Neue E-Mail eingetroffen</string>
     <string name="quick_reply_action">Schnell antworten</string>
     <string name="quick_reply_label">Antworten</string>
-    <string name="quick_reply_blocked_note">Antwort-Verbot ist für diesen Kontakt aktiviert. %1$s wurde nicht gesendet.</string>
+    <string name="quick_reply_blocked_note">Das Antwort-Verbot ist für diesen Kontakt aktiviert.\nSmartwatchnachricht: \"%1$s\"\nDie Nachricht wurde NICHT gesendet.</string>
     <string name="lock_prompt_title">JAEC entsperren</string>
     <string name="lock_prompt_settings_desc">Entsperren, um die Einstellungen zu öffnen.</string>
     <string name="lock_error_title">Sperre-Fehler</string>
