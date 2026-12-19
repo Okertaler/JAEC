@@ -1308,7 +1308,7 @@
         <item>Jedes Konto kann eine Farbe (6 Auswahl) haben, um die Herkunft optisch anzuzeigen</item>
         <item>Zurück-Geste im Auswahlmodus schließt jetzt die Auswahl</item>
         <item>Auswahlmodus-Titel geändert in "Bearbeiten"</item>
-        <item>Neu: Signatur-Feld in den Einstellungen (Standard "Sent by JAEC") wird an ausgehende E-Mails angehängt</item>
+        <item>Neu: Signatur-Feld in den Einstellungen (Standard "Sent by JAEC (Just Another Email Client)") wird an ausgehende E-Mails angehängt</item>
     </string-array>
     <string-array name="version_1_14_changes">
         <item>IMAP-Ordner pro Konto auswählbar (Ordner-Picker in den Kontoeinstellungen)</item>

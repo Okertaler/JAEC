@@ -1308,7 +1308,7 @@
         <item>Each account can have a color (6 choices) to visually identify the source</item>
         <item>Back gesture in selection mode now closes the selection</item>
         <item>Selection mode title changed to "Edit"</item>
-        <item>New: signature field in settings (default "Sent by JAEC") appended to outgoing emails</item>
+        <item>New: signature field in settings (default "Sent by JAEC (Just Another Email Client)") appended to outgoing emails</item>
     </string-array>
     <string-array name="version_1_14_changes">
         <item>Select which IMAP folders to sync per account (folder picker in account settings)</item>

@@ -175,7 +175,7 @@ object SettingsUtils {
 
     fun getSignature(context: Context): String =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getString(KEY_SIGNATURE, "Sent by JAEC") ?: "Sent by JAEC"
+            .getString(KEY_SIGNATURE, "Sent by JAEC (Just Another Email Client)") ?: "Sent by JAEC (Just Another Email Client)"
 
     fun setSignature(context: Context, signature: String) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
