@@ -23,3 +23,15 @@
 -keep class com.lowagie.text.pdf.PdfStamper { *; }
 -keep class com.lowagie.text.pdf.PdfWriter { *; }
 -dontwarn com.lowagie.**
+# java.awt stubs: OpenPDF (an iText fork) references java.awt classes that Android does not
+# provide. These minimal stubs (see app/src/main/java/java/awt/) must survive R8 unrenamed so
+# the PDF-encryption path (PdfStamper -> PdfWriter -> PdfContentByte -> GrayColor -> Color)
+# can resolve them at runtime. Keep them and silence warnings for the unused AWT API surface.
+-keep class java.awt.Color { *; }
+-keep class java.awt.Font { *; }
+-keep class java.awt.Image { *; }
+-keep class java.awt.Toolkit { *; }
+-keep class java.awt.color.ICC_Profile { *; }
+-keep class java.awt.geom.AffineTransform { *; }
+-keep class java.awt.datatransfer.** { *; }
+-dontwarn java.awt.**

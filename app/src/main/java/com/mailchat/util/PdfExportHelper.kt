@@ -295,11 +295,16 @@ object PdfExportHelper {
                 bytes = encryptPdf(bytes, mode, userPassword)
                 context.contentResolver.openOutputStream(targetUri)?.use { it.write(bytes) }
                 true
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
+                // Throwable (not just Exception): OpenPDF's stamping/encryption path can raise
+                // Errors (e.g. NoClassDefFoundError for java.awt.* on Android). Catching Throwable
+                // keeps the app alive and lets us log the full stack trace for diagnosis.
+                val trace = android.util.Log.getStackTraceString(e)
                 com.mailchat.ai.AppLogger.log(
                     context,
-                    "PDF export failed: ${e.javaClass.simpleName}: ${e.message}"
+                    "PDF export failed: ${e.javaClass.name}: ${e.message}\n$trace"
                 )
+                android.util.Log.e("PdfExport", "PDF export failed (mode=$mode)", e)
                 false
             }
         }

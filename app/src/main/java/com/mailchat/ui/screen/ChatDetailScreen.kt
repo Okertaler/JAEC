@@ -6793,7 +6793,21 @@ private fun FullEmailView(
         androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/pdf")
     ) { uri ->
         if (uri != null) {
-            val scope = kotlinx.coroutines.MainScope()
+            val scope = kotlinx.coroutines.CoroutineScope(
+                kotlinx.coroutines.SupervisorJob() +
+                    kotlinx.coroutines.Dispatchers.Main +
+                    kotlinx.coroutines.CoroutineExceptionHandler { _, e ->
+                        // Safety net: any throwable escaping renderEncryptAndSave (e.g. an Error
+                        // from OpenPDF) is logged instead of crashing the app.
+                        val trace = android.util.Log.getStackTraceString(e)
+                        com.mailchat.ai.AppLogger.log(
+                            context,
+                            "PDF export uncaught: ${e.javaClass.name}: ${e.message}\n$trace"
+                        )
+                        android.util.Log.e("PdfExport", "PDF export uncaught", e)
+                        pdfExporting = false
+                    }
+            )
             scope.launch {
                 pdfExporting = true
                 val exportHtml = com.mailchat.util.PdfExportHelper.buildExportHtml(
