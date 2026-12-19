@@ -1,6 +1,6 @@
 <de-DE>
-Neu: KI-Übersetzungssprache – Ziel-Sprache für „Übersetzen"; KI-Texte erscheinen in dieser Sprache. Neu: Smartwatch-Quick-Replies. Neu: Kontakt hinzufügen/bearbeiten. Neu: Umfragen/Termine weiterleiten mit Adress-Auswahl. Neu: Antwort-Verbot-Symbol im Chat. Neu: fünf weitere Bewertungs-Smileys. Verbessert: wählbarer IMAP-Fallback-Sync (auch aus); farbige Settings-Kacheln. Behoben: 100-%-CPU-Fehler (Shortcut-Icon); weniger Akku.
+Neu: E-Mail als PDF speichern (⋮-Menü) – vier Verschlüsselungsmodi: ohne, komplett verschlüsselt (Passwort zum Öffnen), Editieren mit eigenem Passwort sperren, oder mit zufälligem Schlüssel sperren (Archiv). Verbessert: Standardsignatur "Sent by JAEC (Just Another Email Client)"; Settings-Kacheln (Widget blau, Info orange); Smartwatch-Antwort-Verbot-Hinweis nun mit deutlicherem Text und als ungelesen markiert.
 </de-DE>
 <en-GB>
-New: AI translation language – target for "Translate"; AI texts appear in it. New: smartwatch quick replies. New: add/edit contact. New: forward polls/appointments with address picker. New: reply-prohibition icon in chats. New: five more rating smileys. Improved: configurable IMAP fallback sync (incl. off); colored settings tiles. Fixed: 100% CPU bug (shortcut icon); lower battery use.
+New: save email as PDF (⋮ menu) – four encryption modes: none, fully encrypted (password to open), block editing with your password, or block editing with a random key (archive). Improved: default signature "Sent by JAEC (Just Another Email Client)"; settings tiles (widget blue, Info orange); smartwatch reply-prohibition note now with clearer text and marked unread.
 </en-GB>

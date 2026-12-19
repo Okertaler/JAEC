@@ -21,14 +21,14 @@ JAEC – Just Another Email Client – but it's a chat client.
 
 In der Play Console unter **Release → What's new** eintragen.
 
-### Englisch (460 Zeichen)
+### Englisch (368 Zeichen)
 ```
-New: AI translation language – target language for "Translate"; AI summaries, replies and quick replies use it too. New: smartwatch quick replies. New: add/edit contact from a recipient. New: forward polls & appointments with an address picker. New: reply-prohibition icon in chats. New: five more rating smileys. Improved: configurable IMAP fallback sync (incl. off); colored settings tiles. Fixed: 100% CPU bug in the shortcut icon loader; lower battery use.
+New: save email as PDF (⋮ menu) – four encryption modes: none, fully encrypted (password to open), block editing with your password, or block editing with a random key (archive). Improved: default signature "Sent by JAEC (Just Another Email Client)"; settings tiles (widget blue, Info orange); smartwatch reply-prohibition note now with clearer text and marked unread.
 ```
 
-### Deutsch (475 Zeichen)
+### Deutsch (413 Zeichen)
 ```
-Neu: KI-Übersetzungssprache – Ziel-Sprache für „Übersetzen"; KI-Zusammenfassungen, -Antworten und Quick-Replies nutzen sie auch. Neu: Smartwatch-Quick-Replies. Neu: Kontakt hinzufügen/bearbeiten. Neu: Umfragen & Termine weiterleiten mit Adress-Auswahl. Neu: Antwort-Verbot-Symbol im Chat. Neu: fünf weitere Bewertungs-Smileys. Verbessert: wählbares IMAP-Fallback-Sync-Intervall (auch aus); farbige Settings-Kacheln. Behoben: 100-%-CPU-Fehler beim Shortcut-Icon; weniger Akku.
+Neu: E-Mail als PDF speichern (⋮-Menü) – vier Verschlüsselungsmodi: ohne, komplett verschlüsselt (Passwort zum Öffnen), Editieren mit eigenem Passwort sperren, oder mit zufälligem Schlüssel sperren (Archiv). Verbessert: Standardsignatur "Sent by JAEC (Just Another Email Client)"; Settings-Kacheln (Widget blau, Info orange); Smartwatch-Antwort-Verbot-Hinweis nun mit deutlicherem Text und als ungelesen markiert.
 ```
 
 > Hinweis: In der Play Console unter **Release → What's new** wird der Text **ohne** die `<de-DE>`/`<en-GB>`-Tags eingetragen (die Tags sind nur für `version.md` im Repo). Pro Sprache ein eigener Eintrag, jeweils ≤ 500 Zeichen.
@@ -285,7 +285,7 @@ Die Play Console verlangt eine **öffentliche Privacy-Policy-URL**.
 - ✅ Release-AAB: `app/build/outputs/bundle/release/app-release.aab` (signiert)
 - ✅ Source: `https://github.com/Okertaler/JAEC`
 - ✅ Legal-Dokumente: in der App + `legal/`-Ordner
-- ✅ Version: 3.1 (versionCode 94, targetSdk 36 / Android 16)
+- ✅ Version: 3.8 (versionCode 101, targetSdk 36 / Android 16)
 
 ---
 
