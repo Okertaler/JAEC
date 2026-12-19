@@ -1710,4 +1710,26 @@
     <string name="help_phishing_blacklist_text">Wenn du einen Absender als „Phishing" markierst (im Chat oder in der Übersicht), wird die Adresse in einer dauerhaften Blacklist gespeichert. Das überlebt das Löschen des Chats. Jede neue E-Mail von diesem Absender wird sofort als Phishing markiert — auch wenn die KI deaktiviert ist. Wenn du den Absender als „kein Spam" markierst, wird er wieder aus der Blacklist entfernt.</string>
     <string name="help_widget_title">Startbildschirm-Widget</string>
     <string name="help_widget_text">Füge das JAEC-Widget zu deinem Startbildschirm hinzu (lang drücken → Widgets → JAEC). Es zeigt deine letzten E-Mails (oder nur die ungelesenen — umstellbar in Einstellungen → Startbildschirm-Widget). Das Widget zeigt so viele E-Mails an, wie in seine Höhe passen — vergrößere es, um mehr zu sehen. Die Durchsichtigkeit des Hintergrunds (in Prozent) kannst du ebenfalls in den Einstellungen einstellen. Tippe auf eine E-Mail, um ihren Chat (Standard) oder das E-Mail-Detail zu öffnen. Ein Tippen auf den Widget-Rand holt die App nur in den Vordergrund. Das Widget aktualisiert sich automatisch, wenn neue E-Mails eintreffen.</string>
+    <!-- PDF-Export ("Als PDF speichern") -->
+    <string name="save_as_pdf">Als PDF speichern</string>
+    <string name="pdf_export_mode_title">PDF speichern — Verschlüsselung</string>
+    <string name="pdf_mode_none">Ohne Verschlüsselung</string>
+    <string name="pdf_mode_none_desc">PDF ohne Schutz speichern.</string>
+    <string name="pdf_mode_user_password">Vollständig verschlüsselt</string>
+    <string name="pdf_mode_user_password_desc">Zum Öffnen der PDF ist ein Passwort nötig (zweimal, verdeckt eingeben).</string>
+    <string name="pdf_mode_owner_password">Bearbeiten sperren (mein Passwort)</string>
+    <string name="pdf_mode_owner_password_desc">Die PDF ist frei öffenbar; Schreiben/Ändern ist gesperrt und nur mit deinem Passwort aufhebbar (zweimal, verdeckt eingeben).</string>
+    <string name="pdf_mode_owner_random">Bearbeiten sperren (Archiv)</string>
+    <string name="pdf_mode_owner_random_desc">Unveränderliches Archiv: Ein zufälliger Schlüssel sperrt Schreiben/Ändern dauerhaft.</string>
+    <string name="pdf_password_open_title">Öffnungspasswort festlegen</string>
+    <string name="pdf_password_owner_title">Passwort für Editierschutz festlegen</string>
+    <string name="pdf_password_label">Passwort</string>
+    <string name="pdf_password_confirm_label">Passwort bestätigen</string>
+    <string name="pdf_password_mismatch">Die Passwörter stimmen nicht überein.</string>
+    <string name="pdf_password_empty">Bitte ein Passwort eingeben.</string>
+    <string name="pdf_exporting">PDF wird gespeichert…</string>
+    <string name="pdf_export_success">PDF gespeichert</string>
+    <string name="pdf_export_failed">PDF-Export fehlgeschlagen</string>
+    <string name="help_pdf_export_title">E-Mail als PDF speichern</string>
+    <string name="help_pdf_export_text">Öffne in der E-Mail-Detailansicht das Menü „Bearbeiten“ (⋮) und tippe auf „Als PDF speichern“. Die E-Mail (Kopf + Body, inkl. der geladenen Bilder) wird als PDF gespeichert. Wähle einen von vier Verschlüsselungsmodi: ohne Verschlüsselung; komplett verschlüsselt (Passwort zum Öffnen); Editieren mit eigenem Passwort sperren; oder Editieren mit zufälligem Schlüssel sperren (unveränderliches Archiv). Passwörter werden verdeckt und zweimal abgefragt.</string>
 </resources>

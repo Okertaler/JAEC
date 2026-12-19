@@ -1710,4 +1710,26 @@
     <string name="help_phishing_blacklist_text">When you mark a sender as "phishing" (in the chat or in the overview), the address is stored in a permanent blacklist. This survives deleting the chat. Any new email from that sender is flagged as phishing immediately — even if the AI is disabled. Marking the sender as "not spam" removes it from the blacklist again.</string>
     <string name="help_widget_title">Home-screen widget</string>
     <string name="help_widget_text">Add the JAEC widget to your home screen (long-press → Widgets → JAEC). It shows your latest emails (or only the unread ones — switchable in Settings → Home-screen widget). The widget shows as many emails as fit into its height — resize it to show more or fewer. You can also adjust the background transparency (in percent) in the settings. Tap an email to open its chat (default) or the email detail. Tapping the widget header only brings the app to the foreground. The widget updates automatically when new emails arrive.</string>
+    <!-- PDF export ("Save as PDF") -->
+    <string name="save_as_pdf">Save as PDF</string>
+    <string name="pdf_export_mode_title">Save PDF — encryption</string>
+    <string name="pdf_mode_none">No encryption</string>
+    <string name="pdf_mode_none_desc">Save the PDF without any protection.</string>
+    <string name="pdf_mode_user_password">Fully encrypted</string>
+    <string name="pdf_mode_user_password_desc">A password is required to open the PDF (entered twice, hidden).</string>
+    <string name="pdf_mode_owner_password">Block editing (my password)</string>
+    <string name="pdf_mode_owner_password_desc">The PDF opens freely; writing/changing is blocked and only unlockable with your password (entered twice, hidden).</string>
+    <string name="pdf_mode_owner_random">Block editing (archive)</string>
+    <string name="pdf_mode_owner_random_desc">Immutable archive: a random key blocks writing/changing permanently.</string>
+    <string name="pdf_password_open_title">Set open password</string>
+    <string name="pdf_password_owner_title">Set edit-protection password</string>
+    <string name="pdf_password_label">Password</string>
+    <string name="pdf_password_confirm_label">Confirm password</string>
+    <string name="pdf_password_mismatch">The passwords do not match.</string>
+    <string name="pdf_password_empty">Please enter a password.</string>
+    <string name="pdf_exporting">Saving PDF…</string>
+    <string name="pdf_export_success">PDF saved</string>
+    <string name="pdf_export_failed">PDF export failed</string>
+    <string name="help_pdf_export_title">Save email as PDF</string>
+    <string name="help_pdf_export_text">In the email detail view, open the “Edit” (⋮) menu and tap “Save as PDF”. The email (header + body, including images that were loaded) is saved as a PDF. Choose one of four encryption modes: no encryption; fully encrypted (a password is required to open it); block editing with your own password; or block editing with a random key for an immutable archive. Passwords are entered twice and hidden.</string>
 </resources>

@@ -91,6 +91,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Poll
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Compress
@@ -6771,6 +6772,206 @@ private fun FullEmailView(
             append(message.bodyFull.cleanInvisible())
         }
     }
+    // ---- PDF export ("Save as PDF") ----
+    // Mode-selection dialog (4 encryption modes), password dialog (modes 2/3) and the SAF
+    // launcher that writes the final PDF. State lives here so the dropdown menu and the dialogs
+    // can share it.
+    var showPdfModeDialog by remember { mutableStateOf(false) }
+    var showPdfPasswordDialog by remember { mutableStateOf(false) }
+    // Encryption mode chosen in the mode dialog (0 = nothing chosen yet).
+    var pdfPendingMode by remember { mutableStateOf(0) }
+    var pdfPassword1 by remember { mutableStateOf("") }
+    var pdfPassword2 by remember { mutableStateOf("") }
+    var pdfPasswordError by remember { mutableStateOf<String?>(null) }
+    var pdfExporting by remember { mutableStateOf(false) }
+
+    val suggestedPdfName = message.subject.ifBlank {
+        context.getString(R.string.full_email)
+    }.sanitizeFileName() + ".pdf"
+
+    val pdfLauncher = rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri ->
+        if (uri != null) {
+            val scope = kotlinx.coroutines.MainScope()
+            scope.launch {
+                pdfExporting = true
+                val exportHtml = com.mailchat.util.PdfExportHelper.buildExportHtml(
+                    subject = message.subject,
+                    from = message.from,
+                    to = toAddress,
+                    cc = message.cc,
+                    dateStr = DateUtils.formatFull(message.timestamp),
+                    bodyHtml = htmlForView,
+                    labelFrom = context.getString(R.string.from),
+                    labelTo = context.getString(R.string.to_label),
+                    labelCc = "CC",
+                    labelDate = context.getString(R.string.date)
+                )
+                val needsPassword = pdfPendingMode == com.mailchat.util.PdfExportHelper.MODE_USER_PASSWORD ||
+                    pdfPendingMode == com.mailchat.util.PdfExportHelper.MODE_OWNER_PASSWORD
+                val ok = com.mailchat.util.PdfExportHelper.renderEncryptAndSave(
+                    context = context,
+                    html = exportHtml,
+                    loadImages = loadImages,
+                    mode = pdfPendingMode,
+                    userPassword = if (needsPassword) pdfPassword1 else null,
+                    targetUri = uri
+                )
+                pdfExporting = false
+                android.widget.Toast.makeText(
+                    context,
+                    if (ok) context.getString(R.string.pdf_export_success)
+                    else context.getString(R.string.pdf_export_failed),
+                    android.widget.Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+
+    // Mode-selection dialog: the four encryption modes.
+    if (showPdfModeDialog) {
+        AlertDialog(
+            onDismissRequest = { showPdfModeDialog = false },
+            title = { Text(stringResource(R.string.pdf_export_mode_title)) },
+            text = {
+                Column {
+                    val modes = listOf(
+                        com.mailchat.util.PdfExportHelper.MODE_NONE to
+                            (R.string.pdf_mode_none to R.string.pdf_mode_none_desc),
+                        com.mailchat.util.PdfExportHelper.MODE_USER_PASSWORD to
+                            (R.string.pdf_mode_user_password to R.string.pdf_mode_user_password_desc),
+                        com.mailchat.util.PdfExportHelper.MODE_OWNER_PASSWORD to
+                            (R.string.pdf_mode_owner_password to R.string.pdf_mode_owner_password_desc),
+                        com.mailchat.util.PdfExportHelper.MODE_OWNER_RANDOM to
+                            (R.string.pdf_mode_owner_random to R.string.pdf_mode_owner_random_desc)
+                    )
+                    modes.forEach { (mode, labels) ->
+                        val (titleRes, descRes) = labels
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp)
+                                .clickable {
+                                    showPdfModeDialog = false
+                                    pdfPendingMode = mode
+                                    pdfPassword1 = ""
+                                    pdfPassword2 = ""
+                                    pdfPasswordError = null
+                                    when (mode) {
+                                        com.mailchat.util.PdfExportHelper.MODE_NONE,
+                                        com.mailchat.util.PdfExportHelper.MODE_OWNER_RANDOM ->
+                                            pdfLauncher.launch(suggestedPdfName)
+                                        com.mailchat.util.PdfExportHelper.MODE_USER_PASSWORD,
+                                        com.mailchat.util.PdfExportHelper.MODE_OWNER_PASSWORD ->
+                                            showPdfPasswordDialog = true
+                                    }
+                                }
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Text(
+                                    text = stringResource(titleRes),
+                                    style = MaterialTheme.typography.titleSmall
+                                )
+                                Text(
+                                    text = stringResource(descRes),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showPdfModeDialog = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
+
+    // Password dialog (modes 2 and 3): password entered twice, hidden.
+    if (showPdfPasswordDialog) {
+        AlertDialog(
+            onDismissRequest = { showPdfPasswordDialog = false },
+            title = {
+                Text(
+                    stringResource(
+                        if (pdfPendingMode == com.mailchat.util.PdfExportHelper.MODE_USER_PASSWORD)
+                            R.string.pdf_password_open_title
+                        else
+                            R.string.pdf_password_owner_title
+                    )
+                )
+            },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = pdfPassword1,
+                        onValueChange = { pdfPassword1 = it },
+                        label = { Text(stringResource(R.string.pdf_password_label)) },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation()
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = pdfPassword2,
+                        onValueChange = { pdfPassword2 = it },
+                        label = { Text(stringResource(R.string.pdf_password_confirm_label)) },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation()
+                    )
+                    pdfPasswordError?.let { err ->
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = err,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    when {
+                        pdfPassword1.isBlank() -> pdfPasswordError = context.getString(R.string.pdf_password_empty)
+                        pdfPassword1 != pdfPassword2 -> pdfPasswordError = context.getString(R.string.pdf_password_mismatch)
+                        else -> {
+                            showPdfPasswordDialog = false
+                            pdfLauncher.launch(suggestedPdfName)
+                        }
+                    }
+                }) {
+                    Text(stringResource(R.string.ok))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPdfPasswordDialog = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
+
+    // Progress dialog while the PDF is rendered / encrypted / saved.
+    if (pdfExporting) {
+        AlertDialog(
+            onDismissRequest = { },
+            title = { Text(stringResource(R.string.pdf_exporting)) },
+            text = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                }
+            },
+            confirmButton = { }
+        )
+    }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -6844,6 +7045,11 @@ private fun FullEmailView(
                                     }
                                     context.startActivity(android.content.Intent.createChooser(intent, shareLabel))
                                 }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.save_as_pdf)) },
+                                leadingIcon = { Icon(Icons.Default.PictureAsPdf, null) },
+                                onClick = { showPdfModeDialog = true }
                             )
                             // Opens the spam classification menu (ham / newsletter / unwanted ad /
                             // phishing) for this message — same menu as in the chat header.

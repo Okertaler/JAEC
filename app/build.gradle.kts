@@ -129,6 +129,9 @@ dependencies {
     implementation("org.bouncycastle:bcprov-jdk18on:1.87")
     implementation("com.google.zxing:core:3.5.2")
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
+    // OpenPDF 1.3.45: PDF-Erzeugung/Verschlüsselung für den "Als PDF speichern"-Export.
+    // Bewusst 1.3.x (Java-8-Bytecode, Android-tauglich); 2.x/4.x sind Java-11/17 und ziehen icu4j.
+    implementation("com.github.librepdf:openpdf:1.3.45")
     implementation(project(":ai"))
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.mockito:mockito-core:5.10.0")

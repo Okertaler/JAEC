@@ -274,6 +274,10 @@ fun HelpScreen(
                 text = stringResource(R.string.help_share_text)
             )
             HelpSection(
+                title = stringResource(R.string.help_pdf_export_title),
+                text = stringResource(R.string.help_pdf_export_text)
+            )
+            HelpSection(
                 title = stringResource(R.string.help_swipe_title),
                 text = stringResource(R.string.help_swipe_text)
             )
