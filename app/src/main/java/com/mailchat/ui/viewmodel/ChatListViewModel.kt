@@ -33,12 +33,20 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 
+/** Progress of the current email download: [current] of [total] emails loaded. */
+data class SyncProgress(
+    val current: Int,
+    val total: Int
+)
+
 data class ChatListUiState(
     val chats: List<Chat> = emptyList(),
     val hiddenChats: List<Chat> = emptyList(),
     val importantChats: List<Chat> = emptyList(),
     val accounts: List<EmailAccount> = emptyList(),
     val isSyncing: Boolean = false,
+    /** Non-null while emails are being downloaded/processed; drives the "x of y" progress bar. */
+    val syncProgress: SyncProgress? = null,
     val error: String? = null,
     val selectionMode: Boolean = false,
     val selectedChatIds: Set<Long> = emptySet(),
@@ -266,7 +274,7 @@ class ChatListViewModel @Inject constructor(
 
     fun syncAll() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isSyncing = true, error = null) }
+            _uiState.update { it.copy(isSyncing = true, error = null, syncProgress = null) }
             val accounts = accountRepository.getAllAccounts().first()
             val periodDays = SettingsUtils.getSyncPeriodDays(appContext)
             val periodStart = System.currentTimeMillis() - periodDays * 24L * 60L * 60L * 1000L
@@ -275,17 +283,26 @@ class ChatListViewModel @Inject constructor(
             for (account in accounts) {
                 try {
                     val since = periodStart
-                    val incoming = imapService.fetchNewMessages(account, since)
+                    // Download phase: ImapService reports per-folder progress (parsed / total).
+                    val onFetchProgress: (Int, Int) -> Unit = { loaded, total ->
+                        _uiState.update { it.copy(syncProgress = SyncProgress(loaded, total)) }
+                    }
+                    val incoming = imapService.fetchNewMessages(account, since, onProgress = onFetchProgress)
                     syncErrors.addAll(incoming.errors.map { "${account.emailAddress} $it" })
-                    for (fetchedMsg in incoming.messages) {
+                    // Processing phase (decrypt + insert): total is now known.
+                    val incomingTotal = incoming.messages.size
+                    incoming.messages.forEachIndexed { idx, fetchedMsg ->
                         // No per-email notification during a bulk sync — the imported count is
                         // shown in the UI at the end instead (the user is looking at the app).
                         processFetchedMessage(account, fetchedMsg)?.let { newIncomingCount++ }
+                        _uiState.update { it.copy(syncProgress = SyncProgress(idx + 1, incomingTotal)) }
                     }
-                    val sent = imapService.fetchSentMessages(account, since)
+                    val sent = imapService.fetchSentMessages(account, since, onProgress = onFetchProgress)
                     syncErrors.addAll(sent.errors.map { "${account.emailAddress} $it" })
-                    for (fetchedMsg in sent.messages) {
+                    val sentTotal = sent.messages.size
+                    sent.messages.forEachIndexed { idx, fetchedMsg ->
                         processFetchedMessage(account, fetchedMsg)
+                        _uiState.update { it.copy(syncProgress = SyncProgress(idx + 1, sentTotal)) }
                     }
                     accountRepository.updateAccount(
                         account.copy(lastSyncTimestamp = System.currentTimeMillis())
@@ -302,6 +319,7 @@ class ChatListViewModel @Inject constructor(
             _uiState.update { state ->
                 state.copy(
                     isSyncing = false,
+                    syncProgress = null,
                     error = when {
                         syncErrors.isNotEmpty() -> syncErrors.take(2).joinToString("; ").take(300)
                         newIncomingCount > 0 -> appContext.getString(com.mailchat.R.string.sync_imported_count, newIncomingCount)
@@ -1482,7 +1500,7 @@ class ChatListViewModel @Inject constructor(
 
     fun renewAccountEmails(account: EmailAccount) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isSyncing = true, error = null) }
+            _uiState.update { it.copy(isSyncing = true, error = null, syncProgress = null) }
             try {
                 val attachments = messageRepository.getAttachmentsByAccount(account.id)
                 for (attachment in attachments) {
@@ -1505,15 +1523,24 @@ class ChatListViewModel @Inject constructor(
                 // count) at the end, instead of one notification per email (which flooded the
                 // shade when a folder with many emails was imported).
                 val newEmails = mutableListOf<NotificationHelper.NewEmailInfo>()
-                val incoming = imapService.fetchNewMessages(account, periodStart)
-                com.mailchat.ai.AppLogger.log(appContext, "RENEW: fetched ${incoming.messages.size} incoming, ${incoming.errors.size} errors")
-                for (fetchedMsg in incoming.messages) {
-                    processFetchedMessage(account, fetchedMsg)?.let { newEmails.add(it) }
+                // Download phase: ImapService reports per-folder progress (parsed / total).
+                val onFetchProgress: (Int, Int) -> Unit = { loaded, total ->
+                    _uiState.update { it.copy(syncProgress = SyncProgress(loaded, total)) }
                 }
-                val sent = imapService.fetchSentMessages(account, periodStart)
-                com.mailchat.ai.AppLogger.log(appContext, "RENEW: fetched ${sent.messages.size} sent, ${sent.errors.size} errors")
-                for (fetchedMsg in sent.messages) {
+                val incoming = imapService.fetchNewMessages(account, periodStart, onProgress = onFetchProgress)
+                com.mailchat.ai.AppLogger.log(appContext, "RENEW: fetched ${incoming.messages.size} incoming, ${incoming.errors.size} errors")
+                // Processing phase (decrypt + insert): total is now known.
+                val incomingTotal = incoming.messages.size
+                incoming.messages.forEachIndexed { idx, fetchedMsg ->
                     processFetchedMessage(account, fetchedMsg)?.let { newEmails.add(it) }
+                    _uiState.update { it.copy(syncProgress = SyncProgress(idx + 1, incomingTotal)) }
+                }
+                val sent = imapService.fetchSentMessages(account, periodStart, onProgress = onFetchProgress)
+                com.mailchat.ai.AppLogger.log(appContext, "RENEW: fetched ${sent.messages.size} sent, ${sent.errors.size} errors")
+                val sentTotal = sent.messages.size
+                sent.messages.forEachIndexed { idx, fetchedMsg ->
+                    processFetchedMessage(account, fetchedMsg)?.let { newEmails.add(it) }
+                    _uiState.update { it.copy(syncProgress = SyncProgress(idx + 1, sentTotal)) }
                 }
                 NotificationHelper.postNewEmailNotifications(appContext, newEmails)
                 // Refresh the home-screen widget once (instead of per email).
@@ -1533,7 +1560,7 @@ class ChatListViewModel @Inject constructor(
             } catch (e: Exception) {
                 _uiState.update { it.copy(error = e.message) }
             }
-            _uiState.update { it.copy(isSyncing = false) }
+            _uiState.update { it.copy(isSyncing = false, syncProgress = null) }
         }
     }
 

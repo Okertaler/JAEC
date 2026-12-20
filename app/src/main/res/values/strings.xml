@@ -266,6 +266,7 @@
     <string name="imap_fallback_off">Off (push only)</string>
     <string name="imap_fallback_every_min">Every %1$d minutes</string>
     <string name="sync_imported_count">%1$d new emails imported</string>
+    <string name="sync_loading_progress">%1$d of %2$d emails loaded…</string>
     <string name="new_emails_count">%1$d new emails</string>
     <string name="poll_multi">multiple answers possible</string>
     <string name="poll_single">only one answer possible</string>

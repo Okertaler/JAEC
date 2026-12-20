@@ -106,7 +106,8 @@ class ImapService @Inject constructor(
     suspend fun fetchNewMessages(
         account: EmailAccount,
         sinceTimestamp: Long,
-        maxMessages: Int = 100_000
+        maxMessages: Int = 100_000,
+        onProgress: ((loaded: Int, total: Int) -> Unit)? = null
     ): FetchResult = withContext(Dispatchers.IO) {
         val store = connectStore(account)
         try {
@@ -118,7 +119,7 @@ class ImapService @Inject constructor(
                 try {
                     val folder = store.getFolder(folderName)
                     if (!folder.exists()) continue
-                    result.addAll(fetchFromOpenFolder(store, account, folderName, sinceTimestamp, maxMessages, isIncoming = true))
+                    result.addAll(fetchFromOpenFolder(store, account, folderName, sinceTimestamp, maxMessages, isIncoming = true, onProgress = onProgress))
                 } catch (e: Exception) {
                     android.util.Log.w("MailchatSync", "fetch $folderName failed", e)
                     errors.add("$folderName: ${e.message}")
@@ -317,7 +318,8 @@ class ImapService @Inject constructor(
     suspend fun fetchSentMessages(
         account: EmailAccount,
         sinceTimestamp: Long,
-        maxMessages: Int = 100_000
+        maxMessages: Int = 100_000,
+        onProgress: ((loaded: Int, total: Int) -> Unit)? = null
     ): FetchResult = withContext(Dispatchers.IO) {        val store = connectStore(account)
         try {
             val folders = getSyncFolders(account).filter { isOutgoingFolder(it) }
@@ -327,7 +329,7 @@ class ImapService @Inject constructor(
                 try {
                     val folder = store.getFolder(folderName)
                     if (!folder.exists()) continue
-                    result.addAll(fetchFromOpenFolder(store, account, folderName, sinceTimestamp, maxMessages, isIncoming = false))
+                    result.addAll(fetchFromOpenFolder(store, account, folderName, sinceTimestamp, maxMessages, isIncoming = false, onProgress = onProgress))
                 } catch (e: Exception) {
                     android.util.Log.w("MailchatSync", "fetch sent $folderName failed", e)
                     errors.add("$folderName: ${e.message}")
@@ -661,7 +663,8 @@ class ImapService @Inject constructor(
         folderName: String,
         sinceTimestamp: Long,
         maxMessages: Int,
-        isIncoming: Boolean
+        isIncoming: Boolean,
+        onProgress: ((loaded: Int, total: Int) -> Unit)? = null
     ): List<FetchedMessage> {
         val folder = store.getFolder(folderName).apply { open(Folder.READ_ONLY) }
         try {
@@ -734,6 +737,8 @@ class ImapService @Inject constructor(
                     result.add(fetched)
                     count++
                 }
+                // Report download progress for this folder (parsed so far / total candidates).
+                onProgress?.invoke(count, messages.size)
             }
             result.reverse()
 

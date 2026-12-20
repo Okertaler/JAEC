@@ -74,6 +74,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -1083,6 +1084,33 @@ fun ChatListScreen(
                             MaterialTheme.colorScheme.onPrimaryContainer
                         },
                         modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+            // Sync progress: "x of y emails loaded…" with a determinate progress bar. Shown while
+            // emails are being downloaded/processed (isSyncing) once a concrete count is known.
+            val syncProgress = uiState.syncProgress
+            if (uiState.isSyncing && syncProgress != null && syncProgress.total > 0) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = stringResource(
+                            R.string.sync_loading_progress,
+                            syncProgress.current,
+                            syncProgress.total
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    LinearProgressIndicator(
+                        progress = {
+                            (syncProgress.current.toFloat() / syncProgress.total.toFloat()).coerceIn(0f, 1f)
+                        },
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
