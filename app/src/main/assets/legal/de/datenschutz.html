@@ -37,6 +37,7 @@
 <h2>2. E-Mail-Konten (IMAP/SMTP)</h2>
 <ul>
   <li>Sie konfigurieren Ihre eigenen E-Mail-Konten. Die App verbindet sich direkt mit Ihrem E-Mail-Provider (IMAP/SMTP, TLS-verschlüsselt, je nach Provider-Einstellung).</li>
+  <li><strong>Optionale Server-Ermittlung (Autoconfig):</strong> Wenn Sie beim Einrichten eines Kontos „Server-Einstellungen automatisch ermitteln" aktivieren, fragt die App die Autoconfig-Server Ihres Providers an (<code>autoconfig.&lt;Domain&gt;</code> bzw. <code>&lt;Domain&gt;/.well-known/…</code>), um die IMAP/SMTP-Serveradressen zu ermitteln. Übertragen wird dabei <strong>nur die Domain</strong> Ihrer E-Mail-Adresse – nicht die vollständige Adresse, nicht das Passwort – und ausschließlich an die Domain Ihres eigenen Providers, nicht an Dritte. Diese Option ist standardmäßig <strong>deaktiviert</strong>.</li>
   <li>E-Mail-Inhalte, Absender, Betreff und Anhänge werden <strong>lokal auf Ihrem Gerät</strong> gespeichert und ausschließlich mit Ihrem E-Mail-Provider ausgetauscht. Der Verfasser hat keinen Zugriff auf Ihre E-Mails.</li>
   <li>Verschlüsselte E-Mails (OpenPGP) werden auf Ihrem Gerät entschlüsselt; der Klartext verlässt Ihr Gerät nur als verschlüsselte Nachricht an den Empfänger.</li>
 </ul>

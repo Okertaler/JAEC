@@ -37,6 +37,7 @@
 <h2>2. E-mail Accounts (IMAP/SMTP)</h2>
 <ul>
   <li>You configure your own e-mail accounts. The app connects directly to your e-mail provider (IMAP/SMTP, TLS-encrypted, depending on provider settings).</li>
+  <li><strong>Optional server detection (Autoconfig):</strong> If you enable "Detect server settings automatically" when setting up an account, the app queries your provider's autoconfig servers (<code>autoconfig.&lt;domain&gt;</code> or <code>&lt;domain&gt;/.well-known/…</code>) to determine the IMAP/SMTP server addresses. Only the <strong>domain</strong> of your e-mail address is transmitted – not the full address, not the password – and only to your own provider's domain, not to third parties. This option is <strong>disabled</strong> by default.</li>
   <li>E-mail content, senders, subjects and attachments are stored <strong>locally on your device</strong> and exchanged exclusively with your e-mail provider. The author has no access to your e-mails.</li>
   <li>Encrypted e-mails (OpenPGP) are decrypted on your device; the plaintext leaves your device only as an encrypted message to the recipient.</li>
 </ul>
