@@ -2,8 +2,15 @@ package com.mailchat.ui.screen
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
+import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
+import android.widget.EditText
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -177,10 +184,12 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -212,6 +221,10 @@ import com.mailchat.ui.component.AccountAvatar
 import com.mailchat.ui.component.PieRingBorder
 import com.mailchat.ui.component.GroupAvatar
 import com.mailchat.ui.component.SpinningRefreshButton
+import com.mailchat.ui.component.SpellCheckEditText
+import com.mailchat.util.SpellCheckEngine
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.mailchat.ui.viewmodel.ChatDetailViewModel
 import com.mailchat.util.AppointmentFormat
 import com.mailchat.util.DateUtils
@@ -252,6 +265,12 @@ fun ChatDetailScreen(
     var replyToneMessage by remember { mutableStateOf<Message?>(null) }
     var translatedMessage by remember { mutableStateOf<Message?>(null) }
     var showComposeAiTone by remember { mutableStateOf(false) }
+    var showGrammarDialog by remember { mutableStateOf(false) }
+    // Translation dialog for the text currently being composed (AI menu → "KI-Übersetzen").
+    var showComposeTranslateDialog by remember { mutableStateOf(false) }
+    // Multiple appointments detected in the compose text: picker shown before the
+    // "send as appointment / add to calendar" choice (null = none).
+    var composeApptChoices by remember { mutableStateOf<List<com.mailchat.ai.GeminiService.Appointment>?>(null) }
     var showPollEditor by remember { mutableStateOf(false) }
     var showAppointmentEditor by remember { mutableStateOf(false) }
     // When set (an AI-detected appointment), the appointment editor is pre-filled with it.
@@ -1254,39 +1273,118 @@ fun ChatDetailScreen(
                                 }
                             )
                         } else {
-                            OutlinedTextField(
-                                value = selectedSubject,
-                                onValueChange = {
-                                    selectedSubject = it
-                                    viewModel.onSubjectChange(it)
-                                },
-                                placeholder = { Text(stringResource(R.string.subject)) },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
-                                trailingIcon = {
-                                    Row {
-                                        if (aiEnabled) {
-                                            IconButton(
-                                                onClick = { viewModel.suggestSubjectForCompose() },
-                                                enabled = !uiState.isSuggestingSubject
-                                            ) {
-                                                if (uiState.isSuggestingSubject) {
-                                                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                                                } else {
-                                                    Icon(
-                                                        Icons.Outlined.AutoAwesome,
-                                                        contentDescription = stringResource(R.string.ai_suggest_subject),
-                                                        tint = MaterialTheme.colorScheme.primary
-                                                    )
+                            // Native EditText (via AndroidView) so the subject gets the same red
+                            // wavy underlines + in-app suggestion popup as the message field
+                            // (independent of Gboard). Trailing icons are overlaid on the right.
+                            val subjectColorScheme = MaterialTheme.colorScheme
+                            val subjectDensity = LocalDensity.current
+                            var isSubjectFocused by remember { mutableStateOf(false) }
+                            val subjectLastReported = remember { mutableStateOf("") }
+                            val subjectEditHolder = remember { arrayOfNulls<SpellCheckEditText>(1) }
+                            val subjectForSpell by rememberUpdatedState(selectedSubject)
+                            val subjectSpellEnabled = com.mailchat.util.SettingsUtils.getSpellCheckEnabled(context)
+                            LaunchedEffect(selectedSubject, subjectSpellEnabled) {
+                                val current = selectedSubject
+                                if (!subjectSpellEnabled || current.isBlank()) {
+                                    subjectEditHolder[0]?.errorRanges = emptyList()
+                                    return@LaunchedEffect
+                                }
+                                delay(300) // debounce — restarts on every keystroke
+                                val lang = SpellCheckEngine.detectLanguage(current)
+                                withContext(Dispatchers.Default) {
+                                    SpellCheckEngine.loadDictionary(context, lang)
+                                }
+                                val ranges = withContext(Dispatchers.Default) {
+                                    SpellCheckEngine.findMisspellings(current, lang).map { it.start until it.end }
+                                }
+                                subjectEditHolder[0]?.errorRanges = ranges
+                            }
+                            val subjectTrailingPad = with(subjectDensity) { (if (aiEnabled) 100.dp else 52.dp).toPx() }.toInt()
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .border(
+                                        width = 1.dp,
+                                        color = if (isSubjectFocused) subjectColorScheme.primary else subjectColorScheme.onSurfaceVariant,
+                                        shape = RoundedCornerShape(4.dp)
+                                    )
+                            ) {
+                                AndroidView(
+                                    factory = { ctx ->
+                                        SpellCheckEditText(ctx).apply {
+                                            subjectEditHolder[0] = this
+                                            suggestionsProvider = { word ->
+                                                val lang = SpellCheckEngine.detectLanguage(subjectForSpell)
+                                                SpellCheckEngine.suggest(word, lang)
+                                            }
+                                            hint = ctx.getString(R.string.subject)
+                                            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                                            isSingleLine = true
+                                            maxLines = 1
+                                            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                                            val padH = with(subjectDensity) { 12.dp.toPx() }.toInt()
+                                            val padV = with(subjectDensity) { 10.dp.toPx() }.toInt()
+                                            setPadding(padH, padV, padH + subjectTrailingPad, padV)
+                                            setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                                            setTextColor(subjectColorScheme.onSurface.toArgb())
+                                            setHintTextColor(subjectColorScheme.onSurfaceVariant.toArgb())
+                                            addTextChangedListener(object : TextWatcher {
+                                                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                                                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+                                                override fun afterTextChanged(s: Editable?) {
+                                                    val current = s?.toString() ?: ""
+                                                    if (current != subjectLastReported.value) {
+                                                        subjectLastReported.value = current
+                                                        selectedSubject = current
+                                                        viewModel.onSubjectChange(current)
+                                                    }
                                                 }
+                                            })
+                                            setOnFocusChangeListener { _, hasFocus -> isSubjectFocused = hasFocus }
+                                        }
+                                    },
+                                    update = { editText ->
+                                        editText.setTextColor(subjectColorScheme.onSurface.toArgb())
+                                        editText.setHintTextColor(subjectColorScheme.onSurfaceVariant.toArgb())
+                                        // Sync external changes (AI suggestion, dropdown pick, draft,
+                                        // Re:/Fwd: prefix, …) into the EditText without re-triggering
+                                        // the TextWatcher.
+                                        if (selectedSubject != subjectLastReported.value) {
+                                            subjectLastReported.value = selectedSubject
+                                            val sel = editText.selectionStart.coerceIn(0, selectedSubject.length)
+                                            editText.setText(selectedSubject)
+                                            editText.setSelection(sel)
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                // Trailing icons (AI subject suggestion + subject dropdown),
+                                // overlaid on the right edge of the field.
+                                Row(
+                                    modifier = Modifier.align(Alignment.CenterEnd),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    if (aiEnabled) {
+                                        IconButton(
+                                            onClick = { viewModel.suggestSubjectForCompose() },
+                                            enabled = !uiState.isSuggestingSubject
+                                        ) {
+                                            if (uiState.isSuggestingSubject) {
+                                                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                            } else {
+                                                Icon(
+                                                    Icons.Outlined.AutoAwesome,
+                                                    contentDescription = stringResource(R.string.ai_suggest_subject),
+                                                    tint = MaterialTheme.colorScheme.primary
+                                                )
                                             }
                                         }
-                                        IconButton(onClick = { showSubjectDropdown = true }) {
-                                            Text("▼", style = MaterialTheme.typography.labelSmall)
-                                        }
+                                    }
+                                    IconButton(onClick = { showSubjectDropdown = true }) {
+                                        Text("▼", style = MaterialTheme.typography.labelSmall)
                                     }
                                 }
-                            )
+                            }
                         }
                     }
                     // Subject picker: a dialog with a list that opens scrolled to the bottom so
@@ -1583,6 +1681,17 @@ fun ChatDetailScreen(
                         } else {
                             showComposeAiTone = true
                         }
+                    },
+                    onGrammarCheck = {
+                        showGrammarDialog = true
+                        viewModel.correctGrammarForCompose()
+                    },
+                    onAiAppointment = {
+                        viewModel.detectAppointmentForCompose()
+                    },
+                    onAiTranslateCompose = {
+                        showComposeTranslateDialog = true
+                        viewModel.translateCompose()
                     },
                     onFocusChange = { viewModel.onComposeFocusChanged(it) },
                     onShowDrawing = {
@@ -2827,6 +2936,167 @@ fun ChatDetailScreen(
         )
     }
 
+    // Grammar-check dialog (KI-Grammatik-Korrektur): shows the corrected version of the text
+    // currently being composed, with actions to apply it back to the field or copy it.
+    if (showGrammarDialog) {
+        AlertDialog(
+            onDismissRequest = { showGrammarDialog = false },
+            title = { Text(stringResource(R.string.ai_grammar)) },
+            text = {
+                if (uiState.isCorrectingGrammar) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(stringResource(R.string.ai_grammar_checking))
+                    }
+                } else if (uiState.grammarError.isNotBlank()) {
+                    Text(uiState.grammarError)
+                } else if (uiState.grammarText.isBlank()) {
+                    Text(stringResource(R.string.ai_grammar_no_changes))
+                } else {
+                    // Selectable so the user can mark parts and copy them, and scrollable so long
+                    // corrected texts can be read in full.
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        SelectionContainer {
+                            Text(uiState.grammarText)
+                        }
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showGrammarDialog = false }) { Text(stringResource(R.string.cancel)) }
+            },
+            confirmButton = {
+                if (uiState.grammarText.isNotBlank()) {
+                    Row {
+                        TextButton(onClick = {
+                            val cm = android.content.ClipData.newPlainText("grammar", uiState.grammarText)
+                            val cmService = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                            cmService.setPrimaryClip(cm)
+                            android.widget.Toast.makeText(context, context.getString(R.string.copied_to_clipboard), android.widget.Toast.LENGTH_SHORT).show()
+                        }) { Text(stringResource(R.string.copy)) }
+                        TextButton(onClick = {
+                            viewModel.applyGrammarCorrection()
+                            showGrammarDialog = false
+                        }) { Text(stringResource(R.string.ai_grammar_apply)) }
+                    }
+                }
+            }
+        )
+    }
+
+    // Consume the appointments detected in the compose text (AI menu → "KI-Termin"): a single
+    // detection opens the "send as appointment / add to calendar" choice, multiple detections
+    // open a picker first. The one-shot state is cleared immediately.
+    LaunchedEffect(uiState.composeApptDetected) {
+        val results = uiState.composeApptDetected
+        if (results.isEmpty()) return@LaunchedEffect
+        viewModel.clearComposeApptDetected()
+        if (results.size == 1) {
+            pendingApptAction = results[0] to selectedSubject
+        } else {
+            composeApptChoices = results
+        }
+    }
+
+    // Multiple appointments detected in the compose text: let the user pick one before the
+    // "send as appointment / add to calendar" choice. (An `if` + `for` loop is used instead of
+    // `let`/`forEach` because those are regular lambdas and would leave the composable context.)
+    val composeApptChoicesList = composeApptChoices
+    if (composeApptChoicesList != null) {
+        AlertDialog(
+            onDismissRequest = { composeApptChoices = null },
+            title = { Text(stringResource(R.string.select_appointment)) },
+            text = {
+                Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
+                    for (appt in composeApptChoicesList) {
+                        val dateLabel = try {
+                            val parsed = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).parse(appt.date)
+                            if (parsed != null) {
+                                java.text.SimpleDateFormat("d.M.yyyy", java.util.Locale.getDefault()).format(parsed)
+                            } else appt.date
+                        } catch (_: Exception) { appt.date }
+                        ListItem(
+                            headlineContent = { Text(appt.title) },
+                            supportingContent = {
+                                val loc = if (appt.location.isNotBlank()) " · 📍 ${appt.location}" else ""
+                                Text("$dateLabel · ${appt.time}$loc")
+                            },
+                            modifier = Modifier.clickable {
+                                composeApptChoices = null
+                                // Same choice as for a single detection: send as poll or own calendar.
+                                pendingApptAction = appt to selectedSubject
+                            }
+                        )
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { composeApptChoices = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
+
+    // Translation dialog for the text currently being composed (AI menu → "KI-Übersetzen"):
+    // shows the translation with actions to apply it back to the compose field or copy it.
+    if (showComposeTranslateDialog) {
+        AlertDialog(
+            onDismissRequest = { showComposeTranslateDialog = false },
+            title = { Text(stringResource(R.string.ai_translate)) },
+            text = {
+                if (uiState.isTranslatingCompose) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(stringResource(R.string.ai_translating))
+                    }
+                } else if (uiState.composeTranslationError.isNotBlank()) {
+                    Text(uiState.composeTranslationError)
+                } else if (uiState.composeTranslationText.isBlank()) {
+                    Text(stringResource(R.string.ai_translation_empty))
+                } else {
+                    // Selectable so the user can mark parts of the translation and copy them,
+                    // and scrollable so long translations can be read in full.
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        SelectionContainer {
+                            Text(uiState.composeTranslationText)
+                        }
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showComposeTranslateDialog = false }) { Text(stringResource(R.string.cancel)) }
+            },
+            confirmButton = {
+                if (uiState.composeTranslationText.isNotBlank()) {
+                    Row {
+                        TextButton(onClick = {
+                            val cm = android.content.ClipData.newPlainText("translation", uiState.composeTranslationText)
+                            val cmService = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                            cmService.setPrimaryClip(cm)
+                            android.widget.Toast.makeText(context, context.getString(R.string.copied_to_clipboard), android.widget.Toast.LENGTH_SHORT).show()
+                        }) { Text(stringResource(R.string.copy)) }
+                        TextButton(onClick = {
+                            viewModel.applyComposeTranslation()
+                            showComposeTranslateDialog = false
+                        }) { Text(stringResource(R.string.ai_translate_apply)) }
+                    }
+                }
+            }
+        )
+    }
+
     customTagMessage?.let { targetMessage ->
         val tags = com.mailchat.util.SettingsUtils.getCustomTags(androidx.compose.ui.platform.LocalContext.current).filter { it.name.isNotBlank() }
         AlertDialog(
@@ -3333,6 +3603,10 @@ fun ChatDetailScreen(
                 viewModel.clearAiSuggestion()
             },
             onClearAi = { viewModel.clearAiSuggestion() },
+            onGrammarCheck = {
+                showGrammarDialog = true
+                viewModel.correctGrammarForCompose()
+            },
             contacts = uiState.contacts,
             smtpAccounts = uiState.smtpAccounts,
             fromAccountId = uiState.composeFromAccountId,
@@ -4719,6 +4993,7 @@ private fun FullComposeOverlay(
     onGenerateAi: () -> Unit,
     onApplyAi: () -> Unit,
     onClearAi: () -> Unit,
+    onGrammarCheck: () -> Unit = {},
     contacts: List<com.mailchat.service.Contact>,
     smtpAccounts: List<com.mailchat.data.model.EmailAccount>,
     fromAccountId: Long,
@@ -4870,6 +5145,10 @@ private fun FullComposeOverlay(
                                     Icon(Icons.Outlined.AutoAwesome, contentDescription = stringResource(R.string.ai_reply), modifier = Modifier.size(20.dp))
                                 }
                             }
+                            // Grammar check (KI-Grammatik-Korrektur) — opens the correction dialog.
+                            IconButton(onClick = onGrammarCheck) {
+                                Text("✍️", fontSize = 18.sp)
+                            }
                             // Separator between the action icons and the formatting buttons.
                             Box(
                                 modifier = Modifier
@@ -5001,65 +5280,146 @@ private fun FullComposeOverlay(
                         }
                     }
                     HorizontalDivider()
-                    OutlinedTextField(
-                        value = subject,
-                        onValueChange = onSubjectChange,
-                        label = { Text(stringResource(R.string.subject)) },
-                        singleLine = true,
-                        trailingIcon = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                // Templates (Vorlagen): a drop-down menu with the email templates
-                                // from Settings. Selecting one mail-merges its subject and body
-                                // with the recipient's contact data.
-                                Box {
-                                    IconButton(onClick = { showTemplateMenu = true }) {
-                                        Icon(
-                                            Icons.Default.Description,
-                                            contentDescription = stringResource(R.string.templates),
-                                            tint = MaterialTheme.colorScheme.primary
-                                        )
+                    // Betreff — native EditText (via AndroidView) so the detail-email subject gets
+                    // the same red wavy underlines + in-app suggestion popup as the chat subject /
+                    // body (independent of Gboard). Trailing icons are overlaid on the right.
+                    val fcColorScheme = MaterialTheme.colorScheme
+                    val fcDensity = LocalDensity.current
+                    val fcContext = LocalContext.current
+                    var isFcSubjectFocused by remember { mutableStateOf(false) }
+                    val fcSubjectLastReported = remember { mutableStateOf("") }
+                    val fcSubjectEditHolder = remember { arrayOfNulls<SpellCheckEditText>(1) }
+                    val fcSubjectForSpell by rememberUpdatedState(subject)
+                    val fcSubjectSpellEnabled = com.mailchat.util.SettingsUtils.getSpellCheckEnabled(fcContext)
+                    LaunchedEffect(subject, fcSubjectSpellEnabled) {
+                        val current = subject
+                        if (!fcSubjectSpellEnabled || current.isBlank()) {
+                            fcSubjectEditHolder[0]?.errorRanges = emptyList()
+                            return@LaunchedEffect
+                        }
+                        delay(300) // debounce — restarts on every keystroke
+                        val lang = SpellCheckEngine.detectLanguage(current)
+                        withContext(Dispatchers.Default) {
+                            SpellCheckEngine.loadDictionary(context = fcContext, lang = lang)
+                        }
+                        val ranges = withContext(Dispatchers.Default) {
+                            SpellCheckEngine.findMisspellings(current, lang).map { it.start until it.end }
+                        }
+                        fcSubjectEditHolder[0]?.errorRanges = ranges
+                    }
+                    val fcSubjectTrailingPad = with(fcDensity) { 100.dp.toPx() }.toInt()
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp)
+                            .border(
+                                width = 1.dp,
+                                color = if (isFcSubjectFocused) fcColorScheme.primary else fcColorScheme.onSurfaceVariant,
+                                shape = RoundedCornerShape(4.dp)
+                            )
+                    ) {
+                        AndroidView(
+                            factory = { ctx ->
+                                SpellCheckEditText(ctx).apply {
+                                    fcSubjectEditHolder[0] = this
+                                    suggestionsProvider = { word ->
+                                        val lang = SpellCheckEngine.detectLanguage(fcSubjectForSpell)
+                                        SpellCheckEngine.suggest(word, lang)
                                     }
-                                    DropdownMenu(
-                                        expanded = showTemplateMenu,
-                                        onDismissRequest = { showTemplateMenu = false }
-                                    ) {
-                                        templates.forEach { template ->
-                                            DropdownMenuItem(
-                                                text = {
-                                                    Text(
-                                                        template.subject.ifBlank {
-                                                            stringResource(R.string.template_no_subject)
-                                                        }
-                                                    )
-                                                },
-                                                onClick = {
-                                                    showTemplateMenu = false
-                                                    onApplyTemplate(template)
-                                                }
-                                            )
+                                    hint = ctx.getString(R.string.subject)
+                                    inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                                    isSingleLine = true
+                                    maxLines = 1
+                                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                                    val padH = with(fcDensity) { 12.dp.toPx() }.toInt()
+                                    val padV = with(fcDensity) { 10.dp.toPx() }.toInt()
+                                    setPadding(padH, padV, padH + fcSubjectTrailingPad, padV)
+                                    setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                                    setTextColor(fcColorScheme.onSurface.toArgb())
+                                    setHintTextColor(fcColorScheme.onSurfaceVariant.toArgb())
+                                    addTextChangedListener(object : TextWatcher {
+                                        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                                        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+                                        override fun afterTextChanged(s: Editable?) {
+                                            val current = s?.toString() ?: ""
+                                            if (current != fcSubjectLastReported.value) {
+                                                fcSubjectLastReported.value = current
+                                                onSubjectChange(current)
+                                            }
                                         }
-                                    }
+                                    })
+                                    setOnFocusChangeListener { _, hasFocus -> isFcSubjectFocused = hasFocus }
                                 }
-                                // KI-Betreff: suggest a subject from the message text (same as the
-                                // inline compose bar).
-                                IconButton(
-                                    onClick = onSuggestSubject,
-                                    enabled = !isSuggestingSubject
+                            },
+                            update = { editText ->
+                                editText.setTextColor(fcColorScheme.onSurface.toArgb())
+                                editText.setHintTextColor(fcColorScheme.onSurfaceVariant.toArgb())
+                                // Sync external changes (AI suggestion, template apply, …) into the
+                                // EditText without re-triggering the TextWatcher.
+                                if (subject != fcSubjectLastReported.value) {
+                                    fcSubjectLastReported.value = subject
+                                    val sel = editText.selectionStart.coerceIn(0, subject.length)
+                                    editText.setText(subject)
+                                    editText.setSelection(sel)
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        // Trailing icons (templates + AI subject suggestion), overlaid on the right.
+                        Row(
+                            modifier = Modifier.align(Alignment.CenterEnd),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            // Templates (Vorlagen): a drop-down menu with the email templates
+                            // from Settings. Selecting one mail-merges its subject and body
+                            // with the recipient's contact data.
+                            Box {
+                                IconButton(onClick = { showTemplateMenu = true }) {
+                                    Icon(
+                                        Icons.Default.Description,
+                                        contentDescription = stringResource(R.string.templates),
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                                DropdownMenu(
+                                    expanded = showTemplateMenu,
+                                    onDismissRequest = { showTemplateMenu = false }
                                 ) {
-                                    if (isSuggestingSubject) {
-                                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                                    } else {
-                                        Icon(
-                                            Icons.Outlined.AutoAwesome,
-                                            contentDescription = stringResource(R.string.ai_suggest_subject),
-                                            tint = MaterialTheme.colorScheme.primary
+                                    templates.forEach { template ->
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    template.subject.ifBlank {
+                                                        stringResource(R.string.template_no_subject)
+                                                    }
+                                                )
+                                            },
+                                            onClick = {
+                                                showTemplateMenu = false
+                                                onApplyTemplate(template)
+                                            }
                                         )
                                     }
                                 }
                             }
-                        },
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
-                    )
+                            // KI-Betreff: suggest a subject from the message text (same as the
+                            // inline compose bar).
+                            IconButton(
+                                onClick = onSuggestSubject,
+                                enabled = !isSuggestingSubject
+                            ) {
+                                if (isSuggestingSubject) {
+                                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                } else {
+                                    Icon(
+                                        Icons.Outlined.AutoAwesome,
+                                        contentDescription = stringResource(R.string.ai_suggest_subject),
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+                        }
+                    }
                     // Rich-text editor — used for the detail-email reply / reply-all / forward.
                     // The formatting toolbar is rendered separately above the keyboard (see
                     // RichTextToolbar below), so it is not shown on top of the editor here.
@@ -5069,7 +5429,8 @@ private fun FullComposeOverlay(
                         modifier = Modifier.fillMaxWidth(),
                         placeholder = stringResource(R.string.type_message),
                         controller = editorController,
-                        showToolbar = false
+                        showToolbar = false,
+                        spellCheck = com.mailchat.util.SettingsUtils.getSpellCheckEnabled(LocalContext.current)
                     )
                     // Attachment picker (consistent with new email / share): paperclip + label.
                     Row(
@@ -8204,6 +8565,9 @@ private fun ComposeBar(
     onRecordCancel: () -> Unit,
     showAiButton: Boolean = false,
     onGenerateAi: () -> Unit = {},
+    onGrammarCheck: () -> Unit = {},
+    onAiAppointment: () -> Unit = {},
+    onAiTranslateCompose: () -> Unit = {},
     onFocusChange: (Boolean) -> Unit = {},
     onShowDrawing: () -> Unit = {},
     onUploadMedia: () -> Unit = {},
@@ -8296,17 +8660,97 @@ private fun ComposeBar(
             }
         }
         // Text field — its own row, full width.
-        OutlinedTextField(
-            value = text,
-            onValueChange = onTextChange,
-            placeholder = { Text(stringResource(R.string.compose_hint)) },
+        // Uses a native EditText (via AndroidView) so we can draw our own red wavy
+        // underlines and show an in-app suggestion popup (independent of Gboard).
+        val colorScheme = MaterialTheme.colorScheme
+        val density = LocalDensity.current
+        var isFieldFocused by remember { mutableStateOf(false) }
+        val lastReported = remember { mutableStateOf("") }
+        // --- In-app spell checking ---
+        val spellEditHolder = remember { arrayOfNulls<SpellCheckEditText>(1) }
+        val textForSpell by rememberUpdatedState(text)
+        val spellCheckEnabled = com.mailchat.util.SettingsUtils.getSpellCheckEnabled(context)
+        LaunchedEffect(text, spellCheckEnabled) {
+            val current = text
+            if (!spellCheckEnabled || current.isBlank()) {
+                spellEditHolder[0]?.errorRanges = emptyList()
+                return@LaunchedEffect
+            }
+            delay(300) // debounce — restarts on every keystroke
+            val lang = SpellCheckEngine.detectLanguage(current)
+            withContext(Dispatchers.Default) {
+                SpellCheckEngine.loadDictionary(context, lang)
+            }
+            val ranges = withContext(Dispatchers.Default) {
+                SpellCheckEngine.findMisspellings(current, lang).map { it.start until it.end }
+            }
+            spellEditHolder[0]?.errorRanges = ranges
+        }
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp, vertical = 4.dp)
-                .onFocusChanged { onFocusChange(it.isFocused) },
-            maxLines = 8,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
-        )
+                .border(
+                    width = 1.dp,
+                    color = if (isFieldFocused) colorScheme.primary else colorScheme.onSurfaceVariant,
+                    shape = RoundedCornerShape(4.dp)
+                )
+        ) {
+            AndroidView(
+                factory = { ctx ->
+                    SpellCheckEditText(ctx).apply {
+                        spellEditHolder[0] = this
+                        suggestionsProvider = { word ->
+                            val lang = SpellCheckEngine.detectLanguage(textForSpell)
+                            SpellCheckEngine.suggest(word, lang)
+                        }
+                        hint = ctx.getString(R.string.compose_hint)
+                        inputType = InputType.TYPE_CLASS_TEXT or
+                            InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+                            InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                        isSingleLine = false
+                        maxLines = 8
+                        setHorizontallyScrolling(false)
+                        gravity = Gravity.TOP or Gravity.START
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                        val padH = with(density) { 12.dp.toPx() }.toInt()
+                        val padV = with(density) { 10.dp.toPx() }.toInt()
+                        setPadding(padH, padV, padH, padV)
+                        setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                        setTextColor(colorScheme.onSurface.toArgb())
+                        setHintTextColor(colorScheme.onSurfaceVariant.toArgb())
+                        addTextChangedListener(object : TextWatcher {
+                            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+                            override fun afterTextChanged(s: Editable?) {
+                                val current = s?.toString() ?: ""
+                                if (current != lastReported.value) {
+                                    lastReported.value = current
+                                    onTextChange(current)
+                                }
+                            }
+                        })
+                        setOnFocusChangeListener { _, hasFocus ->
+                            isFieldFocused = hasFocus
+                            onFocusChange(hasFocus)
+                        }
+                    }
+                },
+                update = { editText ->
+                    editText.setTextColor(colorScheme.onSurface.toArgb())
+                    editText.setHintTextColor(colorScheme.onSurfaceVariant.toArgb())
+                    // Sync external changes (grammar correction, AI suggestion, clear, …) into
+                    // the EditText without re-triggering onTextChange.
+                    if (text != lastReported.value) {
+                        lastReported.value = text
+                        val sel = editText.selectionStart.coerceIn(0, text.length)
+                        editText.setText(text)
+                        editText.setSelection(sel)
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
 
         // Row 2 — control icons evenly distributed, send button pinned to the far right.
         Row(
@@ -8355,14 +8799,56 @@ private fun ComposeBar(
                     )
                 }
 
-                // AI button (wand).
+                // AI button (wand) — opens a menu with all AI functions for the compose text:
+                // reply, appointment detection, tasks/to-dos detection, grammar check and
+                // translation. The AI entries were moved here out of the "+" menu.
                 if (showAiButton) {
-                    CircleIconButton(
-                        onClick = onGenerateAi,
-                        icon = Icons.Outlined.AutoAwesome,
-                        contentDescription = stringResource(R.string.ai_reply),
-                        tint = Color(0xFF7C4DFF)
-                    )
+                    var showAiMenuExpanded by remember { mutableStateOf(false) }
+                    Box {
+                        androidx.compose.material3.DropdownMenu(
+                            expanded = showAiMenuExpanded,
+                            onDismissRequest = { showAiMenuExpanded = false }
+                        ) {
+                            androidx.compose.material3.DropdownMenuItem(
+                                leadingIcon = { Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = Color(0xFF7C4DFF)) },
+                                text = { Text(stringResource(R.string.ai_reply)) },
+                                onClick = { showAiMenuExpanded = false; onGenerateAi() }
+                            )
+                            androidx.compose.material3.DropdownMenuItem(
+                                leadingIcon = { Text("📅", fontSize = 18.sp) },
+                                text = { Text(stringResource(R.string.ai_appointment)) },
+                                onClick = { showAiMenuExpanded = false; onAiAppointment() }
+                            )
+                            androidx.compose.material3.DropdownMenuItem(
+                                enabled = !isGeneratingFollowUps,
+                                leadingIcon = {
+                                    if (isGeneratingFollowUps) {
+                                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                    } else {
+                                        Text("✅", fontSize = 18.sp)
+                                    }
+                                },
+                                text = { Text(stringResource(R.string.ai_follow_ups)) },
+                                onClick = { showAiMenuExpanded = false; onAiFollowUps() }
+                            )
+                            androidx.compose.material3.DropdownMenuItem(
+                                leadingIcon = { Text("✍️", fontSize = 18.sp) },
+                                text = { Text(stringResource(R.string.ai_grammar)) },
+                                onClick = { showAiMenuExpanded = false; onGrammarCheck() }
+                            )
+                            androidx.compose.material3.DropdownMenuItem(
+                                leadingIcon = { Icon(Icons.Outlined.Translate, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                                text = { Text(stringResource(R.string.ai_translate)) },
+                                onClick = { showAiMenuExpanded = false; onAiTranslateCompose() }
+                            )
+                        }
+                        CircleIconButton(
+                            onClick = { showAiMenuExpanded = !showAiMenuExpanded },
+                            icon = Icons.Outlined.AutoAwesome,
+                            contentDescription = stringResource(R.string.ai_menu),
+                            tint = Color(0xFF7C4DFF)
+                        )
+                    }
                 }
 
                 // Upload media — moved out of the "+" menu into the control row.
@@ -8398,20 +8884,7 @@ private fun ComposeBar(
                             text = { Text(stringResource(R.string.attach_contact)) },
                             onClick = { showAddMenuExpanded = false; onAttachContact() }
                         )
-                        if (showAiButton) {
-                            androidx.compose.material3.DropdownMenuItem(
-                                enabled = !isGeneratingFollowUps,
-                                leadingIcon = {
-                                    if (isGeneratingFollowUps) {
-                                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                                    } else {
-                                        Text("⏰", fontSize = 18.sp)
-                                    }
-                                },
-                                text = { Text(stringResource(R.string.ai_follow_ups)) },
-                                onClick = { showAddMenuExpanded = false; onAiFollowUps() }
-                            )
-                        }
+                        // AI functions (tasks/to-dos, grammar) moved to the AI button menu.
                         androidx.compose.material3.DropdownMenuItem(
                             leadingIcon = { Icon(Icons.Default.Email, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
                             text = { Text(stringResource(R.string.attach_emails)) },

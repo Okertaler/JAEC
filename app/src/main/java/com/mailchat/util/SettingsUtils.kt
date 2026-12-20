@@ -12,6 +12,7 @@ object SettingsUtils {
     private const val KEY_SYNC_INTERVAL_MINUTES = "sync_interval_minutes"
     private const val KEY_IMAP_FALLBACK_INTERVAL_MINUTES = "imap_fallback_interval_minutes"
     private const val KEY_SIGNATURE = "signature"
+    private const val KEY_SPELL_CHECK = "spell_check_enabled"
 
     const val DARK_MODE_SYSTEM = "system"
     const val DARK_MODE_LIGHT = "light"
@@ -321,6 +322,18 @@ object SettingsUtils {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit()
             .putBoolean(KEY_AI_ENABLED, enabled)
+            .apply()
+    }
+
+    /** In-app spell check (red wavy underlines + suggestion popup). Enabled by default. */
+    fun getSpellCheckEnabled(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean(KEY_SPELL_CHECK, true)
+
+    fun setSpellCheckEnabled(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_SPELL_CHECK, enabled)
             .apply()
     }
 
@@ -1151,6 +1164,7 @@ object SettingsUtils {
     const val TRANSLATION_LANG_RU = "ru"
     const val TRANSLATION_LANG_KO = "ko"
     const val TRANSLATION_LANG_JA = "ja"
+    const val TRANSLATION_LANG_ZH = "zh"
 
     /**
      * Default target language for the AI translation (the "Translate" action in the chat

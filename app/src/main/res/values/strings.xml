@@ -60,6 +60,7 @@
     <string name="language_russian">Russian</string>
     <string name="language_korean">Korean</string>
     <string name="language_japanese">Japanese</string>
+    <string name="language_chinese">Chinese</string>
     <string name="ai_translation_language">AI translation language</string>
     <string name="ai_translation_language_desc">Target language for AI features: translate, summarize, reply, subject and quick replies</string>
     <string name="display_name">Display name (optional)</string>
@@ -121,7 +122,7 @@
     <string name="help_poll_title">Polls</string>
     <string name="help_poll_text">Create a poll in a chat with the poll icon in the top bar. Choose single or multiple choice and add the options. The poll is sent as a normal email, so it also works with regular email clients (e.g. Thunderbird). You can also answer by email: an X inside or in front of the checkbox ("[X] Option" or "X [ ] Option") is evaluated as a vote. Answers are collected as a bar chart; the creator sees votes appear live while the poll is open. After the last vote the poll closes automatically and a result email is sent. After closing, everyone sees the same result view (bar chart and who has answered, with contact names). In group chats each recipient gets their own poll.</string>
     <string name="help_appt_title">Appointment polls</string>
-    <string name="help_appt_text">Create an appointment poll in a chat via the plus menu: title, date/time (or all-day), an optional location and a question. Choose the recipients – existing chats or contacts from your address book (alphabetical, with search). The poll is sent as a regular email and works with regular email clients (e.g. Thunderbird). Recipients answer Yes/No/Maybe with an optional comment. You see the responses live; after closing (automatically after the last answer or manually) everyone sees the same graphical result. With "Add to calendar" the appointment (title, location, time range) is added directly to your calendar app. When the AI detects an appointment in an email, you can send it as an appointment poll or add it to your own calendar.</string>
+    <string name="help_appt_text">Create an appointment poll in a chat via the plus menu: title, date/time (or all-day), an optional location and a question. Choose the recipients – existing chats or contacts from your address book (alphabetical, with search). The poll is sent as a regular email and works with regular email clients (e.g. Thunderbird). Recipients answer Yes/No/Maybe with an optional comment. You see the responses live; after closing (automatically after the last answer or manually) everyone sees the same graphical result. With "Add to calendar" the appointment (title, location, time range) is added directly to your calendar app. When the AI detects an appointment in an email, you can send it as an appointment poll or add it to your own calendar. Via the AI menu (\"AI appointment\") the AI also detects appointments in the text you are typing and offers the same two actions.</string>
     <string name="help_mailing_title">Mailing lists</string>
     <string name="help_mailing_text">Emails from mailing lists are recognized by their List-Id and List-Unsubscribe headers. Such emails show a mailing list chip in the chat; tapping it opens a dialog with the list information and an unsubscribe button. The Newsletter tag also opens this unsubscribe dialog, so you can easily leave a newsletter you no longer want.</string>
     <string name="help_forward_poll_title">Forward polls and appointments</string>
@@ -162,7 +163,7 @@
     <string name="format_bullet_list">Bullet list</string>
     <string name="format_number_list">Numbered list</string>
     <string name="format_help_title">Formatting toolbar</string>
-    <string name="format_help_text">The formatting toolbar only affects the message field. It can be scrolled horizontally to reveal more functions. If no text is selected, the formatting is applied to the entire text.\n\nFunctions:\n• Compress: attach the message as an encrypted ZIP archive\n• Mic: voice recording (long-press)\n• AI: AI reply suggestion\n• Bold / Italic / Underline\n• Text color / Highlight color\n• Align left / Center / Right\n• A− / A+: decrease / increase font size\n• Font: choose font family\n• Bullet list / Numbered list</string>
+    <string name="format_help_text">The formatting toolbar only affects the message field. It can be scrolled horizontally to reveal more functions. If no text is selected, the formatting is used for the text you type next.\n\nFunctions:\n• Compress: attach the message as an encrypted ZIP archive\n• Mic: voice recording (long-press)\n• AI: AI reply suggestion\n• Grammar: grammar and spell check via AI\n• Bold / Italic / Underline\n• Text color / Highlight color\n• Align left / Center / Right\n• A− / A+: decrease / increase font size\n• Font: choose font family\n• Bullet list / Numbered list</string>
     <string name="select_recipient">Select recipient</string>
     <string name="recipient_address">Recipient address</string>
     <string name="contact_name">Contact name</string>
@@ -459,6 +460,17 @@
     <string name="ai_translation">Translation</string>
     <string name="ai_translating">Translating…</string>
     <string name="ai_translation_empty">No translation.</string>
+    <string name="ai_grammar">Grammar check</string>
+    <string name="ai_grammar_checking">Checking grammar…</string>
+    <string name="ai_grammar_empty">No text to check.</string>
+    <string name="ai_grammar_corrected">Corrected text</string>
+    <string name="ai_grammar_apply">Apply correction</string>
+    <string name="ai_grammar_no_changes">No corrections found.</string>
+    <string name="ai_menu">AI features</string>
+    <string name="ai_appointment">AI appointment</string>
+    <string name="ai_appointment_not_found">No appointment found in the text.</string>
+    <string name="ai_translate_empty">No text to translate.</string>
+    <string name="ai_translate_apply">Apply translation</string>
     <string name="ai_suggest_subject">Suggest subject with AI</string>
     <string name="ai_suggest_subject_empty_body">Please write a message first</string>
     <string name="ai_suggest_subject_failed">Subject suggestion failed</string>
@@ -596,7 +608,7 @@
     <string name="help_add_contact_title">Add/edit contact</string>
     <string name="help_add_contact_text">Use \"Add/edit contact\" in the \"Select recipient\" dialog to save a recipient in the Android contacts app — or to edit the existing contact. Saved contacts then show their photo and name in the chat list and chat header.</string>
     <string name="help_ai_reply_title">AI reply</string>
-    <string name="help_ai_reply_text">Use "AI reply" (in the "+" menu next to the subject or in the message menu via long press) to write a reply. You choose between a formal (you) or a personal (you) tone. The AI creates a fitting subject and uses any text already in the reply field as a starting point.</string>
+    <string name="help_ai_reply_text">The AI button (magic wand in the chat button field) opens a function menu with AI reply, AI appointment, AI tasks &amp; to-dos, grammar check and AI translate. \"AI reply\" writes a reply: you choose between a formal or a personal tone. The AI creates a fitting subject and uses any text already in the reply field as a starting point.</string>
     <string name="help_two_pane_title">Two-pane view</string>
     <string name="help_two_pane_text">In landscape mode and on tablets the screen is split: the chat list is shown on the left and the selected chat on the right. In portrait mode on a phone the usual single-screen navigation is used. On large displays, the split-view button in the top bar collapses or expands the two-pane layout.</string>
     <string name="help_mask_notifications_title">Mask notifications</string>
@@ -706,6 +718,15 @@
         <item>Group chats: emails with multiple recipients are collected in one chat</item>
         <item>New emails can be sent to multiple recipients (comma separated)</item>
         <item>Replies in a group chat are sent to all members</item>
+    </string-array>
+    <string-array name="version_3_9_changes">
+        <item>New: spell check – built-in engine (German + English) marks errors in the message field and subject, suggestions on tap; toggle in Settings → General (enabled by default)</item>
+        <item>New: AI function menu – the AI button (magic wand) opens: AI reply, AI appointment, AI tasks &amp; to-dos, grammar check, AI translate</item>
+        <item>New: AI appointment detects appointments in the typed text (send as poll or add to calendar); AI translate translates the typed text (copy/apply)</item>
+        <item>New: Chinese as AI translation language</item>
+        <item>Improved: notifications – up to 10 new emails individually with quick reply, from 11 on as a summary</item>
+        <item>Improved: settings tiles in pale pastel colors, "General" now pink; overview page with a gear icon instead of three dots for settings</item>
+        <item>Fixed: appointment polls in group chats are now shown correctly to all recipients</item>
     </string-array>
     <string-array name="version_3_8_changes">
         <item>New: Save email as PDF – save any detail email as a PDF (⋮ menu) with four encryption modes: none, fully encrypted (password to open), block editing with your password, or block editing with a random key (immutable archive)</item>
@@ -1526,7 +1547,7 @@
     <string name="help_ai_summarize_menu_title">AI Summarize (Edit Menu)</string>
     <string name="help_ai_summarize_menu_text">Select one or more chats, then use Edit → AI Summarize to generate summaries, categorize spam, and assign custom tags to all messages in the selected chats. Emails that already have a summary or a custom tag are skipped. Note: This takes approx. 30 seconds per email and may drain the battery.</string>
     <string name="help_ai_translation_title">AI translation language</string>
-    <string name="help_ai_translation_text">The AI translation language (Settings → AI) is the default target language for the \"Translate\" action on emails. It is also used as the output language for AI summaries, AI replies (including their subjects) and quick replies — so all AI-generated text appears in the language you choose.</string>
+    <string name="help_ai_translation_text">The AI translation language (Settings → AI) is the default target language for the \"Translate\" action on emails. It is also used as the output language for AI summaries, AI replies (including their subjects) and quick replies — so all AI-generated text appears in the language you choose. Available languages include German, English, Spanish, Italian, French, Russian, Korean, Japanese and Chinese.</string>
     <string name="help_backup_title">Backup &amp; Restore</string>
     <string name="help_backup_text">Export all your data (accounts, chats, messages, settings) to a password-protected file. Import a backup to restore on a new device. The backup includes all local data but not server-side emails.\n\nNote: The OpenPGP key passphrase is protected by this device\'s secure hardware (Android Keystore) and cannot be transferred to another device. After restoring on a different device, your OpenPGP secret key may not be usable. Workaround: export your private key with your own passphrase (Settings → Encryption → Export private key) and import it on the new device.</string>
     <string name="help_recipient_title">Select Recipient</string>
@@ -1738,4 +1759,8 @@
     <string name="pdf_export_failed">PDF export failed</string>
     <string name="help_pdf_export_title">Save email as PDF</string>
     <string name="help_pdf_export_text">In the email detail view, open the “Edit” (⋮) menu and tap “Save as PDF”. The email (header + body, including images that were loaded) is saved as a PDF. Choose one of four encryption modes: no encryption; fully encrypted (a password is required to open it); block editing with your own password; or block editing with a random key for an immutable archive. Passwords are entered twice and hidden.</string>
+    <string name="spell_check_title">Spell check</string>
+    <string name="spell_check_desc">Mark misspelled words and show suggestions while typing</string>
+    <string name="help_spell_check_title">Spell check</string>
+    <string name="help_spell_check_text">Spell check marks errors in the message field and the subject fields as you type (red wavy underline). Tapping a marked word opens the suggestion list – the keyboard stays open. Checking runs entirely on-device (German + English dictionaries) and complements the AI grammar check in the AI menu. You can disable it in Settings → General.</string>
 </resources>

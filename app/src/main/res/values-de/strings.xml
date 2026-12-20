@@ -60,6 +60,7 @@
     <string name="language_russian">Russisch</string>
     <string name="language_korean">Koreanisch</string>
     <string name="language_japanese">Japanisch</string>
+    <string name="language_chinese">Chinesisch</string>
     <string name="ai_translation_language">Sprache für KI-Übersetzung</string>
     <string name="ai_translation_language_desc">Zielsprache für KI-Funktionen: Übersetzen, Zusammenfassung, Antwort, Betreff und Schnellantworten</string>
     <string name="display_name">Anzeigename (optional)</string>
@@ -121,7 +122,7 @@
     <string name="help_poll_title">Umfragen</string>
     <string name="help_poll_text">Lege in einem Chat über das Umfrage-Icon in der Top-Bar eine Umfrage an. Wähle Einzel- oder Mehrfachauswahl und füge die Optionen hinzu. Die Umfrage wird als normale E-Mail gesendet, funktioniert also auch mit normalen E-Mail-Programmen (z. B. Thunderbird). Antworten kannst du auch per E-Mail senden: Ein X innerhalb oder vor der Checkbox („[X] Option" oder „X [ ] Option") wird als Stimme ausgewertet. Die Antworten werden als Balkendiagramm gesammelt; der Ersteller sieht Stimmen live, während die Umfrage offen ist. Nach der letzten Stimme schließt sich die Umfrage automatisch und es wird eine Ergebnis-E-Mail gesendet. Nach dem Abschluss sehen alle dieselbe Ergebnisansicht (Balkendiagramm und wer geantwortet hat, mit Kontaktnamen). In Gruppenchats erhält jeder Empfänger seine eigene Umfrage.</string>
     <string name="help_appt_title">Terminabfragen</string>
-    <string name="help_appt_text">Lege in einem Chat über das Plus-Menü eine Terminabfrage an: Titel, Datum/Zeit (oder ganztägig), optionaler Ort und eine Frage. Wähle die Empfänger – bestehende Chats oder Kontakte aus dem Adressbuch (alphabetisch, mit Suche). Die Umfrage wird als normale E-Mail gesendet und funktioniert auch mit normalen E-Mail-Programmen (z. B. Thunderbird). Die Empfänger antworten mit Ja/Nein/Vielleicht und optionaler Bemerkung. Du siehst die Antworten live; nach dem Abschluss (automatisch nach der letzten Antwort oder manuell) sehen alle dasselbe graphische Ergebnis. Mit „In Kalender übernehmen" wird der Termin (Titel, Ort, Zeitraum) direkt in deine Kalender-App übernommen. Erkennt die KI einen Termin in einer E-Mail, kannst du ihn als Terminabfrage senden oder in deinen eigenen Kalender übernehmen.</string>
+    <string name="help_appt_text">Lege in einem Chat über das Plus-Menü eine Terminabfrage an: Titel, Datum/Zeit (oder ganztägig), optionaler Ort und eine Frage. Wähle die Empfänger – bestehende Chats oder Kontakte aus dem Adressbuch (alphabetisch, mit Suche). Die Umfrage wird als normale E-Mail gesendet und funktioniert auch mit normalen E-Mail-Programmen (z. B. Thunderbird). Die Empfänger antworten mit Ja/Nein/Vielleicht und optionaler Bemerkung. Du siehst die Antworten live; nach dem Abschluss (automatisch nach der letzten Antwort oder manuell) sehen alle dasselbe graphische Ergebnis. Mit „In Kalender übernehmen" wird der Termin (Titel, Ort, Zeitraum) direkt in deine Kalender-App übernommen. Erkennt die KI einen Termin in einer E-Mail, kannst du ihn als Terminabfrage senden oder in deinen eigenen Kalender übernehmen. Über das KI-Menü („KI-Termin") erkennt die KI auch Termine im gerade getippten Text und bietet dieselben beiden Aktionen an.</string>
     <string name="help_mailing_title">Mailinglisten</string>
     <string name="help_mailing_text">E-Mails von Mailinglisten werden an ihren List-Id- und List-Unsubscribe-Headern erkannt. Solche E-Mails zeigen einen Mailinglisten-Chip im Chat; ein Tippen öffnet einen Dialog mit den Listen-Infos und einem Abmelden-Button. Auch der Newsletter-Tag öffnet diesen Abmelde-Dialog, damit du Newsletter, die du nicht mehr willst, einfach verlassen kannst.</string>
     <string name="help_forward_poll_title">Umfragen und Termine weiterleiten</string>
@@ -162,7 +163,7 @@
     <string name="format_bullet_list">Aufzählung</string>
     <string name="format_number_list">Nummerierung</string>
     <string name="format_help_title">Formatierungsleiste</string>
-    <string name="format_help_text">Die Formatierungsleiste wirkt nur im Nachrichtenfeld. Sie lässt sich horizontal verschieben, um weitere Funktionen zu sehen. Wenn kein Text markiert ist, wird die Formatierung auf den gesamten Text angewendet.\n\nFunktionen:\n• Komprimieren: Nachricht als verschlüsseltes ZIP-Archiv anhängen\n• Mikrofon: Sprachaufnahme (gedrückt halten)\n• KI: Antwortvorschlag per KI\n• Fett / Kursiv / Unterstrichen\n• Schriftfarbe / Hintergrundfarbe\n• Linksbündig / Zentriert / Rechtsbündig\n• A− / A+: Schriftgröße verkleinern / vergrößern\n• Schriftart: Schriftart wählen\n• Aufzählung / Nummerierung</string>
+    <string name="format_help_text">Die Formatierungsleiste wirkt nur im Nachrichtenfeld. Sie lässt sich horizontal verschieben, um weitere Funktionen zu sehen. Wenn kein Text markiert ist, wird die Formatierung für den weiteren Text genutzt.\n\nFunktionen:\n• Komprimieren: Nachricht als verschlüsseltes ZIP-Archiv anhängen\n• Mikrofon: Sprachaufnahme (gedrückt halten)\n• KI: Antwortvorschlag per KI\n• Grammatik: Grammatik- und Rechtschreibprüfung per KI\n• Fett / Kursiv / Unterstrichen\n• Schriftfarbe / Hintergrundfarbe\n• Linksbündig / Zentriert / Rechtsbündig\n• A− / A+: Schriftgröße verkleinern / vergrößern\n• Schriftart: Schriftart wählen\n• Aufzählung / Nummerierung</string>
     <string name="select_recipient">Empfänger auswählen</string>
     <string name="recipient_address">Empfänger-Adresse</string>
     <string name="contact_name">Kontaktname</string>
@@ -459,6 +460,17 @@
     <string name="ai_translation">Übersetzung</string>
     <string name="ai_translating">Übersetze…</string>
     <string name="ai_translation_empty">Keine Übersetzung.</string>
+    <string name="ai_grammar">Grammatik-Prüfung</string>
+    <string name="ai_grammar_checking">Grammatik wird geprüft…</string>
+    <string name="ai_grammar_empty">Kein Text zum Prüfen.</string>
+    <string name="ai_grammar_corrected">Korrigierter Text</string>
+    <string name="ai_grammar_apply">Korrektur übernehmen</string>
+    <string name="ai_grammar_no_changes">Keine Korrekturen gefunden.</string>
+    <string name="ai_menu">KI-Funktionen</string>
+    <string name="ai_appointment">KI-Termin</string>
+    <string name="ai_appointment_not_found">Kein Termin im Text erkannt.</string>
+    <string name="ai_translate_empty">Kein Text zum Übersetzen.</string>
+    <string name="ai_translate_apply">Übersetzung übernehmen</string>
     <string name="ai_suggest_subject">Betreff per KI vorschlagen</string>
     <string name="ai_suggest_subject_empty_body">Bitte zuerst eine Nachricht schreiben</string>
     <string name="ai_suggest_subject_failed">Betreff-Vorschlag fehlgeschlagen</string>
@@ -596,7 +608,7 @@
     <string name="help_add_contact_title">Kontakt hinzufügen/bearbeiten</string>
     <string name="help_add_contact_text">Mit „Kontakt hinzufügen/bearbeiten" im Dialog „Empfänger auswählen" speicherst du einen Empfänger in der Android-Kontakte-App – oder bearbeitest den bestehenden Kontakt. Gespeicherte Kontakte zeigen dann ihr Foto und ihren Namen in Chat-Liste und Chat-Kopfzeile.</string>
     <string name="help_ai_reply_title">KI-Antwort</string>
-    <string name="help_ai_reply_text">Nutze „KI-Antwort" (im „+"-Menü neben dem Betreff oder im Nachrichtenmenü per langem Druck), um eine Antwort zu schreiben. Du wählst zwischen formellem (Sie) und persönlichem (Du) Ton. Die KI erstellt einen passenden Betreff und nutzt vorhandenen Text im Antwortfeld als Ausgangspunkt.</string>
+    <string name="help_ai_reply_text">Der KI-Button (Zauberstab im Chat-Button-Feld) öffnet ein Funktionsmenü mit KI-Antwort, KI-Termin, KI-Aufgaben &amp; To-dos, Grammatik-Prüfung und KI-Übersetzen. „KI-Antwort" schreibt eine Antwort: Du wählst zwischen formellem (Sie) und persönlichem (Du) Ton. Die KI erstellt einen passenden Betreff und nutzt vorhandenen Text im Antwortfeld als Ausgangspunkt.</string>
     <string name="help_two_pane_title">Zwei-Spalten-Ansicht</string>
     <string name="help_two_pane_text">Im Querformat und auf Tablets wird der Bildschirm geteilt: links die Chatübersicht und rechts der ausgewählte Chat. Im Hochformat auf dem Handy wird die übliche Einzelbildschirm-Navigation verwendet. Auf großen Displays klappt der Split-View-Button in der Top-Bar das Zweispalten-Layout ein oder aus.</string>
     <string name="help_mask_notifications_title">Benachrichtigungen maskieren</string>
@@ -706,6 +718,15 @@
         <item>Gruppenchats: E-Mails mit mehreren Empfängern werden in einem Chat gesammelt</item>
         <item>Neue E-Mails können an mehrere Empfänger (kommagetrennt) gesendet werden</item>
         <item>Antworten in einem Gruppenchat gehen an alle Mitglieder</item>
+    </string-array>
+    <string-array name="version_3_9_changes">
+        <item>Neu: Rechtschreibprüfung – eigene Engine (Deutsch + Englisch) markiert Fehler im Nachrichtenfeld und Betreff, Vorschläge per Tippen; umschaltbar in Einstellungen → Allgemein (standardmäßig aktiviert)</item>
+        <item>Neu: KI-Funktionsmenü – der KI-Button (Zauberstab) öffnet: KI-Antwort, KI-Termin, KI-Aufgaben &amp; To-dos, Grammatik-Prüfung, KI-Übersetzen</item>
+        <item>Neu: KI-Termin erkennt Termine im getippten Text (als Umfrage senden oder in den Kalender); KI-Übersetzen übersetzt den getippten Text (Kopieren/Übernehmen)</item>
+        <item>Neu: Chinesisch als KI-Übersetzungssprache</item>
+        <item>Verbessert: Benachrichtigungen – bis 10 neue E-Mails einzeln mit Quick-Antwort, ab 11 als Zusammenfassung</item>
+        <item>Verbessert: Settings-Kacheln in blassen Pastellfarben, „Allgemein" jetzt pink; Übersichtsseite mit Zahnrad statt Drei-Punkte für Einstellungen</item>
+        <item>Behoben: Termin-Umfragen in Gruppenchats werden jetzt für alle Empfänger korrekt angezeigt</item>
     </string-array>
     <string-array name="version_3_8_changes">
         <item>Neu: E-Mail als PDF speichern – jede Detail-E-Mail als PDF speichern (⋮-Menü) mit vier Verschlüsselungsmodi: ohne, komplett verschlüsselt (Passwort zum Öffnen), Editieren mit eigenem Passwort sperren oder mit zufälligem Schlüssel sperren (unveränderliches Archiv)</item>
@@ -1526,7 +1547,7 @@
     <string name="help_ai_summarize_menu_title">KI-Zusammenfassung (Bearbeiten-Menü)</string>
     <string name="help_ai_summarize_menu_text">Wähle einen oder mehrere Chats aus und nutze Bearbeiten → KI-Zusammenfassung, um Zusammenfassungen zu erstellen, Spam zu kategorisieren und eigene Tags zuzuweisen. E-Mails, die bereits eine Zusammenfassung oder ein eigenes Tag haben, werden übersprungen. Hinweis: Dauert ca. 30 Sekunden pro E-Mail und kann den Akku belasten.</string>
     <string name="help_ai_translation_title">KI-Übersetzungssprache</string>
-    <string name="help_ai_translation_text">Die KI-Übersetzungssprache (Einstellungen → KI) ist die Ziel-Sprache für die Aktion „Übersetzen" von E-Mails. Sie wird auch als Ausgabesprache für KI-Zusammenfassungen, KI-Antworten (inkl. Betreff) und Quick-Replies verwendet – alle KI-generierten Texte erscheinen also in der von dir gewählten Sprache.</string>
+    <string name="help_ai_translation_text">Die KI-Übersetzungssprache (Einstellungen → KI) ist die Ziel-Sprache für die Aktion „Übersetzen" von E-Mails. Sie wird auch als Ausgabesprache für KI-Zusammenfassungen, KI-Antworten (inkl. Betreff) und Quick-Replies verwendet – alle KI-generierten Texte erscheinen also in der von dir gewählten Sprache. Zur Auswahl stehen Deutsch, Englisch, Spanisch, Italienisch, Französisch, Russisch, Koreanisch, Japanisch und Chinesisch.</string>
     <string name="help_backup_title">Sichern &amp; Wiederherstellen</string>
     <string name="help_backup_text">Exportiere alle Daten (Konten, Chats, Nachrichten, Einstellungen) in eine passwortgeschützte Datei. Importiere ein Backup zur Wiederherstellung auf einem neuen Gerät. Das Backup enthält alle lokalen Daten, aber keine serverseitigen E-Mails.\n\nHinweis: Die OpenPGP-Schlüssel-Passphrase ist durch die sichere Hardware (Android Keystore) dieses Geräts geschützt und kann nicht auf ein anderes Gerät übertragen werden. Nach der Wiederherstellung auf einem anderen Gerät ist dein OpenPGP-Privatschlüssel möglicherweise nicht nutzbar. Workaround: Exportiere deinen privaten Schlüssel mit eigener Passphrase (Einstellungen → Verschlüsselung → Privaten Schlüssel exportieren) und importiere ihn auf dem neuen Gerät.</string>
     <string name="help_recipient_title">Empfänger auswählen</string>
@@ -1738,4 +1759,8 @@
     <string name="pdf_export_failed">PDF-Export fehlgeschlagen</string>
     <string name="help_pdf_export_title">E-Mail als PDF speichern</string>
     <string name="help_pdf_export_text">Öffne in der E-Mail-Detailansicht das Menü „Bearbeiten“ (⋮) und tippe auf „Als PDF speichern“. Die E-Mail (Kopf + Body, inkl. der geladenen Bilder) wird als PDF gespeichert. Wähle einen von vier Verschlüsselungsmodi: ohne Verschlüsselung; komplett verschlüsselt (Passwort zum Öffnen); Editieren mit eigenem Passwort sperren; oder Editieren mit zufälligem Schlüssel sperren (unveränderliches Archiv). Passwörter werden verdeckt und zweimal abgefragt.</string>
+    <string name="spell_check_title">Rechtschreibprüfung</string>
+    <string name="spell_check_desc">Falsch geschriebene Wörter markieren und beim Tippen Vorschläge anzeigen</string>
+    <string name="help_spell_check_title">Rechtschreibprüfung</string>
+    <string name="help_spell_check_text">Die Rechtschreibprüfung markiert Fehler im Nachrichtenfeld und in den Betreff-Feldern direkt beim Tippen (rote Wellenlinie). Ein Tippen auf ein markiertes Wort öffnet die Vorschlagsliste – die Tastatur bleibt offen. Die Prüfung läuft komplett auf dem Gerät (Wörterbücher Deutsch + Englisch) und ergänzt die Grammatik-Prüfung per KI über das KI-Menü. Deaktivieren kannst du die Prüfung in Einstellungen → Allgemein.</string>
 </resources>

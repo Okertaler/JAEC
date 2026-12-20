@@ -47,16 +47,23 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.mailchat.R
 import com.mailchat.network.SmtpService
+import com.mailchat.util.SpellCheckEngine
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
@@ -96,7 +103,11 @@ fun RichTextEditor(
     modifier: Modifier = Modifier,
     placeholder: String = "",
     controller: RichTextEditorController = remember { RichTextEditorController() },
-    showToolbar: Boolean = true
+    showToolbar: Boolean = true,
+    // In-app spell check (red wavy underlines + suggestion popup), independent of the IME.
+    // The WebView's JS side extracts word tokens; the Kotlin SpellCheckEngine checks them
+    // against the bundled dictionaries and sends the misspelled indices back for marking.
+    spellCheck: Boolean = false
 ) {
     val darkTheme = androidx.compose.foundation.isSystemInDarkTheme()
 
@@ -107,6 +118,53 @@ fun RichTextEditor(
         bridge.isUserEdit = true
         bridge.lastReported = html
         onHtmlChange(html)
+    }
+
+    // --- In-app spell check wiring (WebView <-> SpellCheckEngine) ---
+    val spellScope = rememberCoroutineScope()
+    val spellContext = LocalContext.current
+    if (spellCheck) {
+        // JS sends the word tokens (JSON array) + a generation counter; stale results
+        // (user typed in the meantime) are ignored on the JS side.
+        bridge.onSpellTokens = { wordsJson, gen ->
+            spellScope.launch {
+                val words = try {
+                    val arr = JSONArray(wordsJson)
+                    (0 until arr.length()).map { arr.optString(it) }
+                } catch (_: Exception) {
+                    emptyList()
+                }
+                val misspelledJson = if (words.isEmpty()) {
+                    "[]"
+                } else {
+                    val lang = SpellCheckEngine.detectLanguage(words.joinToString(" "))
+                    bridge.lastLang = lang
+                    withContext(Dispatchers.Default) {
+                        SpellCheckEngine.loadDictionary(context = spellContext, lang = lang)
+                        val out = JSONArray()
+                        words.forEachIndexed { i, w ->
+                            if (SpellCheckEngine.checkToken(w, lang)) out.put(i)
+                        }
+                        out.toString()
+                    }
+                }
+                bridge.webView?.evaluateJavascript("markSpellTokens(${JSONObject.quote(misspelledJson)}, $gen)", null)
+            }
+        }
+        // A marked word was tapped: compute suggestions and show them in an in-WebView popup
+        // (HTML overlay — it never steals focus, so the soft keyboard stays open).
+        bridge.onWordTapped = { word ->
+            spellScope.launch {
+                val suggestions = withContext(Dispatchers.Default) {
+                    SpellCheckEngine.suggest(word, bridge.lastLang)
+                }
+                if (suggestions.isNotEmpty()) {
+                    val arr = JSONArray()
+                    suggestions.forEach { arr.put(it) }
+                    bridge.webView?.evaluateJavascript("showSuggestions(${JSONObject.quote(arr.toString())})", null)
+                }
+            }
+        }
     }
     // The WebView stretches to the content height (min 220dp) so the whole message can be
     // scrolled with the surrounding layout (finger swipe) instead of inside a fixed box.
@@ -127,7 +185,8 @@ fun RichTextEditor(
         // surrounding scrollable layout provides the scrolling.
         AndroidView(
             factory = { ctx ->
-                createEditorWebView(ctx, bridge, initialHtml, placeholder, darkTheme).also { wv ->
+                createEditorWebView(ctx, bridge, initialHtml, placeholder, darkTheme, spellCheck).also { wv ->
+                    bridge.webView = wv
                     controller.execCommand = { cmd, value ->
                         // Highlight color without a selection: set the background of the
                         // message field itself (visual only, not part of the email content)
@@ -365,6 +424,17 @@ private class HtmlBridge {
     // Content height in CSS px (= dp in the WebView viewport). Used to stretch the WebView
     // to the content height so the whole message can be scrolled with the outer layout.
     var onHeightChange: ((Int) -> Unit)? = null
+    // --- In-app spell check (WebView rich-text editor) ---
+    // JS sends the extracted word tokens (JSON array) + a generation counter; Kotlin checks
+    // them against the dictionary and sends the misspelled indices back via markSpellTokens.
+    var onSpellTokens: ((String, Int) -> Unit)? = null
+    // A marked (misspelled) word was tapped — Kotlin computes suggestions and shows them.
+    var onWordTapped: ((String) -> Unit)? = null
+    // Set once the WebView exists, so Kotlin can call back into JS (markSpellTokens /
+    // showSuggestions). evaluateJavascript must run on the main thread.
+    var webView: WebView? = null
+    // Language detected during the last spell-check run (used for suggestions).
+    var lastLang: String = SpellCheckEngine.LANG_DE
     // Non-observable fields (plain vars) so that reading/writing them in the AndroidView
     // `update` lambda (which runs during composition) never triggers a recomposition.
     var lastReported: String = ""
@@ -379,6 +449,16 @@ private class HtmlBridge {
     fun onHeightChanged(heightPx: Int) {
         Handler(Looper.getMainLooper()).post { onHeightChange?.invoke(heightPx) }
     }
+
+    @JavascriptInterface
+    fun onSpellTokens(wordsJson: String, gen: Int) {
+        Handler(Looper.getMainLooper()).post { onSpellTokens?.invoke(wordsJson, gen) }
+    }
+
+    @JavascriptInterface
+    fun onWordTapped(word: String) {
+        Handler(Looper.getMainLooper()).post { onWordTapped?.invoke(word) }
+    }
 }
 
 @SuppressLint("SetJavaScriptEnabled")
@@ -387,7 +467,8 @@ private fun createEditorWebView(
     bridge: HtmlBridge,
     initialContent: String,
     placeholder: String,
-    darkTheme: Boolean
+    darkTheme: Boolean,
+    spellCheck: Boolean
 ): WebView = WebView(context).apply {
     settings.javaScriptEnabled = true
     settings.domStorageEnabled = true
@@ -396,10 +477,10 @@ private fun createEditorWebView(
     isHorizontalScrollBarEnabled = false
     isVerticalScrollBarEnabled = false
     addJavascriptInterface(bridge, "AndroidBridge")
-    loadDataWithBaseURL(null, buildEditorHtml(initialContent, placeholder, darkTheme), "text/html", "utf-8", null)
+    loadDataWithBaseURL(null, buildEditorHtml(initialContent, placeholder, darkTheme, spellCheck), "text/html", "utf-8", null)
 }
 
-private fun buildEditorHtml(initialContent: String, placeholder: String, darkTheme: Boolean): String {
+private fun buildEditorHtml(initialContent: String, placeholder: String, darkTheme: Boolean, spellCheck: Boolean): String {
     val textColor = if (darkTheme) "#e0e0e0" else "#222222"
     val placeholderColor = if (darkTheme) "#888888" else "#999999"
     val contentJs = if (SmtpService.looksLikeHtml(initialContent)) {
@@ -418,6 +499,7 @@ private fun buildEditorHtml(initialContent: String, placeholder: String, darkThe
             body { font-family: Arial, Helvetica, sans-serif; font-size: 16px; line-height: 1.5; color: $textColor; }
             #editor { min-height: 200px; padding: 12px; outline: none; white-space: pre-wrap; word-wrap: break-word; }
             #editor:empty::before { content: attr(data-placeholder); color: $placeholderColor; }
+            .sc-misspell { text-decoration: underline wavy #e53935; text-underline-offset: 3px; }
         </style>
         </head>
         <body>
@@ -429,8 +511,22 @@ private fun buildEditorHtml(initialContent: String, placeholder: String, darkThe
             function reportHeight() {
                 AndroidBridge.onHeightChanged(document.getElementById('editor').scrollHeight);
             }
+            // Serialize the editor content WITHOUT the spell-check marker spans (they are a
+            // purely visual overlay and must never end up in the reported / sent HTML).
+            function cleanHtml() {
+                var clone = ed.cloneNode(true);
+                var spans = clone.querySelectorAll('span.sc-misspell');
+                for (var i = 0; i < spans.length; i++) {
+                    var s = spans[i];
+                    var p = s.parentNode;
+                    while (s.firstChild) p.insertBefore(s.firstChild, s);
+                    p.removeChild(s);
+                }
+                clone.normalize();
+                return clone.innerHTML;
+            }
             function notify() {
-                var h = document.getElementById('editor').innerHTML;
+                var h = cleanHtml();
                 var t = h.replace(/<br\s*\/?>/g, '').replace(/<div>\s*<\/div>/g, '').replace(/<p>\s*<\/p>/g, '').trim();
                 if (t === '') h = '';
                 if (h !== lastNotified) {
@@ -469,6 +565,7 @@ private fun buildEditorHtml(initialContent: String, placeholder: String, darkThe
                 newSel.addRange(r);
                 ed.focus();
                 reportHeight();
+                scheduleSpellCheck();
             }
             var ed = document.getElementById('editor');
             // Remember the last caret/selection inside the editor. Tapping a toolbar button
@@ -507,13 +604,211 @@ private fun buildEditorHtml(initialContent: String, placeholder: String, darkThe
                 }
                 notify();
             }
+            // ---- In-app spell check (WebView side) ----
+            // The Kotlin SpellCheckEngine owns the dictionaries. The JS side extracts word
+            // tokens per text node (no cross-node offset mapping needed), sends them to
+            // Kotlin, and marks the returned misspelled indices with .sc-misspell spans
+            // (red wavy underline via CSS). Tapping a marked word asks Kotlin for
+            // suggestions, shown in an HTML popup that never steals focus (keyboard stays).
+            var SPELLCHECK = ${if (spellCheck) "true" else "false"};
+            var _spellTokens = [];
+            var _spellTimer = null;
+            var _spellGen = 0;
+            var _tappedSpan = null;
+
+            function collectSpellTokens() {
+                _spellTokens = [];
+                var walker = document.createTreeWalker(ed, NodeFilter.SHOW_TEXT, null);
+                var node;
+                var re = /[A-Za-zÄÖÜäöüß]+(?:['’][A-Za-zÄÖÜäöüß]+)*/g;
+                while ((node = walker.nextNode())) {
+                    var t = node.textContent;
+                    var m;
+                    while ((m = re.exec(t)) !== null) {
+                        var tok = m[0];
+                        if (tok.length < 2) continue;
+                        var prev = m.index > 0 ? t.charAt(m.index - 1) : '';
+                        var next = re.lastIndex < t.length ? t.charAt(re.lastIndex) : '';
+                        if (prev === '@' || prev === '.' || next === '@') continue;
+                        _spellTokens.push({ node: node, start: m.index, end: re.lastIndex, w: tok });
+                    }
+                }
+            }
+
+            function scheduleSpellCheck() {
+                if (!SPELLCHECK) return;
+                if (_spellTimer) clearTimeout(_spellTimer);
+                _spellTimer = setTimeout(runSpellCheck, 500);
+            }
+
+            function runSpellCheck() {
+                if (!SPELLCHECK) return;
+                _spellGen++;
+                collectSpellTokens();
+                var words = [];
+                for (var i = 0; i < _spellTokens.length; i++) words.push(_spellTokens[i].w);
+                AndroidBridge.onSpellTokens(JSON.stringify(words), _spellGen);
+            }
+
+            function unwrapMisspellSpans() {
+                var spans = ed.querySelectorAll('span.sc-misspell');
+                for (var i = 0; i < spans.length; i++) {
+                    var s = spans[i];
+                    var p = s.parentNode;
+                    while (s.firstChild) p.insertBefore(s.firstChild, s);
+                    p.removeChild(s);
+                }
+                ed.normalize();
+            }
+
+            function wrapTokenRange(node, start, end) {
+                var n = node;
+                if (start > 0) n = n.splitText(start);
+                var len = end - start;
+                var span = document.createElement('span');
+                span.className = 'sc-misspell';
+                span.textContent = n.textContent.substring(0, len);
+                n.parentNode.insertBefore(span, n);
+                if (len < n.textContent.length) n.splitText(len);
+                n.parentNode.removeChild(n);
+            }
+
+            function markSpellTokens(indicesJson, gen) {
+                if (!SPELLCHECK || gen !== _spellGen) return;
+                var indices;
+                try { indices = JSON.parse(indicesJson); } catch (e) { return; }
+                var caret = saveCaretOffset();
+                unwrapMisspellSpans();
+                collectSpellTokens();
+                // Descending order: wrapping a token splits its text node, but the original
+                // node keeps everything before the split — so smaller offsets stay valid.
+                indices.sort(function(a, b) { return b - a; });
+                for (var i = 0; i < indices.length; i++) {
+                    var tk = _spellTokens[indices[i]];
+                    if (tk && tk.node && tk.node.parentNode) {
+                        wrapTokenRange(tk.node, tk.start, tk.end);
+                    }
+                }
+                if (caret >= 0 && document.activeElement === ed) restoreCaretOffset(caret);
+            }
+
+            function saveCaretOffset() {
+                var sel = window.getSelection();
+                if (!sel || sel.rangeCount === 0) return -1;
+                var r = sel.getRangeAt(0);
+                if (!ed.contains(r.startContainer)) return -1;
+                var pre = r.cloneRange();
+                pre.selectNodeContents(ed);
+                pre.setEnd(r.startContainer, r.startOffset);
+                return pre.toString().length;
+            }
+
+            function restoreCaretOffset(off) {
+                var sel = window.getSelection();
+                var r = document.createRange();
+                var walker = document.createTreeWalker(ed, NodeFilter.SHOW_TEXT, null);
+                var tn, done = false;
+                while ((tn = walker.nextNode()) && !done) {
+                    if (off <= tn.length) { r.setStart(tn, off); r.collapse(true); done = true; }
+                    else { off -= tn.length; }
+                }
+                if (!done) { r.selectNodeContents(ed); r.collapse(false); }
+                sel.removeAllRanges();
+                sel.addRange(r);
+            }
+
+            function hideSuggestions() {
+                var pop = document.getElementById('sc-suggestions');
+                if (pop && pop.parentNode) pop.parentNode.removeChild(pop);
+            }
+
+            function showSuggestions(wordsJson) {
+                hideSuggestions();
+                var span = _tappedSpan;
+                if (!span || !span.parentNode) return;
+                var words;
+                try { words = JSON.parse(wordsJson); } catch (e) { return; }
+                if (!words.length) return;
+                var rect = span.getBoundingClientRect();
+                var pop = document.createElement('div');
+                pop.id = 'sc-suggestions';
+                pop.style.cssText = 'position:fixed;z-index:9999;background:#ffffff;border:1px solid #bbbbbb;border-radius:10px;box-shadow:0 3px 10px rgba(0,0,0,0.3);padding:6px 0;max-width:88vw;';
+                // Prevent the popup from taking focus away from the editor (keeps the soft
+                // keyboard open). Click events still fire.
+                pop.addEventListener('mousedown', function(e) { e.preventDefault(); });
+                for (var i = 0; i < words.length; i++) {
+                    (function(w) {
+                        var b = document.createElement('div');
+                        b.textContent = w;
+                        b.style.cssText = 'padding:9px 16px;font-size:16px;color:#222222;';
+                        b.addEventListener('click', function(e) {
+                            e.stopPropagation();
+                            applySuggestion(w);
+                        });
+                        pop.appendChild(b);
+                    })(words[i]);
+                }
+                document.body.appendChild(pop);
+                var popRect = pop.getBoundingClientRect();
+                var top = rect.top - popRect.height - 6;
+                if (top < 4) top = rect.bottom + 6;
+                var left = rect.left;
+                var maxLeft = window.innerWidth - popRect.width - 4;
+                if (left > maxLeft) left = maxLeft;
+                if (left < 4) left = 4;
+                pop.style.top = top + 'px';
+                pop.style.left = left + 'px';
+            }
+
+            function applySuggestion(w) {
+                var span = _tappedSpan;
+                hideSuggestions();
+                _tappedSpan = null;
+                if (!span || !span.parentNode) return;
+                var parent = span.parentNode;
+                var textNode = document.createTextNode(w);
+                parent.replaceChild(textNode, span);
+                parent.normalize();
+                var sel = window.getSelection();
+                var r = document.createRange();
+                r.setStart(textNode, w.length);
+                r.collapse(true);
+                sel.removeAllRanges();
+                sel.addRange(r);
+                ed.focus();
+                notify();
+                scheduleSpellCheck();
+            }
+
+            function onEditorInput() {
+                // Invalidate any in-flight check result (the DOM changed since it was sent).
+                _spellGen++;
+                scheduleSpellCheck();
+                notify();
+            }
+
             document.addEventListener('selectionchange', saveSelection);
             ed.addEventListener('blur', saveSelection);
-            ed.addEventListener('input', notify);
+            ed.addEventListener('input', onEditorInput);
             ed.addEventListener('keyup', notify);
             ed.addEventListener('mouseup', notify);
+            ed.addEventListener('click', function(e) {
+                if (!SPELLCHECK) return;
+                var t = e.target;
+                if (t && t.classList && t.classList.contains('sc-misspell')) {
+                    _tappedSpan = t;
+                    AndroidBridge.onWordTapped(t.textContent);
+                }
+            });
+            document.addEventListener('click', function(e) {
+                var pop = document.getElementById('sc-suggestions');
+                if (!pop) return;
+                if (e.target === pop || pop.contains(e.target)) return;
+                hideSuggestions();
+            });
             $contentJs
             reportHeight();
+            scheduleSpellCheck();
         </script>
         </body>
         </html>

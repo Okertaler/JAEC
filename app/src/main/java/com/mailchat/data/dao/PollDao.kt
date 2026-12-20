@@ -30,6 +30,15 @@ interface PollDao {
     @Query("SELECT * FROM polls WHERE groupId = :groupId AND accountId = :accountId ORDER BY createdAt ASC")
     suspend fun getPollsByGroupSync(groupId: String, accountId: Long): List<Poll>
 
+    // All per-recipient poll-IDs of one logical poll, across ALL accounts. The poll may be stored
+    // under a sender-account override (senderAccountFor) that differs from the chat's account (a
+    // groupId is a unique UUID, so it belongs to exactly one logical poll / creator account).
+    @Query("SELECT * FROM polls WHERE groupId = :groupId ORDER BY createdAt ASC")
+    fun getPollsByGroupAnyAccount(groupId: String): Flow<List<Poll>>
+
+    @Query("SELECT * FROM polls WHERE groupId = :groupId ORDER BY createdAt ASC")
+    suspend fun getPollsByGroupAnyAccountSync(groupId: String): List<Poll>
+
     @Query("SELECT * FROM polls WHERE accountId = :accountId AND status = 'open'")
     suspend fun getOpenPolls(accountId: Long): List<Poll>
 

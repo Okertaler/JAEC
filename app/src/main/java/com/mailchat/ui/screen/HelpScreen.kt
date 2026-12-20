@@ -119,6 +119,10 @@ fun HelpScreen(
                 text = stringResource(R.string.help_templates_text)
             )
             HelpSection(
+                title = stringResource(R.string.help_spell_check_title),
+                text = stringResource(R.string.help_spell_check_text)
+            )
+            HelpSection(
                 title = stringResource(R.string.help_hidden_title),
                 text = stringResource(R.string.help_hidden_text)
             )

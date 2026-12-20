@@ -27,6 +27,12 @@ class PollRepository @Inject constructor(
     suspend fun getPollsByGroupSync(groupId: String, accountId: Long): List<Poll> =
         pollDao.getPollsByGroupSync(groupId, accountId)
 
+    fun getPollsByGroupAnyAccount(groupId: String): Flow<List<Poll>> =
+        pollDao.getPollsByGroupAnyAccount(groupId)
+
+    suspend fun getPollsByGroupAnyAccountSync(groupId: String): List<Poll> =
+        pollDao.getPollsByGroupAnyAccountSync(groupId)
+
     suspend fun getOpenPolls(accountId: Long): List<Poll> = pollDao.getOpenPolls(accountId)
 
     suspend fun insertPoll(poll: Poll) = pollDao.insertPoll(poll)

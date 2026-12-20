@@ -28,6 +28,7 @@ data class VersionEntry(
 )
 
 private val versionHistory = listOf(
+    VersionEntry("3.9", com.mailchat.R.array.version_3_9_changes),
     VersionEntry("3.8", com.mailchat.R.array.version_3_8_changes),
     VersionEntry("3.7", com.mailchat.R.array.version_3_7_changes),
     VersionEntry("3.6", com.mailchat.R.array.version_3_6_changes),

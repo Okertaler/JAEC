@@ -214,18 +214,24 @@ object NotificationHelper {
     }
 
     /**
-     * Posts notifications for a batch of newly received incoming emails (Gmail-style):
+     * Posts notifications for a batch of newly received incoming emails:
      * - 0 emails: nothing
-     * - 1 email: a single notification (as before)
-     * - 2 or more: ONE summary notification with the count and the most recent emails, so a
-     *   bulk import (e.g. selecting a new folder) does not flood the notification shade.
+     * - 1 to 10 emails: ONE notification per email, each with the Quick-Reply action — so the
+     *   smartwatch (Wear OS / Garmin) can reply directly to each mail.
+     * - more than 10 emails: ONE summary notification with the count and the most recent emails,
+     *   so a bulk import (e.g. selecting a new folder) does not flood the notification shade.
+     *
+     * The threshold (10) keeps individual — replyable — notifications for normal mail volume and
+     * only collapses genuinely large batches into a single summary.
      */
     fun postNewEmailNotifications(context: Context, emails: List<NewEmailInfo>) {
         when {
             emails.isEmpty() -> {}
-            emails.size == 1 -> {
-                val e = emails[0]
-                postNewEmail(context, e.chatId, e.sender, e.subject, e.preview)
+            emails.size <= 10 -> {
+                // Individual notifications (each with Quick-Reply) so the watch can answer.
+                emails.forEach { e ->
+                    postNewEmail(context, e.chatId, e.sender, e.subject, e.preview)
+                }
             }
             else -> postNewEmailsSummary(context, emails.size, emails)
         }

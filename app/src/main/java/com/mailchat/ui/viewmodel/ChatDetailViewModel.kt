@@ -74,6 +74,15 @@ data class ChatDetailUiState(
     val isTranslating: Boolean = false,
     val translationText: String = "",
     val translationError: String = "",
+    val isCorrectingGrammar: Boolean = false,
+    val grammarText: String = "",
+    val grammarError: String = "",
+    /** Translation of the text currently being composed (AI menu → "KI-Übersetzen"). */
+    val isTranslatingCompose: Boolean = false,
+    val composeTranslationText: String = "",
+    val composeTranslationError: String = "",
+    /** Appointments detected in the compose text (AI menu → "KI-Termin"); consumed by the screen. */
+    val composeApptDetected: List<com.mailchat.ai.GeminiService.Appointment> = emptyList(),
     val isSuggestingSubject: Boolean = false,
     val aiSuggestedSubject: String = "",
     val quickReplies: List<String> = emptyList(),
@@ -1382,6 +1391,137 @@ class ChatDetailViewModel @Inject constructor(
                 _uiState.update { it.copy(isTranslating = false, translationError = e.message ?: "error") }
             }
         }
+    }
+
+    /**
+     * Corrects grammar/spelling in the text currently being composed (on-device, one-tap). The
+     * result is stored in [ChatDetailUiState.grammarText] and shown in a dialog by the screen,
+     * where the user can apply it back to the compose field or copy it.
+     */
+    fun correctGrammarForCompose() {
+        viewModelScope.launch {
+            val draft = _uiState.value.composeText
+            if (draft.isBlank()) {
+                android.widget.Toast.makeText(
+                    appContext, appContext.getString(com.mailchat.R.string.ai_grammar_empty),
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+                return@launch
+            }
+            _uiState.update { it.copy(isCorrectingGrammar = true, grammarText = "", grammarError = "") }
+            try {
+                com.mailchat.util.AiEngine.configureAndInitialize(appContext)
+                if (!com.mailchat.ai.GeminiService.isEngineReady()) {
+                    throw IllegalStateException("No model")
+                }
+                val result = com.mailchat.ai.GeminiService.correctGrammar(draft)
+                _uiState.update { it.copy(grammarText = result, isCorrectingGrammar = false) }
+            } catch (e: IllegalStateException) {
+                _uiState.update {
+                    it.copy(isCorrectingGrammar = false, grammarError = appContext.getString(com.mailchat.R.string.assistant_model_missing))
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("MailchatAI", "correctGrammarForCompose failed: ${e.message}")
+                _uiState.update { it.copy(isCorrectingGrammar = false, grammarError = e.message ?: "error") }
+            }
+        }
+    }
+
+    /** Puts the corrected grammar text back into the compose field. */
+    fun applyGrammarCorrection() {
+        val corrected = _uiState.value.grammarText
+        if (corrected.isNotBlank()) {
+            onComposeTextChange(corrected)
+        }
+    }
+
+    /**
+     * Translates the text currently being composed into the configured AI translation language
+     * (on-device, one-tap). The result is stored in [ChatDetailUiState.composeTranslationText]
+     * and shown in a dialog by the screen, where it can be applied back to the compose field
+     * or copied.
+     */
+    fun translateCompose() {
+        viewModelScope.launch {
+            val draft = _uiState.value.composeText
+            if (draft.isBlank()) {
+                android.widget.Toast.makeText(
+                    appContext, appContext.getString(com.mailchat.R.string.ai_translate_empty),
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+                return@launch
+            }
+            _uiState.update { it.copy(isTranslatingCompose = true, composeTranslationText = "", composeTranslationError = "") }
+            try {
+                com.mailchat.util.AiEngine.configureAndInitialize(appContext)
+                if (!com.mailchat.ai.GeminiService.isEngineReady()) {
+                    throw IllegalStateException("No model")
+                }
+                val lang = com.mailchat.util.SettingsUtils.getTranslationLanguage(appContext)
+                val result = com.mailchat.ai.GeminiService.translate(draft, lang)
+                _uiState.update { it.copy(composeTranslationText = result, isTranslatingCompose = false) }
+            } catch (e: IllegalStateException) {
+                _uiState.update {
+                    it.copy(isTranslatingCompose = false, composeTranslationError = appContext.getString(com.mailchat.R.string.assistant_model_missing))
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("MailchatAI", "translateCompose failed: ${e.message}")
+                _uiState.update { it.copy(isTranslatingCompose = false, composeTranslationError = e.message ?: "error") }
+            }
+        }
+    }
+
+    /** Puts the translated text back into the compose field (replaces the original). */
+    fun applyComposeTranslation() {
+        val translated = _uiState.value.composeTranslationText
+        if (translated.isNotBlank()) {
+            onComposeTextChange(translated)
+        }
+    }
+
+    /**
+     * Detects appointments in the text currently being composed (on-device). The results are
+     * stored in [ChatDetailUiState.composeApptDetected]; the screen observes them and opens the
+     * "send as appointment / add to calendar" choice (single) or a picker (multiple).
+     */
+    fun detectAppointmentForCompose() {
+        viewModelScope.launch {
+            val draft = _uiState.value.composeText
+            if (draft.isBlank()) {
+                android.widget.Toast.makeText(
+                    appContext, appContext.getString(com.mailchat.R.string.ai_grammar_empty),
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+                return@launch
+            }
+            try {
+                com.mailchat.util.AiEngine.configureAndInitialize(appContext)
+                if (!com.mailchat.ai.GeminiService.isEngineReady()) {
+                    throw IllegalStateException("No model")
+                }
+                val results = com.mailchat.ai.GeminiService.extractAppointments(draft)
+                if (results.isEmpty()) {
+                    android.widget.Toast.makeText(
+                        appContext, appContext.getString(com.mailchat.R.string.ai_appointment_not_found),
+                        android.widget.Toast.LENGTH_SHORT
+                    ).show()
+                } else {
+                    _uiState.update { it.copy(composeApptDetected = results) }
+                }
+            } catch (e: IllegalStateException) {
+                android.widget.Toast.makeText(
+                    appContext, appContext.getString(com.mailchat.R.string.assistant_model_missing),
+                    android.widget.Toast.LENGTH_LONG
+                ).show()
+            } catch (e: Exception) {
+                android.util.Log.e("MailchatAI", "detectAppointmentForCompose failed: ${e.message}")
+            }
+        }
+    }
+
+    /** Clears the detected-appointment one-shot so the screen can consume it exactly once. */
+    fun clearComposeApptDetected() {
+        _uiState.update { it.copy(composeApptDetected = emptyList()) }
     }
 
     /**
@@ -3308,12 +3448,15 @@ class ChatDetailViewModel @Inject constructor(
         val chat = _uiState.value.chat ?: return flowOf(null)
         val accountId = chat.accountId
         return flow {
-            val groupPolls = pollRepository.getPollsByGroupSync(pollId, accountId)
+            // Group lookup is ACCOUNT-AGNOSTIC: the poll may be stored under a sender-account
+            // override (senderAccountFor) that differs from chat.accountId. A groupId is a unique
+            // UUID, so it belongs to exactly one logical poll regardless of the account.
+            val groupPolls = pollRepository.getPollsByGroupAnyAccountSync(pollId)
             if (groupPolls.isNotEmpty()) {
                 // Group (creator's logical poll): aggregate all per-recipient poll-IDs + votes
                 // across all accounts. The votes query is REACTIVE (re-emits when a vote is
                 // inserted/updated), so the view updates live without reopening the email.
-                pollRepository.getPollsByGroup(pollId, accountId)
+                pollRepository.getPollsByGroupAnyAccount(pollId)
                     .flatMapLatest { polls ->
                         if (polls.isEmpty()) {
                             flowOf(null)

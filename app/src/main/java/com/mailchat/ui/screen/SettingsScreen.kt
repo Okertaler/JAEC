@@ -177,18 +177,24 @@ private fun TemplatePlaceholderChips(onInsert: (String) -> Unit) {
 /**
  * Color of a settings section header tile. [background] fills the rounded tile, [content]
  * is used for the title text and the expand/collapse chevron so both stay readable on it.
+ *
+ * The palette is deliberately pale ("blass"): Material-200-level backgrounds with matching
+ * 900-level content colors, so the tiles stay soft against the app background while the
+ * title and chevron keep good contrast.
  */
 private enum class SectionTileColor(val background: Color, val content: Color) {
     /** Yellow — accounts, mail, auto-reply, signature, templates. */
-    YELLOW(Color(0xFFFDD835), Color(0xFF3E2723)),
+    YELLOW(Color(0xFFFFF59D), Color(0xFF3E2723)),
     /** Green — AI, chat with your data, custom tags. */
-    GREEN(Color(0xFF43A047), Color.White),
+    GREEN(Color(0xFFA5D6A7), Color(0xFF1B5E20)),
     /** Red — encryption, security, backup/restore. */
-    RED(Color(0xFFE53935), Color.White),
+    RED(Color(0xFFEF9A9A), Color(0xFFB71C1C)),
     /** Orange — info. */
-    ORANGE(Color(0xFFFB8C00), Color.White),
-    /** Blue — general, home-screen widget. */
-    BLUE(Color(0xFF1E88E5), Color.White)
+    ORANGE(Color(0xFFFFCC80), Color(0xFFE65100)),
+    /** Blue — home-screen widget. */
+    BLUE(Color(0xFF90CAF9), Color(0xFF0D47A1)),
+    /** Pink — general. */
+    PINK(Color(0xFFF48FB1), Color(0xFF880E4F))
 }
 
 /**
@@ -277,6 +283,7 @@ fun SettingsScreen(
     var selectedImapFallback by remember { mutableStateOf(SettingsUtils.getImapFallbackIntervalMinutes(context)) }
     var signatureText by remember { mutableStateOf(SettingsUtils.getSignature(context)) }
     var aiEnabled by remember { mutableStateOf(SettingsUtils.getAiEnabled(context)) }
+    var spellCheckEnabled by remember { mutableStateOf(SettingsUtils.getSpellCheckEnabled(context)) }
     var aiAutoProcess by remember { mutableStateOf(SettingsUtils.getAiAutoProcess(context)) }
     var aiAutoRealNames by remember { mutableStateOf(SettingsUtils.getAiAutoRealNames(context)) }
     var quickRepliesEnabled by remember { mutableStateOf(SettingsUtils.getQuickRepliesEnabled(context)) }
@@ -2709,7 +2716,7 @@ fun SettingsScreen(
 
             CollapsibleSectionHeader(
                 title = "📋 " + stringResource(R.string.general),
-                tileColor = SectionTileColor.BLUE,
+                tileColor = SectionTileColor.PINK,
                 expanded = generalExpanded,
                 onToggle = { generalExpanded = !generalExpanded },
                 helpTitle = stringResource(R.string.help_contact_title),
@@ -2717,6 +2724,29 @@ fun SettingsScreen(
             )
 
             if (generalExpanded) {
+
+            ListItem(
+                headlineContent = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("📝 " + stringResource(R.string.spell_check_title))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        com.mailchat.ui.component.HelpIcon(
+                            title = stringResource(R.string.help_spell_check_title),
+                            text = stringResource(R.string.help_spell_check_text)
+                        )
+                    }
+                },
+                supportingContent = { Text(stringResource(R.string.spell_check_desc)) },
+                trailingContent = {
+                    Switch(
+                        checked = spellCheckEnabled,
+                        onCheckedChange = {
+                            spellCheckEnabled = it
+                            SettingsUtils.setSpellCheckEnabled(context, it)
+                        }
+                    )
+                }
+            )
 
             ListItem(
                 headlineContent = { Text("👤 " + stringResource(R.string.manage_contacts)) },
@@ -2785,7 +2815,8 @@ fun SettingsScreen(
                 SettingsUtils.TRANSLATION_LANG_FR to stringResource(R.string.language_french),
                 SettingsUtils.TRANSLATION_LANG_RU to stringResource(R.string.language_russian),
                 SettingsUtils.TRANSLATION_LANG_KO to stringResource(R.string.language_korean),
-                SettingsUtils.TRANSLATION_LANG_JA to stringResource(R.string.language_japanese)
+                SettingsUtils.TRANSLATION_LANG_JA to stringResource(R.string.language_japanese),
+                SettingsUtils.TRANSLATION_LANG_ZH to stringResource(R.string.language_chinese)
             )
             // firstOrNull + fallback: a stored value that is not in the list must not crash the screen.
             val currentTransLangLabel = transLangOptions.firstOrNull { it.first == selectedTranslationLang }?.second

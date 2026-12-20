@@ -21,14 +21,14 @@ JAEC – Just Another Email Client – but it's a chat client.
 
 In der Play Console unter **Release → What's new** eintragen.
 
-### Englisch (368 Zeichen)
+### Englisch (456 Zeichen)
 ```
-New: save email as PDF (⋮ menu) – four encryption modes: none, fully encrypted (password to open), block editing with your password, or block editing with a random key (archive). Improved: default signature "Sent by JAEC (Just Another Email Client)"; settings tiles (widget blue, Info orange); smartwatch reply-prohibition note now with clearer text and marked unread.
+New: spell check (German + English) marks errors in the message field and subject, suggestions on tap (on by default, Settings → General). New: AI button menu: AI reply, AI appointment, AI tasks & to-dos, grammar check, AI translate; Chinese as translation language. Improved: notifications (up to 10 individual with quick reply, 11+ as summary); settings tiles paler, General pink; gear icon instead of three dots. Fixed: appointment polls in group chats.
 ```
 
-### Deutsch (413 Zeichen)
+### Deutsch (492 Zeichen)
 ```
-Neu: E-Mail als PDF speichern (⋮-Menü) – vier Verschlüsselungsmodi: ohne, komplett verschlüsselt (Passwort zum Öffnen), Editieren mit eigenem Passwort sperren, oder mit zufälligem Schlüssel sperren (Archiv). Verbessert: Standardsignatur "Sent by JAEC (Just Another Email Client)"; Settings-Kacheln (Widget blau, Info orange); Smartwatch-Antwort-Verbot-Hinweis nun mit deutlicherem Text und als ungelesen markiert.
+Neu: Rechtschreibprüfung (Deutsch + Englisch) markiert Fehler im Nachrichtenfeld und Betreff, Vorschläge per Tippen (Standard an, Einstellungen → Allgemein). Neu: KI-Button-Menü: KI-Antwort, KI-Termin, KI-Aufgaben & To-dos, Grammatik-Prüfung, KI-Übersetzen; Chinesisch als Übersetzungssprache. Verbessert: Benachrichtigungen (bis 10 einzeln mit Quick-Antwort, ab 11 Zusammenfassung); Settings-Kacheln blass, Allgemein pink; Zahnrad statt Drei-Punkte. Behoben: Termin-Umfragen in Gruppenchats.
 ```
 
 > Hinweis: In der Play Console unter **Release → What's new** wird der Text **ohne** die `<de-DE>`/`<en-GB>`-Tags eingetragen (die Tags sind nur für `version.md` im Repo). Pro Sprache ein eigener Eintrag, jeweils ≤ 500 Zeichen.
@@ -103,6 +103,8 @@ JAEC turns your email into private, chat-style conversations — with encryption
 • Home-screen widget showing your latest or unread emails (adjustable font size).
 • Image blocking for spam (anti tracking pixels).
 • Compress attachments (optional password-protected ZIP).
+• Spell check (German + English) marks errors as you type, with on-device suggestions.
+• AI grammar check and AI translation of the text you type (AI button menu).
 
 JAEC is a private, non-commercial app. Free to use.
 Documents: https://okertaler.github.io/JAEC/docs/
@@ -161,6 +163,8 @@ JAEC verwandelt deine E-Mails in private, chatartige Gespräche — mit einfache
 • Startbildschirm-Widget mit deinen letzten oder ungelesenen E-Mails (Schriftgröße einstellbar).
 • Bild-Blockierung für Spam (Anti-Tracking-Pixel).
 • Anhänge komprimieren (optional passwortgeschütztes ZIP).
+• Rechtschreibprüfung (Deutsch + Englisch) markiert Fehler beim Tippen, Vorschläge vom Gerät.
+• KI-Grammatikprüfung & KI-Übersetzung des getippten Texts (KI-Button-Menü).
 
 JAEC ist eine private, nicht-gewerbliche App. Kostenlos in der Nutzung.
 Dokumente: https://okertaler.github.io/JAEC/docs/

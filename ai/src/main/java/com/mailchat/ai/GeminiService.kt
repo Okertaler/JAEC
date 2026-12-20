@@ -419,6 +419,7 @@ object GeminiService {
             "ru" -> "Russian (Русский)"
             "ko" -> "Korean (한국어)"
             "ja" -> "Japanese (日本語)"
+            "zh" -> "Chinese (中文)"
             else -> "German (Deutsch)"
         }
         val truncated = text.stripHtml().take(10000)
@@ -603,6 +604,7 @@ Regeln:
             "ru" -> "Respond in Russian."
             "ko" -> "Respond in Korean."
             "ja" -> "Respond in Japanese."
+            "zh" -> "Respond in Chinese."
             else -> "Respond in the same language as the conversation."
         }
         val wordsPrompt = if (previousWords.isNotEmpty()) {
@@ -651,6 +653,7 @@ Regeln:
             "ru" -> "Write in Russian. Use the subject prefix \"Re:\" for the reply subject."
             "ko" -> "Write in Korean. Use the subject prefix \"Re:\" for the reply subject."
             "ja" -> "Write in Japanese. Use the subject prefix \"Re:\" for the reply subject."
+            "zh" -> "Write in Chinese. Use the subject prefix \"Re:\" for the reply subject."
             else -> "Write in the same language as the email. Use \"Re:\" as subject prefix."
         }
         val toneInstruction = if (tone == "formal") {
@@ -688,6 +691,7 @@ Regeln:
             "ru" -> "Russian (Русский)"
             "ko" -> "Korean (한국어)"
             "ja" -> "Japanese (日本語)"
+            "zh" -> "Chinese (中文)"
             else -> "the same language as the input"
         }
         // Preserve the paragraph structure of the original email (blank lines between
@@ -697,6 +701,25 @@ Regeln:
             "no introduction, no preamble, no quotes, no explanation. Keep the original line " +
             "breaks, paragraphs and formatting as much as possible: where the input has a blank " +
             "line between paragraphs, the translation must have a blank line there too.\n\n$truncated"
+        generate(prompt, maxOutputToken = 1024)
+    }
+
+    // --- Grammar correction (Grammatik-Korrektur) ---
+
+    /**
+     * Corrects grammar, spelling and punctuation errors in [text] (the message being composed),
+     * keeping the original language, meaning and paragraph structure. Returns only the corrected
+     * text, no preamble. Used by the "grammar check" action on the reply field.
+     */
+    suspend fun correctGrammar(text: String): String = withContext(Dispatchers.IO) {
+        // Preserve the paragraph structure (blank lines between paragraphs) so the corrected text
+        // keeps the same layout as the draft.
+        val truncated = text.htmlToTextPreservingParagraphs().take(8000)
+        val prompt = "Correct all grammar, spelling and punctuation errors in the following text. " +
+            "Keep the original language, the original meaning and the original line breaks and " +
+            "paragraphs (where the input has a blank line between paragraphs, the output must have " +
+            "a blank line there too). Do not translate, do not rewrite or rephrase — only fix errors. " +
+            "Output ONLY the corrected text, no introduction, no preamble, no quotes, no explanation.\n\n$truncated"
         generate(prompt, maxOutputToken = 1024)
     }
 
@@ -717,6 +740,7 @@ Regeln:
             "ru" -> "Russian"
             "ko" -> "Korean"
             "ja" -> "Japanese"
+            "zh" -> "Chinese"
             else -> "the same language as the text"
         }
         val truncated = body.stripHtml().take(3000)
@@ -746,6 +770,7 @@ Regeln:
             "ru" -> "Russian"
             "ko" -> "Korean"
             "ja" -> "Japanese"
+            "zh" -> "Chinese"
             else -> "the same language as the message"
         }
         val truncated = context.stripHtml().take(3000)

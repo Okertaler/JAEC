@@ -48,12 +48,12 @@ import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Label
 import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Merge
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Report
 import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.MarkEmailRead
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -976,9 +976,8 @@ fun ChatListScreen(
                             }
                         }
                         IconButton(onClick = onSettings) {
-                            // Three-dot (overflow) icon instead of a hamburger, so it is not
-                            // confused with the filter icon.
-                            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.settings))
+                            // Gear icon: opens the settings screen.
+                            Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings))
                         }
                     }
                 }
