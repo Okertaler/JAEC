@@ -23,6 +23,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -49,6 +51,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -105,6 +108,8 @@ fun AccountSetupScreen(
         ) {
             var showProviderMenu by remember { mutableStateOf(false) }
             var selectedProvider by remember { mutableStateOf("") }
+            // Toggle to reveal the password on demand (first-time entry is error-prone).
+            var passwordVisible by remember { mutableStateOf(false) }
             Box {
                 Row(
                     modifier = Modifier
@@ -166,6 +171,18 @@ fun AccountSetupScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 modifier = Modifier.fillMaxWidth()
             )
+            // Loading indicator while the Mozilla-Autoconfig lookup runs for an unknown domain.
+            if (uiState.isAutoConfiguring) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.autoconfig_looking_up),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
             OutlinedTextField(
                 value = uiState.imapHost,
                 onValueChange = viewModel::onHostChange,
@@ -180,6 +197,13 @@ fun AccountSetupScreen(
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth()
+            )
+            // Visible provider hint: many users never enabled IMAP/POP3 on the
+            // provider side, which is the most common cause of a failed setup.
+            Text(
+                text = stringResource(R.string.imap_setup_hint),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             OutlinedTextField(
                 value = uiState.smtpHost,
@@ -208,8 +232,18 @@ fun AccountSetupScreen(
                 onValueChange = viewModel::onPasswordChange,
                 label = { Text(stringResource(R.string.password)) },
                 singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
+                visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                trailingIcon = {
+                    IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                        Icon(
+                            imageVector = if (passwordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                            contentDescription = stringResource(
+                                if (passwordVisible) R.string.password_hide else R.string.password_show
+                            )
+                        )
+                    }
+                },
                 modifier = Modifier.fillMaxWidth()
             )
             Text(

@@ -67,12 +67,16 @@
     <string name="email_address">Email address</string>
     <string name="imap_host">IMAP host (e.g. imap.gmail.com)</string>
     <string name="port">Port (default: 993)</string>
+    <string name="imap_setup_hint">Tip: enable IMAP with most providers under \"Email → Settings → Enable POP3/IMAP\".</string>
+    <string name="autoconfig_looking_up">Looking up server settings…</string>
     <string name="smtp_host">SMTP host (optional, for sending)</string>
     <string name="smtp_port">SMTP port (default: 587)</string>
     <string name="username">Username (optional)</string>
     <string name="password">Password</string>
     <string name="select_provider">Select provider</string>
-    <string name="password_app_hint">For two-factor authentication, create an app password with your provider and use it here.</string>
+    <string name="password_app_hint">For two-factor authentication, create an app password with your provider: usually under \"Account → Security → App passwords\".</string>
+    <string name="password_show">Show password</string>
+    <string name="password_hide">Hide password</string>
     <string name="password_confirm">Repeat password</string>
     <string name="password_mismatch">The passwords do not match</string>
     <string name="test_connection">Test connection</string>
@@ -108,7 +112,7 @@
     <string name="help">Help</string>
     <string name="settings_version">Version</string>
     <string name="help_add_account_title">Add an account</string>
-    <string name="help_add_account_text">Tap the plus icon and enter your email address, IMAP host and password. For most providers the port is 993. Use the test button to check the connection before saving.</string>
+    <string name="help_add_account_text">Tap the plus icon and enter your email address – the server settings (IMAP/SMTP host and port) are detected and filled in automatically. Alternatively, pick a provider at the top. The password is hidden; use the eye icon to reveal it. Use the test button to check the connection before saving.\n\nIf it does not work: enable IMAP with your provider (usually \"Email → Settings → Enable POP3/IMAP\") and, with two-factor protection, create an app password (\"Account → Security → App passwords\").</string>
     <string name="help_chats_title">Chats</string>
     <string name="help_chats_text">Each sender appears as a chat, like you know from messenger apps. The bubble shows the subject and the first lines of the message. The first image of a message is shown in its bubble.</string>
     <string name="help_full_email_title">Full email</string>
@@ -563,7 +567,7 @@
     <string name="app_intro_title">About JAEC</string>
     <string name="app_intro_text">JAEC - Just Another Email Client - but it\'s a chat client. It shows your emails as messenger-style chats. Features: multiple IMAP accounts, group chats, favorites, important markers, account colors, auto sync, signature, search, dark mode, voice messages, end-to-end encryption (OpenPGP), and AI (on-device or cloud: spam detection, summaries, reply suggestions), and more.</string>
     <string name="help_quickstart_title">Quick start</string>
-    <string name="help_quickstart_text">Getting started in 6 steps:\n1. Account: Settings → Accounts → add your IMAP account (host, port, username, password). The app auto-detects the provider; use the test button before saving.\n2. Sync: emails are downloaded automatically (interval in Settings → General); pull down in the overview to sync manually.\n3. Signature: Settings → Signature — added to every outgoing email.\n4. AI: Settings → AI — download the on-device model (Gemma) once; summaries, spam/phishing detection, tags and reply suggestions then run locally.\n5. Encryption: Settings → Security — create your OpenPGP key; emails to contacts with a public key are encrypted automatically.\n6. Tags: Settings → Custom tags — define your own tags (name + description); the AI assigns them automatically.</string>
+    <string name="help_quickstart_text">Quick start in 6 steps:\n\n1. Account: Open Settings and tap \"Accounts\". Tap \"Add account\". Enter your email address. The app fills in the server settings automatically. Tap \"Test\". Then tap \"Save\".\n\n2. Sync: The app downloads new emails automatically. You can also download manually: pull down in the overview.\n\n3. Signature: Open Settings and tap \"Signature\". Write your signature. It appears under every outgoing email.\n\n4. AI: Open Settings and tap \"AI\". Download the AI model once. After that, the AI runs on your phone. It summarizes emails, detects spam and suggests replies.\n\n5. Tags: Open Settings and tap \"Custom Tags\". Create your own tags. The AI assigns your emails to these tags.\n\n6. Encryption: Open Settings and tap \"Encryption\". Create an OpenPGP key. Emails to contacts with a key are then encrypted automatically.</string>
     <string name="help_category_about">About JAEC</string>
     <string name="help_category_email">Email &amp; Accounts</string>
     <string name="help_category_encryption">Encryption</string>
@@ -1559,7 +1563,7 @@
     <string name="help_accounts_title">Accounts</string>
     <string name="help_accounts_text">Manage your IMAP/SMTP email accounts. Add, edit, or remove accounts. Each account syncs incoming emails and can be used for sending. Tap the colored dot next to an account to change its color – it is used as the avatar color in the chat list and chat header.</string>
     <string name="help_account_edit_title">Edit Account</string>
-    <string name="help_account_edit_text">Configure IMAP (receive) and SMTP (send) settings for this account. Host, port, encryption, and credentials. Test the connection before saving.</string>
+    <string name="help_account_edit_text">Configure IMAP (receive) and SMTP (send) settings for this account. Host, port, encryption, and credentials. Test the connection before saving.\n\nTip: server settings are filled in automatically as soon as you type an email address (e.g. @gmail.com → Gmail) or pick a provider.\n\nIf the connection fails, enable IMAP with your provider: usually under \"Email → Settings → Enable POP3/IMAP\". With two-factor authentication enabled you need an app password: \"Account → Security → App passwords\".</string>
     <string name="secure_tab_scan">Scan</string>
     <string name="secure_scan_hint">Point your camera at the other person\'s QR code to import their public key</string>
     <string name="secure_scan_button">Scan QR Code</string>

@@ -6,8 +6,11 @@ import androidx.lifecycle.viewModelScope
 import com.mailchat.R
 import com.mailchat.data.model.EmailAccount
 import com.mailchat.data.repository.AccountRepository
+import com.mailchat.network.AutoConfig
 import com.mailchat.network.ImapService
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,7 +23,10 @@ data class MailProvider(
     val imapHost: String,
     val imapPort: Int,
     val smtpHost: String,
-    val smtpPort: Int
+    val smtpPort: Int,
+    // Email domains that belong to this provider. Used to auto-fill the server
+    // settings as soon as the user types a matching email address.
+    val domains: List<String> = emptyList()
 )
 
 data class AccountSetupUiState(
@@ -43,7 +49,13 @@ data class AccountSetupUiState(
     val availableFolders: List<String> = emptyList(),
     val selectedFolders: Set<String> = emptySet(),
     val isLoadingFolders: Boolean = false,
-    val showFolderPicker: Boolean = false
+    val showFolderPicker: Boolean = false,
+    // Name of the provider whose server settings were auto-filled (from the email
+    // domain or the provider dropdown). Empty means the user owns the host fields
+    // (typed or edited manually), so auto-fill must not overwrite them.
+    val autoFilledProvider: String = "",
+    // True while the Mozilla-Autoconfig lookup for an unknown domain is running.
+    val isAutoConfiguring: Boolean = false
 )
 
 @HiltViewModel
@@ -59,6 +71,9 @@ class AccountSetupViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(AccountSetupUiState(editingAccountId = editingAccountId))
     val uiState: StateFlow<AccountSetupUiState> = _uiState.asStateFlow()
+
+    // Debounced job for the Mozilla-Autoconfig lookup (cancelled on every keystroke).
+    private var autoConfigJob: Job? = null
 
     init {
         if (editingAccountId != -1L) {
@@ -136,8 +151,66 @@ class AccountSetupViewModel @Inject constructor(
     fun dismissFolderPicker() = _uiState.update { it.copy(showFolderPicker = false) }
 
     fun onDisplayNameChange(value: String) = _uiState.update { it.copy(displayName = value) }
-    fun onEmailChange(value: String) = _uiState.update { it.copy(emailAddress = value) }
-    fun onHostChange(value: String) = _uiState.update { it.copy(imapHost = value) }
+
+    fun onEmailChange(value: String) {
+        _uiState.update { it.copy(emailAddress = value) }
+
+        val domain = value.substringAfter('@', "").lowercase().trim()
+        val tld = domain.substringAfterLast('.', "")
+        // Only look things up once the address looks complete (domain + TLD >= 2 chars).
+        val domainLooksComplete = domain.contains('.') && tld.length >= 2
+
+        // Cancel any pending lookup; a fresh email change restarts it.
+        autoConfigJob?.cancel()
+        if (!domainLooksComplete) return
+
+        // 1) Known provider? Fill synchronously — no network needed.
+        val provider = providerForEmailDomain(value)
+        if (provider != null) {
+            fillFromProvider(provider.name, provider.imapHost, provider.imapPort, provider.smtpHost, provider.smtpPort)
+            return
+        }
+
+        // 2) Unknown domain → debounced Mozilla-Autoconfig lookup, heuristic as fallback.
+        autoConfigJob = viewModelScope.launch {
+            delay(600)
+            // Re-read state: the user may have typed a host manually during the delay.
+            val state = _uiState.value
+            if (state.autoFilledProvider.isEmpty() && state.imapHost.isNotBlank()) return@launch
+            _uiState.update { it.copy(isAutoConfiguring = true) }
+            try {
+                val result = AutoConfig.lookup(domain)
+                if (result != null) {
+                    fillFromProvider("auto", result.imapHost, result.imapPort, result.smtpHost, result.smtpPort)
+                } else {
+                    // 3) Heuristic fallback: imap.<domain> / smtp.<domain>.
+                    fillFromProvider("auto", "imap.$domain", 993, "smtp.$domain", 587)
+                }
+            } finally {
+                _uiState.update { it.copy(isAutoConfiguring = false) }
+            }
+        }
+    }
+
+    /**
+     * Fills the server fields, but only while they are still "ours" (blank or previously
+     * auto-filled). Once the user edits a host manually, auto-fill stops overwriting it.
+     */
+    private fun fillFromProvider(marker: String, imapHost: String, imapPort: Int, smtpHost: String, smtpPort: Int) {
+        _uiState.update { state ->
+            val userOwnsHost = state.autoFilledProvider.isEmpty() && state.imapHost.isNotBlank()
+            if (userOwnsHost) return@update state
+            state.copy(
+                imapHost = imapHost,
+                imapPort = imapPort.toString(),
+                smtpHost = smtpHost,
+                smtpPort = smtpPort.toString(),
+                autoFilledProvider = marker
+            )
+        }
+    }
+
+    fun onHostChange(value: String) = _uiState.update { it.copy(imapHost = value, autoFilledProvider = "") }
     fun onPortChange(value: String) = _uiState.update { it.copy(imapPort = value) }
     fun onSmtpHostChange(value: String) = _uiState.update { it.copy(smtpHost = value) }
     fun onSmtpPortChange(value: String) = _uiState.update { it.copy(smtpPort = value) }
@@ -151,7 +224,8 @@ class AccountSetupViewModel @Inject constructor(
                 imapHost = provider.imapHost,
                 imapPort = provider.imapPort.toString(),
                 smtpHost = provider.smtpHost,
-                smtpPort = provider.smtpPort.toString()
+                smtpPort = provider.smtpPort.toString(),
+                autoFilledProvider = provider.name
             )
         }
     }
@@ -271,13 +345,27 @@ class AccountSetupViewModel @Inject constructor(
 
     companion object {
         val PROVIDERS = listOf(
-            MailProvider("Gmail", "imap.gmail.com", 993, "smtp.gmail.com", 587),
-            MailProvider("Outlook / Hotmail", "outlook.office365.com", 993, "smtp-mail.outlook.com", 587),
-            MailProvider("Web.de", "imap.web.de", 993, "smtp.web.de", 587),
-            MailProvider("GMX", "imap.gmx.net", 993, "mail.gmx.net", 465),
-            MailProvider("T-Online", "imap.t-online.de", 993, "smtp.t-online.de", 587),
-            MailProvider("Freenet", "imap.freenet.de", 993, "smtp.freenet.de", 587),
-            MailProvider("Yahoo", "imap.mail.yahoo.com", 993, "smtp.mail.yahoo.com", 587)
+            MailProvider("Gmail", "imap.gmail.com", 993, "smtp.gmail.com", 587,
+                domains = listOf("gmail.com", "googlemail.com")),
+            MailProvider("Outlook / Hotmail", "outlook.office365.com", 993, "smtp-mail.outlook.com", 587,
+                domains = listOf("outlook.com", "outlook.de", "hotmail.com", "hotmail.de", "live.com", "live.de", "msn.com")),
+            MailProvider("Web.de", "imap.web.de", 993, "smtp.web.de", 587,
+                domains = listOf("web.de")),
+            MailProvider("GMX", "imap.gmx.net", 993, "mail.gmx.net", 465,
+                domains = listOf("gmx.net", "gmx.de", "gmx.at", "gmx.ch")),
+            MailProvider("T-Online", "imap.t-online.de", 993, "smtp.t-online.de", 587,
+                domains = listOf("t-online.de")),
+            MailProvider("Freenet", "imap.freenet.de", 993, "smtp.freenet.de", 587,
+                domains = listOf("freenet.de")),
+            MailProvider("Yahoo", "imap.mail.yahoo.com", 993, "smtp.mail.yahoo.com", 587,
+                domains = listOf("yahoo.com", "yahoo.de"))
         )
+
+        /** Returns the provider that owns the domain of the given email address, or null. */
+        fun providerForEmailDomain(email: String): MailProvider? {
+            val domain = email.substringAfter('@', "").lowercase().trim()
+            if (domain.isBlank()) return null
+            return PROVIDERS.find { provider -> provider.domains.any { it == domain } }
+        }
     }
 }

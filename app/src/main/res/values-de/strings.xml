@@ -67,12 +67,16 @@
     <string name="email_address">E-Mail-Adresse</string>
     <string name="imap_host">IMAP-Host (z.B. imap.gmail.com)</string>
     <string name="port">Port (Standard: 993)</string>
+    <string name="imap_setup_hint">Tipp: IMAP bei den meisten Providern unter „E-Mail → Einstellungen → POP3/IMAP aktivieren“.</string>
+    <string name="autoconfig_looking_up">Server-Einstellungen werden ermittelt…</string>
     <string name="smtp_host">SMTP-Host (optional, zum Senden)</string>
     <string name="smtp_port">SMTP-Port (Standard: 587)</string>
     <string name="username">Benutzername (optional)</string>
     <string name="password">Passwort</string>
     <string name="select_provider">Provider auswählen</string>
-    <string name="password_app_hint">Bei Zweifaktorauthentifizierung bitte App-Passwort beim Provider erstellen und hier nutzen.</string>
+    <string name="password_app_hint">Bei Zweifaktorauthentifizierung bitte App-Passwort erstellen: beim Provider unter „Konto → Sicherheit → Appkennwörter verwalten“ (bzw. „App-Passwörter“).</string>
+    <string name="password_show">Passwort anzeigen</string>
+    <string name="password_hide">Passwort verbergen</string>
     <string name="password_confirm">Passwort wiederholen</string>
     <string name="password_mismatch">Die Passwörter stimmen nicht überein</string>
     <string name="test_connection">Verbindung testen</string>
@@ -108,7 +112,7 @@
     <string name="help">Hilfe</string>
     <string name="settings_version">Version</string>
     <string name="help_add_account_title">Konto hinzufügen</string>
-    <string name="help_add_account_text">Tippe auf das Plus-Symbol und gib deine E-Mail-Adresse, den IMAP-Host und das Passwort ein. Bei den meisten Anbietern ist der Port 993. Mit dem Test-Button kannst du die Verbindung vor dem Speichern prüfen.</string>
+    <string name="help_add_account_text">Tippe auf das Plus-Symbol und gib deine E-Mail-Adresse ein – die Server-Einstellungen (IMAP/SMTP-Host und Port) werden automatisch erkannt und eingetragen. Alternativ wählst du oben einen Provider aus. Das Passwort ist verdeckt; über das Augensymbol machst du es sichtbar. Mit dem Test-Button prüfst du die Verbindung vor dem Speichern.\n\nFalls es nicht klappt: Aktiviere IMAP bei deinem Provider (meist „E-Mail → Einstellungen → POP3/IMAP aktivieren“) und erstelle bei Zweifaktor-Schutz ein App-Passwort („Konto → Sicherheit → Appkennwörter verwalten“).</string>
     <string name="help_chats_title">Chats</string>
     <string name="help_chats_text">Jeder Absender erscheint als Chat, so wie du es von Messenger-Apps kennst. Die Blase zeigt den Betreff und die ersten Zeilen der Nachricht. Das erste Bild einer Nachricht wird in ihrer Blase angezeigt.</string>
     <string name="help_full_email_title">Ganze E-Mail</string>
@@ -563,7 +567,7 @@
     <string name="app_intro_title">Über JAEC</string>
     <string name="app_intro_text">JAEC - Just Another Email Client - but it\'s a chat client. Es zeigt deine E-Mails als Messenger-artige Chats an. Features: mehrere IMAP-Konten, Gruppenchats, Favoriten, wichtige Marker, Kontofarben, Auto-Sync, Signatur, Suche, Dark Mode, Sprachnachrichten, Ende-zu-Ende-Verschlüsselung (OpenPGP) und KI (On-Device oder Cloud: Spam-Erkennung, Zusammenfassungen, Antwortvorschläge) und mehr.</string>
     <string name="help_quickstart_title">Kurzanleitung</string>
-    <string name="help_quickstart_text">Schnellstart in 6 Schritten:\n1. Konto: Einstellungen → Konten → IMAP-Konto hinzufügen (Host, Port, Benutzer, Passwort). Die App erkennt den Provider automatisch; vor dem Speichern den Test-Button nutzen.\n2. Sync: E-Mails werden automatisch geladen (Intervall in Einstellungen → Allgemein); in der Übersicht nach unten ziehen für manuellen Sync.\n3. Signatur: Einstellungen → Signatur — wird jeder ausgehenden E-Mail hinzugefügt.\n4. KI: Einstellungen → KI — das lokale Modell (Gemma) einmal herunterladen; danach laufen Zusammenfassungen, Spam-/Phishing-Erkennung, Tags und Antwortvorschläge lokal.\n5. Verschlüsselung: Einstellungen → Sicherheit — OpenPGP-Schlüssel erstellen; E-Mails an Kontakte mit öffentlichem Schlüssel werden automatisch verschlüsselt.\n6. Tags: Einstellungen → Eigene Tags — eigene Tags definieren (Name + Beschreibung); die KI ordnet sie automatisch zu.</string>
+    <string name="help_quickstart_text">Schnellstart in 6 Schritten:\n\n1. Konto: Öffne Einstellungen und tippe auf „Konten". Tippe auf „Konto hinzufügen". Gib deine E-Mail-Adresse ein. Die App trägt die Server-Daten automatisch ein. Tippe auf „Testen". Dann auf „Speichern".\n\n2. Sync: Die App lädt neue E-Mails automatisch. Du kannst auch selbst laden: Ziehe in der Übersicht nach unten.\n\n3. Signatur: Öffne Einstellungen und tippe auf „Signatur". Schreibe deine Signatur. Sie steht unter jeder ausgehenden E-Mail.\n\n4. KI: Öffne Einstellungen und tippe auf „KI". Lade das KI-Modell einmal herunter. Danach arbeitet die KI auf deinem Handy. Sie fasst E-Mails zusammen, erkennt Spam und schlägt Antworten vor.\n\n5. Tags: Öffne Einstellungen und tippe auf „Eigene Tags". Lege eigene Tags an. Die KI ordnet deine E-Mails diesen Tags zu.\n\n6. Verschlüsselung: Öffne Einstellungen und tippe auf „Verschlüsselung". Erstelle einen OpenPGP-Schlüssel. E-Mails an Kontakte mit Schlüssel werden dann automatisch verschlüsselt.</string>
     <string name="help_category_about">Über JAEC</string>
     <string name="help_category_email">E-Mail &amp; Konten</string>
     <string name="help_category_encryption">Verschlüsselung</string>
@@ -1559,7 +1563,7 @@
     <string name="help_accounts_title">Konten</string>
     <string name="help_accounts_text">Verwalte deine IMAP/SMTP-E-Mail-Konten. Konten hinzufügen, bearbeiten oder entfernen. Jedes Konto synchronisiert eingehende E-Mails und kann zum Senden verwendet werden. Tippe auf den farbigen Punkt neben einem Konto, um dessen Farbe zu ändern – sie wird als Avatar-Farbe in der Chat-Liste und im Chat-Header angezeigt.</string>
     <string name="help_account_edit_title">Konto bearbeiten</string>
-    <string name="help_account_edit_text">Konfiguriere IMAP (Empfang) und SMTP (Versand) für dieses Konto. Host, Port, Verschlüsselung und Zugangsdaten. Verbinde die Verbindung vor dem Speichern.</string>
+    <string name="help_account_edit_text">Konfiguriere IMAP (Empfang) und SMTP (Versand) für dieses Konto. Host, Port, Verschlüsselung und Zugangsdaten. Teste die Verbindung vor dem Speichern.\n\nTipp: Die Server-Einstellungen werden automatisch übernommen, sobald du eine E-Mail-Adresse tippst (z. B. @gmail.com → Gmail) oder einen Provider wählst.\n\nFalls die Verbindung fehlschlägt, aktiviere IMAP bei deinem Provider: meist unter „E-Mail → Einstellungen → POP3/IMAP aktivieren“. Bei aktivierter Zweifaktorauthentifizierung brauchst du ein App-Passwort: „Konto → Sicherheit → Appkennwörter verwalten“.</string>
     <string name="secure_tab_scan">Scannen</string>
     <string name="secure_scan_hint">Richte deine Kamera auf den QR-Code der anderen Person, um ihren öffentlichen Schlüssel zu importieren</string>
     <string name="secure_scan_button">QR-Code scannen</string>
