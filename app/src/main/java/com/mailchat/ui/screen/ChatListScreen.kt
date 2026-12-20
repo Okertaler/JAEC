@@ -1116,11 +1116,14 @@ fun ChatListScreen(
                 }
             }
             // Pull-to-refresh: dragging the list down starts a manual sync (in addition to the
-            // refresh button in the top bar). The indicator reflects the running sync.
+            // refresh button in the top bar). No separate pull indicator is drawn (empty
+            // indicator) — the spinning refresh button in the top bar is the only feedback.
+            // PullToRefreshBox never offsets the content, so an empty indicator leaves no gap.
             PullToRefreshBox(
                 isRefreshing = uiState.isSyncing,
                 onRefresh = { viewModel.syncAll() },
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize(),
+                indicator = {}
             ) {
                 if (uiState.chats.isEmpty() && !uiState.isSyncing) {
                     EmptyState(
