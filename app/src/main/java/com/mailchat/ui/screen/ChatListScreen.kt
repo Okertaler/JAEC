@@ -87,6 +87,7 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -1114,7 +1115,13 @@ fun ChatListScreen(
                     )
                 }
             }
-            Box(modifier = Modifier.fillMaxSize()) {
+            // Pull-to-refresh: dragging the list down starts a manual sync (in addition to the
+            // refresh button in the top bar). The indicator reflects the running sync.
+            PullToRefreshBox(
+                isRefreshing = uiState.isSyncing,
+                onRefresh = { viewModel.syncAll() },
+                modifier = Modifier.fillMaxSize()
+            ) {
                 if (uiState.chats.isEmpty() && !uiState.isSyncing) {
                     EmptyState(
                         onAddAccount = onAccountSetup,

@@ -273,6 +273,8 @@ class ChatListViewModel @Inject constructor(
     }
 
     fun syncAll() {
+        // Prevent re-entrant syncs (e.g. pull-to-refresh while a sync is already running).
+        if (_uiState.value.isSyncing) return
         viewModelScope.launch {
             _uiState.update { it.copy(isSyncing = true, error = null, syncProgress = null) }
             val accounts = accountRepository.getAllAccounts().first()
