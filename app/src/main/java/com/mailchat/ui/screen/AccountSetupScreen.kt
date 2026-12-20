@@ -37,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -171,13 +172,28 @@ fun AccountSetupScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 modifier = Modifier.fillMaxWidth()
             )
-            // Hint: the server settings are auto-detected from the email domain (Mozilla
-            // Autoconfig + heuristic fallback), so users know the fields fill themselves.
-            if (uiState.emailAddress.isNotBlank()) {
-                Text(
-                    text = stringResource(R.string.autoconfig_hint),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+            // Master switch for the automatic server detection (default: OFF). While off,
+            // typing the email does nothing automatically — the host fields must be filled
+            // manually or via the provider dropdown. While on, the fields fill themselves
+            // from the email domain (known providers, Mozilla Autoconfig, heuristic fallback).
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.auto_detect_toggle),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(
+                        text = stringResource(R.string.auto_detect_toggle_desc),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = uiState.autoDetectEnabled,
+                    onCheckedChange = viewModel::onAutoDetectToggled
                 )
             }
             // Loading indicator while the Mozilla-Autoconfig lookup runs for an unknown domain.

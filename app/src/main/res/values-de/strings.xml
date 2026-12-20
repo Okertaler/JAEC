@@ -69,7 +69,8 @@
     <string name="port">Port (Standard: 993)</string>
     <string name="imap_setup_hint">Tipp: IMAP bei den meisten Providern unter „E-Mail → Einstellungen → POP3/IMAP aktivieren“.</string>
     <string name="autoconfig_looking_up">Server-Einstellungen werden ermittelt…</string>
-    <string name="autoconfig_hint">Die Server-Einstellungen werden automatisch aus der E-Mail-Adresse ermittelt. Du kannst sie danach manuell anpassen.</string>
+    <string name="auto_detect_toggle">Server-Einstellungen automatisch ermitteln</string>
+    <string name="auto_detect_toggle_desc">Die IMAP/SMTP-Server werden aus der E-Mail-Adresse ermittelt. Du kannst die Felder danach manuell anpassen.</string>
     <string name="smtp_host">SMTP-Host (optional, zum Senden)</string>
     <string name="smtp_port">SMTP-Port (Standard: 587)</string>
     <string name="username">Benutzername (optional)</string>

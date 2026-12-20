@@ -55,7 +55,11 @@ data class AccountSetupUiState(
     // (typed or edited manually), so auto-fill must not overwrite them.
     val autoFilledProvider: String = "",
     // True while the Mozilla-Autoconfig lookup for an unknown domain is running.
-    val isAutoConfiguring: Boolean = false
+    val isAutoConfiguring: Boolean = false,
+    // Master switch for the automatic server detection (known-provider fill + Mozilla
+    // Autoconfig + heuristic fallback). Default OFF: typing the email does nothing
+    // automatically until the user opts in.
+    val autoDetectEnabled: Boolean = false
 )
 
 @HiltViewModel
@@ -154,7 +158,33 @@ class AccountSetupViewModel @Inject constructor(
 
     fun onEmailChange(value: String) {
         _uiState.update { it.copy(emailAddress = value) }
+        runAutoDetect()
+    }
 
+    /**
+     * Toggles the "auto-detect server settings" switch (default: off). When turned on, the
+     * detection runs immediately for the already-entered email address; when turned off, any
+     * pending lookup is cancelled.
+     */
+    fun onAutoDetectToggled(enabled: Boolean) {
+        _uiState.update { it.copy(autoDetectEnabled = enabled) }
+        if (enabled) {
+            runAutoDetect()
+        } else {
+            autoConfigJob?.cancel()
+            _uiState.update { it.copy(isAutoConfiguring = false) }
+        }
+    }
+
+    /**
+     * Auto-detects the server settings from the email domain, but only while the
+     * "auto-detect" switch is on. Known providers are filled synchronously (no network);
+     * unknown domains trigger a debounced Mozilla-Autoconfig lookup with a heuristic fallback.
+     */
+    private fun runAutoDetect() {
+        if (!_uiState.value.autoDetectEnabled) return
+
+        val value = _uiState.value.emailAddress
         val domain = value.substringAfter('@', "").lowercase().trim()
         val tld = domain.substringAfterLast('.', "")
         // Only look things up once the address looks complete (domain + TLD >= 2 chars).
@@ -174,8 +204,9 @@ class AccountSetupViewModel @Inject constructor(
         // 2) Unknown domain → debounced Mozilla-Autoconfig lookup, heuristic as fallback.
         autoConfigJob = viewModelScope.launch {
             delay(600)
-            // Re-read state: the user may have typed a host manually during the delay.
+            // Re-read state: the user may have typed a host manually or turned the switch off.
             val state = _uiState.value
+            if (!state.autoDetectEnabled) return@launch
             if (state.autoFilledProvider.isEmpty() && state.imapHost.isNotBlank()) return@launch
             _uiState.update { it.copy(isAutoConfiguring = true) }
             try {
