@@ -21,14 +21,14 @@ JAEC – Just Another Email Client – but it's a chat client.
 
 In der Play Console unter **Release → What's new** eintragen.
 
-### Englisch (456 Zeichen)
+### Englisch (350 Zeichen)
 ```
-New: spell check (German + English) marks errors in the message field and subject, suggestions on tap (on by default, Settings → General). New: AI button menu: AI reply, AI appointment, AI tasks & to-dos, grammar check, AI translate; Chinese as translation language. Improved: notifications (up to 10 individual with quick reply, 11+ as summary); settings tiles paler, General pink; gear icon instead of three dots. Fixed: appointment polls in group chats.
+New: simplified account setup – password visibility toggle, server settings auto-detected via an opt-in switch (default off), IMAP tip, quick start. New: download progress bar and pull-to-refresh in the overview. Improved: spell check now also in the forward dialog. Changed: app is now open source (GPL v3); privacy policy and license pages updated.
 ```
 
-### Deutsch (492 Zeichen)
+### Deutsch (384 Zeichen)
 ```
-Neu: Rechtschreibprüfung (Deutsch + Englisch) markiert Fehler im Nachrichtenfeld und Betreff, Vorschläge per Tippen (Standard an, Einstellungen → Allgemein). Neu: KI-Button-Menü: KI-Antwort, KI-Termin, KI-Aufgaben & To-dos, Grammatik-Prüfung, KI-Übersetzen; Chinesisch als Übersetzungssprache. Verbessert: Benachrichtigungen (bis 10 einzeln mit Quick-Antwort, ab 11 Zusammenfassung); Settings-Kacheln blass, Allgemein pink; Zahnrad statt Drei-Punkte. Behoben: Termin-Umfragen in Gruppenchats.
+Neu: vereinfachte Kontoeinrichtung – Passwort ein-/ausblenden, Server-Einstellungen per Schalter automatisch ermitteln (Standard aus), IMAP-Tipp, Kurzanleitung. Neu: Ladebalken beim E-Mail-Download und Pull-to-Refresh in der Übersicht. Verbessert: Rechtschreibprüfung auch im Weiterleitungs-Dialog. Geändert: App jetzt Open Source (GPL v3); Datenschutz- und Lizenzseiten aktualisiert.
 ```
 
 > Hinweis: In der Play Console unter **Release → What's new** wird der Text **ohne** die `<de-DE>`/`<en-GB>`-Tags eingetragen (die Tags sind nur für `version.md` im Repo). Pro Sprache ein eigener Eintrag, jeweils ≤ 500 Zeichen.
@@ -289,7 +289,7 @@ Die Play Console verlangt eine **öffentliche Privacy-Policy-URL**.
 - ✅ Release-AAB: `app/build/outputs/bundle/release/app-release.aab` (signiert)
 - ✅ Source: `https://github.com/Okertaler/JAEC`
 - ✅ Legal-Dokumente: in der App + `legal/`-Ordner
-- ✅ Version: 3.8 (versionCode 101, targetSdk 36 / Android 16)
+- ✅ Version: 3.10 (versionCode 103, targetSdk 36 / Android 16)
 
 ---
 

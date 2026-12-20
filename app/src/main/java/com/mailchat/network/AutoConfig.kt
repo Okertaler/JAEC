@@ -1,5 +1,6 @@
 package com.mailchat.network
 
+import com.mailchat.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.w3c.dom.Document
@@ -59,7 +60,7 @@ object AutoConfig {
                 readTimeout = READ_TIMEOUT_MS
                 requestMethod = "GET"
                 instanceFollowRedirects = true
-                setRequestProperty("User-Agent", "JAEC/3.9 (Autoconfig)")
+                setRequestProperty("User-Agent", "JAEC/${BuildConfig.VERSION_NAME} (Autoconfig)")
             }
             if (conn.responseCode != HttpURLConnection.HTTP_OK) return null
             val doc = parseSecure(conn.inputStream) ?: return null
