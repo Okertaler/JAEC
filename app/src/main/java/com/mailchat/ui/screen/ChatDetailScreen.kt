@@ -4142,12 +4142,14 @@ fun ChatDetailScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                    // Rich-text editor for the forward note (same as reply / reply-all).
+                    // Rich-text editor for the forward note (same as reply / reply-all),
+                    // including the in-app spell check when enabled in settings.
                     com.mailchat.ui.component.RichTextEditor(
                         initialHtml = forwardText,
                         onHtmlChange = { forwardText = it },
                         modifier = Modifier.fillMaxWidth(),
-                        placeholder = stringResource(R.string.message)
+                        placeholder = stringResource(R.string.message),
+                        spellCheck = com.mailchat.util.SettingsUtils.getSpellCheckEnabled(LocalContext.current)
                     )
                     val fwdAttachments = uiState.attachmentsByMessage[msg.id].orEmpty()
                     if (fwdAttachments.isNotEmpty()) {
