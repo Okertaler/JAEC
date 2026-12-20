@@ -171,6 +171,15 @@ fun AccountSetupScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 modifier = Modifier.fillMaxWidth()
             )
+            // Hint: the server settings are auto-detected from the email domain (Mozilla
+            // Autoconfig + heuristic fallback), so users know the fields fill themselves.
+            if (uiState.emailAddress.isNotBlank()) {
+                Text(
+                    text = stringResource(R.string.autoconfig_hint),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             // Loading indicator while the Mozilla-Autoconfig lookup runs for an unknown domain.
             if (uiState.isAutoConfiguring) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
