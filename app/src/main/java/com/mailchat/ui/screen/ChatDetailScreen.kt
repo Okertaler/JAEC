@@ -6480,6 +6480,87 @@ private fun PollOrApptView(message: Message, viewModel: ChatDetailViewModel) {
 }
 
 /**
+ * A clean card for a POLL / TERMIN ANSWER email ([Message.isPollAnswer]). Answer emails are
+ * suppressed in the chat (the poll shows its own result), but they can still be opened — e.g. from
+ * the home-screen widget. Instead of the raw body (checkbox lines + the [[appt-answer:...]] /
+ * [[poll-answer:...]] machine marker), this shows the SAME information in a readable form: the
+ * answered poll/appointment title, the chosen option(s) and the optional comment.
+ */
+@Composable
+private fun PollAnswerCard(message: Message, viewModel: ChatDetailViewModel) {
+    val context = LocalContext.current
+    val isGerman = SettingsUtils.isGermanUi(context)
+    val body = message.bodyFull.ifBlank { message.body }
+    // Appointment answer (Ja/Nein/Vielleicht + comment) OR a regular poll answer (options/values).
+    val apptAnswer = AppointmentFormat.parseApptAnswerMarker(body)
+    val pollAnswer = if (apptAnswer == null) {
+        PollFormat.parseAnswerMarker(body) ?: PollFormat.parseAnswerNumMarker(body)
+    } else {
+        null
+    }
+    // The poll being answered (title + option labels). Null while loading / when not found — the
+    // answer rows below still work without it (appointment labels are fixed).
+    var poll by remember { mutableStateOf<com.mailchat.data.model.Poll?>(null) }
+    LaunchedEffect(message.pollId) {
+        if (message.pollId.isNotBlank()) {
+            viewModel.observePollResults(message.pollId).collect { poll = it?.poll }
+        }
+    }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+        poll?.let { p ->
+            val icon = if (p.appointmentMode) "📅" else "📊"
+            Text(
+                "$icon ${p.title}",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.height(10.dp))
+        }
+        when {
+            apptAnswer != null -> {
+                val labels = listOf(
+                    stringResource(R.string.appt_answer_yes),
+                    stringResource(R.string.appt_answer_no),
+                    stringResource(R.string.appt_answer_maybe)
+                )
+                PollAnswerRow("✅", "${if (isGerman) "Antwort" else "Answer"}: ${labels.getOrElse(apptAnswer.choice) { "?" }}")
+                if (apptAnswer.comment.isNotBlank()) {
+                    Spacer(Modifier.height(6.dp))
+                    PollAnswerRow("💬", "${if (isGerman) "Kommentar" else "Comment"}: ${apptAnswer.comment}")
+                }
+            }
+            pollAnswer != null -> {
+                val options = poll?.let { PollFormat.optionsFromJson(it.options) } ?: emptyList()
+                // Prefer the poll's option labels; when the poll isn't loaded (e.g. a cross-account
+                // answer whose poll lives in another account/chat) read the X-marked option texts
+                // straight from the body instead.
+                val selected = if (options.isNotEmpty()) {
+                    pollAnswer.optionIndices.map { idx -> options.getOrElse(idx) { "?${idx + 1}" } }
+                } else {
+                    PollFormat.parseXMarkedOptions(body)
+                }
+                if (selected.isNotEmpty()) {
+                    PollAnswerRow("✅", "${if (isGerman) "Antwort" else "Answer"}: ${selected.joinToString(", ")}")
+                }
+                if (pollAnswer.values.isNotEmpty()) {
+                    PollAnswerRow("🔢", pollAnswer.values.joinToString(", "))
+                }
+            }
+        }
+    }
+}
+
+/** One line of the [PollAnswerCard]: a small icon + the answer text. */
+@Composable
+private fun PollAnswerRow(icon: String, text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(icon, style = MaterialTheme.typography.bodyLarge)
+        Spacer(Modifier.width(8.dp))
+        Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+/**
  * Interactive TERMIN (appointment) view: shows the date/time/location, the Ja/Nein/Vielleicht
  * answer (with an optional comment), the responses (creator: live; recipient: the ASCII result
  * once closed), an "Add to calendar" button (ICS share) and (for the creator) a close button.
@@ -7831,6 +7912,10 @@ private fun FullEmailView(
             }
             if (isPoll) {
                 PollOrApptView(message = message, viewModel = viewModel)
+            } else if (message.isPollAnswer) {
+                // Poll/termin answer email: show a clean card (chosen option + comment) instead of
+                // the raw body with checkbox lines and the machine answer marker.
+                PollAnswerCard(message = message, viewModel = viewModel)
             } else if (isHtml) {
                 AndroidView(
                     factory = { ctx ->
