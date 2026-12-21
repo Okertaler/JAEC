@@ -4157,6 +4157,100 @@ class ChatDetailViewModel @Inject constructor(
     }
 
     /**
+     * Antwortet auf eine eingehende ICS-Einladung (METHOD:REQUEST): sendet eine iTIP-Antwort
+     * (METHOD:REPLY mit PARTSTAT=ACCEPTED/DECLINED/TENTATIVE, RFC 5546) als .ics-Anhang an den
+     * Organisator (oder den Absender). [attachments] sind die Anhänge der Einladungsmail — die
+     * ICS-Einladung wird unter ihnen gesucht und geparst.
+     */
+    fun respondToInvitation(
+        message: Message,
+        attachments: List<com.mailchat.data.model.Attachment>,
+        partStat: com.mailchat.util.IcsParser.PartStat
+    ) {
+        viewModelScope.launch {
+            val chat = _uiState.value.chat ?: return@launch
+            val account = senderAccountFor(chat) ?: return@launch
+            // ICS-Anhang finden und parsen.
+            val icsAtt = attachments.firstOrNull {
+                it.mimeType.contains("calendar", ignoreCase = true) ||
+                    it.fileName.endsWith(".ics", ignoreCase = true)
+            } ?: return@launch
+            val original = try {
+                val content = java.io.File(icsAtt.uri).readText(Charsets.UTF_8)
+                com.mailchat.util.IcsParser.parse(content)?.event ?: return@launch
+            } catch (_: Exception) {
+                return@launch
+            }
+            val isGerman = SettingsUtils.isGermanUi(appContext)
+            val myEmail = account.emailAddress.trim()
+            val replyIcs = com.mailchat.util.IcsParser.buildReply(original, partStat, myEmail)
+            // Antwort-ICS als Temp-Datei schreiben (wird als Anhang gesendet).
+            val replyFile = java.io.File(
+                appContext.cacheDir,
+                "invitation_reply_${System.currentTimeMillis()}.ics"
+            )
+            replyFile.writeText(replyIcs, Charsets.UTF_8)
+
+            val recipient = original.organizerEmail.ifBlank { message.from }
+            val subject = if (message.subject.startsWith("Aw:") || message.subject.startsWith("Re:")) {
+                message.subject
+            } else {
+                (if (isGerman) "Aw: " else "Re: ") + message.subject
+            }
+            val dateInfo = if (original.allDay) {
+                original.startDate
+            } else {
+                "${original.startDate} ${original.startTime}".trim()
+            }
+            val body = when (partStat) {
+                com.mailchat.util.IcsParser.PartStat.ACCEPTED ->
+                    if (isGerman) "Ich sage zu!\n\nTermin: ${original.summary}\nDatum: $dateInfo"
+                    else "I will attend!\n\nEvent: ${original.summary}\nDate: $dateInfo"
+                com.mailchat.util.IcsParser.PartStat.DECLINED ->
+                    if (isGerman) "Ich sage ab.\n\nTermin: ${original.summary}\nDatum: $dateInfo"
+                    else "I cannot attend.\n\nEvent: ${original.summary}\nDate: $dateInfo"
+                else ->
+                    if (isGerman) "Ich sage vielleicht zu.\n\nTermin: ${original.summary}\nDatum: $dateInfo"
+                    else "Tentatively maybe.\n\nEvent: ${original.summary}\nDate: $dateInfo"
+            }
+            _uiState.update { it.copy(isSending = true, sendError = null) }
+            try {
+                val sentMessageId = smtpService.sendEmail(
+                    account = account,
+                    to = recipient,
+                    subject = subject,
+                    body = body,
+                    attachments = listOf(replyFile),
+                    bodyFormat = com.mailchat.network.BodyFormat.PLAIN
+                )
+                val sent = Message(
+                    chatId = chat.id,
+                    accountId = account.id,
+                    from = myEmail,
+                    subject = subject,
+                    body = body,
+                    bodyFull = body,
+                    timestamp = System.currentTimeMillis(),
+                    isRead = true,
+                    isIncoming = false,
+                    messageId = sentMessageId
+                )
+                messageRepository.insertMessage(sent)
+                chatRepository.updateChat(
+                    chat.copy(
+                        lastMessageTimestamp = System.currentTimeMillis(),
+                        lastMessageBody = body,
+                        lastMessageSubject = subject
+                    )
+                )
+                _uiState.update { it.copy(isSending = false) }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isSending = false, sendError = e.message) }
+            }
+        }
+    }
+
+    /**
      * Shares the appointment as an ICS file (via the Android share sheet) so the user can add it
      * to their own calendar ("In Kalender übernehmen").
      */

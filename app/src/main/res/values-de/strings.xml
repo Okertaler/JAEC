@@ -329,6 +329,9 @@
     <string name="appt_answer_maybe">Vielleicht</string>
     <string name="appt_comment_label">Kommentar (optional)</string>
     <string name="appt_send_answer">Antwort senden</string>
+    <string name="invitation_accept">Annehmen</string>
+    <string name="invitation_decline">Ablehnen</string>
+    <string name="invitation_maybe">Vielleicht</string>
     <string name="appt_close">Terminabfrage beenden</string>
     <string name="appt_calendar">In Kalender übernehmen</string>
     <string name="calendar_share_chooser">In Kalender übernehmen</string>

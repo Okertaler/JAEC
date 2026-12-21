@@ -6575,21 +6575,7 @@ private fun AppointmentView(message: Message, viewModel: ChatDetailViewModel) {
 
         if (isOpen) {
             Spacer(Modifier.height(16.dp))
-            // Ja / Nein / Vielleicht (single choice).
-            for (i in choiceLabels.indices) {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    RadioButton(
-                        selected = selectedChoice == i,
-                        onClick = { selectedChoice = i }
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(choiceLabels[i], style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                }
-            }
-            Spacer(Modifier.height(8.dp))
+            // Optional comment.
             OutlinedTextField(
                 value = comment,
                 onValueChange = { comment = it },
@@ -6598,14 +6584,33 @@ private fun AppointmentView(message: Message, viewModel: ChatDetailViewModel) {
                 modifier = Modifier.fillMaxWidth().keepVisibleOnIme()
             )
             Spacer(Modifier.height(12.dp))
-            Button(
-                onClick = {
-                    val choice = selectedChoice ?: return@Button
-                    viewModel.answerAppointment(pollId, choice, comment.trim())
-                },
-                enabled = selectedChoice != null && !uiStateIsSending(viewModel)
-            ) {
-                Text(stringResource(R.string.appt_send_answer))
+            // Annehmen / Ablehnen / Vielleicht — direkte Antwort-Buttons (Einladungs-Karten-Stil).
+            // choice: 0=Ja/Annehmen, 1=Nein/Ablehnen, 2=Vielleicht (wie im appt-answer-Marker).
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = { viewModel.answerAppointment(pollId, 0, comment.trim()) },
+                    enabled = !uiStateIsSending(viewModel),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(stringResource(R.string.invitation_accept), maxLines = 1)
+                }
+                OutlinedButton(
+                    onClick = { viewModel.answerAppointment(pollId, 1, comment.trim()) },
+                    enabled = !uiStateIsSending(viewModel),
+                    modifier = Modifier.weight(1f),
+                    colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Text(stringResource(R.string.invitation_decline), maxLines = 1)
+                }
+                OutlinedButton(
+                    onClick = { viewModel.answerAppointment(pollId, 2, comment.trim()) },
+                    enabled = !uiStateIsSending(viewModel),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(stringResource(R.string.invitation_maybe), maxLines = 1)
+                }
             }
         }
 
@@ -7030,6 +7035,21 @@ private fun FullEmailView(
     val isPoll = message.pollId.isNotBlank() && !message.isPollAnswer &&
         PollFormat.parseResultMarker(message.bodyFull.ifBlank { message.body }) == null &&
         AppointmentFormat.parseApptResultMarker(message.bodyFull.ifBlank { message.body }) == null
+    // Eingehende ICS-Einladung (text/calendar-Anhang, METHOD:REQUEST): wird als Einladungskarte
+    // mit Annehmen/Ablehnenshown (sendet eine iTIP-Antwort, RFC 5546).
+    val icsInvitation = remember(attachments, message.isIncoming) {
+        val att = attachments.firstOrNull {
+            it.mimeType.contains("calendar", ignoreCase = true) ||
+                it.fileName.endsWith(".ics", ignoreCase = true)
+        }
+        if (att == null || !message.isIncoming) null else try {
+            val content = java.io.File(att.uri).readText(Charsets.UTF_8)
+            val data = com.mailchat.util.IcsParser.parse(content)
+            if (data != null && data.method == com.mailchat.util.IcsParser.Method.REQUEST &&
+                data.event?.hasDates == true
+            ) data.event else null
+        } catch (_: Exception) { null }
+    }
     val isPhishingEmail = spamCategory == "phishing"
     // The WebView's client is created once (in the AndroidView factory), so it would capture a
     // stale phishing state. rememberUpdatedState keeps a reference that always reads the current
@@ -7777,6 +7797,19 @@ private fun FullEmailView(
                         }
                     }
                 }
+            }
+            if (icsInvitation != null) {
+                com.mailchat.ui.component.InvitationCard(
+                    event = icsInvitation,
+                    isSending = fullEmailUiState.isSending,
+                    onAccept = {
+                        viewModel.respondToInvitation(message, attachments, com.mailchat.util.IcsParser.PartStat.ACCEPTED)
+                    },
+                    onDecline = {
+                        viewModel.respondToInvitation(message, attachments, com.mailchat.util.IcsParser.PartStat.DECLINED)
+                    }
+                )
+                Spacer(Modifier.height(8.dp))
             }
             if (isPoll) {
                 PollOrApptView(message = message, viewModel = viewModel)

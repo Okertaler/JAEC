@@ -329,6 +329,9 @@
     <string name="appt_answer_maybe">Maybe</string>
     <string name="appt_comment_label">Comment (optional)</string>
     <string name="appt_send_answer">Send answer</string>
+    <string name="invitation_accept">Accept</string>
+    <string name="invitation_decline">Decline</string>
+    <string name="invitation_maybe">Maybe</string>
     <string name="appt_close">End appointment poll</string>
     <string name="appt_calendar">Add to calendar</string>
     <string name="calendar_share_chooser">Add to calendar</string>
