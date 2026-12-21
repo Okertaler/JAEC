@@ -7042,13 +7042,26 @@ private fun FullEmailView(
             it.mimeType.contains("calendar", ignoreCase = true) ||
                 it.fileName.endsWith(".ics", ignoreCase = true)
         }
+        // Diagnose: warum wird (keine) Einladungskarte gezeigt? Anzahlen + ICS-Fund loggen.
+        com.mailchat.ai.AppLogger.log(
+            context,
+            "ICS check: msg=${message.id} incoming=${message.isIncoming} atts=${attachments.size} " +
+                "icsAtt=${att?.fileName ?: "NONE"} mime=${att?.mimeType ?: "-"} uri=${att?.uri ?: "-"}"
+        )
         if (att == null || !message.isIncoming) null else try {
             val content = java.io.File(att.uri).readText(Charsets.UTF_8)
             val data = com.mailchat.util.IcsParser.parse(content)
-            if (data != null && data.method == com.mailchat.util.IcsParser.Method.REQUEST &&
+            val ok = data != null && data.method == com.mailchat.util.IcsParser.Method.REQUEST &&
                 data.event?.hasDates == true
-            ) data.event else null
-        } catch (_: Exception) { null }
+            com.mailchat.ai.AppLogger.log(
+                context,
+                "ICS parse: method=${data?.method} hasDates=${data?.event?.hasDates} ok=$ok len=${content.length}"
+            )
+            if (ok) data.event else null
+        } catch (e: Exception) {
+            com.mailchat.ai.AppLogger.log(context, "ICS read/parse FEHLER: ${e.javaClass.simpleName}: ${e.message}")
+            null
+        }
     }
     val isPhishingEmail = spamCategory == "phishing"
     // The WebView's client is created once (in the AndroidView factory), so it would capture a
