@@ -31,6 +31,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Help
@@ -42,6 +43,7 @@ import androidx.compose.material.icons.filled.RotateRight
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Undo
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -55,6 +57,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -72,7 +75,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.mailchat.R
+import com.mailchat.util.AiEngine
 import com.mailchat.util.ImageSaver
+import kotlinx.coroutines.launch
 import java.io.File
 
 /** The shape drawn by a long-press + drag gesture (a quick touch/drag is freehand). */
@@ -310,6 +315,50 @@ fun DrawingScreen(
         ActivityResultContracts.RequestPermission()
     ) { performSave() }
 
+    // ---- AI analysis (handwriting recognition + image description) ----
+    // The composite of the current canvas (background image + strokes) is sent to the on-device
+    // AI (AICore NPU / LiteRT-LM, or the configured API provider). Both results are shown in a
+    // dialog as copyable text.
+    var isAnalyzing by remember { mutableStateOf(false) }
+    var analysisTranscription by remember { mutableStateOf<String?>(null) }
+    var analysisDescription by remember { mutableStateOf<String?>(null) }
+    var analysisError by remember { mutableStateOf<String?>(null) }
+    var showAnalysis by remember { mutableStateOf(false) }
+    val analysisScope = rememberCoroutineScope()
+
+    fun performAiAnalysis() {
+        val layer = drawingLayer
+        if (layer == null) {
+            android.widget.Toast.makeText(
+                context, context.getString(R.string.drawing_ai_empty),
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+        val bmp = compositeBitmap(layer, baseImage) ?: return
+        isAnalyzing = true
+        analysisTranscription = null
+        analysisDescription = null
+        analysisError = null
+        showAnalysis = true
+        analysisScope.launch {
+            try {
+                AiEngine.configureAndInitialize(context)
+                if (!com.mailchat.ai.GeminiService.isEngineReady()) {
+                    throw IllegalStateException(context.getString(R.string.assistant_model_missing))
+                }
+                // Handwriting recognition first, then the description (both fill the dialog
+                // incrementally, so the user sees progress).
+                analysisTranscription = com.mailchat.ai.GeminiService.transcribeImage(bmp)
+                analysisDescription = com.mailchat.ai.GeminiService.describeImage(bmp)
+            } catch (e: Exception) {
+                analysisError = e.message ?: "AI error"
+            } finally {
+                isAnalyzing = false
+            }
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -322,6 +371,9 @@ fun DrawingScreen(
                 actions = {
                     IconButton(onClick = { showHelp = true }) {
                         Icon(Icons.Default.Help, contentDescription = stringResource(R.string.drawing_help))
+                    }
+                    IconButton(onClick = { performAiAnalysis() }, enabled = !isAnalyzing) {
+                        Icon(Icons.Default.AutoAwesome, contentDescription = stringResource(R.string.drawing_ai_analyze))
                     }
                     IconButton(onClick = { undo() }, enabled = canUndo) {
                         Icon(Icons.Default.Undo, contentDescription = stringResource(R.string.drawing_undo))
@@ -631,6 +683,79 @@ fun DrawingScreen(
             confirmButton = {
                 TextButton(onClick = { showHelp = false }) {
                     Text(stringResource(R.string.ok))
+                }
+            }
+        )
+    }
+
+    // AI analysis dialog: shows the handwriting recognition + image description results as
+    // copyable text (progress spinner while the AI is running).
+    if (showAnalysis) {
+        val combinedText = buildString {
+            analysisTranscription?.let {
+                append(context.getString(R.string.drawing_ai_transcription))
+                append(":\n")
+                append(it)
+                append("\n\n")
+            }
+            analysisDescription?.let {
+                append(context.getString(R.string.drawing_ai_description))
+                append(":\n")
+                append(it)
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { if (!isAnalyzing) showAnalysis = false },
+            title = { Text(stringResource(R.string.drawing_ai_analyze)) },
+            text = {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    if (isAnalyzing) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Text(stringResource(R.string.drawing_ai_analyzing))
+                        }
+                        Spacer(Modifier.padding(vertical = 8.dp))
+                    }
+                    analysisError?.let { err ->
+                        Text(
+                            text = context.getString(R.string.drawing_ai_error, err),
+                            color = MaterialTheme.colorScheme.error
+                        )
+                        Spacer(Modifier.padding(vertical = 8.dp))
+                    }
+                    analysisTranscription?.let { t ->
+                        Text(
+                            text = "${context.getString(R.string.drawing_ai_transcription)}:\n$t",
+                            modifier = Modifier.padding(bottom = 12.dp)
+                        )
+                    }
+                    analysisDescription?.let { d ->
+                        Text(text = "${context.getString(R.string.drawing_ai_description)}:\n$d")
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE)
+                                as android.content.ClipboardManager
+                        clipboard.setPrimaryClip(
+                            android.content.ClipData.newPlainText("drawing_ai_analysis", combinedText)
+                        )
+                        android.widget.Toast.makeText(
+                            context, context.getString(R.string.drawing_ai_copied),
+                            android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                    },
+                    enabled = !isAnalyzing && (analysisTranscription != null || analysisDescription != null)
+                ) {
+                    Text(stringResource(R.string.copy))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAnalysis = false }, enabled = !isAnalyzing) {
+                    Text(stringResource(R.string.cancel))
                 }
             }
         )

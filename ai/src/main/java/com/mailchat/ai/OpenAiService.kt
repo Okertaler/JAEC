@@ -83,4 +83,91 @@ object OpenAiService {
                 throw e
             }
         }
+
+    /**
+     * Multimodal chat (vision): sends an image (base64, JPEG/PNG) together with a text prompt.
+     * Used for image analysis (handwriting recognition / image description) when the API
+     * provider is configured. [imageBase64] must NOT include the data-URL prefix.
+     */
+    suspend fun chatWithImage(
+        endpoint: String,
+        apiKey: String,
+        model: String,
+        prompt: String,
+        imageBase64: String,
+        systemPrompt: String = ""
+    ): String =
+        withContext(Dispatchers.IO) {
+            try {
+                val trimmedModel = model.trim()
+                val trimmedEndpoint = endpoint.trim().trimEnd('/')
+                val trimmedKey = apiKey.trim()
+                val url = URL(trimmedEndpoint + "/chat/completions")
+                log("Vision request: $url model=$trimmedModel")
+                val connection = url.openConnection() as HttpURLConnection
+                connection.requestMethod = "POST"
+                connection.connectTimeout = 60000
+                connection.readTimeout = 180000
+                connection.setRequestProperty("Content-Type", "application/json")
+                if (trimmedKey.isNotBlank()) {
+                    connection.setRequestProperty("Authorization", "Bearer $trimmedKey")
+                }
+                connection.doOutput = true
+
+                val contentParts = JSONArray()
+                contentParts.put(
+                    JSONObject()
+                        .put("type", "text")
+                        .put("text", prompt)
+                )
+                contentParts.put(
+                    JSONObject()
+                        .put("type", "image_url")
+                        .put("image_url", JSONObject().put("url", "data:image/jpeg;base64,$imageBase64"))
+                )
+
+                val messages = JSONArray()
+                if (systemPrompt.isNotBlank()) {
+                    messages.put(JSONObject().put("role", "system").put("content", systemPrompt))
+                }
+                messages.put(JSONObject().put("role", "user").put("content", contentParts))
+
+                val body = JSONObject()
+                    .put("model", trimmedModel)
+                    .put("messages", messages)
+                    .put("max_tokens", 2048)
+                    .put("temperature", 0.7)
+                    .toString()
+
+                connection.outputStream.use { it.write(body.toByteArray()) }
+
+                val responseCode = connection.responseCode
+                log("Vision response code: $responseCode")
+                if (responseCode != 200) {
+                    val errorStream = if (responseCode >= 400) connection.errorStream else connection.inputStream
+                    val errorMsg = errorStream?.bufferedReader()?.use { it.readText() } ?: "HTTP $responseCode"
+                    log("ERROR: $errorMsg")
+                    throw Exception(errorMsg.take(200))
+                }
+
+                val response = connection.inputStream.bufferedReader().use { it.readText() }
+                connection.disconnect()
+
+                val json = JSONObject(response)
+                val choices = json.getJSONArray("choices")
+                if (choices.length() == 0) {
+                    log("WARNING: empty choices array")
+                    return@withContext ""
+                }
+                val result = choices.getJSONObject(0)
+                    .getJSONObject("message")
+                    .getString("content")
+                    .trim()
+                log("Vision result (first 80): '${result.take(80)}'")
+                result
+            } catch (e: Exception) {
+                log("Vision FAILED: ${e.message}")
+                throw e
+            }
+        }
 }

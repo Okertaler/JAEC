@@ -1,6 +1,7 @@
 package com.mailchat.ai
 
 import android.content.Context
+import android.graphics.Bitmap
 import com.google.ai.edge.litertlm.Backend
 import com.google.ai.edge.litertlm.Conversation
 import com.google.ai.edge.litertlm.ConversationConfig
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -405,6 +407,92 @@ object GeminiService {
                 throw e
             }
         }
+    }
+
+    /**
+     * Multimodal generation: an image plus a text prompt (handwriting recognition / image
+     * description). Dispatches like [generate]: API provider → OpenAI vision; AICore →
+     * ImagePart (with LiteRT-LM fallback); LiteRT-LM → Content.ImageBytes. The image is
+     * JPEG-compressed (quality 90) before being sent.
+     */
+    private suspend fun generateWithImage(
+        image: Bitmap,
+        prompt: String,
+        systemPrompt: String = "",
+        maxOutputToken: Int = 512
+    ): String {
+        if (provider == PROVIDER_OPENAI) {
+            val base64 = jpegBase64(image)
+            return OpenAiService.chatWithImage(openAiEndpoint, openAiApiKey, openAiModel, prompt, base64, systemPrompt)
+        }
+        // AICore path: system NPU, multimodal (ImagePart). On failure fall back to LiteRT-LM.
+        if (activeBackend == BackendKind.AICORE) {
+            try {
+                return AicoreService.generateWithImage(image, prompt, systemPrompt, maxOutputToken)
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                appContext?.let { AppLogger.log(it, "AICORE image generate failed (${e.message}), falling back to LiteRT-LM (GPU)") }
+                activeBackend = BackendKind.LITERT
+                val ctx = appContext
+                if (ctx != null && currentModelId.isNotEmpty()) {
+                    initLiteRtEngine(ctx, currentModelId, CONTEXT_TOKENS)
+                }
+            }
+        }
+        // Hold the engine lock for the whole generation (the LiteRT engine is not thread-safe).
+        return synchronized(engineLock) {
+            val eng = engine ?: throw IllegalStateException("No AI model loaded")
+            try {
+                val bytes = jpegBytes(image)
+                val config = ConversationConfig(
+                    systemInstruction = com.google.ai.edge.litertlm.Contents.of(systemPrompt),
+                    samplerConfig = SamplerConfig(topK = 40, topP = 0.95, temperature = 0.7),
+                    maxOutputToken = maxOutputToken
+                )
+                eng.createConversation(config).use { conversation ->
+                    val contents = com.google.ai.edge.litertlm.Contents.of(
+                        com.google.ai.edge.litertlm.Content.ImageBytes(bytes),
+                        com.google.ai.edge.litertlm.Content.Text(prompt)
+                    )
+                    val response = conversation.sendMessage(contents)
+                    response.contents.toString()
+                }
+            } catch (e: Exception) {
+                appContext?.let { AppLogger.log(it, "AI image generate error: ${e.message}") }
+                throw e
+            }
+        }
+    }
+
+    /** JPEG-compresses [image] (quality 90) into raw bytes. */
+    private fun jpegBytes(image: Bitmap): ByteArray =
+        ByteArrayOutputStream().use { out ->
+            image.compress(Bitmap.CompressFormat.JPEG, 90, out)
+            out.toByteArray()
+        }
+
+    /** JPEG-compresses [image] (quality 90) and returns it as a base64 string (no line wraps). */
+    private fun jpegBase64(image: Bitmap): String =
+        android.util.Base64.encodeToString(jpegBytes(image), android.util.Base64.NO_WRAP)
+
+    /**
+     * Handwriting recognition (OCR) for an image: transcribes ALL visible text, including
+     * handwriting. Returns the recognized text; when nothing is legible the model replies
+     * with the "(kein Text erkannt)" marker.
+     */
+    suspend fun transcribeImage(image: Bitmap): String = withContext(Dispatchers.IO) {
+        val prompt = "Transcribe ALL text visible in this image, including handwriting. " +
+            "Output ONLY the recognized text, exactly as written. No explanations, no comments, " +
+            "no quotation marks. If no text is recognizable, reply exactly with: (kein Text erkannt)"
+        generateWithImage(image, prompt).trim()
+    }
+
+    /** Image description: a short German description of what the image shows (2-4 sentences). */
+    suspend fun describeImage(image: Bitmap): String = withContext(Dispatchers.IO) {
+        val prompt = "Describe this image in German in 2 to 4 sentences. Say what is shown: " +
+            "content, colors and important details. No introduction, no title — only the description."
+        generateWithImage(image, prompt).trim()
     }
 
     suspend fun summarize(text: String, targetLanguage: String): String = withContext(Dispatchers.IO) {

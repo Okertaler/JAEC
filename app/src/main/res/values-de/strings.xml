@@ -440,9 +440,16 @@
     <string name="drawing_shape_line">Linie</string>
     <string name="drawing_shape_circle">Kreis</string>
     <string name="drawing_help">Hilfe</string>
-    <string name="drawing_help_text">Zeichnen:\n• Schneller Touch und Ziehen: Freihand\n• Antippen: Punkt\n• Lang drücken (still halten) und ziehen: Linie oder Kreis (Form per Button neben dem Bild-Button umschalten)\n• Linie: vom Aufsetzpunkt zum Finger\n• Kreis: Mittelpunkt am Aufsetzpunkt, Radius = Abstand zum Finger\n\nFarben:\n• Farbe antippen: auswählen\n• Gewählte Farbe erneut antippen: Strichstärke wechseln (1 dünn, 2 mittel, 3 dick)\n\nSonstiges:\n• Bild-Button: Bild laden zum Darübermalen\n• Mülleimer-Button: Leinwand leeren\n• Rückgängig / Wiederholen: obere Leiste\n• Dreh-Button (obere Leiste): dreht das geladene Bild 90° nach rechts (deine Striche bleiben an ihrem Platz)\n• Speichern (Disketten-Symbol, obere Leiste): speichert die Zeichnung als PNG im Bilder-Ordner (Pictures/MailChat) und hängt sie an die E-Mail an (bei gesperrten Kontakten nur speichern, nicht anhängen)</string>
+    <string name="drawing_help_text">Zeichnen:\n• Schneller Touch und Ziehen: Freihand\n• Antippen: Punkt\n• Lang drücken (still halten) und ziehen: Linie oder Kreis (Form per Button neben dem Bild-Button umschalten)\n• Linie: vom Aufsetzpunkt zum Finger\n• Kreis: Mittelpunkt am Aufsetzpunkt, Radius = Abstand zum Finger\n\nFarben:\n• Farbe antippen: auswählen\n• Gewählte Farbe erneut antippen: Strichstärke wechseln (1 dünn, 2 mittel, 3 dick)\n\nSonstiges:\n• Bild-Button: Bild laden zum Darübermalen\n• Mülleimer-Button: Leinwand leeren\n• Rückgängig / Wiederholen: obere Leiste\n• Dreh-Button (obere Leiste): dreht das geladene Bild 90° nach rechts (deine Striche bleiben an ihrem Platz)\n• Speichern (Disketten-Symbol, obere Leiste): speichert die Zeichnung als PNG im Bilder-Ordner (Pictures/MailChat) und hängt sie an die E-Mail an (bei gesperrten Kontakten nur speichern, nicht anhängen)\n• KI-Button (Funken-Symbol, obere Leiste): KI-Analyse der Zeichnung — Schrifterkennung + Bildbeschreibung, Ergebnis als kopierbarer Text</string>
     <string name="drawing_saved_to_pictures">Unter Bilder gespeichert</string>
     <string name="drawing_saved">Gespeichert</string>
+    <string name="drawing_ai_analyze">KI-Analyse</string>
+    <string name="drawing_ai_analyzing">KI analysiert das Bild…</string>
+    <string name="drawing_ai_transcription">Schrifterkennung</string>
+    <string name="drawing_ai_description">Bildbeschreibung</string>
+    <string name="drawing_ai_copied">In die Zwischenablage kopiert</string>
+    <string name="drawing_ai_error">KI-Fehler: %1$s</string>
+    <string name="drawing_ai_empty">Zeichnung ist leer — nichts zu analysieren</string>
     <string name="edit_image_drawing">Im Zeichenfenster bearbeiten</string>
     <string name="save">Speichern</string>
     <string name="where_are_you">Wo bist Du?</string>

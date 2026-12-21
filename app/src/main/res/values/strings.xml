@@ -440,9 +440,16 @@
     <string name="drawing_shape_line">Line</string>
     <string name="drawing_shape_circle">Circle</string>
     <string name="drawing_help">Help</string>
-    <string name="drawing_help_text">Drawing:\n• Quick touch and drag: freehand\n• Tap: dot\n• Long press (hold still) and drag: line or circle (toggle the shape with the button next to the image button)\n• Line: from the press point to the finger\n• Circle: center at the press point, radius = distance to the finger\n\nColors:\n• Tap a color to select it\n• Tap the selected color again: cycle the stroke width (1 thin, 2 medium, 3 thick)\n\nOther:\n• Image button: load an image to draw on\n• Trash button: clear the canvas\n• Undo / Redo: top bar\n• Rotate button (top bar): rotate the loaded image 90° clockwise (your strokes stay where they are)\n• Save (floppy icon, top bar): saves the drawing as a PNG to the Pictures folder (Pictures/MailChat) and attaches it to the email being composed (for blocked contacts it is only saved, not attached)</string>
+    <string name="drawing_help_text">Drawing:\n• Quick touch and drag: freehand\n• Tap: dot\n• Long press (hold still) and drag: line or circle (toggle the shape with the button next to the image button)\n• Line: from the press point to the finger\n• Circle: center at the press point, radius = distance to the finger\n\nColors:\n• Tap a color to select it\n• Tap the selected color again: cycle the stroke width (1 thin, 2 medium, 3 thick)\n\nOther:\n• Image button: load an image to draw on\n• Trash button: clear the canvas\n• Undo / Redo: top bar\n• Rotate button (top bar): rotate the loaded image 90° clockwise (your strokes stay where they are)\n• Save (floppy icon, top bar): saves the drawing as a PNG to the Pictures folder (Pictures/MailChat) and attaches it to the email being composed (for blocked contacts it is only saved, not attached)\n• AI button (sparkle icon, top bar): AI analysis of the drawing — handwriting recognition + image description, result as copyable text</string>
     <string name="drawing_saved_to_pictures">Saved to Pictures</string>
     <string name="drawing_saved">Saved</string>
+    <string name="drawing_ai_analyze">AI analysis</string>
+    <string name="drawing_ai_analyzing">AI is analyzing the image…</string>
+    <string name="drawing_ai_transcription">Handwriting recognition</string>
+    <string name="drawing_ai_description">Image description</string>
+    <string name="drawing_ai_copied">Copied to clipboard</string>
+    <string name="drawing_ai_error">AI error: %1$s</string>
+    <string name="drawing_ai_empty">Drawing is empty — nothing to analyze</string>
     <string name="edit_image_drawing">Edit in drawing window</string>
     <string name="save">Save</string>
     <string name="where_are_you">Where are you?</string>

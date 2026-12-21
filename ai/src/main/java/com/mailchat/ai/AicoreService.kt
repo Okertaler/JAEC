@@ -1,8 +1,10 @@
 package com.mailchat.ai
 
+import android.graphics.Bitmap
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.prompt.Generation
 import com.google.mlkit.genai.prompt.GenerativeModel
+import com.google.mlkit.genai.prompt.ImagePart
 import com.google.mlkit.genai.prompt.ModelPreference
 import com.google.mlkit.genai.prompt.ModelReleaseStage
 import com.google.mlkit.genai.prompt.SystemInstruction
@@ -124,6 +126,38 @@ object AicoreService {
                     }
                 } else {
                     generateContentRequest(TextPart(prompt)) {
+                        maxOutputTokens = maxOutTokens
+                        temperature = 0.7f
+                        topK = 40
+                    }
+                }
+                val response = m.generateContent(request)
+                response.candidates.firstOrNull()?.text ?: ""
+            }
+        }
+
+    /**
+     * Runs a single MULTIMODAL generation on AICore: an image plus a text prompt (e.g.
+     * handwriting recognition / image description). [systemPrompt] may be blank. Throws on
+     * quota / BUSY / safety errors so the caller can fall back to the LiteRT-LM engine.
+     */
+    suspend fun generateWithImage(
+        image: Bitmap,
+        prompt: String,
+        systemPrompt: String = "",
+        maxOutTokens: Int = 512
+    ): String =
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                val m = model ?: throw IllegalStateException("AICore not initialized")
+                val request = if (systemPrompt.isNotBlank()) {
+                    generateContentRequest(SystemInstruction(systemPrompt), ImagePart(image), TextPart(prompt)) {
+                        maxOutputTokens = maxOutTokens
+                        temperature = 0.7f
+                        topK = 40
+                    }
+                } else {
+                    generateContentRequest(ImagePart(image), TextPart(prompt)) {
                         maxOutputTokens = maxOutTokens
                         temperature = 0.7f
                         topK = 40
