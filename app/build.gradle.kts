@@ -142,8 +142,17 @@ dependencies {
     // Komposita-Verarbeitung), genutzt für die Rechtschreibprüfung mit dem igerman98-
     // Wörterbuch (de_DE). Apache-2.0-Lizenz, kompatibel zu GPLv3. lucene-core wird nur
     // für die von hunspell genutzten Store/Util-Klassen benötigt.
-    implementation("org.apache.lucene:lucene-core:9.10.0")
-    implementation("org.apache.lucene:lucene-analysis-common:9.10.0")
+    // WICHTIG: lucene-core 9.10.0 wird als GEPATCHTES Jar aus app/libs/ eingebunden.
+    // Grund: org.apache.lucene.util.Constants.<clinit> ruft Runtime.version() (Java-9-API)
+    // auf, was auf dem Zielgeraet (ART ohne Runtime.version()) mit NoSuchMethodError
+    // abbricht und die deutsche Woerterbuch-Ladung stumm deaktiviert. Die beiden
+    // @Deprecated-Felder JVM_VERSION/JVM_SPEC_VERSION wurden auf System.getProperty
+    // umgestellt (werden von keiner anderen Lucene-Klasse referenziert). Der Maven-
+    // Bezug von lucene-core wird ueber analysis-common per exclude verhindert.
+    implementation(files("libs/lucene-core-9.10.0-android.jar"))
+    implementation("org.apache.lucene:lucene-analysis-common:9.10.0") {
+        exclude(group = "org.apache.lucene", module = "lucene-core")
+    }
     implementation(project(":ai"))
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.mockito:mockito-core:5.10.0")
