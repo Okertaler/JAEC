@@ -26,6 +26,10 @@ class MailchatApp : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        // Version + Build als erste Zeile in den App-Log schreiben (Einstellungen → App-Log),
+        // damit sich Diagnosen eindeutig einem Build zuordnen lassen.
+        val buildInfo = if (BuildConfig.DEBUG) "DEBUG-Build ${BuildConfig.BUILD_TAG}" else "Release"
+        com.mailchat.ai.AppLogger.init(this, "Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) $buildInfo")
         installCrashLogger()
         com.mailchat.service.SyncWorker.runImmediateSync(this)
         // Offline mode: track connectivity; when the connection comes back the outbox is

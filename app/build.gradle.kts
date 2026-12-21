@@ -1,3 +1,6 @@
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -8,6 +11,10 @@ plugins {
     id("com.google.devtools.ksp")
     id("com.google.dagger.hilt.android")
 }
+
+// Build-Zeitstempel: wird als BuildConfig.BUILD_TAG in den App-Log-Header geschrieben,
+// damit sich in Diagnosen eindeutig sagen lässt, welcher Build (Debug-APK) läuft.
+val buildTime = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date())
 
 // Release signing credentials from signing.properties (NEVER commit this file).
 val signingPropsFile = rootProject.file("signing.properties")
@@ -27,6 +34,8 @@ android {
         targetSdk = 36
         versionCode = 103
         versionName = "3.10"
+        // Build-Zeitstempel für den App-Log-Header (siehe buildTime oben).
+        buildConfigField("String", "BUILD_TAG", "\"$buildTime\"")
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
         }
