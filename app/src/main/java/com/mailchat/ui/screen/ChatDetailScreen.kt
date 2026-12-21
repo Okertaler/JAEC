@@ -7490,13 +7490,14 @@ private fun FullEmailView(
                                         }
                                         withTimeoutOrNull(3000) { deferred.await() } ?: ""
                                     } else ""
-                                    val rawText = if (selectedText.isNotBlank()) selectedText
+                                    val useSelection = selectedText.length >= 20
+                                    val rawText = if (useSelection) selectedText
                                     else message.bodyFull.stripHtml().normalizeWhitespace()
                                     // Start the appointment search AFTER the address header: the
                                     // header (From/To/Date/Subject) contains the email's received
                                     // date, which must not be extracted as an appointment.
                                     val textToUse = stripEmailHeader(rawText)
-                                    com.mailchat.ai.AppLogger.log(context, "Termin: textLen=${textToUse.length} selected=${selectedText.isNotBlank()} preview=${textToUse.take(100)}")
+                                    com.mailchat.ai.AppLogger.log(context, "Termin: textLen=${textToUse.length} selected=$useSelection preview=${textToUse.take(100)}")
                                     val initOk = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                                         com.mailchat.util.AiEngine.configureAndInitialize(context)
                                     }
@@ -7563,11 +7564,12 @@ private fun FullEmailView(
                                         }
                                         withTimeoutOrNull(3000) { deferred.await() } ?: ""
                                     } else ""
-                                    val rawText = if (selectedText.isNotBlank()) selectedText
+                                    val useSelection = selectedText.length >= 20
+                                    val rawText = if (useSelection) selectedText
                                     else message.bodyFull.stripHtml().normalizeWhitespace()
                                     // Strip the address header (the received date is not a task).
                                     val textToUse = stripEmailHeader(rawText)
-                                    com.mailchat.ai.AppLogger.log(context, "Tasks: textLen=${textToUse.length} selected=${selectedText.isNotBlank()}")
+                                    com.mailchat.ai.AppLogger.log(context, "Tasks: textLen=${textToUse.length} selected=$useSelection")
                                     val initOk = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                                         com.mailchat.util.AiEngine.configureAndInitialize(context)
                                     }
