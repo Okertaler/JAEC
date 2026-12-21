@@ -15,6 +15,8 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.PopupWindow
 import android.widget.TextView
+import com.mailchat.R
+import com.mailchat.util.SpellCheckEngine
 
 /**
  * EditText that draws red wavy underlines under misspelled words and shows an in-app
@@ -129,7 +131,6 @@ class SpellCheckEditText @JvmOverloads constructor(
 
     private fun showSuggestions(word: String, range: IntRange) {
         val suggestions = suggestionsProvider?.invoke(word).orEmpty()
-        if (suggestions.isEmpty()) return
         dismissPopup()
         val pad = (8 * density).toInt()
         val container = LinearLayout(context).apply {
@@ -153,6 +154,33 @@ class SpellCheckEditText @JvmOverloads constructor(
             }
             container.addView(tv)
         }
+        // "Zum Wörterbuch hinzufügen": nimmt das Wort ins Benutzerwörterbuch auf, damit es
+        // nicht mehr unterkringelt wird. Erscheint auch ohne Vorschläge (z.B. Eigennamen).
+        if (suggestions.isNotEmpty()) {
+            val divider = View(context)
+            divider.setBackgroundColor(Color.LTGRAY)
+            container.addView(
+                divider,
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, density.toInt())
+            )
+        }
+        val addTv = TextView(context).apply {
+            text = context.getString(R.string.spell_add_to_dictionary, word)
+            textSize = 16f
+            setPadding(pad, pad / 2, pad, pad / 2)
+            isClickable = true
+            val bg = android.util.TypedValue()
+            context.theme.resolveAttribute(android.R.attr.selectableItemBackground, bg, true)
+            setBackgroundResource(bg.resourceId)
+            setOnClickListener {
+                SpellCheckEngine.addCustomWord(context, word)
+                // Unterstreichung sofort entfernen; der Parent rechnet bei der nächsten
+                // Textänderung ohnehin neu (das Wort wird dann nicht mehr gemeldet).
+                errorRanges = errorRanges.filterNot { it.first == range.first && it.last == range.last }
+                dismissPopup()
+            }
+        }
+        container.addView(addTv)
         // NON-focusable: a focusable popup steals focus from the EditText and closes the
         // soft keyboard. The popup only needs taps on suggestions, so focus (and the IME)
         // stays on the EditText while the suggestions are shown.
@@ -164,8 +192,13 @@ class SpellCheckEditText @JvmOverloads constructor(
         )
         popup.setBackgroundDrawable(ColorDrawable(Color.WHITE))
         popup.isOutsideTouchable = true
+        // Breite gegen die Bildschirmbreite schranken (AT_MOST), damit lange Einträge wie
+        // "»wort« zum Wörterbuch hinzufügen" nicht abgeschnitten werden.
         container.measure(
-            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+            View.MeasureSpec.makeMeasureSpec(
+                context.resources.displayMetrics.widthPixels - (16 * density).toInt(),
+                View.MeasureSpec.AT_MOST
+            ),
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
         )
         val popupHeight = container.measuredHeight

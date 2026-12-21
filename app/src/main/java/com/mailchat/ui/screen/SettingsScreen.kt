@@ -2748,6 +2748,69 @@ fun SettingsScreen(
                 }
             )
 
+            // Eigene Wörter (Benutzerwörterbuch): Wörter, die nie mehr unterkringelt werden.
+            // Quelle der Wahrheit ist die Persistenz (SettingsUtils); der Engine-Satz wird
+            // über addCustomWord/removeCustomWord konsistent mitgehalten.
+            var customWords by remember {
+                mutableStateOf(
+                    SettingsUtils.getCustomWords(context).map { it.lowercase() }.sorted()
+                )
+            }
+            var newCustomWord by remember { mutableStateOf("") }
+            ListItem(
+                headlineContent = { Text("📖 " + stringResource(R.string.custom_words_title)) },
+                supportingContent = { Text(stringResource(R.string.custom_words_desc)) }
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedTextField(
+                    value = newCustomWord,
+                    onValueChange = { newCustomWord = it },
+                    label = { Text(stringResource(R.string.custom_words_add_hint)) },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                IconButton(
+                    onClick = {
+                        val w = newCustomWord.trim()
+                        if (w.isNotEmpty()) {
+                            com.mailchat.util.SpellCheckEngine.addCustomWord(context, w)
+                            customWords = SettingsUtils.getCustomWords(context).map { it.lowercase() }.sorted()
+                            newCustomWord = ""
+                        }
+                    }
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = null)
+                }
+            }
+            if (customWords.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.custom_words_empty),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                customWords.forEach { w ->
+                    ListItem(
+                        headlineContent = { Text(w) },
+                        trailingContent = {
+                            IconButton(onClick = {
+                                com.mailchat.util.SpellCheckEngine.removeCustomWord(context, w)
+                                customWords = SettingsUtils.getCustomWords(context).map { it.lowercase() }.sorted()
+                            }) {
+                                Icon(Icons.Default.Delete, contentDescription = null)
+                            }
+                        }
+                    )
+                }
+            }
+
             ListItem(
                 headlineContent = { Text("👤 " + stringResource(R.string.manage_contacts)) },
                 supportingContent = { Text(stringResource(R.string.manage_contacts_desc)) },

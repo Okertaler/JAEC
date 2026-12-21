@@ -42,6 +42,13 @@ object SpellCheckEngine {
     // English (and any future flat-list language): lower-cased word sets.
     private val flatCache = ConcurrentHashMap<String, HashSet<String>>(1)
 
+    // Benutzerwörter (alles kleingeschrieben), geladen aus den Settings. Diese Wörter werden
+    // nie als Rechtschreibfehler markiert. Wird beim ersten loadDictionary gefüllt;
+    // addCustomWord/removeCustomWord halten den Satz konsistent.
+    private val userWords = ConcurrentHashMap.newKeySet<String>()
+
+    @Volatile private var userWordsLoaded = false
+
     // Guards dictionary loading so that only ONE load runs at a time. Without this, several
     // rapid spell-check events (the WebView fires one per keystroke burst) would each pass the
     // isLoaded() check before the first load finished and load the ~90 MB dictionary in parallel
@@ -87,6 +94,7 @@ object SpellCheckEngine {
      */
     fun loadDictionary(context: Context, lang: String) {
         appContext = context.applicationContext
+        ensureUserWords(context)
         // Synchronized: only one thread loads a given dictionary at a time. Concurrent callers
         // wait here and then see isLoaded()==true, so the heavy dictionary is loaded exactly once.
         synchronized(loadLock) {
@@ -94,6 +102,39 @@ object SpellCheckEngine {
             if (lang == LANG_DE) loadHunspell(context, lang) else loadFlat(context, lang)
         }
     }
+
+    /** Lädt die Benutzerwörter aus den Settings (nur beim ersten Aufruf). */
+    private fun ensureUserWords(context: Context) {
+        if (userWordsLoaded) return
+        synchronized(userWords) {
+            if (userWordsLoaded) return
+            userWords.addAll(SettingsUtils.getCustomWords(context).map { it.lowercase() })
+            userWordsLoaded = true
+        }
+    }
+
+    /** Fügt ein Wort zum Benutzerwörterbuch hinzu (case-insensitive). Wirkt sofort. */
+    fun addCustomWord(context: Context, word: String) {
+        val w = word.trim().lowercase()
+        if (w.isEmpty()) return
+        ensureUserWords(context)
+        userWords.add(w)
+        SettingsUtils.setCustomWords(context, userWords.toSet())
+        log("Benutzerwort hinzugefügt: '$w'")
+    }
+
+    /** Entfernt ein Wort aus dem Benutzerwörterbuch. */
+    fun removeCustomWord(context: Context, word: String) {
+        val w = word.trim().lowercase()
+        // Wichtig: erst laden, sonst würde der leere In-Memory-Satz die Persistenz überschreiben.
+        ensureUserWords(context)
+        userWords.remove(w)
+        SettingsUtils.setCustomWords(context, userWords.toSet())
+        log("Benutzerwort entfernt: '$w'")
+    }
+
+    /** Alle Benutzerwörter (sortiert, kleingeschrieben) — für die Settings-Oberfläche. */
+    fun customWords(): List<String> = userWords.sorted()
 
     /** Loads `assets/dictionaries/de_DE.aff` + `de_DE.dic` into a Lucene Hunspell instance. */
     private fun loadHunspell(context: Context, lang: String) {
@@ -165,6 +206,8 @@ object SpellCheckEngine {
             val prev = if (s > 0) text[s - 1] else ' '
             val next = if (e < text.length) text[e] else ' '
             if (prev == '@' || prev == '.' || next == '@') return@forEach
+            // Benutzerwörter werden nie markiert.
+            if (userWords.contains(token.lowercase())) return@forEach
             val correct = if (hs != null) {
                 try {
                     hs.spell(token)
@@ -186,6 +229,8 @@ object SpellCheckEngine {
      */
     fun checkToken(token: String, lang: String): Boolean {
         if (token.length < 2) return false
+        // Benutzerwörter werden nie markiert.
+        if (userWords.contains(token.lowercase())) return false
         val hs = hunspellCache[lang]
         if (hs != null) {
             // Throwable-Fang: ein Lucene-Fehler darf die App nicht zum Absturz bringen —

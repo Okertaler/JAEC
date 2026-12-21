@@ -1778,6 +1778,11 @@
     <string name="help_pdf_export_text">In the email detail view, open the “Edit” (⋮) menu and tap “Save as PDF”. The email (header + body, including images that were loaded) is saved as a PDF. Choose one of four encryption modes: no encryption; fully encrypted (a password is required to open it); block editing with your own password; or block editing with a random key for an immutable archive. Passwords are entered twice and hidden.</string>
     <string name="spell_check_title">Spell check</string>
     <string name="spell_check_desc">Mark misspelled words and show suggestions while typing</string>
+    <string name="spell_add_to_dictionary">Add \"%s\" to dictionary</string>
+    <string name="custom_words_title">Custom words</string>
+    <string name="custom_words_desc">Words that are never marked as misspelled</string>
+    <string name="custom_words_add_hint">Add word…</string>
+    <string name="custom_words_empty">No custom words yet</string>
     <string name="help_spell_check_title">Spell check</string>
     <string name="help_spell_check_text">Spell check marks errors in the message field and the subject fields as you type (red wavy underline) – it is also active in the forward dialog. Tapping a marked word opens the suggestion list – the keyboard stays open. Checking runs entirely on-device (German + English dictionaries) and complements the AI grammar check in the AI menu. You can disable it in Settings → General.</string>
 </resources>

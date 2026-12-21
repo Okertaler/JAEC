@@ -13,6 +13,7 @@ object SettingsUtils {
     private const val KEY_IMAP_FALLBACK_INTERVAL_MINUTES = "imap_fallback_interval_minutes"
     private const val KEY_SIGNATURE = "signature"
     private const val KEY_SPELL_CHECK = "spell_check_enabled"
+    private const val KEY_CUSTOM_WORDS = "custom_spell_words"
 
     const val DARK_MODE_SYSTEM = "system"
     const val DARK_MODE_LIGHT = "light"
@@ -334,6 +335,21 @@ object SettingsUtils {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit()
             .putBoolean(KEY_SPELL_CHECK, enabled)
+            .apply()
+    }
+
+    /**
+     * Benutzerwörter für die Rechtschreibprüfung (alles kleingeschrieben). Diese Wörter werden
+     * nie mehr als Rechtschreibfehler markiert. Siehe [com.mailchat.util.SpellCheckEngine].
+     */
+    fun getCustomWords(context: Context): Set<String> =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getStringSet(KEY_CUSTOM_WORDS, emptySet()) ?: emptySet()
+
+    fun setCustomWords(context: Context, words: Set<String>) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putStringSet(KEY_CUSTOM_WORDS, words)
             .apply()
     }
 

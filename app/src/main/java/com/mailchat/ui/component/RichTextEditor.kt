@@ -152,18 +152,24 @@ fun RichTextEditor(
             }
         }
         // A marked word was tapped: compute suggestions and show them in an in-WebView popup
-        // (HTML overlay — it never steals focus, so the soft keyboard stays open).
+        // (HTML overlay — it never steals focus, so the soft keyboard stays open). The popup
+        // is shown even without suggestions: it then contains only the "add to dictionary" entry.
         bridge.onWordTapped = { word ->
             spellScope.launch {
                 val suggestions = withContext(Dispatchers.Default) {
                     SpellCheckEngine.suggest(word, bridge.lastLang)
                 }
-                if (suggestions.isNotEmpty()) {
-                    val arr = JSONArray()
-                    suggestions.forEach { arr.put(it) }
-                    bridge.webView?.evaluateJavascript("showSuggestions(${JSONObject.quote(arr.toString())})", null)
-                }
+                val arr = JSONArray()
+                suggestions.forEach { arr.put(it) }
+                bridge.webView?.evaluateJavascript("showSuggestions(${JSONObject.quote(arr.toString())})", null)
             }
+        }
+        // "Zum Wörterbuch hinzufügen": Wort persistieren und die Prüfung sofort neu laufen
+        // lassen, damit die Unterstreichung verschwindet. Läuft bereits im Main-Thread
+        // (Bridge postet dorthin), evaluateJavascript ist damit zulässig.
+        bridge.onAddToDictionary = { word ->
+            SpellCheckEngine.addCustomWord(spellContext, word)
+            bridge.webView?.evaluateJavascript("scheduleSpellCheck()", null)
         }
     }
     // The WebView stretches to the content height (min 220dp) so the whole message can be
@@ -430,6 +436,9 @@ private class HtmlBridge {
     var onSpellTokens: ((String, Int) -> Unit)? = null
     // A marked (misspelled) word was tapped — Kotlin computes suggestions and shows them.
     var onWordTapped: ((String) -> Unit)? = null
+    // "Zum Wörterbuch hinzufügen" wurde im Popup geklickt — Kotlin nimmt das Wort ins
+    // Benutzerwörterbuch auf (SpellCheckEngine.addCustomWord).
+    var onAddToDictionary: ((String) -> Unit)? = null
     // Set once the WebView exists, so Kotlin can call back into JS (markSpellTokens /
     // showSuggestions). evaluateJavascript must run on the main thread.
     var webView: WebView? = null
@@ -459,6 +468,11 @@ private class HtmlBridge {
     fun onWordTapped(word: String) {
         Handler(Looper.getMainLooper()).post { onWordTapped?.invoke(word) }
     }
+
+    @JavascriptInterface
+    fun onAddToDictionary(word: String) {
+        Handler(Looper.getMainLooper()).post { onAddToDictionary?.invoke(word) }
+    }
 }
 
 @SuppressLint("SetJavaScriptEnabled")
@@ -477,10 +491,17 @@ private fun createEditorWebView(
     isHorizontalScrollBarEnabled = false
     isVerticalScrollBarEnabled = false
     addJavascriptInterface(bridge, "AndroidBridge")
-    loadDataWithBaseURL(null, buildEditorHtml(initialContent, placeholder, darkTheme, spellCheck), "text/html", "utf-8", null)
+    loadDataWithBaseURL(
+        null,
+        buildEditorHtml(
+            initialContent, placeholder, darkTheme, spellCheck,
+            context.getString(com.mailchat.R.string.spell_add_to_dictionary)
+        ),
+        "text/html", "utf-8", null
+    )
 }
 
-private fun buildEditorHtml(initialContent: String, placeholder: String, darkTheme: Boolean, spellCheck: Boolean): String {
+private fun buildEditorHtml(initialContent: String, placeholder: String, darkTheme: Boolean, spellCheck: Boolean, addWordLabel: String): String {
     val textColor = if (darkTheme) "#e0e0e0" else "#222222"
     val placeholderColor = if (darkTheme) "#888888" else "#999999"
     val contentJs = if (SmtpService.looksLikeHtml(initialContent)) {
@@ -506,6 +527,9 @@ private fun buildEditorHtml(initialContent: String, placeholder: String, darkThe
         <div id="editor" contenteditable="true" data-placeholder="${placeholder.replace("\"", "&quot;")}"></div>
         <script>
             var lastNotified = '';
+            // Lokalisiertes Label für den "Zum Wörterbuch hinzufügen"-Eintrag im Vorschlags-Popup
+            // (enthält %s als Platzhalter für das getippte Wort).
+            var ADD_WORD_LABEL_FMT = ${JSONObject.quote(addWordLabel)};
             // Report the editor's content height (CSS px = dp) so the WebView can stretch
             // to it and the surrounding layout can scroll the whole message.
             function reportHeight() {
@@ -728,7 +752,7 @@ private fun buildEditorHtml(initialContent: String, placeholder: String, darkThe
                 if (!span || !span.parentNode) return;
                 var words;
                 try { words = JSON.parse(wordsJson); } catch (e) { return; }
-                if (!words.length) return;
+                var word = span.textContent || '';
                 var rect = span.getBoundingClientRect();
                 var pop = document.createElement('div');
                 pop.id = 'sc-suggestions';
@@ -748,6 +772,23 @@ private fun buildEditorHtml(initialContent: String, placeholder: String, darkThe
                         pop.appendChild(b);
                     })(words[i]);
                 }
+                // "Zum Wörterbuch hinzufügen": nimmt das Wort ins Benutzerwörterbuch auf,
+                // damit es nicht mehr unterkringelt wird. Erscheint auch ohne Vorschläge.
+                if (words.length) {
+                    var sep = document.createElement('div');
+                    sep.style.cssText = 'border-top:1px solid #dddddd;margin:4px 0;';
+                    pop.appendChild(sep);
+                }
+                var addB = document.createElement('div');
+                addB.textContent = ADD_WORD_LABEL_FMT.replace('%s', word);
+                addB.style.cssText = 'padding:9px 16px;font-size:16px;color:#222222;';
+                addB.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    hideSuggestions();
+                    _tappedSpan = null;
+                    if (word) AndroidBridge.onAddToDictionary(word);
+                });
+                pop.appendChild(addB);
                 document.body.appendChild(pop);
                 var popRect = pop.getBoundingClientRect();
                 var top = rect.top - popRect.height - 6;
