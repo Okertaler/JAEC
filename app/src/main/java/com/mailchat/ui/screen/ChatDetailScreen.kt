@@ -7512,6 +7512,9 @@ private fun FullEmailView(
                                     when {
                                         aiResults.isEmpty() -> {
                                             com.mailchat.ai.AppLogger.log(context, "Termin: AI could not extract appointment")
+                                            // Kurze Nutzer-Meldung, wenn die AI keinen Termin gefunden hat
+                                            // (bisher nur geloggt). Entspricht der Meldung im Compose-Flow.
+                                            android.widget.Toast.makeText(context, R.string.ai_appointment_not_found, android.widget.Toast.LENGTH_SHORT).show()
                                         }
                                         aiResults.size == 1 -> {
                                             // Let the user choose: send as appointment poll or add to own calendar.

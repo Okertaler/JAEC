@@ -93,7 +93,15 @@ fun SecureConnectionDialog(
     var verificationSuccess by remember { mutableStateOf(false) }
 
     val hasKey = OpenPgpKeyService.hasIdentity(context)
-    val myFingerprint = OpenPgpKeyService.getFingerprint(context)
+    // Die für den Austausch genutzte eigene Adresse: die ausgewählte, sonst die erste. Der
+    // angezeigte Fingerprint muss dem Schlüssel entsprechen, der auch geteilt wird (QR/NFC/E-Mail),
+    // daher den pro-Account-Schlüssel bevorzugen und auf die Legacy-globale Identität zurückfallen.
+    val effectiveOwnEmail = selectedOwnEmail.ifBlank { ownEmails.firstOrNull() ?: "" }
+    val myFingerprint = if (effectiveOwnEmail.isNotBlank() && OpenPgpKeyService.hasIdentityForAccount(context, effectiveOwnEmail)) {
+        OpenPgpKeyService.getFingerprintForAccount(context, effectiveOwnEmail)
+    } else {
+        OpenPgpKeyService.getFingerprint(context)
+    }
     val isVerified = targetEmail.isNotBlank() && OpenPgpKeyService.getPeer(context, targetEmail) != null
     val isOwnAddress = targetEmail.isNotBlank() && ownEmails.any { it.lowercase() == targetEmail.lowercase() }
     val ownAddressError = stringResource(R.string.secure_peer_own_address)
@@ -209,6 +217,40 @@ fun SecureConnectionDialog(
                         )
                     }
 
+                    // Schlüsselauswahl: welcher der eigenen Schlüssel (Konten) für den Austausch
+                    // genutzt wird. Nur angezeigt, wenn es mehrere Konten gibt und in einem Tab,
+                    // der den eigenen Schlüssel teilt (QR anzeigen / E-Mail senden).
+                    if (ownEmails.size > 1 && (selectedTab == 0 || selectedTab == 3)) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                stringResource(R.string.secure_email_select_own),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.size(4.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                ownEmails.forEach { email ->
+                                    Text(
+                                        text = email,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(4.dp))
+                                            .background(
+                                                if (selectedOwnEmail.lowercase() == email.lowercase())
+                                                    MaterialTheme.colorScheme.primaryContainer
+                                                else MaterialTheme.colorScheme.surfaceVariant
+                                            )
+                                            .clickable { selectedOwnEmail = email }
+                                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -270,9 +312,10 @@ fun SecureConnectionDialog(
 
                     when (selectedTab) {
                         0 -> {
-                            val qrEmail = selectedOwnEmail.ifBlank { ownEmails.firstOrNull() ?: "" }
-                            val qrBitmap = remember(qrEmail) {
-                                KeyExchangeService.generateQrBitmap(context, qrEmail, 300)
+                            // QR teilt den Schlüssel der ausgewählten Adresse (effectiveOwnEmail),
+                            // konsistent zum oben angezeigten Fingerprint.
+                            val qrBitmap = remember(effectiveOwnEmail) {
+                                KeyExchangeService.generateQrBitmap(context, effectiveOwnEmail, 300)
                             }
                             if (qrBitmap != null) {
                                 Box(
@@ -424,39 +467,14 @@ fun SecureConnectionDialog(
                                     },
                                     modifier = Modifier.fillMaxWidth()
                                 )
-                                if (ownEmails.isNotEmpty()) {
-                                    Text(
-                                        stringResource(R.string.secure_email_select_own),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        ownEmails.forEach { email ->
-                                            Text(
-                                                text = email,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                modifier = Modifier
-                                                    .clip(RoundedCornerShape(4.dp))
-                                                    .background(
-                                                        if (selectedOwnEmail.lowercase() == email.lowercase())
-                                                            MaterialTheme.colorScheme.primaryContainer
-                                                        else MaterialTheme.colorScheme.surfaceVariant
-                                                    )
-                                                    .clickable { selectedOwnEmail = email }
-                                                    .padding(horizontal = 8.dp, vertical = 4.dp)
-                                            )
-                                        }
-                                    }
-                                }
+                                // Die Schlüsselauswahl (welches Konto) erfolgt oben im geteilten
+                                // Selector; hier wird nur noch der Schlüssel der Auswahl gesendet.
                                 TextButton(
                                     onClick = {
                                         if (targetEmail.isBlank()) {
                                             error = emailRequiredError
                                         } else {
-                                            val pubKey = OpenPgpKeyService.getPublicKeyForQr(context, selectedOwnEmail.ifBlank { ownEmails.firstOrNull() ?: "" })
+                                            val pubKey = OpenPgpKeyService.getPublicKeyForQr(context, effectiveOwnEmail)
                                             onSendKeyByEmail(targetEmail, pubKey)
                                         }
                                     }
