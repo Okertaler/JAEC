@@ -1,9 +1,11 @@
 package com.mailchat.util
 
 import android.content.Context
+import android.util.Log
 import org.apache.lucene.analysis.hunspell.Dictionary
 import org.apache.lucene.analysis.hunspell.Hunspell
 import org.apache.lucene.analysis.hunspell.SortingStrategy
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * In-app spell checker.
@@ -23,6 +25,8 @@ import org.apache.lucene.analysis.hunspell.SortingStrategy
  */
 object SpellCheckEngine {
 
+    private const val TAG = "SpellCheck"
+
     const val LANG_DE = "de"
     const val LANG_EN = "en"
 
@@ -30,10 +34,18 @@ object SpellCheckEngine {
     data class Misspelling(val word: String, val start: Int, val end: Int)
 
     // German: Lucene Hunspell instances, keyed by language code.
-    private val hunspellCache = HashMap<String, Hunspell>(1)
+    // ConcurrentHashMap: the cache is read from several Dispatchers.Default coroutines while a
+    // load may be in progress; a plain HashMap is not safe for concurrent read/write.
+    private val hunspellCache = ConcurrentHashMap<String, Hunspell>(1)
 
     // English (and any future flat-list language): lower-cased word sets.
-    private val flatCache = HashMap<String, HashSet<String>>(1)
+    private val flatCache = ConcurrentHashMap<String, HashSet<String>>(1)
+
+    // Guards dictionary loading so that only ONE load runs at a time. Without this, several
+    // rapid spell-check events (the WebView fires one per keystroke burst) would each pass the
+    // isLoaded() check before the first load finished and load the ~90 MB dictionary in parallel
+    // — a memory spike that crashed the app (OOM) on startup of the spell checker.
+    private val loadLock = Any()
 
     // Word tokens: letters (incl. umlauts / sharp-s), optionally joined by an apostrophe.
     private val TOKEN_RE = Regex("[A-Za-zÄÖÜäöüß]+(?:['’][A-Za-zÄÖÜäöüß]+)*")
@@ -64,8 +76,12 @@ object SpellCheckEngine {
      * German loads the Hunspell `.aff`/`.dic` pair; other languages load a flat word list.
      */
     fun loadDictionary(context: Context, lang: String) {
-        if (isLoaded(lang)) return
-        if (lang == LANG_DE) loadHunspell(context, lang) else loadFlat(context, lang)
+        // Synchronized: only one thread loads a given dictionary at a time. Concurrent callers
+        // wait here and then see isLoaded()==true, so the heavy dictionary is loaded exactly once.
+        synchronized(loadLock) {
+            if (isLoaded(lang)) return
+            if (lang == LANG_DE) loadHunspell(context, lang) else loadFlat(context, lang)
+        }
     }
 
     /** Loads `assets/dictionaries/de_DE.aff` + `de_DE.dic` into a Lucene Hunspell instance. */
@@ -77,10 +93,14 @@ object SpellCheckEngine {
                 context.assets.open("dictionaries/de_DE.dic").use { dic ->
                     val dict = Dictionary(aff, listOf(dic), false, SortingStrategy.inMemory())
                     hunspellCache[lang] = Hunspell(dict)
+                    Log.i(TAG, "Hunspell de_DE loaded successfully")
                 }
             }
-        } catch (_: Exception) {
-            // Dictionary could not be loaded; language stays unloaded (nothing gets flagged).
+        } catch (t: Throwable) {
+            // Throwable (not just Exception): Lucene can throw Errors (e.g. NoSuchMethodError
+            // from a missing Java-9 API) that would otherwise crash the app. The language stays
+            // unloaded (nothing gets flagged) instead of crashing.
+            Log.e(TAG, "Failed to load Hunspell de_DE", t)
         }
     }
 
@@ -94,7 +114,8 @@ object SpellCheckEngine {
                     if (w.isNotEmpty()) words.add(w)
                 }
             }
-        } catch (_: Exception) {
+        } catch (t: Throwable) {
+            Log.e(TAG, "Failed to load flat dictionary $lang", t)
             return
         }
         flatCache[lang] = words
@@ -129,7 +150,14 @@ object SpellCheckEngine {
             val prev = if (s > 0) text[s - 1] else ' '
             val next = if (e < text.length) text[e] else ' '
             if (prev == '@' || prev == '.' || next == '@') return@forEach
-            val correct = if (hs != null) hs.spell(token) else flat!!.contains(token.lowercase())
+            val correct = if (hs != null) {
+                try {
+                    hs.spell(token)
+                } catch (t: Throwable) {
+                    Log.e(TAG, "spell() failed for '$token'", t)
+                    true // im Zweifel: als korrekt gelten (kein Fehl-Markieren)
+                }
+            } else flat!!.contains(token.lowercase())
             if (correct) return@forEach
             out.add(Misspelling(token, s, e))
         }
@@ -144,7 +172,16 @@ object SpellCheckEngine {
     fun checkToken(token: String, lang: String): Boolean {
         if (token.length < 2) return false
         val hs = hunspellCache[lang]
-        if (hs != null) return !hs.spell(token)
+        if (hs != null) {
+            // Throwable-Fang: ein Lucene-Fehler darf die App nicht zum Absturz bringen —
+            // im Zweifel gilt das Wort als korrekt (kein Fehl-Markieren).
+            return try {
+                !hs.spell(token)
+            } catch (t: Throwable) {
+                Log.e(TAG, "spell() failed for '$token'", t)
+                false
+            }
+        }
         val flat = flatCache[lang] ?: return false
         return !flat.contains(token.lowercase())
     }
@@ -156,8 +193,13 @@ object SpellCheckEngine {
     fun suggest(word: String, lang: String, limit: Int = 6): List<String> {
         val hs = hunspellCache[lang]
         if (hs != null) {
-            if (hs.spell(word)) return emptyList()
-            return hs.suggest(word).take(limit)
+            // Throwable-Fang: Lucene-Fehler dürfen die App nicht zum Absturz bringen.
+            return try {
+                if (hs.spell(word)) emptyList() else hs.suggest(word).take(limit)
+            } catch (t: Throwable) {
+                Log.e(TAG, "suggest() failed for '$word'", t)
+                emptyList()
+            }
         }
         val flat = flatCache[lang] ?: return emptyList()
         return flatSuggest(flat, word, limit)
