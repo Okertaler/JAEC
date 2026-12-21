@@ -48,19 +48,14 @@ object SpellCheckEngine {
     // — a memory spike that crashed the app (OOM) on startup of the spell checker.
     private val loadLock = Any()
 
-    // Test-Logging: App-Context (applicationContext, kein Leak) für AppLogger, der nach
-    // filesDir/logs/app_log.txt schreibt. Wird in loadDictionary gesetzt, damit auch die
-    // Context-freien Methoden (checkToken/findMisspellings/suggest) loggen können.
+    // App-Context (applicationContext, kein Leak) für AppLogger, der nach
+    // filesDir/logs/app_log.txt schreibt. Wird in loadDictionary gesetzt und dient der
+    // Lade-Diagnose (Erfolg/Fehler beim Wörterbuch-Laden).
     @Volatile private var appContext: Context? = null
 
     private fun log(msg: String) {
         appContext?.let { AppLogger.log(it, "SpellCheck: $msg") }
     }
-
-    // Einmal-Logs pro Einstiegsmethode, damit das App-Log nicht bei jedem Tastendruck
-    // flutet, aber zeigt DASS die Prüfung aufgerufen wurde und OB was geladen ist.
-    @Volatile private var findLogged = false
-    @Volatile private var checkLogged = false
 
     // Word tokens: letters (incl. umlauts / sharp-s), optionally joined by an apostrophe.
     private val TOKEN_RE = Regex("[A-Za-zÄÖÜäöüß]+(?:['’][A-Za-zÄÖÜäöüß]+)*")
@@ -92,7 +87,6 @@ object SpellCheckEngine {
      */
     fun loadDictionary(context: Context, lang: String) {
         appContext = context.applicationContext
-        log("loadDictionary(lang=$lang)")
         // Synchronized: only one thread loads a given dictionary at a time. Concurrent callers
         // wait here and then see isLoaded()==true, so the heavy dictionary is loaded exactly once.
         synchronized(loadLock) {
@@ -103,7 +97,6 @@ object SpellCheckEngine {
 
     /** Loads `assets/dictionaries/de_DE.aff` + `de_DE.dic` into a Lucene Hunspell instance. */
     private fun loadHunspell(context: Context, lang: String) {
-        log("loadHunspell: starte Dictionary(de_DE.aff/de_DE.dic)")
         try {
             // The Dictionary reads both streams eagerly in its constructor, so closing them
             // afterwards (via `use`) is safe. ignoreCase=false keeps German case-sensitivity.
@@ -162,10 +155,6 @@ object SpellCheckEngine {
     fun findMisspellings(text: String, lang: String): List<Misspelling> {
         val hs = hunspellCache[lang]
         val flat = flatCache[lang]
-        if (!findLogged) {
-            findLogged = true
-            log("findMisspellings aufgerufen: lang=$lang hunspellGeladen=${hs != null} flatGeladen=${flat != null}")
-        }
         if (hs == null && flat == null) return emptyList()
         val out = ArrayList<Misspelling>()
         TOKEN_RE.findAll(text).forEach { m ->
@@ -198,10 +187,6 @@ object SpellCheckEngine {
     fun checkToken(token: String, lang: String): Boolean {
         if (token.length < 2) return false
         val hs = hunspellCache[lang]
-        if (!checkLogged) {
-            checkLogged = true
-            log("checkToken aufgerufen: token='$token' lang=$lang hunspellGeladen=${hs != null}")
-        }
         if (hs != null) {
             // Throwable-Fang: ein Lucene-Fehler darf die App nicht zum Absturz bringen —
             // im Zweifel gilt das Wort als korrekt (kein Fehl-Markieren).
@@ -225,12 +210,9 @@ object SpellCheckEngine {
         if (hs != null) {
             // Throwable-Fang: Lucene-Fehler dürfen die App nicht zum Absturz bringen.
             return try {
-                val res = if (hs.spell(word)) emptyList() else hs.suggest(word).take(limit)
-                log("suggest('$word', $lang): ${res.size} Vorschläge $res")
-                res
+                if (hs.spell(word)) emptyList() else hs.suggest(word).take(limit)
             } catch (t: Throwable) {
                 Log.e(TAG, "suggest() failed for '$word'", t)
-                log("suggest('$word', $lang): FEHLER ${t.javaClass.name}: ${t.message}")
                 emptyList()
             }
         }
