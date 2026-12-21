@@ -66,6 +66,10 @@ android {
     }
 
     compileOptions {
+        // Core-Library-Desugaring: Lucenes Hunspell-Paket (lucene-analysis-common) nutzt
+        // Java-9+-APIs (List.of/Map.of/Set.of, String.isBlank/strip), die auf Android
+        // (minSdk 26) ohne Desugaring fehlen.
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -132,6 +136,14 @@ dependencies {
     // OpenPDF 1.3.45: PDF-Erzeugung/Verschlüsselung für den "Als PDF speichern"-Export.
     // Bewusst 1.3.x (Java-8-Bytecode, Android-tauglich); 2.x/4.x sind Java-11/17 und ziehen icu4j.
     implementation("com.github.librepdf:openpdf:1.3.45")
+    // Core-Library-Desugaring-Runtime (siehe compileOptions.isCoreLibraryDesugaringEnabled).
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
+    // Lucene Hunspell: pure-Java-Implementierung des Hunspell-Algorithmus (Affix- +
+    // Komposita-Verarbeitung), genutzt für die Rechtschreibprüfung mit dem igerman98-
+    // Wörterbuch (de_DE). Apache-2.0-Lizenz, kompatibel zu GPLv3. lucene-core wird nur
+    // für die von hunspell genutzten Store/Util-Klassen benötigt.
+    implementation("org.apache.lucene:lucene-core:9.10.0")
+    implementation("org.apache.lucene:lucene-analysis-common:9.10.0")
     implementation(project(":ai"))
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.mockito:mockito-core:5.10.0")
