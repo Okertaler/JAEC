@@ -474,7 +474,16 @@ fun ChatDetailScreen(
                 val message = messages.firstOrNull { it.id == pendingId }
                 if (message != null) {
                     com.mailchat.ui.navigation.PendingMessageStore.messageId = null
-                    selectedMessage = message
+                    if (message.isPollAnswer) {
+                        // A poll/termin answer is just the vehicle for the vote: redirect to the
+                        // ORIGINAL poll/appointment message (which shows the live result) instead of
+                        // the raw answer. Fall back to the answer card when the original can't be
+                        // found (e.g. deleted or in an unreachable chat).
+                        val original = viewModel.resolveOriginalPollMessage(message)
+                        selectedMessage = original ?: message
+                    } else {
+                        selectedMessage = message
+                    }
                 }
             }
     }

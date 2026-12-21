@@ -3438,6 +3438,58 @@ class ChatDetailViewModel @Inject constructor(
     )
 
     /**
+     * Resolves the ORIGINAL poll/appointment message that an ANSWER email refers to, so the answer
+     * can redirect to it instead of showing the raw answer body. The answer's [Message.pollId] is
+     * the per-recipient poll-ID; the poll record links to the original message via
+     * [Poll.pollMessageId] (the sent email's Message-ID) or [Poll.groupId] (the original message's
+     * pollId). Searches the answer's chat first, then the poll's own chat (a cross-account answer
+     * can live in a different chat than the poll). Returns null when no original message is found
+     * (e.g. deleted) — the caller then shows the answer card instead.
+     */
+    suspend fun resolveOriginalPollMessage(answer: Message): Message? {
+        if (!answer.isPollAnswer || answer.pollId.isBlank()) return null
+        val poll = pollRepository.getPoll(answer.pollId, answer.accountId)
+            ?: pollRepository.getPollAnyAccount(answer.pollId)
+        if (poll == null) {
+            com.mailchat.ai.AppLogger.log(
+                appContext,
+                "POLL-REDIRECT: poll not found for answer pollId=${answer.pollId} — showing answer card"
+            )
+            return null
+        }
+        suspend fun findOriginal(chatId: Long): Message? {
+            val messages = messageRepository.getMessagesByChatSync(chatId)
+            // 1. The exact original email (by its Message-ID).
+            if (poll.pollMessageId.isNotBlank()) {
+                messages.firstOrNull { it.messageId == poll.pollMessageId }?.let { return it }
+            }
+            // 2. The original poll message in this chat (by group ID; not an answer).
+            if (poll.groupId.isNotBlank()) {
+                messages.firstOrNull { it.pollId == poll.groupId && !it.isPollAnswer }?.let { return it }
+            }
+            return null
+        }
+        findOriginal(answer.chatId)?.let {
+            com.mailchat.ai.AppLogger.log(appContext, "POLL-REDIRECT: original found in current chat (msgId=${it.id})")
+            return it
+        }
+        if (poll.chatId != answer.chatId) {
+            findOriginal(poll.chatId)?.let {
+                com.mailchat.ai.AppLogger.log(
+                    appContext,
+                    "POLL-REDIRECT: original found in poll chat ${poll.chatId} (msgId=${it.id})"
+                )
+                return it
+            }
+        }
+        com.mailchat.ai.AppLogger.log(
+            appContext,
+            "POLL-REDIRECT: original NOT found (answer.chatId=${answer.chatId}, poll.chatId=${poll.chatId}) — showing answer card"
+        )
+        return null
+    }
+
+    /**
      * Observes a poll and its votes (for the bar chart). Emits null when the poll is gone.
      *
      * When [pollId] is a group (the creator's logical poll, linking several per-recipient
