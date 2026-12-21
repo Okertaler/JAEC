@@ -516,6 +516,9 @@ Rules:
 Text:
 $truncated"""
         val result = generate(prompt, maxOutputToken = 600).trim()
+        // Diagnose: die rohe Modell-Antwort loggen, damit sich bei "kein Termin erkannt"
+        // sehen lässt, ob das Modell prose, "[]" oder ein Datum in fremdem Format liefert.
+        appContext?.let { AppLogger.log(it, "extractAppointments raw: ${result.take(400)}") }
         if (result.equals("null", ignoreCase = true) || result.isBlank() || result.trim() == "[]") return@withContext emptyList()
         try {
             val cleanJson = result.removeSurrounding("```json", "```").removeSurrounding("```", "```").trim()
@@ -525,17 +528,62 @@ $truncated"""
             val objects = Regex("\\{[^{}]*\\}").findAll(cleanJson).map { it.value }.toList()
             objects.mapNotNull { obj ->
                 val title = Regex("\"title\"\\s*:\\s*\"([^\"]*)\"").find(obj)?.groupValues?.get(1) ?: ""
-                val date = Regex("\"date\"\\s*:\\s*\"([^\"]*)\"").find(obj)?.groupValues?.get(1) ?: ""
+                val dateRaw = Regex("\"date\"\\s*:\\s*\"([^\"]*)\"").find(obj)?.groupValues?.get(1) ?: ""
                 val time = Regex("\"time\"\\s*:\\s*\"([^\"]*)\"").find(obj)?.groupValues?.get(1) ?: ""
                 val duration = Regex("\"duration\"\\s*:\\s*(\\d+)").find(obj)?.groupValues?.get(1)?.toIntOrNull() ?: 60
                 val location = Regex("\"location\"\\s*:\\s*\"([^\"]*)\"").find(obj)?.groupValues?.get(1) ?: ""
-                // Validate the date format (YYYY-MM-DD) so a malformed entry is rejected.
-                if (title.isBlank() || !Regex("\\d{4}-\\d{2}-\\d{2}").matches(date)) return@mapNotNull null
+                // Datum auf YYYY-MM-DD normalisieren. Kleine Modelle liefern oft deutsche
+                // Formate ("16.12.2026") statt ISO; die werden jetzt akzeptiert und umgerechnet,
+                // unparsebare Einträge weiterhin verworfen.
+                val date = normalizeAppointmentDate(dateRaw) ?: return@mapNotNull null
+                if (title.isBlank()) return@mapNotNull null
                 Appointment(title, date, time.ifBlank { "09:00" }, duration, location.trim())
             }.distinct().take(5)
         } catch (_: Exception) {
             emptyList()
         }
+    }
+
+    /**
+     * Normalisiert ein Datum auf YYYY-MM-DD. Nebst dem ISO-Format werden die gängigen
+     * europäischen Varianten akzeptiert, die kleine Modelle oft ausgeben (z.B. "16.12.2026",
+     * "16.12.26", "16/12/2026"). Gibt null zurück, wenn kein plausibler Kalenderdatum erkannt
+     * wurde, damit der Eintrag verworfen wird.
+     */
+    private fun normalizeAppointmentDate(raw: String): String? {
+        val s = raw.trim()
+        if (s.isEmpty()) return null
+        fun pad(n: String) = n.padStart(2, '0')
+        // ISO: YYYY-MM-DD (Monat/Tag auch einstellig toleriert)
+        Regex("^(\\d{4})-(\\d{1,2})-(\\d{1,2})$").find(s)?.let {
+            val out = "${it.groupValues[1]}-${pad(it.groupValues[2])}-${pad(it.groupValues[3])}"
+            return if (isValidCalendarDate(out)) out else null
+        }
+        // DD.MM.YYYY / DD.MM.YY (deutsches Format)
+        Regex("^(\\d{1,2})\\.(\\d{1,2})\\.(\\d{2,4})$").find(s)?.let {
+            val year = if (it.groupValues[3].length == 2) "20${it.groupValues[3]}" else it.groupValues[3]
+            val out = "$year-${pad(it.groupValues[2])}-${pad(it.groupValues[1])}"
+            return if (isValidCalendarDate(out)) out else null
+        }
+        // YYYY/MM/DD oder DD/MM/YYYY
+        Regex("^(\\d{1,4})/(\\d{1,2})/(\\d{1,4})$").find(s)?.let {
+            val g1 = it.groupValues[1]; val g2 = it.groupValues[2]; val g3 = it.groupValues[3]
+            val out = when {
+                g1.length == 4 -> "$g1-${pad(g2)}-${pad(g3)}"
+                g3.length == 4 -> "$g3-${pad(g2)}-${pad(g1)}"
+                else -> null
+            }
+            return out?.let { o -> if (isValidCalendarDate(o)) o else null }
+        }
+        return null
+    }
+
+    /** Prüft, ob [s] ein plausibles YYYY-MM-DD ist (Monat 1-12, Tag 1-31). */
+    private fun isValidCalendarDate(s: String): Boolean {
+        val m = Regex("^(\\d{4})-(\\d{2})-(\\d{2})$").find(s) ?: return false
+        val month = m.groupValues[2].toIntOrNull() ?: return false
+        val day = m.groupValues[3].toIntOrNull() ?: return false
+        return month in 1..12 && day in 1..31
     }
 
     suspend fun extractDisplayName(email: String): String = withContext(Dispatchers.IO) {
