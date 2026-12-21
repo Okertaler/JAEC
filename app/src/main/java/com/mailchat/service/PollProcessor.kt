@@ -116,6 +116,11 @@ class PollProcessor @Inject constructor(
 
         // 1b. MailChat appointment answer (explicit appointment answer marker, with comment).
         AppointmentFormat.parseApptAnswerMarker(body)?.let { answer ->
+            com.mailchat.ai.AppLogger.log(
+                context,
+                "APPT-ANSWER: marker apptId=${answer.apptId} choice=${answer.choice} " +
+                    "account=${message.accountId} subject=${message.subject.take(40)}"
+            )
             return recordApptVote(message, chat, answer.apptId, answer.choice, answer.comment)
         }
 
@@ -237,8 +242,24 @@ class PollProcessor @Inject constructor(
         choice: Int,
         comment: String
     ): Message {
-        val poll = pollRepository.getPoll(apptId, message.accountId) ?: return message
+        // The poll may live in ANOTHER account (the creator's): a recipient's answer references the
+        // creator's per-recipient poll-ID, which only exists in the creator's account. Fall back to
+        // a cross-account lookup (same as the poll/appointment marker handling in steps 2/2a) —
+        // otherwise the answer is not recorded and shows up as a stray separate email.
+        val poll = pollRepository.getPoll(apptId, message.accountId)
+            ?: pollRepository.getPollAnyAccount(apptId)
+        if (poll == null) {
+            com.mailchat.ai.AppLogger.log(
+                context,
+                "APPT-ANSWER: poll NOT FOUND (apptId=$apptId, account=${message.accountId}) — answer NOT recorded"
+            )
+            return message
+        }
         if (choice !in 0..2) return message
+        com.mailchat.ai.AppLogger.log(
+            context,
+            "APPT-ANSWER: poll found (id=${poll.id}, account=${poll.accountId}, groupId=${poll.groupId}) — vote recorded"
+        )
         val votePollId = resolveVotePollId(poll, chat)
         val vote = PollVote(
             pollId = votePollId,
@@ -298,7 +319,10 @@ class PollProcessor @Inject constructor(
         optionIndices: List<Int>,
         values: List<Double> = emptyList()
     ): Message {
-        val poll = pollRepository.getPoll(pollId, message.accountId) ?: return message
+        // Cross-account fallback (see recordApptVote): the poll may live in the creator's account.
+        val poll = pollRepository.getPoll(pollId, message.accountId)
+            ?: pollRepository.getPollAnyAccount(pollId)
+            ?: return message
         if (optionIndices.isEmpty() && values.isEmpty()) return message
         val votePollId = resolveVotePollId(poll, chat)
         val vote = PollVote(
