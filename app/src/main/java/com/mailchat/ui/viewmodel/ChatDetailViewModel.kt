@@ -636,10 +636,11 @@ class ChatDetailViewModel @Inject constructor(
             .sortedByDescending { it.timestamp }
             .take(50)
         if (candidates.isEmpty()) return
+        // Nur die Anzahl loggen: die vollständige Kandidaten-Liste war zu verbose (Dutzende
+        // Einträge pro Chat-Öffnen). Einzelergebnisse werden weiterhin pro Mail geloggt.
         com.mailchat.ai.AppLogger.log(
             appContext,
-            "ATTACH repair (chat): ${candidates.size} candidate(s): " +
-                candidates.joinToString(", ") { "'${it.subject.take(25)}' atts=${attachmentsMap[it.id]?.size ?: 0} mid=${if (it.messageId.isBlank()) "<EMPTY>" else it.messageId.take(25)}" }
+            "ATTACH repair (chat): ${candidates.size} candidate(s)"
         )
         viewModelScope.launch {
             val chat = _uiState.value.chat ?: return@launch
