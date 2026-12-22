@@ -29,6 +29,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
@@ -40,8 +41,11 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.QrCode
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -57,6 +61,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
@@ -220,6 +225,10 @@ fun SecureConnectionDialog(
                     // Schlüsselauswahl: welcher der eigenen Schlüssel (Konten) für den Austausch
                     // genutzt wird. Nur angezeigt, wenn es mehrere Konten gibt und in einem Tab,
                     // der den eigenen Schlüssel teilt (QR anzeigen / E-Mail senden).
+                    // Dropdown statt Chips: bei mehreren langen Adressen läuft eine Chip-Zeile
+                    // über die Dialogbreite hinaus (es waren nur die ersten beiden sichtbar).
+                    // Das Dropdown zeigt die ausgewählte Adresse vollständig und listet beim
+                    // Antippen alle Adressen auf.
                     if (ownEmails.size > 1 && (selectedTab == 0 || selectedTab == 3)) {
                         Column(modifier = Modifier.fillMaxWidth()) {
                             Text(
@@ -228,24 +237,43 @@ fun SecureConnectionDialog(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Spacer(modifier = Modifier.size(4.dp))
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                ownEmails.forEach { email ->
+                            var showOwnEmailDropdown by remember { mutableStateOf(false) }
+                            Box(modifier = Modifier.fillMaxWidth()) {
+                                OutlinedButton(
+                                    onClick = { showOwnEmailDropdown = true },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
                                     Text(
-                                        text = email,
+                                        text = selectedOwnEmail.ifBlank { ownEmails.first() },
                                         style = MaterialTheme.typography.bodySmall,
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(4.dp))
-                                            .background(
-                                                if (selectedOwnEmail.lowercase() == email.lowercase())
-                                                    MaterialTheme.colorScheme.primaryContainer
-                                                else MaterialTheme.colorScheme.surfaceVariant
-                                            )
-                                            .clickable { selectedOwnEmail = email }
-                                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
                                     )
+                                    Icon(
+                                        Icons.Default.ArrowDropDown,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                                DropdownMenu(
+                                    expanded = showOwnEmailDropdown,
+                                    onDismissRequest = { showOwnEmailDropdown = false }
+                                ) {
+                                    ownEmails.forEach { email ->
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    text = email,
+                                                    style = MaterialTheme.typography.bodySmall
+                                                )
+                                            },
+                                            onClick = {
+                                                showOwnEmailDropdown = false
+                                                selectedOwnEmail = email
+                                            }
+                                        )
+                                    }
                                 }
                             }
                         }
