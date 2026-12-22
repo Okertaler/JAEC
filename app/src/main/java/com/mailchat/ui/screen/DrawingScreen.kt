@@ -349,9 +349,13 @@ fun DrawingScreen(
                     throw IllegalStateException(context.getString(R.string.assistant_model_missing))
                 }
                 // Handwriting recognition first, then the description (both fill the dialog
-                // incrementally, so the user sees progress).
+                // incrementally, so the user sees progress). The description language follows
+                // the AI translation language setting (Settings → General).
                 analysisTranscription = com.mailchat.ai.GeminiService.transcribeImage(bmp)
-                analysisDescription = com.mailchat.ai.GeminiService.describeImage(bmp)
+                analysisDescription = com.mailchat.ai.GeminiService.describeImage(
+                    bmp,
+                    com.mailchat.util.SettingsUtils.getTranslationLanguage(context)
+                )
             } catch (e: Exception) {
                 analysisError = e.message ?: "AI error"
             } finally {

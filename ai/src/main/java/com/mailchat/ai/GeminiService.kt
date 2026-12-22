@@ -488,9 +488,25 @@ object GeminiService {
         generateWithImage(image, prompt).trim()
     }
 
-    /** Image description: a short German description of what the image shows (2-4 sentences). */
-    suspend fun describeImage(image: Bitmap): String = withContext(Dispatchers.IO) {
-        val prompt = "Describe this image in German in 2 to 4 sentences. Say what is shown: " +
+    /**
+     * Image description: a short description of what the image shows (2-4 sentences), written in
+     * [targetLanguage] (the AI translation language setting, ISO 639-1 code). Unknown codes fall
+     * back to German.
+     */
+    suspend fun describeImage(image: Bitmap, targetLanguage: String): String = withContext(Dispatchers.IO) {
+        val lang = when (targetLanguage) {
+            "de" -> "German (Deutsch)"
+            "en" -> "English"
+            "es" -> "Spanish (Español)"
+            "it" -> "Italian (Italiano)"
+            "fr" -> "French (Français)"
+            "ru" -> "Russian (Русский)"
+            "ko" -> "Korean (한국어)"
+            "ja" -> "Japanese (日本語)"
+            "zh" -> "Chinese (中文)"
+            else -> "German (Deutsch)"
+        }
+        val prompt = "Describe this image in $lang in 2 to 4 sentences. Say what is shown: " +
             "content, colors and important details. No introduction, no title — only the description."
         generateWithImage(image, prompt).trim()
     }
