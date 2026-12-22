@@ -21,14 +21,14 @@ JAEC – Just Another Email Client – but it's a chat client.
 
 In der Play Console unter **Release → What's new** eintragen.
 
-### Englisch (350 Zeichen)
+### Englisch (371 Zeichen)
 ```
-New: simplified account setup – password visibility toggle, server settings auto-detected via an opt-in switch (default off), IMAP tip, quick start. New: download progress bar and pull-to-refresh in the overview. Improved: spell check now also in the forward dialog. Changed: app is now open source (GPL v3); privacy policy and license pages updated.
+New: AI image analysis in the drawing window – recognize handwriting and describe images (on-device), result as copyable text. New: accept/decline ICS invitations (iTIP reply to the organizer). New: custom words for spell check. New: Swedish, Norwegian, Danish as AI translation languages. Improved: appointment answers as a clean card with redirect to the original poll.
 ```
 
-### Deutsch (384 Zeichen)
+### Deutsch (395 Zeichen)
 ```
-Neu: vereinfachte Kontoeinrichtung – Passwort ein-/ausblenden, Server-Einstellungen per Schalter automatisch ermitteln (Standard aus), IMAP-Tipp, Kurzanleitung. Neu: Ladebalken beim E-Mail-Download und Pull-to-Refresh in der Übersicht. Verbessert: Rechtschreibprüfung auch im Weiterleitungs-Dialog. Geändert: App jetzt Open Source (GPL v3); Datenschutz- und Lizenzseiten aktualisiert.
+Neu: KI-Bildanalyse im Zeichenfenster – Handschrift erkennen und Bild beschreiben (on-device), Ergebnis als kopierbarer Text. Neu: ICS-Einladungen annehmen/ablehnen (iTIP-Antwort an den Organisator). Neu: eigene Wörter für die Rechtschreibprüfung. Neu: Schwedisch, Norwegisch, Dänisch als KI-Übersetzungssprache. Verbessert: Termin-Antworten als saubere Karte mit Umleitung zur Original-Umfrage.
 ```
 
 > Hinweis: In der Play Console unter **Release → What's new** wird der Text **ohne** die `<de-DE>`/`<en-GB>`-Tags eingetragen (die Tags sind nur für `version.md` im Repo). Pro Sprache ein eigener Eintrag, jeweils ≤ 500 Zeichen.
@@ -289,7 +289,7 @@ Die Play Console verlangt eine **öffentliche Privacy-Policy-URL**.
 - ✅ Release-AAB: `app/build/outputs/bundle/release/app-release.aab` (signiert)
 - ✅ Source: `https://github.com/Okertaler/JAEC`
 - ✅ Legal-Dokumente: in der App + `legal/`-Ordner
-- ✅ Version: 3.10 (versionCode 103, targetSdk 36 / Android 16)
+- ✅ Version: 3.11 (versionCode 104, targetSdk 36 / Android 16)
 
 ---
 
