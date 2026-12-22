@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -708,30 +709,42 @@ fun DrawingScreen(
             onDismissRequest = { if (!isAnalyzing) showAnalysis = false },
             title = { Text(stringResource(R.string.drawing_ai_analyze)) },
             text = {
-                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    if (isAnalyzing) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            CircularProgressIndicator(modifier = Modifier.size(20.dp))
-                            Spacer(Modifier.width(12.dp))
-                            Text(stringResource(R.string.drawing_ai_analyzing))
+                // Scrollable so long results can be read in full; SelectionContainer makes the
+                // result text selectable (long-press → drag to mark → system toolbar offers
+                // "Copy"), so the user can copy any part of the transcription / description —
+                // not just everything via the button below. Same pattern as the translation dialog.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    SelectionContainer {
+                        Column {
+                            if (isAnalyzing) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    CircularProgressIndicator(modifier = Modifier.size(20.dp))
+                                    Spacer(Modifier.width(12.dp))
+                                    Text(stringResource(R.string.drawing_ai_analyzing))
+                                }
+                                Spacer(Modifier.padding(vertical = 8.dp))
+                            }
+                            analysisError?.let { err ->
+                                Text(
+                                    text = context.getString(R.string.drawing_ai_error, err),
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                                Spacer(Modifier.padding(vertical = 8.dp))
+                            }
+                            analysisTranscription?.let { t ->
+                                Text(
+                                    text = "${context.getString(R.string.drawing_ai_transcription)}:\n$t",
+                                    modifier = Modifier.padding(bottom = 12.dp)
+                                )
+                            }
+                            analysisDescription?.let { d ->
+                                Text(text = "${context.getString(R.string.drawing_ai_description)}:\n$d")
+                            }
                         }
-                        Spacer(Modifier.padding(vertical = 8.dp))
-                    }
-                    analysisError?.let { err ->
-                        Text(
-                            text = context.getString(R.string.drawing_ai_error, err),
-                            color = MaterialTheme.colorScheme.error
-                        )
-                        Spacer(Modifier.padding(vertical = 8.dp))
-                    }
-                    analysisTranscription?.let { t ->
-                        Text(
-                            text = "${context.getString(R.string.drawing_ai_transcription)}:\n$t",
-                            modifier = Modifier.padding(bottom = 12.dp)
-                        )
-                    }
-                    analysisDescription?.let { d ->
-                        Text(text = "${context.getString(R.string.drawing_ai_description)}:\n$d")
                     }
                 }
             },
