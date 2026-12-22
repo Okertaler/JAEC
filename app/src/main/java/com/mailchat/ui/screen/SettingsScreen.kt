@@ -2879,7 +2879,10 @@ fun SettingsScreen(
                 SettingsUtils.TRANSLATION_LANG_RU to stringResource(R.string.language_russian),
                 SettingsUtils.TRANSLATION_LANG_KO to stringResource(R.string.language_korean),
                 SettingsUtils.TRANSLATION_LANG_JA to stringResource(R.string.language_japanese),
-                SettingsUtils.TRANSLATION_LANG_ZH to stringResource(R.string.language_chinese)
+                SettingsUtils.TRANSLATION_LANG_ZH to stringResource(R.string.language_chinese),
+                SettingsUtils.TRANSLATION_LANG_SV to stringResource(R.string.language_swedish),
+                SettingsUtils.TRANSLATION_LANG_NO to stringResource(R.string.language_norwegian),
+                SettingsUtils.TRANSLATION_LANG_DA to stringResource(R.string.language_danish)
             )
             // firstOrNull + fallback: a stored value that is not in the list must not crash the screen.
             val currentTransLangLabel = transLangOptions.firstOrNull { it.first == selectedTranslationLang }?.second

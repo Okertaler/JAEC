@@ -61,6 +61,9 @@
     <string name="language_korean">Koreanisch</string>
     <string name="language_japanese">Japanisch</string>
     <string name="language_chinese">Chinesisch</string>
+    <string name="language_swedish">Schwedisch</string>
+    <string name="language_norwegian">Norwegisch</string>
+    <string name="language_danish">Dänisch</string>
     <string name="ai_translation_language">Sprache für KI-Übersetzung</string>
     <string name="ai_translation_language_desc">Zielsprache für KI-Funktionen: Übersetzen, Zusammenfassung, Antwort, Betreff und Schnellantworten</string>
     <string name="display_name">Anzeigename (optional)</string>

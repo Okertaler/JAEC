@@ -504,6 +504,9 @@ object GeminiService {
             "ko" -> "Korean (한국어)"
             "ja" -> "Japanese (日本語)"
             "zh" -> "Chinese (中文)"
+            "sv" -> "Swedish (Svenska)"
+            "no" -> "Norwegian (Norsk)"
+            "da" -> "Danish (Dansk)"
             else -> "German (Deutsch)"
         }
         val prompt = "Describe this image in $lang in 2 to 4 sentences. Say what is shown: " +
@@ -524,6 +527,9 @@ object GeminiService {
             "ko" -> "Korean (한국어)"
             "ja" -> "Japanese (日本語)"
             "zh" -> "Chinese (中文)"
+            "sv" -> "Swedish (Svenska)"
+            "no" -> "Norwegian (Norsk)"
+            "da" -> "Danish (Dansk)"
             else -> "German (Deutsch)"
         }
         val truncated = text.stripHtml().take(10000)
@@ -757,6 +763,9 @@ Regeln:
             "ko" -> "Respond in Korean."
             "ja" -> "Respond in Japanese."
             "zh" -> "Respond in Chinese."
+            "sv" -> "Respond in Swedish."
+            "no" -> "Respond in Norwegian."
+            "da" -> "Respond in Danish."
             else -> "Respond in the same language as the conversation."
         }
         val wordsPrompt = if (previousWords.isNotEmpty()) {
@@ -806,6 +815,9 @@ Regeln:
             "ko" -> "Write in Korean. Use the subject prefix \"Re:\" for the reply subject."
             "ja" -> "Write in Japanese. Use the subject prefix \"Re:\" for the reply subject."
             "zh" -> "Write in Chinese. Use the subject prefix \"Re:\" for the reply subject."
+            "sv" -> "Write in Swedish. Use the subject prefix \"Re:\" for the reply subject."
+            "no" -> "Write in Norwegian. Use the subject prefix \"Re:\" for the reply subject."
+            "da" -> "Write in Danish. Use the subject prefix \"Re:\" for the reply subject."
             else -> "Write in the same language as the email. Use \"Re:\" as subject prefix."
         }
         val toneInstruction = if (tone == "formal") {
@@ -844,6 +856,9 @@ Regeln:
             "ko" -> "Korean (한국어)"
             "ja" -> "Japanese (日本語)"
             "zh" -> "Chinese (中文)"
+            "sv" -> "Swedish (Svenska)"
+            "no" -> "Norwegian (Norsk)"
+            "da" -> "Danish (Dansk)"
             else -> "the same language as the input"
         }
         // Preserve the paragraph structure of the original email (blank lines between
@@ -893,6 +908,9 @@ Regeln:
             "ko" -> "Korean"
             "ja" -> "Japanese"
             "zh" -> "Chinese"
+            "sv" -> "Swedish"
+            "no" -> "Norwegian"
+            "da" -> "Danish"
             else -> "the same language as the text"
         }
         val truncated = body.stripHtml().take(3000)
@@ -923,6 +941,9 @@ Regeln:
             "ko" -> "Korean"
             "ja" -> "Japanese"
             "zh" -> "Chinese"
+            "sv" -> "Swedish"
+            "no" -> "Norwegian"
+            "da" -> "Danish"
             else -> "the same language as the message"
         }
         val truncated = context.stripHtml().take(3000)

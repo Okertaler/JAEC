@@ -1181,6 +1181,9 @@ object SettingsUtils {
     const val TRANSLATION_LANG_KO = "ko"
     const val TRANSLATION_LANG_JA = "ja"
     const val TRANSLATION_LANG_ZH = "zh"
+    const val TRANSLATION_LANG_SV = "sv"
+    const val TRANSLATION_LANG_NO = "no"
+    const val TRANSLATION_LANG_DA = "da"
 
     /**
      * Default target language for the AI translation (the "Translate" action in the chat
