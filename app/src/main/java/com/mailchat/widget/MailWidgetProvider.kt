@@ -14,6 +14,7 @@ import com.mailchat.R
 import com.mailchat.data.database.MailchatDatabase
 import com.mailchat.data.model.Message
 import com.mailchat.util.DateUtils
+import com.mailchat.util.InternalIntents
 import com.mailchat.util.SettingsUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -159,9 +160,12 @@ class MailWidgetProvider : AppWidgetProvider() {
 
             // Tapping the header only brings the app to the foreground (NEW_TASK + CLEAR_TOP
             // reuse the existing task instead of starting a second instance).
-            val headerIntent = Intent(context, MainActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            }
+            val headerIntent = InternalIntents.protect(
+                context,
+                Intent(context, MainActivity::class.java).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                }
+            )
             val headerPendingIntent = PendingIntent.getActivity(
                 context, 1, headerIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -170,10 +174,13 @@ class MailWidgetProvider : AppWidgetProvider() {
 
             // Three-dot menu in the header: opens the app directly on the widget settings
             // (the flag is consumed by MainActivity → MailchatNavHost → SettingsScreen).
-            val settingsIntent = Intent(context, MainActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                putExtra("open_widget_settings", true)
-            }
+            val settingsIntent = InternalIntents.protect(
+                context,
+                Intent(context, MainActivity::class.java).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                    putExtra("open_widget_settings", true)
+                }
+            )
             val settingsPendingIntent = PendingIntent.getActivity(
                 context, 2, settingsIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -181,9 +188,12 @@ class MailWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.widget_settings, settingsPendingIntent)
 
             // Tapping the empty view only brings the app to the foreground.
-            val emptyIntent = Intent(context, MainActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            }
+            val emptyIntent = InternalIntents.protect(
+                context,
+                Intent(context, MainActivity::class.java).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                }
+            )
             val emptyPendingIntent = PendingIntent.getActivity(
                 context, 0, emptyIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -227,11 +237,14 @@ class MailWidgetProvider : AppWidgetProvider() {
                     views.setTextViewTextSize(slotId(context, "widget_time", i), android.util.TypedValue.COMPLEX_UNIT_SP, scaledSp(10))
                     views.setViewVisibility(rootId, View.VISIBLE)
 
-                    val intent = Intent(context, MainActivity::class.java).apply {
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                        putExtra("chat_id", message.chatId)
-                        if (openDetail) putExtra("message_id", message.id)
-                    }
+                    val intent = InternalIntents.protect(
+                        context,
+                        Intent(context, MainActivity::class.java).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                            putExtra("chat_id", message.chatId)
+                            if (openDetail) putExtra("message_id", message.id)
+                        }
+                    )
                     val pendingIntent = PendingIntent.getActivity(
                         context,
                         REQUEST_CODE_ITEM_BASE + i,

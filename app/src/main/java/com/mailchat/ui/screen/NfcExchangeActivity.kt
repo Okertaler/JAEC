@@ -93,17 +93,29 @@ class NfcExchangeActivity : ComponentActivity() {
                     val (email, fingerprint, pubKey) = parsed
                     val effectiveEmail = if (email.isNotBlank()) email else ""
                     if (effectiveEmail.isNotBlank()) {
-                        OpenPgpKeyService.addPeer(
-                            this,
-                            OpenPgpKeyService.OpenPgpPeer(
-                                email = effectiveEmail,
-                                publicKeyArmored = pubKey,
-                                fingerprint = fingerprint
-                            )
+                        val peer = OpenPgpKeyService.OpenPgpPeer(
+                            email = effectiveEmail,
+                            publicKeyArmored = pubKey,
+                            fingerprint = fingerprint
                         )
-                        receivedPeerEmail = effectiveEmail
-                        receivedFingerprint = fingerprint
-                        Toast.makeText(this, R.string.nfc_key_received, Toast.LENGTH_SHORT).show()
+                        when (OpenPgpKeyService.importPeer(this, peer)) {
+                            OpenPgpKeyService.PeerImportResult.IMPORTED -> {
+                                receivedPeerEmail = effectiveEmail
+                                receivedFingerprint = OpenPgpKeyService.fingerprintOfPublicKey(pubKey) ?: fingerprint
+                                Toast.makeText(this, R.string.nfc_key_received, Toast.LENGTH_SHORT).show()
+                            }
+                            OpenPgpKeyService.PeerImportResult.FINGERPRINT_MISMATCH,
+                            OpenPgpKeyService.PeerImportResult.INVALID_KEY -> {
+                                Toast.makeText(this, R.string.secure_key_invalid, Toast.LENGTH_LONG).show()
+                            }
+                            OpenPgpKeyService.PeerImportResult.REPLACEMENT_REQUIRES_CONFIRMATION -> {
+                                Toast.makeText(
+                                    this,
+                                    R.string.nfc_key_replacement_blocked,
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        }
                     }
                 }
             }
@@ -262,7 +274,7 @@ fun NfcExchangeContent(
                         Text(
                             stringResource(R.string.nfc_auto_verified),
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFF2E7D32)
+                            color = Color(0xFFF9A825)
                         )
                     }
                 }

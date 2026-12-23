@@ -72,11 +72,23 @@ class SmtpService @Inject constructor() {
         bcc: String = "",
         bodyFormat: BodyFormat = BodyFormat.PLAIN
     ): String = withContext(Dispatchers.IO) {
+        if (listOf(subject, to, cc, bcc).any { it.contains('\r') || it.contains('\n') }) {
+            throw IllegalArgumentException("Invalid SMTP header value")
+        }
+        extraHeaders.forEach { (name, value) ->
+            if (!Regex("[A-Za-z0-9-]+").matches(name) || value.contains('\r') || value.contains('\n')) {
+                throw IllegalArgumentException("Invalid SMTP extra header")
+            }
+        }
         val (host, port) = resolveSmtpHost(account)
         val properties = Properties().apply {
             put("mail.smtp.host", host)
             put("mail.smtp.port", port.toString())
             put("mail.smtp.auth", "true")
+            // Do not rely on JavaMail's insecure default of disabling hostname verification.
+            put("mail.smtp.ssl.checkserveridentity", "true")
+            put("mail.smtp.ssl.protocols", TlsSecurity.javaMailProtocols())
+            put("mail.smtp.socketFactory.fallback", "false")
             if (port == 465) {
                 put("mail.smtp.ssl.enable", "true")
                 put("mail.smtp.socketFactory.class", "javax.net.ssl.SSLSocketFactory")

@@ -615,7 +615,7 @@ class PollProcessor @Inject constructor(
             chat.participantEmail
         }
         try {
-            // Encrypt the result email like a regular message (OpenPGP / legacy fallback).
+            // Encrypt the result email like a regular message; legacy formats are decrypt-only.
             val recipients = recipient.split(",").map { it.trim().lowercase() }.filter { it.isNotBlank() }
             val isGroupChat = EmailGrouping.isGroupKey(chat.participantEmail)
             val enc = com.mailchat.crypto.EncryptionHelper.encryptForRecipients(

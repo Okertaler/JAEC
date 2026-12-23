@@ -177,7 +177,8 @@ object PdfExportHelper {
             PdfWriter.ALLOW_ASSEMBLY or
             PdfWriter.ALLOW_FILL_IN or
             PdfWriter.ALLOW_SCREENREADERS
-        val enc = PdfWriter.ENCRYPTION_AES_128
+        // OpenPDF 1.3.45 provides the PDF 2.0 AES-256 (R6) encryption mode.
+        val enc = PdfWriter.ENCRYPTION_AES_256_V3
         val randomOwner = UUID.randomUUID().toString().toByteArray(Charsets.UTF_8)
         when (mode) {
             MODE_USER_PASSWORD -> stamper.setEncryption(
@@ -299,12 +300,8 @@ object PdfExportHelper {
                 // Throwable (not just Exception): OpenPDF's stamping/encryption path can raise
                 // Errors (e.g. NoClassDefFoundError for java.awt.* on Android). Catching Throwable
                 // keeps the app alive and lets us log the full stack trace for diagnosis.
-                val trace = android.util.Log.getStackTraceString(e)
-                com.mailchat.ai.AppLogger.log(
-                    context,
-                    "PDF export failed: ${e.javaClass.name}: ${e.message}\n$trace"
-                )
-                android.util.Log.e("PdfExport", "PDF export failed (mode=$mode)", e)
+                com.mailchat.ai.AppLogger.log(context, "PDF export failed: ${e.javaClass.simpleName}")
+                android.util.Log.e("PdfExport", "PDF export failed (mode=$mode): ${e.javaClass.simpleName}")
                 false
             }
         }

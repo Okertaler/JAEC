@@ -5,6 +5,7 @@ import android.util.Base64
 import java.security.KeyFactory
 import java.security.KeyPair
 import java.security.KeyPairGenerator
+import java.security.KeyStore
 import java.security.SecureRandom
 import java.security.spec.PKCS8EncodedKeySpec
 import java.security.spec.X509EncodedKeySpec
@@ -12,7 +13,9 @@ import javax.crypto.Cipher
 import javax.crypto.CipherOutputStream
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
+import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
 object CryptoService {
@@ -22,9 +25,17 @@ object CryptoService {
     private const val KEY_PUBLIC = "pgp_public_key"
     private const val KEY_FINGERPRINT = "pgp_fingerprint"
     private const val KEY_PIN_HASH = "pin_hash"
+    private const val KEY_PIN_SALT = "pin_salt"
     private const val KEY_PIN = "pin_value"
+    private const val KEY_PRIVATE_ENCRYPTED = "pgp_private_key_encrypted"
+    private const val KEY_PIN_ENCRYPTED = "pin_value_encrypted"
     private const val KEY_PEERS = "pgp_peers"
     private const val KEY_EMAIL = "key_email"
+    private const val ANDROID_KEYSTORE = "AndroidKeyStore"
+    private const val KEYSTORE_ALIAS = "mailchat_legacy_crypto_key"
+    private const val PIN_KDF_ITERATIONS = 600_000
+    private const val MAX_PIN_KDF_ITERATIONS = 2_000_000
+    private const val PIN_KDF_PREFIX = "pbkdf2-sha256\$"
 
     data class KeyPair(
         val publicKeyArmored: String,
@@ -39,9 +50,65 @@ object CryptoService {
         val pinVerified: Boolean
     )
 
+    private fun prefs(context: Context) =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    private fun getOrCreateAesKey(): SecretKey {
+        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+        (keyStore.getEntry(KEYSTORE_ALIAS, null) as? KeyStore.SecretKeyEntry)?.let {
+            return it.secretKey
+        }
+        val generator = KeyGenerator.getInstance("AES", ANDROID_KEYSTORE)
+        generator.init(256)
+        return generator.generateKey()
+    }
+
+    private fun encryptSecret(value: String): String {
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateAesKey())
+        val combined = cipher.iv + cipher.doFinal(value.toByteArray(Charsets.UTF_8))
+        return "ks:" + Base64.encodeToString(combined, Base64.NO_WRAP)
+    }
+
+    private fun decryptSecret(encoded: String): String {
+        if (!encoded.startsWith("ks:")) return ""
+        return try {
+            val combined = Base64.decode(encoded.removePrefix("ks:"), Base64.NO_WRAP)
+            if (combined.size <= 12) return ""
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(
+                Cipher.DECRYPT_MODE,
+                getOrCreateAesKey(),
+                GCMParameterSpec(128, combined.copyOfRange(0, 12))
+            )
+            String(cipher.doFinal(combined.copyOfRange(12, combined.size)), Charsets.UTF_8)
+        } catch (_: Exception) {
+            ""
+        }
+    }
+
+    /** Reads a secret and migrates an old plaintext value without a plaintext fallback. */
+    private fun readSecret(context: Context, plainKey: String, encryptedKey: String): String {
+        val preferences = prefs(context)
+        val encrypted = preferences.getString(encryptedKey, "") ?: ""
+        if (encrypted.isNotBlank()) return decryptSecret(encrypted)
+        val plain = preferences.getString(plainKey, "") ?: ""
+        if (plain.isBlank()) return ""
+        return try {
+            val secured = encryptSecret(plain)
+            preferences.edit().putString(encryptedKey, secured).remove(plainKey).apply()
+            plain
+        } catch (_: Exception) {
+            // Fail closed: do not keep using or exporting the old plaintext value.
+            preferences.edit().remove(plainKey).apply()
+            ""
+        }
+    }
+
     fun hasKeyPair(context: Context): Boolean {
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        return prefs.getString(KEY_PRIVATE, null) != null
+        val preferences = prefs(context)
+        return preferences.getString(KEY_PRIVATE_ENCRYPTED, null) != null ||
+            preferences.getString(KEY_PRIVATE, null) != null
     }
 
     fun getFingerprint(context: Context): String {
@@ -54,10 +121,7 @@ object CryptoService {
             .getString(KEY_PUBLIC, "") ?: ""
     }
 
-    fun getPrivateKey(context: Context): String {
-        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString(KEY_PRIVATE, "") ?: ""
-    }
+    fun getPrivateKey(context: Context): String = readSecret(context, KEY_PRIVATE, KEY_PRIVATE_ENCRYPTED)
 
     fun generateKeyPair(context: Context, email: String, pin: String): KeyPair {
         val keyPairGen = KeyPairGenerator.getInstance("RSA")
@@ -74,14 +138,20 @@ object CryptoService {
         val fpBytes = digest.digest(pubBytes)
         val fingerprint = fpBytes.joinToString("") { "%02X".format(it) }
 
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        prefs.edit()
+        val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+        val encryptedPrivate = encryptSecret(privArmored)
+        val encryptedPin = encryptSecret(pin)
+        val preferences = prefs(context)
+        preferences.edit()
             .putString(KEY_PUBLIC, pubArmored)
-            .putString(KEY_PRIVATE, privArmored)
+            .putString(KEY_PRIVATE_ENCRYPTED, encryptedPrivate)
             .putString(KEY_FINGERPRINT, fingerprint)
-            .putString(KEY_PIN_HASH, hashPin(pin))
-            .putString(KEY_PIN, pin)
+            .putString(KEY_PIN_SALT, Base64.encodeToString(salt, Base64.NO_WRAP))
+            .putString(KEY_PIN_HASH, hashPin(pin, salt))
+            .putString(KEY_PIN_ENCRYPTED, encryptedPin)
             .putString(KEY_EMAIL, email)
+            .remove(KEY_PRIVATE)
+            .remove(KEY_PIN)
             .apply()
 
         return KeyPair(pubArmored, privArmored, fingerprint)
@@ -91,10 +161,13 @@ object CryptoService {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         prefs.edit()
             .remove(KEY_PRIVATE)
+            .remove(KEY_PRIVATE_ENCRYPTED)
             .remove(KEY_PUBLIC)
             .remove(KEY_FINGERPRINT)
             .remove(KEY_PIN_HASH)
+            .remove(KEY_PIN_SALT)
             .remove(KEY_PIN)
+            .remove(KEY_PIN_ENCRYPTED)
             .remove(KEY_EMAIL)
             .apply()
     }
@@ -141,19 +214,70 @@ object CryptoService {
     }
 
     fun verifyPin(context: Context, pin: String): Boolean {
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val storedHash = prefs.getString(KEY_PIN_HASH, null) ?: return false
-        return hashPin(pin) == storedHash
+        val preferences = prefs(context)
+        val storedHash = preferences.getString(KEY_PIN_HASH, null) ?: return false
+        val saltEncoded = preferences.getString(KEY_PIN_SALT, "") ?: ""
+        val salt = if (saltEncoded.isNotBlank()) {
+            try {
+                Base64.decode(saltEncoded, Base64.NO_WRAP)
+            } catch (_: Exception) {
+                return false
+            }
+        } else null
+        val valid = when {
+            storedHash.startsWith(PIN_KDF_PREFIX) -> verifyCurrentPinHash(pin, salt, storedHash)
+            salt != null -> legacyHashPin(pin, salt) == storedHash
+            else -> legacyHashPin(pin) == storedHash
+        }
+        if (!valid) return false
+        // A hash alone is not sufficient: the Keystore-protected PIN must also be recoverable.
+        if (getPin(context) != pin) return false
+        if (!storedHash.startsWith(PIN_KDF_PREFIX) || saltEncoded.isBlank()) {
+            val newSalt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+            preferences.edit()
+                .putString(KEY_PIN_SALT, Base64.encodeToString(newSalt, Base64.NO_WRAP))
+                .putString(KEY_PIN_HASH, hashPin(pin, newSalt))
+                .apply()
+        }
+        return true
     }
 
-    fun getPin(context: Context): String {
-        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString(KEY_PIN, "") ?: ""
+    fun getPin(context: Context): String = readSecret(context, KEY_PIN, KEY_PIN_ENCRYPTED)
+
+    private fun verifyCurrentPinHash(pin: String, salt: ByteArray?, storedHash: String): Boolean {
+        if (salt == null) return false
+        return try {
+            val parts = storedHash.removePrefix(PIN_KDF_PREFIX).split('$')
+            if (parts.size != 2) return false
+            val iterations = parts[0].toInt()
+            if (iterations !in 100_000..MAX_PIN_KDF_ITERATIONS) return false
+            val actual = derivePinHash(pin, salt, iterations)
+            java.security.MessageDigest.isEqual(
+                actual.toByteArray(Charsets.UTF_8),
+                parts[1].toByteArray(Charsets.UTF_8)
+            )
+        } catch (_: Exception) {
+            false
+        }
     }
 
-    private fun hashPin(pin: String): String {
+    private fun hashPin(pin: String, salt: ByteArray): String =
+        PIN_KDF_PREFIX + PIN_KDF_ITERATIONS.toString() + "\$" + derivePinHash(pin, salt, PIN_KDF_ITERATIONS)
+
+    private fun derivePinHash(pin: String, salt: ByteArray, iterations: Int): String {
+        val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+        val spec = PBEKeySpec(pin.toCharArray(), salt, iterations, 256)
+        try {
+            return Base64.encodeToString(factory.generateSecret(spec).encoded, Base64.NO_WRAP)
+        } finally {
+            spec.clearPassword()
+        }
+    }
+
+    private fun legacyHashPin(pin: String, salt: ByteArray? = null): String {
         val digest = java.security.MessageDigest.getInstance("SHA-256")
-        val bytes = digest.digest(pin.toByteArray(Charsets.UTF_8))
+        val pinBytes = pin.toByteArray(Charsets.UTF_8)
+        val bytes = digest.digest(if (salt == null) pinBytes else salt + pinBytes)
         return Base64.encodeToString(bytes, Base64.NO_WRAP)
     }
 
@@ -189,8 +313,7 @@ object CryptoService {
         val data = Base64.decode(ciphertextB64, Base64.NO_WRAP)
         val input = java.io.ByteArrayInputStream(data)
 
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val privKeyArmored = prefs.getString(KEY_PRIVATE, "") ?: throw Exception("No private key")
+        val privKeyArmored = getPrivateKey(context).ifBlank { throw Exception("No private key") }
         val privKeyBytes = armorDecode(privKeyArmored)
         val privKeySpec = PKCS8EncodedKeySpec(privKeyBytes)
         val keyFactory = KeyFactory.getInstance("RSA")
@@ -257,8 +380,7 @@ object CryptoService {
     }
 
     fun decryptFile(inputFile: java.io.File, outputFile: java.io.File, context: Context) {
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val privKeyArmored = prefs.getString(KEY_PRIVATE, "") ?: throw Exception("No private key")
+        val privKeyArmored = getPrivateKey(context).ifBlank { throw Exception("No private key") }
         val privKeyBytes = armorDecode(privKeyArmored)
         val privKeySpec = PKCS8EncodedKeySpec(privKeyBytes)
         val privKey = KeyFactory.getInstance("RSA").generatePrivate(privKeySpec)

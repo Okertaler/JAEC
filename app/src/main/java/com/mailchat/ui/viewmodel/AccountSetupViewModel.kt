@@ -1,5 +1,6 @@
 package com.mailchat.ui.viewmodel
 
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -8,7 +9,9 @@ import com.mailchat.data.model.EmailAccount
 import com.mailchat.data.repository.AccountRepository
 import com.mailchat.network.AutoConfig
 import com.mailchat.network.ImapService
+import com.mailchat.util.SettingsUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -65,6 +68,7 @@ data class AccountSetupUiState(
 @HiltViewModel
 class AccountSetupViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
+    @ApplicationContext private val appContext: Context,
     private val accountRepository: AccountRepository,
     private val imapService: ImapService,
     private val smtpService: com.mailchat.network.SmtpService,
@@ -210,7 +214,10 @@ class AccountSetupViewModel @Inject constructor(
             if (state.autoFilledProvider.isEmpty() && state.imapHost.isNotBlank()) return@launch
             _uiState.update { it.copy(isAutoConfiguring = true) }
             try {
-                val result = AutoConfig.lookup(domain)
+                val result = AutoConfig.lookup(
+                    domain,
+                    allowLocalHttp = SettingsUtils.isLocalHttpAllowed(appContext)
+                )
                 if (result != null) {
                     fillFromProvider("auto", result.imapHost, result.imapPort, result.smtpHost, result.smtpPort)
                 } else {

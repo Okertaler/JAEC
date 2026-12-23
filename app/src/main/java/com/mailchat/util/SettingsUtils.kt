@@ -2,6 +2,7 @@ package com.mailchat.util
 
 import android.content.Context
 import androidx.compose.runtime.mutableStateOf
+import com.mailchat.ai.NetworkSecurity
 
 object SettingsUtils {
 
@@ -175,6 +176,18 @@ object SettingsUtils {
             .apply()
     }
 
+    /** Explicit opt-in for HTTP to local-only destinations. Default is always off. */
+    fun isLocalHttpAllowed(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean("allow_local_http", false)
+
+    fun setLocalHttpAllowed(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean("allow_local_http", enabled)
+            .apply()
+    }
+
     fun getSignature(context: Context): String =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .getString(KEY_SIGNATURE, "Sent by JAEC (Just Another Email Client)") ?: "Sent by JAEC (Just Another Email Client)"
@@ -282,15 +295,24 @@ object SettingsUtils {
             .apply()
     }
 
-    fun getOpenAiEndpoint(context: Context): String =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getString(KEY_OPENAI_ENDPOINT, DEFAULT_OPENAI_ENDPOINT) ?: DEFAULT_OPENAI_ENDPOINT
+    fun isValidOpenAiEndpoint(context: Context, endpoint: String): Boolean =
+        NetworkSecurity.isValidEndpoint(endpoint, isLocalHttpAllowed(context))
 
-    fun setOpenAiEndpoint(context: Context, endpoint: String) {
+    fun getOpenAiEndpoint(context: Context): String {
+        val stored = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(KEY_OPENAI_ENDPOINT, DEFAULT_OPENAI_ENDPOINT) ?: DEFAULT_OPENAI_ENDPOINT
+        return if (isValidOpenAiEndpoint(context, stored)) stored else DEFAULT_OPENAI_ENDPOINT
+    }
+
+    /** Saves only a valid endpoint. Returns false when the value must not be used. */
+    fun setOpenAiEndpoint(context: Context, endpoint: String): Boolean {
+        val normalized = endpoint.trim().trimEnd('/')
+        if (!isValidOpenAiEndpoint(context, normalized)) return false
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit()
-            .putString(KEY_OPENAI_ENDPOINT, endpoint)
+            .putString(KEY_OPENAI_ENDPOINT, normalized)
             .apply()
+        return true
     }
 
     fun getOpenAiModel(context: Context): String =

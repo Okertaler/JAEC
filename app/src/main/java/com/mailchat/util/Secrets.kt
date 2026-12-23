@@ -35,6 +35,12 @@ object Secrets {
         runCatching { prefs(context).edit().putString(key, value).apply() }
     }
 
+    /** Persists a key before the database is switched over; apply() could lose it on a crash. */
+    fun putSecretSync(context: Context, key: String, value: String) {
+        val stored = prefs(context).edit().putString(key, value).commit()
+        if (!stored) throw IllegalStateException("Could not persist database encryption key")
+    }
+
     fun removeSecret(context: Context, key: String) {
         runCatching { prefs(context).edit().remove(key).apply() }
     }

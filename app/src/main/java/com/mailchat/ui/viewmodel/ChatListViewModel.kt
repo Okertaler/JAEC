@@ -39,6 +39,16 @@ data class SyncProgress(
     val total: Int
 )
 
+/**
+ * Result of a business-card scan: the data the AI read from the card plus [photo] — the cropped
+ * person-photo/logo of the card (or the full card image as a fallback) that should become the
+ * contact photo. Shown in the overview's "scan business card" dialog.
+ */
+data class BusinessCardScan(
+    val data: com.mailchat.ai.GeminiService.BusinessCardData,
+    val photo: android.graphics.Bitmap?
+)
+
 data class ChatListUiState(
     val chats: List<Chat> = emptyList(),
     val hiddenChats: List<Chat> = emptyList(),
@@ -72,7 +82,15 @@ data class ChatListUiState(
     /** Offline mode: false when the device has no internet connection. */
     val isOnline: Boolean = true,
     /** Offline mode: number of emails queued in the outbox (waiting to be sent). */
-    val outboxCount: Int = 0
+    val outboxCount: Int = 0,
+    /** Business-card scan: true while the AI reads the picked photo (drives the loading dialog). */
+    val isScanningBusinessCard: Boolean = false,
+    /** Business-card scan: the extracted data + contact photo, shown in the result dialog. */
+    val businessCardScan: BusinessCardScan? = null,
+    /** One-shot: lookup URI of a contact that was just created from a business-card scan. The
+     *  screen opens it in the system contacts app and then clears it via
+     *  [ChatListViewModel.clearContactUriToOpen]. */
+    val contactUriToOpen: String? = null
 )
 
 @HiltViewModel
@@ -395,10 +413,15 @@ class ChatListViewModel @Inject constructor(
             isEncryptedMsg = true
             try {
                 val result = withContext(Dispatchers.IO) {
-                    // Sender's public key: local peer first, then keys.openpgp.org (short timeouts).
-                    val senderPubKey = com.mailchat.crypto.OpenPgpKeyService.getPeer(appContext, fetchedMsg.message.from)?.publicKeyArmored
-                        ?: com.mailchat.crypto.OpenPgpKeyService.fetchKeyByEmail(fetchedMsg.message.from, 5000, 8000)
-                    com.mailchat.crypto.OpenPgpKeyService.decryptAndVerify(appContext, sourceBody, senderPubKey)
+                    // Only a local peer key can establish signature trust.
+                    val senderPubKey = com.mailchat.crypto.OpenPgpKeyService
+                        .getPeer(appContext, fetchedMsg.message.from)?.publicKeyArmored
+                    com.mailchat.crypto.OpenPgpKeyService.decryptAndVerify(
+                        appContext,
+                        sourceBody,
+                        senderPubKey,
+                        fetchedMsg.message.from
+                    )
                 }
                 msgBody = result.plaintext
                 msgBodyFull = result.plaintext
@@ -422,9 +445,14 @@ class ChatListViewModel @Inject constructor(
             // has not already determined the status. Verifying needs only the sender's public key.
             try {
                 val result = withContext(Dispatchers.IO) {
-                    val senderPubKey = com.mailchat.crypto.OpenPgpKeyService.getPeer(appContext, fetchedMsg.message.from)?.publicKeyArmored
-                        ?: com.mailchat.crypto.OpenPgpKeyService.fetchKeyByEmail(fetchedMsg.message.from, 5000, 8000)
-                    com.mailchat.crypto.OpenPgpKeyService.verifyCleartextSignature(sourceBody, senderPubKey)
+                    val senderPubKey = com.mailchat.crypto.OpenPgpKeyService
+                        .getPeer(appContext, fetchedMsg.message.from)?.publicKeyArmored
+                    com.mailchat.crypto.OpenPgpKeyService.verifyCleartextSignature(
+                        appContext,
+                        sourceBody,
+                        senderPubKey,
+                        fetchedMsg.message.from
+                    )
                 }
                 msgBody = result.plaintext
                 msgBodyFull = result.plaintext
@@ -598,63 +626,65 @@ class ChatListViewModel @Inject constructor(
                 // encryption lambdas below).
                 var sendAttachments = attachments
 
-                // --- Encryption: OpenPGP (primary) + legacy MAILCHAT_ENC fallback, same as the
-                // reply/send flow. Encrypts when the first recipient has a public key. ---
+                // --- Encryption: OpenPGP only, for every recipient. Legacy formats are decrypt-only. ---
                 val firstRecipient = recipients.firstOrNull()?.lowercase() ?: ""
                 var finalBody = fullBody
                 var finalSubject = subject
                 var isEncryptedMsg = false
-                var encryptionAttempted = false
                 val extraHeaders = mutableMapOf<String, String>()
                 val hasId = com.mailchat.crypto.OpenPgpKeyService.hasIdentity(appContext)
                 val bcOk = com.mailchat.crypto.OpenPgpKeyService.ensureProviderRegistered()
                 com.mailchat.ai.AppLogger.log(appContext, "sendNewEmail: to=$firstRecipient hasIdentity=$hasId bcProvider=$bcOk forceUnencrypted=$forceUnencrypted")
                 // When auto-lookup is enabled the key freshness is checked on
                 // keys.openpgp.org before every send (see currentPeerKey).
-                if (!forceUnencrypted && hasId) {
+                if (!forceUnencrypted) {
+                    if (!hasId) {
+                        _uiState.update { it.copy(isSendingNewEmail = false, encryptionErrorDialog = "No OpenPGP identity; refusing plaintext send") }
+                        return@launch
+                    }
                     // Returns an error string when encryption was attempted (peer key found)
                     // but failed; null otherwise. withContext is not inline, so the error is
                     // returned instead of using a non-local return.
                     val encError: String? = withContext(Dispatchers.IO) {
                         try {
-                            val pubKey = com.mailchat.crypto.OpenPgpKeyService
-                                .currentPeerKey(appContext, firstRecipient)
-                            com.mailchat.ai.AppLogger.log(appContext, "sendNewEmail: peer key found=${!pubKey.isNullOrBlank()}")
-                            if (!pubKey.isNullOrBlank()) {
-                                encryptionAttempted = true
-                                // Optionally append the key signature (own public key or a
-                                // link to it) so the recipient can reply encrypted. Only part
-                                // of the sent (encrypted) body, not the local display copy.
+                            val pubKeys = recipients.mapNotNull {
+                                com.mailchat.crypto.OpenPgpKeyService.currentPeerKey(appContext, it)
+                            }
+                            com.mailchat.ai.AppLogger.log(appContext, "sendNewEmail: peer keys found=${pubKeys.size}/${recipients.size}")
+                            if (pubKeys.isNotEmpty() && pubKeys.size == recipients.size) {
                                 val keySig = com.mailchat.util.SettingsUtils.getEncryptedKeySignatureText(appContext, account.emailAddress)
                                 val bodyToEncrypt = if (keySig.isNotBlank()) "$fullBody\n\n$keySig" else fullBody
-                                finalBody = com.mailchat.crypto.OpenPgpKeyService.signAndEncryptForRecipient(appContext, bodyToEncrypt, pubKey, account.emailAddress)
+                                finalBody = if (pubKeys.size > 1) {
+                                    com.mailchat.crypto.OpenPgpKeyService.signAndEncryptForRecipients(appContext, bodyToEncrypt, pubKeys, account.emailAddress)
+                                } else {
+                                    com.mailchat.crypto.OpenPgpKeyService.signAndEncryptForRecipient(appContext, bodyToEncrypt, pubKeys.first(), account.emailAddress)
+                                }
                                 isEncryptedMsg = true
                                 extraHeaders["X-MailChat-Encryption"] = "OpenPGP"
                                 com.mailchat.ai.AppLogger.log(appContext, "sendNewEmail: signed+encrypted with OpenPGP (keySig=${keySig.isNotBlank()})")
-                                // Optionally encrypt the subject as well (never fails the send).
                                 if (com.mailchat.crypto.OpenPgpKeyService.isEncryptSubjectEnabled(appContext) && subject.isNotBlank()) {
-                                    try {
-                                        finalSubject = com.mailchat.crypto.OpenPgpKeyService.encryptSubject(appContext, subject, listOf(pubKey)) ?: subject
-                                    } catch (e: Exception) {
-                                        com.mailchat.ai.AppLogger.log(appContext, "sendNewEmail: subject encryption failed: ${e.message}")
-                                    }
+                                    finalSubject = com.mailchat.crypto.OpenPgpKeyService.encryptSubject(appContext, subject, pubKeys)
+                                        ?: throw IllegalStateException("Subject encryption failed")
                                 }
                                 if (sendAttachments.isNotEmpty()) {
                                     val encDir = java.io.File(appContext.cacheDir, "enc_attachments").apply { mkdirs() }
                                     sendAttachments = sendAttachments.map { file ->
                                         val encFile = java.io.File(encDir, "${file.name}.gpg")
-                                        com.mailchat.crypto.OpenPgpKeyService.encryptFile(file, encFile, pubKey)
+                                        if (pubKeys.size > 1) {
+                                            com.mailchat.crypto.OpenPgpKeyService.encryptFilesForRecipients(file, encFile, pubKeys)
+                                        } else {
+                                            com.mailchat.crypto.OpenPgpKeyService.encryptFile(file, encFile, pubKeys.first())
+                                        }
                                         encFile
                                     }
                                 }
                                 null
                             } else {
-                                com.mailchat.ai.AppLogger.log(appContext, "sendNewEmail: no public key for $firstRecipient -> plaintext")
-                                null
+                                "Not all recipients have verified OpenPGP keys; refusing send"
                             }
                         } catch (e: Exception) {
                             com.mailchat.ai.AppLogger.log(appContext, "sendNewEmail: OpenPGP encryption failed: ${e.message}")
-                            if (encryptionAttempted) "OpenPGP: ${e.message}" else null
+                            "OpenPGP: ${e.message}"
                         }
                     }
                     if (encError != null) {
@@ -662,35 +692,7 @@ class ChatListViewModel @Inject constructor(
                         return@launch
                     }
                 }
-                if (!isEncryptedMsg && !forceUnencrypted) {
-                    val peer = com.mailchat.crypto.CryptoService.getPeers(appContext)
-                        .firstOrNull { it.email.lowercase() == firstRecipient && it.pinVerified }
-                    if (peer != null) {
-                        try {
-                            encryptionAttempted = true
-                            val encrypted = com.mailchat.crypto.CryptoService.encryptForRecipient(fullBody, peer.publicKeyArmored)
-                            finalBody = "MAILCHAT_ENC:$encrypted"
-                            isEncryptedMsg = true
-                            extraHeaders["X-MailChat-Encryption"] = "AES-256-GCM"
-                            extraHeaders["X-MailChat-Fingerprint"] = peer.fingerprint
-                            com.mailchat.ai.AppLogger.log(appContext, "sendNewEmail: encrypted with legacy MAILCHAT_ENC")
-                            if (sendAttachments.isNotEmpty()) {
-                                val encDir = java.io.File(appContext.cacheDir, "enc_attachments").apply { mkdirs() }
-                                sendAttachments = sendAttachments.map { file ->
-                                    val encFile = java.io.File(encDir, "${file.name}.enc")
-                                    com.mailchat.crypto.CryptoService.encryptFile(file, encFile, peer.publicKeyArmored)
-                                    encFile
-                                }
-                            }
-                        } catch (e: Exception) {
-                            com.mailchat.ai.AppLogger.log(appContext, "sendNewEmail: legacy encryption failed: ${e.message}")
-                            if (encryptionAttempted) {
-                                _uiState.update { it.copy(isSendingNewEmail = false, encryptionErrorDialog = "Legacy: ${e.message}") }
-                                return@launch
-                            }
-                        }
-                    }
-                }
+                // Legacy MAILCHAT_ENC is decrypt-only and is never used for new sends.
                 com.mailchat.ai.AppLogger.log(appContext, "sendNewEmail: final isEncrypted=$isEncryptedMsg")
 
                 // Offline mode: when there is no connection, queue the email instead of
@@ -1156,6 +1158,176 @@ class ChatListViewModel @Inject constructor(
             _uiState.update { it.copy(isAiProcessing = false) }
             exitSelectionMode()
         }
+    }
+
+    // ---------------------------------------------------------------------------
+    // Business-card scan (overview → AI menu → "Scan business card")
+    // ---------------------------------------------------------------------------
+
+    /**
+     * Reads the contact data of a business-card [source] image with the on-device AI and stores the
+     * result (plus the cropped photo/logo) in [ChatListUiState.businessCardScan] so the overview can
+     * show the choice dialog. [source] should already be downscaled by the caller.
+     */
+    fun scanBusinessCard(source: android.graphics.Bitmap) {
+        if (!SettingsUtils.getAiEnabled(appContext)) {
+            _uiState.update { it.copy(error = appContext.getString(com.mailchat.R.string.ai_not_enabled)) }
+            return
+        }
+        aiProcessingJob = viewModelScope.launch {
+            _uiState.update { it.copy(isScanningBusinessCard = true, businessCardScan = null) }
+            try {
+                val initOk = com.mailchat.util.AiEngine.configureAndInitialize(appContext)
+                if (!initOk) {
+                    val state = com.mailchat.ai.GeminiService.downloadState.value
+                    _uiState.update {
+                        it.copy(
+                            error = appContext.getString(com.mailchat.R.string.ai_init_failed, state.toString()),
+                            isScanningBusinessCard = false
+                        )
+                    }
+                    return@launch
+                }
+                val data = com.mailchat.ai.GeminiService.scanBusinessCard(source)
+                val photo = cropPhotoBox(source, data.photoBox) ?: source
+                _uiState.update {
+                    it.copy(businessCardScan = BusinessCardScan(data, photo), isScanningBusinessCard = false)
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        error = appContext.getString(com.mailchat.R.string.ai_summary_error, e.message ?: ""),
+                        isScanningBusinessCard = false
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * Crops the person-photo/logo region ([box], percentages 0-100) out of [source]. Returns null
+     * when the box is missing or too small, so the caller can fall back to the full image.
+     */
+    private fun cropPhotoBox(source: android.graphics.Bitmap, box: FloatArray?): android.graphics.Bitmap? {
+        if (box == null || box.size < 4) return null
+        val w = source.width
+        val h = source.height
+        if (w <= 0 || h <= 0) return null
+        // The prompt asks for percentages (0-100); some models answer with pixel coordinates
+        // instead. Detect which one it is so the crop lands on the right region either way.
+        val asPercent = maxOf(box[0], box[1], box[2], box[3]) <= 100f
+        val x1: Int
+        val y1: Int
+        val x2: Int
+        val y2: Int
+        if (asPercent) {
+            x1 = (box[0].coerceIn(0f, 100f) / 100f * w).toInt()
+            y1 = (box[1].coerceIn(0f, 100f) / 100f * h).toInt()
+            x2 = (box[2].coerceIn(0f, 100f) / 100f * w).toInt()
+            y2 = (box[3].coerceIn(0f, 100f) / 100f * h).toInt()
+        } else {
+            x1 = box[0].toInt().coerceIn(0, w)
+            y1 = box[1].toInt().coerceIn(0, h)
+            x2 = box[2].toInt().coerceIn(0, w)
+            y2 = box[3].toInt().coerceIn(0, h)
+        }
+        if (x2 - x1 < 24 || y2 - y1 < 24) return null // region too small to be a photo/logo
+        val cx1 = x1.coerceIn(0, w - 1)
+        val cy1 = y1.coerceIn(0, h - 1)
+        val cx2 = x2.coerceIn(cx1 + 1, w)
+        val cy2 = y2.coerceIn(cy1 + 1, h)
+        return try {
+            android.graphics.Bitmap.createBitmap(source, cx1, cy1, cx2 - cx1, cy2 - cy1)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /**
+     * Option (a) of the business-card dialog: import the contact into the app only (no write to the
+     * system address book). Remembers the name internally and stores the cropped photo/logo as the
+     * custom contact photo; updates the name of an existing chat with that address.
+     */
+    fun importBusinessCardToApp() {
+        val scan = _uiState.value.businessCardScan ?: return
+        val email = scan.data.email.trim()
+        viewModelScope.launch {
+            try {
+                if (email.isNotBlank()) {
+                    if (scan.data.name.isNotBlank()) {
+                        contactService.saveContactName(email, scan.data.name)
+                    }
+                    scan.photo?.let { contactService.setCustomPhotoBitmap(email, it) }
+                    // Update the name of an existing chat (if any) so the overview shows it right away.
+                    val key = email.lowercase()
+                    val chat = _uiState.value.chats.firstOrNull {
+                        it.participantEmail.lowercase() == key || it.aliasList.contains(key)
+                    }
+                    if (chat != null && scan.data.name.isNotBlank()) {
+                        chatRepository.updateChat(chat.copy(participantName = scan.data.name))
+                    }
+                }
+                refreshContactPhotos(_uiState.value.chats)
+                _uiState.update {
+                    it.copy(
+                        businessCardScan = null,
+                        error = appContext.getString(com.mailchat.R.string.business_card_imported)
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(businessCardScan = null, error = e.message) }
+            }
+        }
+    }
+
+    /**
+     * Option (b) of the business-card dialog: create (or complete) a contact in the system address
+     * book, including the cropped photo/logo. Requires the WRITE_CONTACTS permission (checked by the
+     * caller before invoking this).
+     */
+    fun createPhoneContactFromBusinessCard() {
+        val scan = _uiState.value.businessCardScan ?: return
+        viewModelScope.launch {
+            try {
+                val contactUri = contactService.createOrUpdatePhoneContact(
+                    name = scan.data.name,
+                    email = scan.data.email,
+                    phone = scan.data.phone,
+                    company = scan.data.company,
+                    title = scan.data.title,
+                    address = scan.data.address,
+                    website = scan.data.website,
+                    photo = scan.photo
+                )
+                refreshContactPhotos(_uiState.value.chats)
+                _uiState.update {
+                    it.copy(
+                        businessCardScan = null,
+                        // Open the new contact in the system contacts app so the user can review
+                        // and edit it before leaving (one-shot; cleared by the screen).
+                        contactUriToOpen = contactUri,
+                        error = appContext.getString(
+                            if (contactUri != null) com.mailchat.R.string.business_card_contact_created
+                            else com.mailchat.R.string.business_card_contact_failed
+                        )
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(businessCardScan = null, error = e.message) }
+            }
+        }
+    }
+
+    /** Dismisses the business-card result dialog without importing anything. */
+    fun clearBusinessCardScan() {
+        _uiState.update { it.copy(businessCardScan = null) }
+    }
+
+    /** Clears the one-shot contact URI after the screen has opened it in the contacts app. */
+    fun clearContactUriToOpen() {
+        _uiState.update { it.copy(contactUriToOpen = null) }
     }
 
     fun markSelectedAsRead() {

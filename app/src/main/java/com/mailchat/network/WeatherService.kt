@@ -28,6 +28,7 @@ class WeatherService @Inject constructor() {
                 conn.connectTimeout = 15000
                 conn.readTimeout = 30000
                 conn.requestMethod = "GET"
+                conn.instanceFollowRedirects = false
                 conn.setRequestProperty("User-Agent", "Mailchat/1.0")
                 val code = conn.responseCode
                 if (code != 200) return@withContext null

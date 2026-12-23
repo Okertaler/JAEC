@@ -79,4 +79,24 @@ class OpenPgpKeyServiceTest {
             encFile.delete()
         }
     }
+
+    @Test
+    fun `new identity signs and verifies round trip`() {
+        val passphrase = "signature-passphrase"
+        val identity = OpenPgpKeyService.generate("Signer <signer@mailchat.local>", passphrase)
+        val encrypted = OpenPgpKeyService.signAndEncrypt(
+            "signierte Nachricht",
+            identity.publicKeyArmored,
+            identity.privateKeyArmored,
+            passphrase.toCharArray()
+        )
+        val result = OpenPgpKeyService.decryptAndVerify(
+            encrypted,
+            identity.privateKeyArmored,
+            passphrase.toCharArray(),
+            identity.publicKeyArmored
+        )
+        check(result.plaintext == "signierte Nachricht")
+        check(result.signatureStatus == OpenPgpKeyService.SignatureStatus.VERIFIED)
+    }
 }

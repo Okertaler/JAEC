@@ -21,14 +21,14 @@ JAEC – Just Another Email Client – but it's a chat client.
 
 In der Play Console unter **Release → What's new** eintragen.
 
-### Englisch (371 Zeichen)
+### Englisch (293 Zeichen)
 ```
-New: AI image analysis in the drawing window – recognize handwriting and describe images (on-device), result as copyable text. New: accept/decline ICS invitations (iTIP reply to the organizer). New: custom words for spell check. New: Swedish, Norwegian, Danish as AI translation languages. Improved: appointment answers as a clean card with redirect to the original poll.
+Version 3.12 – New: scan business cards and import contacts. New: SQLCipher database, TLS hardening and AES-256 backups. Improved: OpenPGP/fingerprint verification, poll forwarding in the detail view, LiteRT-LM 0.21.0 with 64-bit ARM. Fixed: HTTP header and foreign-key errors when forwarding.
 ```
 
-### Deutsch (395 Zeichen)
+### Deutsch (320 Zeichen)
 ```
-Neu: KI-Bildanalyse im Zeichenfenster – Handschrift erkennen und Bild beschreiben (on-device), Ergebnis als kopierbarer Text. Neu: ICS-Einladungen annehmen/ablehnen (iTIP-Antwort an den Organisator). Neu: eigene Wörter für die Rechtschreibprüfung. Neu: Schwedisch, Norwegisch, Dänisch als KI-Übersetzungssprache. Verbessert: Termin-Antworten als saubere Karte mit Umleitung zur Original-Umfrage.
+Version 3.12 – Neu: Visitenkarten scannen und Kontakte importieren. Neu: SQLCipher-Datenbank, TLS-Härtung und AES-256-Backups. Verbessert: OpenPGP-/Fingerprint-Verifizierung, Umfrage-Weiterleitung auch in der Detailansicht, LiteRT-LM 0.21.0 mit 64-Bit-ARM. Behoben: HTTP-Header- und Foreign-Key-Fehler beim Weiterleiten.
 ```
 
 > Hinweis: In der Play Console unter **Release → What's new** wird der Text **ohne** die `<de-DE>`/`<en-GB>`-Tags eingetragen (die Tags sind nur für `version.md` im Repo). Pro Sprache ein eigener Eintrag, jeweils ≤ 500 Zeichen.
@@ -81,9 +81,10 @@ JAEC turns your email into private, chat-style conversations — with encryption
 
 🛡️ SECURITY
 • OpenPGP (RFC 4880) with key management and optional key-server lookup.
+• SQLCipher-encrypted local database and TLS hostname verification for mail and AI endpoints.
 • Digital signatures: sign your emails and verify the sender's signature (✓ / ✗ / ⚠).
 • Private key protected by a passphrase in the Android Keystore.
-• Encrypted backups of your accounts and settings.
+• AES-256-GCM encrypted backups of your accounts and settings with PBKDF2.
 • Device security: block screenshots & screen recording, and a device lock (PIN/pattern/biometrics) for the app and the settings.
 
 📱 FEATURES
@@ -94,6 +95,8 @@ JAEC turns your email into private, chat-style conversations — with encryption
 • Reply suggestions (formal / informal).
 • Real-name & appointment extraction.
 • AI assistant (chat with your data).
+• Business card scanning with contact import and photo.
+• Poll/appointment forwarding, including the detail email view and new recipient addresses.
 • Polls in chat (single/multiple choice, number mode, person-related) with a bar chart or table and a result email.
 • Appointment polls (date/time, all-day, location) with Yes/No/Maybe answers and a graphical result; add the appointment to your calendar.
 • Image mosaic in the chat bubble (up to 4 images) with full-screen zoom and image editing (drawings are saved to the Pictures folder).
@@ -124,26 +127,27 @@ JAEC verwandelt deine E-Mails in private, chatartige Gespräche — mit einfache
 • OpenPGP-Verschlüsselung: Sende E-Mails, die nur der Empfänger lesen kann.
 
 🤖 KI AUF DEM GERÄT
-• Zusammenfassungen, Spam-/Phishing-Erkennung, eigene Tags, Antwortvorschläge und Termin-Erkennung — lokal mit dem Gemma-4-Modell (Google LiteRT). Kein E-Mail-Inhalt wird in die Cloud gesendet.
+• KI: Zusammenfassungen, Spam-/Phishing-Erkennung, Tags, Antwortvorschläge und Termin-Erkennung lokal mit Gemma 4 (LiteRT); keine Cloud-Übertragung.
 • Optional: Eigener OpenAI-kompatibler Endpunkt für höhere Qualität.
 
 💬 E-MAIL ALS CHATS
 • Sieh dein Postfach als Gespräche, nicht als flache Liste.
 • Gruppenchats für mehrere Empfänger.
 • Schnelle Antworten, Sprachnachrichten und Dateianhänge.
-• Text-Formatierung in Antworten: fett, kursiv, unterstreichen, Ausrichtung, Schriftgröße, Schriftart und Listen — als sauberes HTML gesendet.
+• Text-Formatierung in Antworten als sauberes HTML (fett, kursiv, Listen u. a.).
 • Clevere Auto-Antworten (z. B. "Wo bist Du?" teilt deinen Standort, ein optionales Kartenbild und das aktuelle Wetter).
 • "Mein Standort" (Plus-Menü): OpenStreetMap-Kartenbild deines Standorts plus Karten-Links anhängen.
 • Notizzettel: lokale Notizen im Chat in vier Farben (nie gesendet), mit eigener Filter plus Farbfilter.
 • Anhang-Kreise zeigen das Dateiformat (PDF, TXT, DOCX…).
 • Chat-Filter bleiben zwischen den Sitzungen erhalten; "Filter löschen" setzt alles zurück.
-• Verzögertes Senden: E-Mails später senden lassen (1–60 Min. oder bestimmtes Datum & Uhrzeit). Ein Countdown wird unter der Nachricht gepinnt; der Versand kann gestoppt werden.
+• Verzögertes Senden: Versand für später planen (1–60 Min. oder Datum/Uhrzeit); Countdown und Stopp in der Nachricht.
 
 🛡️ SICHERHEIT
 • OpenPGP (RFC 4880) mit Schlüsselverwaltung und optionalem Key-Server-Lookup.
+• SQLCipher-verschlüsselte lokale Datenbank und TLS-Hostnamenprüfung für Mail- und KI-Endpunkte.
 • Digitale Signatur: Signiere deine E-Mails und prüfe die Signatur des Absenders (✓ / ✗ / ⚠).
 • Privater Schlüssel durch Passphrase im Android Keystore geschützt.
-• Verschlüsselte Backups deiner Konten und Einstellungen.
+• AES-256-GCM-verschlüsselte Backups deiner Konten und Einstellungen mit PBKDF2.
 • Gerätesicherheit: Screenshots & Bildschirmaufnahmen blockieren und Gerätesperre (PIN/Muster/Biometrie) für App und Einstellungen.
 
 📱 FUNKTIONEN
@@ -154,10 +158,12 @@ JAEC verwandelt deine E-Mails in private, chatartige Gespräche — mit einfache
 • Antwortvorschläge (formell / locker).
 • Name- & Termin-Erkennung.
 • KI-Assistent (Chat mit deinen Daten).
+• Visitenkarten scannen mit Kontaktimport und Foto.
+• Umfrage-/Termin-Weiterleitung auch in der Detail-E-Mail-Ansicht und an neue Adressen.
 • Umfragen im Chat (Einzel-/Mehrfachauswahl, Zahlen-Modus, personenbezogen) mit Balkendiagramm oder Tabelle und Ergebnis per E-Mail.
 • Terminabfragen (Datum/Zeit, ganztägig, Ort) mit Ja/Nein/Vielleicht-Antworten und graphischem Ergebnis; Termin in den Kalender übernehmen.
 • Bild-Mosaik in der Chatblase (bis zu 4 Bilder) mit Vollbild-Zoom und Bildbearbeitung (Zeichnungen werden im Bilder-Ordner gespeichert).
-• Smiley-Bewertung: Jede E-Mail oder jeden Notizzettel per Langdruck mit einem von acht Smileys bewerten (😄 😂 😭 👍 🚀 💩 😉 ❤️). E-Mail-Bewertungen gehen als Klartext-System-E-Mail an sich selbst; Notizzettel werden lokal bewertet.
+• Smiley-Bewertung per Langdruck für E-Mails und Notizzettel; E-Mail-Bewertungen als System-E-Mail an sich selbst, Notizen lokal.
 • Nachrichten-Details (Langdruck → (i)): alle Tags plus Authentifizierungsstatus (SPF/DKIM/DMARC).
 • Markieren (Langdruck): öffnet die Mehrfachauswahl mit der Nachricht vorselektiert.
 • Startbildschirm-Widget mit deinen letzten oder ungelesenen E-Mails (Schriftgröße einstellbar).
@@ -289,7 +295,7 @@ Die Play Console verlangt eine **öffentliche Privacy-Policy-URL**.
 - ✅ Release-AAB: `app/build/outputs/bundle/release/app-release.aab` (signiert)
 - ✅ Source: `https://github.com/Okertaler/JAEC`
 - ✅ Legal-Dokumente: in der App + `legal/`-Ordner
-- ✅ Version: 3.11 (versionCode 104, targetSdk 36 / Android 16)
+- ✅ Google Play: Version 3.12, versionCode 105 (targetSdk 36 / Android 16)
 
 ---
 

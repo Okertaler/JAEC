@@ -63,10 +63,13 @@ object ShortcutHelper {
             val shortcuts = mutableListOf<ShortcutInfo>()
 
             // 1. Compose shortcut (always first, rank 0).
-            val composeIntent = Intent(context, MainActivity::class.java).apply {
-                action = Intent.ACTION_VIEW
-                putExtra("shortcut_compose", true)
-            }
+            val composeIntent = InternalIntents.protect(
+                context,
+                Intent(context, MainActivity::class.java).apply {
+                    action = Intent.ACTION_VIEW
+                    putExtra("shortcut_compose", true)
+                }
+            )
             shortcuts.add(
                 ShortcutInfo.Builder(context, COMPOSE_SHORTCUT_ID)
                     .setShortLabel(context.getString(R.string.compose_new_email))
@@ -88,10 +91,13 @@ object ShortcutHelper {
                 val photos = contactService.getPhotoUrisByEmails(chats.map { it.participantEmail })
 
                 chats.forEachIndexed { index, chat ->
-                    val chatIntent = Intent(context, MainActivity::class.java).apply {
-                        action = Intent.ACTION_VIEW
-                        putExtra("chat_id", chat.id)
-                    }
+                    val chatIntent = InternalIntents.protect(
+                        context,
+                        Intent(context, MainActivity::class.java).apply {
+                            action = Intent.ACTION_VIEW
+                            putExtra("chat_id", chat.id)
+                        }
+                    )
                     shortcuts.add(
                         ShortcutInfo.Builder(context, "chat_${chat.id}")
                             .setShortLabel(chat.participantName.ifBlank { chat.participantEmail })

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="mailchat_openpgp.xml" />
+        <exclude domain="sharedpref" path="mailchat_crypto.xml" />
+        <exclude domain="sharedpref" path="mailchat_secrets.xml" />
+        <exclude domain="sharedpref" path="mailchat_secrets_key.xml" />
+        <exclude domain="sharedpref" path="mailchat_internal_intent_guard.xml" />
+        <exclude domain="database" path="mailchat_database" />
+        <exclude domain="database" path="mailchat_database-wal" />
+        <exclude domain="database" path="mailchat_database-shm" />
+        <exclude domain="database" path="mailchat_database-journal" />
+        <exclude domain="file" path="logs/" />
+        <exclude domain="file" path="attachments/" />
+        <exclude domain="file" path="compose_attachments/" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="mailchat_openpgp.xml" />
+        <exclude domain="sharedpref" path="mailchat_crypto.xml" />
+        <exclude domain="sharedpref" path="mailchat_secrets.xml" />
+        <exclude domain="sharedpref" path="mailchat_secrets_key.xml" />
+        <exclude domain="sharedpref" path="mailchat_internal_intent_guard.xml" />
+        <exclude domain="database" path="mailchat_database" />
+        <exclude domain="database" path="mailchat_database-wal" />
+        <exclude domain="database" path="mailchat_database-shm" />
+        <exclude domain="database" path="mailchat_database-journal" />
+        <exclude domain="file" path="logs/" />
+        <exclude domain="file" path="attachments/" />
+        <exclude domain="file" path="compose_attachments/" />
+    </device-transfer>
+</data-extraction-rules>

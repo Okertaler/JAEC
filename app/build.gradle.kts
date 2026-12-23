@@ -32,12 +32,13 @@ android {
         applicationId = "de.florescu.mailchat"
         minSdk = 26
         targetSdk = 36
-        versionCode = 104
-        versionName = "3.11"
+        versionCode = 105
+        versionName = "3.12"
         // Build-Zeitstempel für den App-Log-Header (siehe buildTime oben).
         buildConfigField("String", "BUILD_TAG", "\"$buildTime\"")
         ndk {
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+            // 64-bit ARM only; 32-bit ARM compatibility is intentionally dropped.
+            abiFilters += listOf("arm64-v8a")
         }
     }
 
@@ -122,6 +123,9 @@ dependencies {
     implementation("androidx.room:room-runtime:2.8.5")
     implementation("androidx.room:room-ktx:2.8.5")
     ksp("androidx.room:room-compiler:2.8.5")
+    // SQLCipher for Android: full Room database encryption, including existing plaintext DB migration.
+    implementation("net.zetetic:sqlcipher-android:4.22.0@aar")
+    implementation("androidx.sqlite:sqlite:2.7.0")
     implementation("com.google.dagger:hilt-android:2.58")
     ksp("com.google.dagger:hilt-android-compiler:2.58")
     // androidx.hilt 1.2.0: 1.4.0 pulls lifecycle 2.11.0 transitively, which demands
@@ -136,7 +140,7 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.0.0")
     implementation("androidx.biometric:biometric:1.1.0")
     implementation("androidx.fragment:fragment-ktx:1.8.1")
-    implementation("androidx.security:security-crypto:1.1.0-alpha06")
+    implementation("androidx.security:security-crypto:1.1.0")
     implementation("net.lingala.zip4j:zip4j:2.11.5")
     implementation("org.bouncycastle:bcpg-jdk18on:1.87")
     implementation("org.bouncycastle:bcprov-jdk18on:1.87")

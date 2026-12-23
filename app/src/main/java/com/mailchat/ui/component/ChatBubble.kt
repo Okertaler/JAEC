@@ -215,11 +215,11 @@ fun ChatBubble(
                         )
                     }
                 }
-                // Email authentication badge (SPF/DKIM/DMARC): a green "Authenticated" badge for
-                // incoming mail when at least one mechanism passed and none failed. No badge
-                // otherwise (failed / unverified / unknown) — the full status is in the details.
+                // Email authentication badge: only an explicitly server-verified status may
+                // produce a green badge. Message-supplied Authentication-Results/Received-SPF
+                // headers are untrusted and are shown as unverified instead.
                 val authVerified = message.isIncoming && !message.isStickyNote &&
-                    message.authStatus.isNotBlank() &&
+                    com.mailchat.util.EmailAuth.isServerVerified(message.authStatus) &&
                     !com.mailchat.util.EmailAuth.hasFailure(message.authStatus) &&
                     !com.mailchat.util.EmailAuth.isUnauthenticated(message.authStatus)
                 Row(
@@ -274,17 +274,18 @@ fun ChatBubble(
                     val sigStatus = message.signatureStatus
                     if (sigStatus.isNotBlank()) {
                         val sigColor = when (sigStatus) {
-                            "VERIFIED" -> Color(0xFF4CAF50)
+                            "TRUSTED" -> Color(0xFF4CAF50)
                             "INVALID" -> Color(0xFFD32F2F)
-                            else -> Color(0xFFF9A825) // NOT_SIGNED / NO_KEY
+                            else -> Color(0xFFF9A825) // VERIFIED/UNVERIFIED/NOT_SIGNED/NO_KEY
                         }
                         val sigIcon = when (sigStatus) {
-                            "VERIFIED" -> Icons.Default.CheckCircle
+                            "TRUSTED" -> Icons.Default.CheckCircle
                             "INVALID" -> Icons.Default.Close
                             else -> Icons.Default.Warning
                         }
                         val sigLabel = when (sigStatus) {
-                            "VERIFIED" -> stringResource(R.string.sig_verified)
+                            "TRUSTED" -> stringResource(R.string.sig_verified)
+                            "VERIFIED", "UNVERIFIED" -> stringResource(R.string.sig_unverified)
                             "INVALID" -> stringResource(R.string.sig_invalid)
                             "NOT_SIGNED" -> stringResource(R.string.sig_not_signed)
                             else -> stringResource(R.string.sig_no_key)
@@ -313,8 +314,8 @@ fun ChatBubble(
                             }
                         }
                     }
-                    // Authentication badge (SPF/DKIM/DMARC): green "Authenticated" when at least
-                    // one mechanism passed and none failed. No badge otherwise.
+                    // Authentication badge: green only for a trusted server result with at
+                    // least one pass and no failure. No badge for unverified/unknown mail.
                     if (authVerified) {
                         Box(
                             modifier = Modifier

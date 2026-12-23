@@ -54,10 +54,10 @@ data class Message(
     val isEncrypted: Boolean = false,
     val signatureStatus: String = "",
     /**
-     * Email authentication result (incoming mail only), parsed from the Authentication-Results /
-     * Received-SPF headers. Compact form: "spf=pass;dkim=fail;dmarc=pass" (only the mechanisms
-     * that were reported). Empty = unknown (no headers, outgoing mail, sticky notes).
-     * See [com.mailchat.util.EmailAuth].
+     * Email authentication status (incoming mail only). Message-supplied Authentication-Results /
+     * Received-SPF headers are untrusted and produce "unverified"; only an explicitly
+     * server-verified status may produce a positive badge. Empty = unknown/outgoing/sticky note.
+     * Legacy compact values are treated as unverified. See [com.mailchat.util.EmailAuth].
      */
     val authStatus: String = "",
     /** The poll ID when this message is a poll or a poll answer ("" otherwise). */

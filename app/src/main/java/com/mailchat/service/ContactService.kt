@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.security.MessageDigest
+import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -23,6 +25,37 @@ class ContactService @Inject constructor(
     fun hasPermission(): Boolean =
         ContextCompat.checkSelfPermission(context, android.Manifest.permission.READ_CONTACTS) ==
             PackageManager.PERMISSION_GRANTED
+
+    /** True when the app may write to the system address book (needed to create contacts from a
+     *  scanned business card). */
+    fun hasWritePermission(): Boolean =
+        ContextCompat.checkSelfPermission(context, android.Manifest.permission.WRITE_CONTACTS) ==
+            PackageManager.PERMISSION_GRANTED
+
+    // ---------------------------------------------------------------------------
+    // Internal contact-name store (SharedPreferences). Used by the business-card scan to
+    // remember a name for an email address that is NOT (yet) in the system address book, so the
+    // app can show it in the chat list / recipient picker. Device-contact names always win; this
+    // store is only a fallback (see getNamesByEmails / getAllContacts).
+    // ---------------------------------------------------------------------------
+
+    private fun namePrefs() =
+        context.getSharedPreferences("contact_names", Context.MODE_PRIVATE)
+
+    /** Remembers [name] for [email] in the internal store (no-op when either is blank). */
+    fun saveContactName(email: String, name: String) {
+        val key = email.trim().lowercase()
+        val value = name.trim()
+        if (key.isBlank() || value.isBlank()) return
+        namePrefs().edit().putString("name_$key", value).apply()
+    }
+
+    /** The internally remembered name for [email], or null when none was stored. */
+    fun getInternalName(email: String): String? {
+        val key = email.trim().lowercase()
+        if (key.isBlank()) return null
+        return namePrefs().getString("name_$key", null)?.trim()?.takeIf { it.isNotEmpty() }
+    }
 
     private val contactLock = Any()
 
@@ -92,29 +125,104 @@ class ContactService @Inject constructor(
         }
     }
 
-    private fun customPhotoDir(): File {
-        val dir = File(context.filesDir, "contact_photos")
-        if (!dir.exists()) dir.mkdirs()
-        return dir
+    private fun customPhotoDir(): File = File(context.filesDir, "contact_photos")
+
+    private val contactLocalExtraChars = setOf(
+        '.', '!', '#', '$', '%', '&', '\'', '*', '+', '/', '=', '?', '^', '_', '`', '{', '|', '}', '~', '-'
+    )
+
+    /** Strict ASCII email validation for values that become filesystem-related keys. */
+    private fun normalizeContactEmail(email: String): String? {
+        val value = email.trim().lowercase(Locale.ROOT)
+        if (value.isBlank() || value.length > 254 || value.count { it == '@' } != 1 ||
+            value.any { it.isWhitespace() || it.isISOControl() }
+        ) {
+            return null
+        }
+        val local = value.substringBefore('@')
+        val domain = value.substringAfter('@')
+        if (local.isBlank() || local.length > 64 || local.startsWith('.') ||
+            local.endsWith('.') || local.contains("..") || domain.isBlank()
+        ) {
+            return null
+        }
+        val validLocalChar = { c: Char ->
+            c in 'a'..'z' || c in '0'..'9' || c in contactLocalExtraChars
+        }
+        if (!local.all(validLocalChar) ||
+            !com.mailchat.ai.NetworkSecurity.isValidHostname(domain)
+        ) {
+            return null
+        }
+        return value
+    }
+
+    private fun photoHash(email: String): String =
+        MessageDigest.getInstance("SHA-256").digest(email.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+
+    /**
+     * Returns the hashed photo file only after validating the email and canonical path.
+     * Legacy email-named files are migrated only when both paths are safe and inside the
+     * private photo directory; invalid addresses never reach a File constructor.
+     */
+    private fun photoFile(email: String): File? {
+        val normalized = normalizeContactEmail(email) ?: return null
+        val filesRoot = context.filesDir.canonicalFile
+        val dir = customPhotoDir().canonicalFile
+        if (dir.parentFile != filesRoot) return null
+        if (!dir.exists() && !dir.mkdirs()) return null
+        if (!dir.isDirectory) return null
+        val target = File(dir, "${photoHash(normalized)}.jpg").canonicalFile
+        if (target.parentFile != dir) return null
+        if (!target.exists()) {
+            val legacy = File(dir, "$normalized.jpg").canonicalFile
+            if (legacy.parentFile == dir && legacy.isFile && legacy.length() > 0L) {
+                try {
+                    legacy.renameTo(target)
+                } catch (_: Exception) {
+                    // A failed migration must not expose the legacy path.
+                }
+            }
+        }
+        return target
     }
 
     fun getCustomPhotoUri(email: String): String? {
-        val file = File(customPhotoDir(), "${email.lowercase()}.jpg")
-        return if (file.exists() && file.length() > 0) "file://${file.absolutePath}" else null
+        val file = photoFile(email) ?: return null
+        return if (file.isFile && file.length() > 0L) Uri.fromFile(file).toString() else null
     }
 
     suspend fun setCustomPhoto(email: String, sourceUri: Uri): Boolean = withContext(Dispatchers.IO) {
         try {
-            val file = File(customPhotoDir(), "${email.lowercase()}.jpg")
+            val file = photoFile(email) ?: return@withContext false
             context.contentResolver.openInputStream(sourceUri)?.use { input ->
                 file.outputStream().use { output -> input.copyTo(output) }
             } ?: return@withContext false
+            if (file.length() <= 0L) return@withContext false
             _photoVersion.value = System.currentTimeMillis()
             true
         } catch (_: Exception) {
             false
         }
     }
+
+    /** Stores [photo] (e.g. the cropped logo/photo of a scanned business card) as the custom
+     *  contact photo for [email], in the same internal store as [setCustomPhoto]. */
+    suspend fun setCustomPhotoBitmap(email: String, photo: android.graphics.Bitmap): Boolean =
+        withContext(Dispatchers.IO) {
+            try {
+                val file = photoFile(email) ?: return@withContext false
+                val written = file.outputStream().use { out ->
+                    photo.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, out)
+                }
+                if (!written || file.length() <= 0L) return@withContext false
+                _photoVersion.value = System.currentTimeMillis()
+                true
+            } catch (_: Exception) {
+                false
+            }
+        }
 
     suspend fun getPhotoUriByEmail(email: String): String? = withContext(Dispatchers.IO) {
         if (email.isBlank()) null
@@ -139,13 +247,28 @@ class ContactService @Inject constructor(
             val map = contactMap()
             emails.mapNotNull { email ->
                 val key = email.lowercase()
-                val name = map[key]?.first?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                // Device-contact name wins; fall back to the internally remembered name (from a
+                // business-card scan) when the address book has no name for this address.
+                val name = map[key]?.first?.takeIf { it.isNotBlank() }
+                    ?: getInternalName(email)?.takeIf { it.isNotBlank() }
+                    ?: return@mapNotNull null
                 key to name
             }.toMap()
         }
 
     suspend fun getAllContacts(): List<Contact> = withContext(Dispatchers.IO) {
-        contactMap().entries.map { (email, entry) ->
+        val map = contactMap().toMutableMap()
+        // Also surface addresses that only have an internally remembered name (business-card scan)
+        // so they appear in the recipient picker even when they are not in the address book.
+        namePrefs().all.forEach { (k, v) ->
+            if (k.startsWith("name_") && v is String && v.isNotBlank()) {
+                val email = k.removePrefix("name_")
+                if (email.isNotBlank() && !map.containsKey(email)) {
+                    map[email] = Pair(v, null)
+                }
+            }
+        }
+        map.entries.map { (email, entry) ->
             Contact(name = entry.first, email = email, photoUri = getCustomPhotoUri(email) ?: entry.second)
         }.sortedBy { it.name.lowercase() }
     }
@@ -295,6 +418,256 @@ class ContactService @Inject constructor(
 
             details.copy(email = trimmed, displayName = displayName)
         } catch (_: Exception) {
+            null
+        }
+    }
+
+    // ---------------------------------------------------------------------------
+    // Write to the system address book (business-card scan → phone contact)
+    // ---------------------------------------------------------------------------
+
+    /**
+     * Creates a new contact in the system address book, or completes the existing contact that
+     * matches [email] (case-insensitive). Sets name, email, phone, company, title, address,
+     * website and — when [photo] is given — the contact photo (e.g. the cropped logo/photo of a
+     * scanned business card). Requires [hasWritePermission]. Returns the lookup URI of the
+     * created/completed contact (so the caller can open it in the system contacts app), or null
+     * on failure.
+     */
+    suspend fun createOrUpdatePhoneContact(
+        name: String,
+        email: String,
+        phone: String,
+        company: String,
+        title: String,
+        address: String,
+        website: String,
+        photo: android.graphics.Bitmap?
+    ): String? = withContext(Dispatchers.IO) {
+        if (!hasWritePermission()) return@withContext null
+        val trimmedEmail = email.trim()
+        val trimmedName = name.trim()
+        val trimmedPhone = phone.trim()
+        val trimmedCompany = company.trim()
+        val trimmedTitle = title.trim()
+        val trimmedAddress = address.trim()
+        val trimmedWebsite = website.trim()
+        if (trimmedEmail.isBlank() && trimmedName.isBlank() && trimmedPhone.isBlank()) {
+            return@withContext null // nothing to save
+        }
+        try {
+            // 1. Look up an existing contact by email address (case-insensitive).
+            var existingRawContactId: String? = null
+            if (trimmedEmail.isNotBlank()) {
+                context.contentResolver.query(
+                    ContactsContract.CommonDataKinds.Email.CONTENT_URI,
+                    arrayOf(ContactsContract.Data.RAW_CONTACT_ID),
+                    "${ContactsContract.CommonDataKinds.Email.ADDRESS} = ? COLLATE NOCASE",
+                    arrayOf(trimmedEmail),
+                    null
+                )?.use { c ->
+                    val idx = c.getColumnIndex(ContactsContract.Data.RAW_CONTACT_ID)
+                    if (idx >= 0 && c.moveToFirst()) existingRawContactId = c.getString(idx)
+                }
+            }
+
+            // 2. Which data rows already exist on the (existing) raw contact? Used to avoid
+            //    duplicates when completing a contact.
+            val existingMimes = mutableSetOf<String>()
+            val existingPhones = mutableSetOf<String>()
+            if (existingRawContactId != null) {
+                context.contentResolver.query(
+                    ContactsContract.Data.CONTENT_URI,
+                    arrayOf(ContactsContract.Data.MIMETYPE, ContactsContract.CommonDataKinds.Phone.NUMBER),
+                    "${ContactsContract.Data.RAW_CONTACT_ID} = ?",
+                    arrayOf(existingRawContactId),
+                    null
+                )?.use { c ->
+                    val mimeIdx = c.getColumnIndex(ContactsContract.Data.MIMETYPE)
+                    val numIdx = c.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
+                    while (c.moveToNext()) {
+                        if (mimeIdx >= 0) c.getString(mimeIdx)?.let { existingMimes.add(it) }
+                        if (numIdx >= 0) {
+                            c.getString(numIdx)?.let { existingPhones.add(it.replace(Regex("\\s"), "")) }
+                        }
+                    }
+                }
+            }
+
+            // 3. Create the raw contact (with name) when there is none yet.
+            val rawContactId: String = if (existingRawContactId != null) {
+                existingRawContactId!!
+            } else {
+                // Determine which account the new contact should belong to. When the device's
+                // default account is a cloud account (e.g. Google), the Contacts provider rejects
+                // local (null-account) contacts with "Cannot add contacts to local or SIM accounts
+                // when default account is set to cloud". So we reuse the account of an existing
+                // contact — a valid, allowed account on this device. Only when the device has no
+                // such contact do we fall back to "no account".
+                var accountType: String? = null
+                var accountName: String? = null
+                context.contentResolver.query(
+                    ContactsContract.RawContacts.CONTENT_URI,
+                    arrayOf(ContactsContract.RawContacts.ACCOUNT_TYPE, ContactsContract.RawContacts.ACCOUNT_NAME),
+                    "${ContactsContract.RawContacts.ACCOUNT_TYPE} IS NOT NULL",
+                    null, null
+                )?.use { c ->
+                    val tIdx = c.getColumnIndex(ContactsContract.RawContacts.ACCOUNT_TYPE)
+                    val nIdx = c.getColumnIndex(ContactsContract.RawContacts.ACCOUNT_NAME)
+                    if (tIdx >= 0 && nIdx >= 0 && c.moveToFirst()) {
+                        accountType = c.getString(tIdx)
+                        accountName = c.getString(nIdx)
+                    }
+                }
+                val acctType = accountType
+                val acctName = accountName
+                // Build the raw-contact (+ name) insert operations. When useAccount is true and an
+                // account was found, the contact is created under that account; otherwise no account
+                // is set and the provider falls back to the device's default account.
+                fun buildRawContactOps(useAccount: Boolean): ArrayList<android.content.ContentProviderOperation> {
+                    val ops = arrayListOf<android.content.ContentProviderOperation>()
+                    val rawContactOp = android.content.ContentProviderOperation.newInsert(ContactsContract.RawContacts.CONTENT_URI)
+                    if (useAccount && !acctType.isNullOrBlank() && !acctName.isNullOrBlank()) {
+                        rawContactOp.withValue(ContactsContract.RawContacts.ACCOUNT_TYPE, acctType)
+                        rawContactOp.withValue(ContactsContract.RawContacts.ACCOUNT_NAME, acctName)
+                    }
+                    ops.add(rawContactOp.build())
+                    if (trimmedName.isNotBlank()) {
+                        ops.add(
+                            android.content.ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
+                                .withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, 0)
+                                .withValue(ContactsContract.Data.MIMETYPE, ContactsContract.CommonDataKinds.StructuredName.CONTENT_ITEM_TYPE)
+                                .withValue(ContactsContract.CommonDataKinds.StructuredName.DISPLAY_NAME, trimmedName)
+                                .build()
+                        )
+                    }
+                    return ops
+                }
+                // Try with the explicit account first; if the provider rejects it (e.g. a SIM
+                // account), retry without an account so the default account is used. applyBatch is
+                // atomic, so a failed attempt leaves nothing behind and the retry is safe.
+                val results = try {
+                    context.contentResolver.applyBatch(ContactsContract.AUTHORITY, buildRawContactOps(true))
+                } catch (e: Exception) {
+                    com.mailchat.ai.AppLogger.log(context, "createOrUpdatePhoneContact: account insert failed (${e.message}), retrying with default account")
+                    context.contentResolver.applyBatch(ContactsContract.AUTHORITY, buildRawContactOps(false))
+                }
+                val rawContactUri = results.firstOrNull()?.uri ?: return@withContext null
+                android.content.ContentUris.parseId(rawContactUri).toString()
+            }
+
+            // 4. Add the missing data rows (email, phone, organization, address, website).
+            val dataOps = arrayListOf<android.content.ContentProviderOperation>()
+            fun addData(mime: String, fill: android.content.ContentProviderOperation.Builder.() -> Unit) {
+                val b = android.content.ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
+                    .withValue(ContactsContract.Data.RAW_CONTACT_ID, rawContactId)
+                    .withValue(ContactsContract.Data.MIMETYPE, mime)
+                b.fill()
+                dataOps.add(b.build())
+            }
+            if (trimmedEmail.isNotBlank() &&
+                !existingMimes.contains(ContactsContract.CommonDataKinds.Email.CONTENT_ITEM_TYPE)
+            ) {
+                addData(ContactsContract.CommonDataKinds.Email.CONTENT_ITEM_TYPE) {
+                    withValue(ContactsContract.CommonDataKinds.Email.ADDRESS, trimmedEmail)
+                    withValue(ContactsContract.CommonDataKinds.Email.TYPE, ContactsContract.CommonDataKinds.Email.TYPE_WORK)
+                }
+            }
+            if (trimmedPhone.isNotBlank() &&
+                !existingPhones.contains(trimmedPhone.replace(Regex("\\s"), ""))
+            ) {
+                addData(ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE) {
+                    withValue(ContactsContract.CommonDataKinds.Phone.NUMBER, trimmedPhone)
+                    withValue(ContactsContract.CommonDataKinds.Phone.TYPE, ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE)
+                }
+            }
+            if ((trimmedCompany.isNotBlank() || trimmedTitle.isNotBlank()) &&
+                !existingMimes.contains(ContactsContract.CommonDataKinds.Organization.CONTENT_ITEM_TYPE)
+            ) {
+                addData(ContactsContract.CommonDataKinds.Organization.CONTENT_ITEM_TYPE) {
+                    withValue(ContactsContract.CommonDataKinds.Organization.COMPANY, trimmedCompany)
+                    withValue(ContactsContract.CommonDataKinds.Organization.TITLE, trimmedTitle)
+                }
+            }
+            if (trimmedAddress.isNotBlank() &&
+                !existingMimes.contains(ContactsContract.CommonDataKinds.StructuredPostal.CONTENT_ITEM_TYPE)
+            ) {
+                addData(ContactsContract.CommonDataKinds.StructuredPostal.CONTENT_ITEM_TYPE) {
+                    withValue(ContactsContract.CommonDataKinds.StructuredPostal.FORMATTED_ADDRESS, trimmedAddress)
+                    withValue(ContactsContract.CommonDataKinds.StructuredPostal.TYPE, ContactsContract.CommonDataKinds.StructuredPostal.TYPE_WORK)
+                }
+            }
+            if (trimmedWebsite.isNotBlank() &&
+                !existingMimes.contains(ContactsContract.CommonDataKinds.Website.CONTENT_ITEM_TYPE)
+            ) {
+                addData(ContactsContract.CommonDataKinds.Website.CONTENT_ITEM_TYPE) {
+                    withValue(ContactsContract.CommonDataKinds.Website.URL, trimmedWebsite)
+                }
+            }
+            if (dataOps.isNotEmpty()) {
+                context.contentResolver.applyBatch(ContactsContract.AUTHORITY, dataOps)
+            }
+
+            // 5. Set the contact photo (replaces any existing photo on this raw contact).
+            if (photo != null) {
+                val baos = java.io.ByteArrayOutputStream()
+                photo.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, baos)
+                val bytes = baos.toByteArray()
+                if (bytes.isNotEmpty()) {
+                    val photoOps = arrayListOf<android.content.ContentProviderOperation>()
+                    // Remove an existing photo row first so we don't end up with two photos.
+                    if (existingMimes.contains(ContactsContract.CommonDataKinds.Photo.CONTENT_ITEM_TYPE)) {
+                        photoOps.add(
+                            android.content.ContentProviderOperation.newDelete(ContactsContract.Data.CONTENT_URI)
+                                .withSelection(
+                                    "${ContactsContract.Data.RAW_CONTACT_ID} = ? AND ${ContactsContract.Data.MIMETYPE} = ?",
+                                    arrayOf(rawContactId, ContactsContract.CommonDataKinds.Photo.CONTENT_ITEM_TYPE)
+                                )
+                                .build()
+                        )
+                    }
+                    photoOps.add(
+                        android.content.ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
+                            .withValue(ContactsContract.Data.RAW_CONTACT_ID, rawContactId)
+                            .withValue(ContactsContract.Data.MIMETYPE, ContactsContract.CommonDataKinds.Photo.CONTENT_ITEM_TYPE)
+                            .withValue(ContactsContract.CommonDataKinds.Photo.PHOTO, bytes)
+                            .build()
+                    )
+                    context.contentResolver.applyBatch(ContactsContract.AUTHORITY, photoOps)
+                }
+            }
+
+            // 6. Build a lookup URI for the contact so the caller can open it in the system
+            //    contacts app (for review/editing). Falls back to the plain contact-id URI when
+            //    no lookup key is available yet.
+            var contactLookupUri: String? = null
+            // The contact id / lookup key live on the aggregated contact, which every data row of
+            // the raw contact points to (there is always at least one data row: name, email or
+            // phone was required above).
+            context.contentResolver.query(
+                ContactsContract.Data.CONTENT_URI,
+                arrayOf(ContactsContract.Data.CONTACT_ID, ContactsContract.Data.LOOKUP_KEY),
+                "${ContactsContract.Data.RAW_CONTACT_ID} = ?",
+                arrayOf(rawContactId), null
+            )?.use { c ->
+                val idIdx = c.getColumnIndex(ContactsContract.Data.CONTACT_ID)
+                val keyIdx = c.getColumnIndex(ContactsContract.Data.LOOKUP_KEY)
+                if (idIdx >= 0 && keyIdx >= 0 && c.moveToFirst()) {
+                    val contactId = c.getString(idIdx)?.toLongOrNull()
+                    val lookupKey = c.getString(keyIdx)
+                    if (contactId != null && !lookupKey.isNullOrBlank()) {
+                        contactLookupUri = ContactsContract.Contacts.getLookupUri(contactId, lookupKey).toString()
+                    } else if (contactId != null) {
+                        contactLookupUri = android.content.ContentUris
+                            .withAppendedId(ContactsContract.Contacts.CONTENT_URI, contactId).toString()
+                    }
+                }
+            }
+
+            invalidateContactCache()
+            contactLookupUri
+        } catch (e: Exception) {
+            com.mailchat.ai.AppLogger.log(context, "createOrUpdatePhoneContact failed: ${e.message}")
             null
         }
     }

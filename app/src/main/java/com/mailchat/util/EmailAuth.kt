@@ -3,105 +3,82 @@ package com.mailchat.util
 import javax.mail.Message
 
 /**
- * Parses the email authentication headers (SPF, DKIM, DMARC) of a fetched message.
+ * Authentication status for a message.
  *
- * Primary source is the `Authentication-Results` header (written by the receiving server),
- * e.g.:
- *   Authentication-Results: mx.example.com; dkim=pass header.d=example.com;
- *       spf=pass smtp.mailfrom=example.com; dmarc=pass header.from=example.com
+ * `Authentication-Results` and `Received-SPF` are message headers and can therefore be
+ * supplied or changed by the sender. They are not proof that the receiving server verified
+ * anything. [parse] consequently returns [UNVERIFIED] when such headers are present and never
+ * returns a pass/fail result from them.
  *
- * Fallback is the legacy `Received-SPF` header (SPF only).
- *
- * The result is stored on the message as a compact string: "spf=pass;dkim=fail;dmarc=pass"
- * (only the mechanisms that were actually reported). An empty string means "unknown"
- * (no headers present, outgoing mail, or a local sticky note) — no warning is shown then.
+ * A status prefixed with `verified:` is reserved for a future, explicitly trusted server
+ * integration. No message header can create that prefix. Existing database rows containing
+ * the old compact format (for example `spf=pass`) are deliberately treated as unverified.
  */
 object EmailAuth {
 
-    private val MECHANISMS = listOf("spf", "dkim", "dmarc")
+    const val UNVERIFIED: String = "unverified"
+    private const val VERIFIED_PREFIX: String = "verified:"
 
-    /** Results that count as "authenticated". */
+    private val MECHANISMS = setOf("spf", "dkim", "dmarc")
     private val PASS_RESULTS = setOf("pass")
-
-    /** Results that count as a hard failure (warning shown). */
     private val FAIL_RESULTS = setOf("fail", "softfail", "permerror", "temperror")
+    private val KNOWN_RESULTS = PASS_RESULTS + FAIL_RESULTS + setOf("none", "neutral")
 
     /**
-     * Parses the authentication headers of [mail]. Returns "" when no authentication
-     * information is available (unknown).
+     * Returns [UNVERIFIED] when the message contains authentication headers, or an empty
+     * string when no such information is available. Header values are never trusted.
      */
-    fun parse(mail: Message): String {
-        val results = mutableMapOf<String, String>()
-
-        // 1) Authentication-Results (may appear multiple times; the first/outermost hop wins,
-        //    but later entries can add mechanisms the first one did not report).
-        try {
-            val headers = mail.getHeader("Authentication-Results")
-            if (headers != null) {
-                for (value in headers) {
-                    parseAuthenticationResults(value, results)
-                }
-            }
-        } catch (_: Exception) {
+    fun parse(mail: Message): String = try {
+        val authenticationResults = mail.getHeader("Authentication-Results")
+        val receivedSpf = mail.getHeader("Received-SPF")
+        if (authenticationResults?.isNotEmpty() == true || receivedSpf?.isNotEmpty() == true) {
+            UNVERIFIED
+        } else {
+            ""
         }
-
-        // 2) Received-SPF fallback (only when SPF was not reported above).
-        if (!results.containsKey("spf")) {
-            try {
-                val receivedSpf = mail.getHeader("Received-SPF")?.firstOrNull()
-                if (receivedSpf != null) {
-                    // Format: "Pass", "SoftFail", "127.0.0.1: SoftFail", ...
-                    val result = receivedSpf.substringBefore(':').trim().lowercase()
-                    if (result in PASS_RESULTS || result in FAIL_RESULTS || result == "none") {
-                        results["spf"] = result
-                    }
-                }
-            } catch (_: Exception) {
-            }
-        }
-
-        return MECHANISMS.filter { it in results }.joinToString(";") { "$it=${results[it]}" }
+    } catch (_: Exception) {
+        // Fail closed if the message implementation cannot provide its headers.
+        UNVERIFIED
     }
 
-    /**
-     * Parses one Authentication-Results header value. Format:
-     *   `sws-mx-005a33a2.google.com; dkim=pass header.d=example.com; spf=pass ...`
-     * The part before the first ';' is the evaluating server (ignored); the remaining
-     * ';'-separated tokens are `mechanism=result` pairs.
-     */
-    private fun parseAuthenticationResults(value: String, results: MutableMap<String, String>) {
-        val tokens = value.split(';').map { it.trim() }.filter { it.isNotEmpty() }
-        for (token in tokens.drop(1)) { // drop(1) = skip the server name
-            val eq = token.indexOf('=')
-            if (eq <= 0) continue
-            val mechanism = token.substring(0, eq).trim().lowercase()
-            val result = token.substring(eq + 1).trim().lowercase()
-            if (mechanism in MECHANISMS && result.isNotEmpty() && !results.containsKey(mechanism)) {
-                results[mechanism] = result
-            }
-        }
+    /** True only for the explicit, trusted-server status format. */
+    fun isServerVerified(status: String): Boolean {
+        if (!status.startsWith(VERIFIED_PREFIX)) return false
+        val results = verifiedResults(status) ?: return false
+        return results.isNotEmpty()
     }
 
-    /** True when at least one reported mechanism failed (SPF/DKIM/DMARC). */
+    /** True when a trusted server reported at least one hard failure. */
     fun hasFailure(status: String): Boolean {
-        if (status.isBlank()) return false
-        return status.split(';').any { pair ->
-            val eq = pair.indexOf('=')
-            if (eq <= 0) return@any false
-            pair.substring(eq + 1).trim() in FAIL_RESULTS
-        }
+        val results = verifiedResults(status) ?: return false
+        return results.any { it.value in FAIL_RESULTS }
     }
 
     /**
-     * True when authentication information is available but NO mechanism passed —
-     * the message is unauthenticated (warning shown).
+     * True when the status is explicitly unverified, or when a trusted server reported no
+     * passing mechanism. This also covers legacy rows written by older app versions.
      */
     fun isUnauthenticated(status: String): Boolean {
         if (status.isBlank()) return false
-        return status.split(';').none { pair ->
+        val results = verifiedResults(status) ?: return true
+        return results.none { it.value in PASS_RESULTS }
+    }
+
+    private fun verifiedResults(status: String): Map<String, String>? {
+        if (!status.startsWith(VERIFIED_PREFIX)) return null
+        val payload = status.removePrefix(VERIFIED_PREFIX)
+        if (payload.isBlank()) return null
+        val results = linkedMapOf<String, String>()
+        for (pair in payload.split(';')) {
             val eq = pair.indexOf('=')
-            if (eq <= 0) return@none false
-            pair.substring(eq + 1).trim() in PASS_RESULTS
+            if (eq <= 0) return null
+            val mechanism = pair.substring(0, eq).trim().lowercase()
+            val result = pair.substring(eq + 1).trim().lowercase()
+            if (mechanism !in MECHANISMS || result !in KNOWN_RESULTS || results.containsKey(mechanism)) {
+                return null
+            }
+            results[mechanism] = result
         }
+        return results
     }
 }

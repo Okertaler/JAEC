@@ -78,15 +78,24 @@ object GeminiService {
     private var openAiApiKey: String = ""
     private var appContext: Context? = null
     private var openAiModel: String = "gpt-4o-mini"
+    private var allowLocalHttp: Boolean = false
     private var activeBackend: BackendKind = BackendKind.LITERT
     /** Name of the LiteRT-LM delegate actually in use ("GPU" or "CPU"), for logs / UI. */
     private var litertBackendName: String = "GPU"
     private val _downloadState = MutableStateFlow<DownloadState>(DownloadState.Idle)
     val downloadState: StateFlow<DownloadState> = _downloadState.asStateFlow()
 
-    fun configureProvider(context: Context, provider: String, openAiEndpoint: String = "", openAiApiKey: String = "", openAiModel: String = "") {
+    fun configureProvider(
+        context: Context,
+        provider: String,
+        openAiEndpoint: String = "",
+        openAiApiKey: String = "",
+        openAiModel: String = "",
+        allowLocalHttp: Boolean = false
+    ) {
         this.appContext = context
         this.provider = provider
+        this.allowLocalHttp = allowLocalHttp
         if (openAiEndpoint.isNotBlank()) this.openAiEndpoint = openAiEndpoint
         if (openAiApiKey.isNotBlank()) this.openAiApiKey = openAiApiKey
         if (openAiModel.isNotBlank()) this.openAiModel = openAiModel
@@ -95,7 +104,8 @@ object GeminiService {
         // provider these are irrelevant and only confuse (the user sees an "endpoint" even
         // though nothing is sent to any server).
         if (provider == PROVIDER_OPENAI) {
-            AppLogger.log(context, "Provider set to: $provider, endpoint=$openAiEndpoint, model=$openAiModel")
+            // Do not log the endpoint: it may contain user-specific or sensitive path data.
+            AppLogger.log(context, "Provider set to: $provider, model=$openAiModel")
         } else {
             AppLogger.log(context, "Provider set to: $provider")
         }
@@ -358,7 +368,14 @@ object GeminiService {
 
     private suspend fun generate(prompt: String, systemPrompt: String = "", maxOutputToken: Int = 512, maxChars: Int = MAX_PROMPT_CHARS): String {
         if (provider == PROVIDER_OPENAI) {
-            return OpenAiService.chat(openAiEndpoint, openAiApiKey, openAiModel, prompt.take(maxChars), systemPrompt)
+            return OpenAiService.chat(
+                openAiEndpoint,
+                openAiApiKey,
+                openAiModel,
+                prompt.take(maxChars),
+                systemPrompt,
+                allowLocalHttp
+            )
         }
         // AICore path: system NPU, small context window. Cap the prompt to fit input + output.
         if (activeBackend == BackendKind.AICORE) {
@@ -423,7 +440,15 @@ object GeminiService {
     ): String {
         if (provider == PROVIDER_OPENAI) {
             val base64 = jpegBase64(image)
-            return OpenAiService.chatWithImage(openAiEndpoint, openAiApiKey, openAiModel, prompt, base64, systemPrompt)
+            return OpenAiService.chatWithImage(
+                openAiEndpoint,
+                openAiApiKey,
+                openAiModel,
+                prompt,
+                base64,
+                systemPrompt,
+                allowLocalHttp
+            )
         }
         // AICore path: system NPU, multimodal (ImagePart). On failure fall back to LiteRT-LM.
         if (activeBackend == BackendKind.AICORE) {
@@ -512,6 +537,80 @@ object GeminiService {
         val prompt = "Describe this image in $lang in 2 to 4 sentences. Say what is shown: " +
             "content, colors and important details. No introduction, no title — only the description."
         generateWithImage(image, prompt).trim()
+    }
+
+    /**
+     * Contact data extracted from a scanned business card (Visitenkarte). [photoBox] is the
+     * bounding box of the person's photo or the company logo as percentages of the image
+     * (x1, y1, x2, y2 — each 0-100), or null when no photo/logo could be located.
+     */
+    data class BusinessCardData(
+        val name: String = "",
+        val email: String = "",
+        val phone: String = "",
+        val company: String = "",
+        val title: String = "",
+        val address: String = "",
+        val website: String = "",
+        val photoBox: FloatArray? = null
+    )
+
+    /**
+     * Reads the contact data of a business card image with the on-device (or configured) vision
+     * model. The model replies with a simple "FIELD: value" line format (more robust for small
+     * local models than JSON); [parseBusinessCard] turns it into a [BusinessCardData].
+     */
+    suspend fun scanBusinessCard(image: Bitmap): BusinessCardData = withContext(Dispatchers.IO) {
+        val prompt = """Extract the contact data from this business card image.
+Reply with ONLY the following lines, one field per line, in exactly this format and order.
+Leave the value empty (nothing after the colon) for fields that are absent or not readable.
+Do not add any other text, no markdown, no explanations.
+
+NAME: <the person's full name>
+EMAIL: <the email address>
+PHONE: <a phone number, prefer the mobile number>
+COMPANY: <the company name>
+TITLE: <job title / function>
+ADDRESS: <street, postal code and city>
+WEBSITE: <website URL>
+PHOTOBOX: <x1,y1,x2,y2 — the bounding box around the person's photo or the company logo, given as percentages of the image width and height (0-100). Leave empty if the card has no photo or logo.>"""
+        val raw = generateWithImage(image, prompt, maxOutputToken = 300).trim()
+        appContext?.let { AppLogger.log(it, "Business-card scan completed") }
+        parseBusinessCard(raw)
+    }
+
+    /** Parses the "FIELD: value" line format returned by [scanBusinessCard]. Tolerant of case,
+     *  surrounding quotes and stray whitespace; unknown/missing fields stay empty. */
+    private fun parseBusinessCard(raw: String): BusinessCardData {
+        fun field(key: String): String {
+            val regex = Regex("(?i)^\\s*" + Regex.escape(key) + "\\s*:\\s*(.*)$")
+            for (line in raw.lines()) {
+                val m = regex.find(line)
+                if (m != null) {
+                    return m.groupValues[1].trim().trim('"', '«', '»', '„', '“', '”', '\'', '`')
+                }
+            }
+            return ""
+        }
+        var photoBox: FloatArray? = null
+        val boxRaw = field("PHOTOBOX")
+        if (boxRaw.isNotBlank()) {
+            val nums = Regex("-?\\d*\\.?\\d+").findAll(boxRaw).mapNotNull { it.value.toFloatOrNull() }.toList()
+            if (nums.size >= 4) {
+                val x1 = nums[0]; val y1 = nums[1]; val x2 = nums[2]; val y2 = nums[3]
+                if (x2 > x1 && y2 > y1) photoBox = floatArrayOf(x1, y1, x2, y2)
+            }
+        }
+        return BusinessCardData(
+            name = field("NAME"),
+            email = field("EMAIL"),
+            phone = field("PHONE"),
+            company = field("COMPANY"),
+            title = field("TITLE"),
+            address = field("ADDRESS"),
+            website = field("WEBSITE"),
+            photoBox = photoBox
+        )
     }
 
     suspend fun summarize(text: String, targetLanguage: String): String = withContext(Dispatchers.IO) {
@@ -628,7 +727,7 @@ $truncated"""
         val result = generate(prompt, maxOutputToken = 600).trim()
         // Diagnose: die rohe Modell-Antwort loggen, damit sich bei "kein Termin erkannt"
         // sehen lässt, ob das Modell prose, "[]" oder ein Datum in fremdem Format liefert.
-        appContext?.let { AppLogger.log(it, "extractAppointments raw: ${result.take(400)}") }
+        appContext?.let { AppLogger.log(it, "Appointment extraction completed") }
         if (result.equals("null", ignoreCase = true) || result.isBlank() || result.trim() == "[]") return@withContext emptyList()
         try {
             val cleanJson = result.removeSurrounding("```json", "```").removeSurrounding("```", "```").trim()

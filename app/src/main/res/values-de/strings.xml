@@ -135,7 +135,7 @@
     <string name="help_mailing_title">Mailinglisten</string>
     <string name="help_mailing_text">E-Mails von Mailinglisten werden an ihren List-Id- und List-Unsubscribe-Headern erkannt. Solche E-Mails zeigen einen Mailinglisten-Chip im Chat; ein Tippen öffnet einen Dialog mit den Listen-Infos und einem Abmelden-Button. Auch der Newsletter-Tag öffnet diesen Abmelde-Dialog, damit du Newsletter, die du nicht mehr willst, einfach verlassen kannst.</string>
     <string name="help_forward_poll_title">Umfragen und Termine weiterleiten</string>
-    <string name="help_forward_poll_text">Wähle eine Umfrage- oder Termin-Nachricht aus und nutze Bearbeiten → „Abfrage/Umfrage weiterleiten", um sie in einen anderen Chat oder Kontakt weiterzuleiten. Eine Adress-Auswahl ermöglicht die Zielwahl – auch Adressen, die noch kein Chat sind.</string>
+    <string name="help_forward_poll_text">Wähle eine Umfrage- oder Termin-Nachricht im Auswahlmenü oder in der Detail-E-Mail-Ansicht und nutze Bearbeiten → „Abfrage/Umfrage weiterleiten", um sie in einen anderen Chat oder Kontakt weiterzuleiten. Eine Adress-Auswahl ermöglicht die Zielwahl – auch Adressen, die noch kein Chat sind.</string>
     <string name="help_language_title">Sprache</string>
     <string name="help_language_text">Die App folgt der Sprache deines Geräts. Deutsch und Englisch werden unterstützt.</string>
     <string name="help_dark_mode_title">Dark Mode</string>
@@ -227,6 +227,25 @@
     <string name="select_senders">Ausgehende auswählen</string>
     <string name="real_names">KI-Klarnamen</string>
     <string name="real_names_done">%1$d Namen extrahiert</string>
+    <string name="business_card_scan">Visitenkarte scannen</string>
+    <string name="business_card_scanning">Visitenkarte wird gelesen…</string>
+    <string name="business_card_source_title">Visitenkarte scannen von</string>
+    <string name="business_card_camera">Kamera</string>
+    <string name="business_card_gallery">Galerie</string>
+    <string name="business_card_result_title">Erkannte Daten</string>
+    <string name="business_card_name">Name</string>
+    <string name="business_card_email">E-Mail</string>
+    <string name="business_card_phone">Telefon</string>
+    <string name="business_card_company">Firma</string>
+    <string name="business_card_title_label">Funktion</string>
+    <string name="business_card_address">Adresse</string>
+    <string name="business_card_website">Website</string>
+    <string name="business_card_import_to_app">Nur in App übernehmen</string>
+    <string name="business_card_create_contact">Kontakt anlegen</string>
+    <string name="business_card_imported">Kontakt in App übernommen</string>
+    <string name="business_card_contact_created">Kontakt angelegt — wird in der Kontakt-App geöffnet</string>
+    <string name="business_card_contact_failed">Kontakt konnte nicht angelegt werden</string>
+    <string name="business_card_no_data">Keine Daten erkannt</string>
     <string name="no_reply_prohibit">Antwort-Verbot</string>
     <string name="no_reply_allow">Antwort-Erlaubnis</string>
     <string name="ai_in_use">KI wird verwendet…</string>
@@ -237,7 +256,7 @@
     <string name="reply">Antworten</string>
     <string name="compress_images">Bilder komprimieren</string>
     <string name="compress">Komprimieren</string>
-    <string name="compress_desc">Text und Anhänge werden in eine ZIP-Datei gepackt. Optional mit AES-256 verschlüsseln.</string>
+    <string name="compress_desc">Text und Anhänge werden in eine AES-256-verschlüsselte ZIP-Datei gepackt. Ein Passwort mit mindestens 12 Zeichen ist erforderlich.</string>
     <string name="password_optional">Passwort (optional)</string>
     <string name="compress_warning">Symetrische Verschlüsselung. Das Passwort muss dem Empfänger bekannt sein.</string>
     <string name="password_min_length">Mindestens 12 Zeichen</string>
@@ -652,7 +671,7 @@
     <string name="help_ai_image_block_title">Bildblockade für Spam</string>
     <string name="help_ai_image_block_text">Für E-Mails, die als Phishing oder ungewollte Werbung klassifiziert wurden, werden Bilder in der Detailansicht standardmäßig blockiert, um Tracking-Pixel und schädliche Inhalte zu verhindern. Newsletter-Bilder werden weiterhin geladen. Du kannst das Laden von Bildern manuell aktivieren, falls nötig.</string>
     <string name="help_version_history_title">Versionsverlauf</string>
-    <string name="help_version_history_text">v3.11 – KI-Bildanalyse im Zeichenfenster (Schrifterkennung + Bildbeschreibung, on-device); ICS-Einladungen annehmen/ablehnen; eigene Wörter für die Rechtschreibprüfung; Schlüsselauswahl bei sicherer Verbindung; Schwedisch/Norwegisch/Dänisch als KI-Übersetzungssprache; Termin-Antworten als saubere Karte mit Umleitung zur Original-Umfrage\nv2.4 – Feld-Hintergrundfarbe (ohne Textmarkierung); KI-Antwort berücksichtigt den Text im Nachrichtenfeld; Nachrichtenfeld wächst mit dem Text (scrollbar); KI-Vorschlag komplett lesbar. Behoben: Statusleiste flackerte beim Tippen\nv2.3 – Text-Formatierung in Antworten (fett, kursiv, unterstreichen, Ausrichtung, Schriftgröße, Schriftart, Listen) als HTML; Widget-Schriftgröße; „Wo bist Du?" mit Wetter; Tags für KI-Suche\nv1.70 – LiteRT-LM (Gemma 4) on-device AI\nv1.69 – Spam-Klassifikation (3 Stufen: Phishing, Ungewollt, Newsletter)\nv1.68 – CC/BCC, Reply All, Komprimieren mit AES-256\nv1.67 – UI-Modernisierung: FAB, Swipe-Gesten, Filter-BottomSheet\nv1.66 – Gruppenchat: Absender-Foto + Name pro E-Mail</string>
+    <string name="help_version_history_text">v3.12 – Visitenkarten; SQLCipher; TLS; sichere Backups; Umfrage-Weiterleitung; Fingerprint-Verifizierung\nv3.11 – KI-Bildanalyse im Zeichenfenster (Schrifterkennung + Bildbeschreibung, on-device); ICS-Einladungen annehmen/ablehnen; eigene Wörter für die Rechtschreibprüfung; Schlüsselauswahl bei sicherer Verbindung; Schwedisch/Norwegisch/Dänisch als KI-Übersetzungssprache; Termin-Antworten als saubere Karte mit Umleitung zur Original-Umfrage\nv2.4 – Feld-Hintergrundfarbe (ohne Textmarkierung); KI-Antwort berücksichtigt den Text im Nachrichtenfeld; Nachrichtenfeld wächst mit dem Text (scrollbar); KI-Vorschlag komplett lesbar. Behoben: Statusleiste flackerte beim Tippen\nv2.3 – Text-Formatierung in Antworten (fett, kursiv, unterstreichen, Ausrichtung, Schriftgröße, Schriftart, Listen) als HTML; Widget-Schriftgröße; „Wo bist Du?" mit Wetter; Tags für KI-Suche\nv1.70 – LiteRT-LM (Gemma 4) on-device AI\nv1.69 – Spam-Klassifikation (3 Stufen: Phishing, Ungewollt, Newsletter)\nv1.68 – CC/BCC, Reply All, Komprimieren mit AES-256\nv1.67 – UI-Modernisierung: FAB, Swipe-Gesten, Filter-BottomSheet\nv1.66 – Gruppenchat: Absender-Foto + Name pro E-Mail</string>
     <string name="contact_developer">Entwickler kontaktieren</string>
     <string name="dev_chat_subject">Hilfe Anfrage zu JAEC</string>
     <string name="ai_settings">KI</string>
@@ -738,6 +757,18 @@
         <item>Gruppenchats: E-Mails mit mehreren Empfängern werden in einem Chat gesammelt</item>
         <item>Neue E-Mails können an mehrere Empfänger (kommagetrennt) gesendet werden</item>
         <item>Antworten in einem Gruppenchat gehen an alle Mitglieder</item>
+    </string-array>
+    <string-array name="version_3_12_changes">
+        <item>Neu: Visitenkarten per Kamera oder Galerie scannen, mit Kontaktimport und Foto</item>
+        <item>Neu: SQLCipher-verschlüsselte Room-Datenbank mit Migration und keystore-geschütztem Schlüssel</item>
+        <item>Verbessert: TLS-Hostnamenprüfung für IMAP/SMTP und HTTPS-only für KI-/Autoconfig-Endpunkte</item>
+        <item>Verbessert: AES-256-GCM-Backups mit PBKDF2 600.000 Iterationen und Import alter Backups</item>
+        <item>Verbessert: PDF AES-256 und obligatorische AES-256-ZIP-Passwörter</item>
+        <item>Verbessert: OpenPGP Fail-closed-Versand, Fingerprint-Verifizierung und Schutz vor Keyserver-Ersetzungen</item>
+        <item>Verbessert: Umfrage-/Termin-Weiterleitung auch in der Detail-E-Mail-Ansicht und an neue Adressen</item>
+        <item>Behoben: HTTP-Antworten mit wiederholten Headern bei OpenAI-kompatiblen Endpunkten</item>
+        <item>Verbessert: LiteRT-LM 0.21.0 und nur 64-Bit-ARM</item>
+        <item>Verbessert: „Verifizieren“-Button für jeden bekannten OpenPGP-Schlüssel in den Einstellungen</item>
     </string-array>
     <string-array name="version_3_11_changes">
         <item>Neu: KI-Bildanalyse im Zeichenfenster (✨-Button) – Handschrift erkennen (Schrifterkennung) und Bild beschreiben per multimodaler KI (on-device über NPU/AICore oder LiteRT-LM, optional OpenAI); Ergebnis als markier- und kopierbarer Text, Beschreibung in der eingestellten KI-Übersetzungssprache</item>
@@ -1511,9 +1542,10 @@
     <string name="nfc_my_info">Dein Schlüssel</string>
     <string name="nfc_fingerprint">Fingerprint: %1$s</string>
     <string name="nfc_waiting">Warte auf NFC-Kontakt…</string>
-    <string name="nfc_key_received">Schlüssel erhalten und verifiziert</string>
+    <string name="nfc_key_received">Schlüssel erhalten – Fingerabdruck verifizieren</string>
     <string name="nfc_exchange_success">Schlüssel erhalten</string>
-    <string name="nfc_auto_verified">Automatisch verifiziert (beide Handys anwesend)</string>
+    <string name="nfc_auto_verified">Schlüssel importiert – Fingerabdruck manuell verifizieren</string>
+    <string name="nfc_key_replacement_blocked">Ein anderer Schlüssel ist bereits vorhanden. Ersetzung in der sicheren Verbindung bestätigen.</string>
     <string name="nfc_exchange_other_direction">Lass jetzt das andere Handy auf dein Handy tippen, um ihm deinen Schlüssel zu senden.</string>
     <string name="secure_nfc_hint">Handy nah an das Handy des Empfängers halten für NFC-Austausch</string>
     <string name="secure_nfc_ready">NFC bereit - zum Austauschen antippen</string>
@@ -1538,7 +1570,7 @@
     <string name="secure_settings_title">Verschlüsselung</string>
     <string name="security_settings_title">Sicherheit</string>
     <string name="help_security_title">Sicherheit</string>
-    <string name="help_security_text">Gerätesicherheits-Funktionen: Screenshots und Bildschirmaufnahmen blockieren, nach der Gerätesperre (PIN, Muster, Biometrie) fragen, wenn die App oder die Einstellungen geöffnet werden, und Benachrichtigungen maskieren, damit nur angezeigt wird, dass eine Mail angekommen ist.</string>
+    <string name="help_security_text">SQLCipher-verschlüsselte Room-Datenbank, TLS-Hostnamenprüfung für IMAP/SMTP, HTTPS-only für KI-Endpunkte und AES-256-GCM-Backups mit PBKDF2. Gerätesicherheits-Funktionen: Screenshots und Bildschirmaufnahmen blockieren, nach der Gerätesperre (PIN, Muster, Biometrie) fragen, wenn die App oder die Einstellungen geöffnet werden, und Benachrichtigungen maskieren, damit nur angezeigt wird, dass eine Mail angekommen ist.</string>
     <string name="security_block_screenshots">Screenshots blockieren</string>
     <string name="security_block_screenshots_hint">Keine Screenshots, keine Bildschirmaufnahme und keine App-Vorschau in der App-Übersicht. Blockiert andere Apps und KI-Systeme daran, den Bildschirminhalt zu lesen.</string>
     <string name="security_lock_settings">Gerätesperre für Einstellungen</string>
@@ -1547,6 +1579,9 @@
     <string name="security_lock_app_hint">Fragt bei Öffnen der App nach der Gerätesperre (PIN, Muster, Biometrie).</string>
     <string name="security_mask_notifications">Benachrichtigungen maskieren</string>
     <string name="security_mask_notifications_hint">Nur anzeigen, dass eine neue E-Mail eingetroffen ist — ohne Absender, Betreff oder Vorschau. Gilt auch fürs Widget.</string>
+    <string name="security_allow_local_http">HTTP für lokale Netzwerke erlauben</string>
+    <string name="security_allow_local_http_hint">Standardmäßig aus. Nur Loopback, private und lokale Hosts (.local, .lan, .internal, .home, .localdomain) kommen infrage. Öffentliche Server benötigen immer HTTPS. Gilt für Autoconfig und KI-Endpunkte.</string>
+    <string name="ai_endpoint_invalid">HTTPS verwenden. HTTP ist nur für lokale Hosts erlaubt, wenn die Sicherheitsoption für lokale Netzwerke aktiviert ist.</string>
     <string name="notification_masked_title">Neue E-Mail eingetroffen</string>
     <string name="quick_reply_action">Schnell antworten</string>
     <string name="quick_reply_label">Antworten</string>
@@ -1559,9 +1594,11 @@
     <string name="secure_qr_setting">QR-Code-Schlüsselaustausch</string>
     <string name="help_secure_text">JAEC verwendet Standard-OpenPGP (RFC 4880) Verschlüsselung via BouncyCastle. Sobald ein Schlüssel verfügbar ist, werden Nachrichten-Body, Anhänge und (optional) der Betreff Ende-zu-Ende verschlüsselt. Kontakte mit OpenPGP-Schlüssel zeigen ein grünes Schloss auf ihrem Foto, Kontakte mit dem alten JAEC-Schlüssel ein blaues Schloss.\n\nEinrichtung in 3 Schritten:\n1) Schlüssel generieren (Abschnitt „Dein Schlüssel“).\n2) Schlüssel auffindbar machen: zu keys.openpgp.org veröffentlichen oder direkt mit dem Kontakt austauschen (Abschnitt „Kontakte“).\n3) Verifizieren: Empfänger anrufen und die Short-Fingerprints vergleichen.\n\nJeder Abschnitt hat sein eigenes Hilfe-Icon (i) mit Details.</string>
     <string name="help_secure_key_text">Generieren: Erstellt deinen persönlichen OpenPGP-Schlüssel (Konto auswählen). Der private Schlüssel verlässt dein Gerät nie, und seine Passphrase wird verschlüsselt im Android-Keystore gespeichert.\n\nLöschen: Löscht den privaten Schlüssel von diesem Gerät (z.B. bei Kompromittierung). Warnung: Du musst deinen öffentlichen Schlüssel erneut mit allen Kontakten teilen, und nach dem Löschen verschlüsselte Nachrichten können nicht mehr entschlüsselt werden.\n\nExportieren: Speichert den privaten Schlüssel als .asc-Datei mit einer von dir gewählten Passphrase (Backup / Übertragung auf ein anderes Gerät). Passphrase leer lassen für Export ohne Schutz.\n\nImportieren: Stellt einen privaten Schlüssel aus einer .asc-Datei wieder her (z.B. aus einem Backup oder von einem anderen Gerät) und ersetzt den aktuellen Schlüssel. Du brauchst die Passphrase der exportierten Datei.\n\nHinweis: Der Restore deiner Identität aus dem Backup funktioniert nur auf demselben Gerät (der Keystore-Schlüssel ist gerätespezifisch).</string>
-    <string name="help_secure_directory_text">Automatische Schlüsselsuche: Beim Senden sucht JAEC den öffentlichen Schlüssel des Empfängers per E-Mail-Adresse auf keys.openpgp.org. Funktioniert nur, wenn der Empfänger seinen Schlüssel dort veröffentlicht hat.\n\nVeröffentlichen: Lädt deinen öffentlichen Schlüssel zu keys.openpgp.org hoch, damit andere ihn über deine E-Mail-Adresse finden. Es wird eine Bestätigungs-E-Mail an deine Adresse gesendet.\n\nLöschen: Entfernt deinen Schlüssel von keys.openpgp.org (er bleibt auf deinem Gerät).</string>
-    <string name="help_secure_behavior_text">Betreff auch verschlüsseln: Der Betreff wird mit dem Schlüssel des Empfängers verschlüsselt. Nur JAEC-Nutzer mit dem passenden privaten Schlüssel können ihn lesen; andere E-Mail-Programme sehen einen verschlüsselten Betreff.\n\nNur signieren, nicht verschlüsseln: Ausgehende E-Mails erhalten eine OpenPGP-Klartextsignatur statt verschlüsselt zu werden – der Text bleibt lesbar, Empfänger können aber prüfen, dass er wirklich von dir stammt. Eingehende signierte E-Mails werden automatisch verifiziert (✓/✗-Badge).\n\nEntschlüsselte Kopie im Postfach: Nach dem Versand wird die verschlüsselte E-Mail im Postausgang durch die entschlüsselte Version ersetzt, damit du sie mit allen E-Mail-Clients lesen kannst. Optional werden auch eingehende verschlüsselte E-Mails im Posteingang ersetzt (die ursprüngliche verschlüsselte Nachricht wird entfernt). Der Empfänger bekommt immer die verschlüsselte Version.</string>
-    <string name="help_secure_contacts_text">Peer-Schlüssel: Die öffentlichen Schlüssel deiner Kontakte, die auf diesem Gerät gespeichert sind. „Kontakte scannen“ sucht alle deine Kontakte auf keys.openpgp.org und speichert die gefundenen Schlüssel. Vergleiche den 4-stelligen Fingerprint mit dem Kontakt über einen vertrauenswürdigen Kanal (Telefon, Videocall, persönlich); Tippen auf (i) kopiert den vollständigen Fingerprint in die Zwischenablage.\n\nSchlüsselaustausch: Für Kontakte, die ihren Schlüssel nicht veröffentlicht haben — per QR-Code (zeigen/scannen), NFC (Telefone zusammenhalten) oder E-Mail (MAILCHAT_OG-Zeichenkette senden/einfügen).\n\nSicherheitshinweis: Der Short-Fingerprint ist ein menschliches Vergleichs-Tool, kein kryptographischer Mechanismus — die eigentliche Sicherheit kommt vom Vergleich des vollständigen Fingerprintes.</string>
+    <string name="help_secure_directory_text">Automatische Schlüsselprüfung: Beim Senden prüft JAEC, ob der veröffentlichte Schlüssel des Empfängers auf keys.openpgp.org vom gespeicherten Schlüssel abweicht. Es wird niemals automatisch ein Schlüssel importiert oder ersetzt. Importiere einen neuen oder geänderten Schlüssel ausdrücklich und bestätige seinen vollständigen Fingerabdruck über einen vertrauenswürdigen Kanal.\n\nVeröffentlichen: Lädt deinen öffentlichen Schlüssel zu keys.openpgp.org hoch, damit andere ihn über deine E-Mail-Adresse finden. Es wird eine Bestätigungs-E-Mail an deine Adresse gesendet.\n\nLöschen: Entfernt deinen Schlüssel von keys.openpgp.org (er bleibt auf deinem Gerät).</string>
+    <string name="help_secure_behavior_text">Betreff auch verschlüsseln: Der Betreff wird mit dem Schlüssel des Empfängers verschlüsselt. Nur JAEC-Nutzer mit dem passenden privaten Schlüssel können ihn lesen; andere E-Mail-Programme sehen einen verschlüsselten Betreff.\n\nNur signieren, nicht verschlüsseln: Ausgehende E-Mails erhalten eine OpenPGP-Klartextsignatur statt verschlüsselt zu werden – der Text bleibt lesbar, Empfänger können aber prüfen, dass er wirklich von dir stammt. Eingehende signierte E-Mails werden automatisch geprüft; das grüne Badge erscheint erst nach Bestätigung des Absender-Fingerabdrucks (✓/✗-Badge).\n\nEntschlüsselte Kopie im Postfach: Nach dem Versand wird die verschlüsselte E-Mail im Postausgang durch die entschlüsselte Version ersetzt, damit du sie mit allen E-Mail-Clients lesen kannst. Optional werden auch eingehende verschlüsselte E-Mails im Posteingang ersetzt (die ursprüngliche verschlüsselte Nachricht wird entfernt). Der Empfänger bekommt immer die verschlüsselte Version.</string>
+    <string name="help_secure_contacts_text">Peer-Schlüssel: Die öffentlichen Schlüssel deiner Kontakte, die auf diesem Gerät gespeichert sind. „Kontakte scannen“ sucht alle deine Kontakte auf keys.openpgp.org; gefundene Schlüssel werden nicht automatisch gespeichert. Vergleiche den vollständigen Fingerabdruck mit dem Kontakt über einen vertrauenswürdigen Kanal (Telefon, Videocall, persönlich); Tippen auf (i) kopiert ihn in die Zwischenablage.\n\nSchlüsselaustausch: Für Kontakte, die ihren Schlüssel nicht veröffentlicht haben — per QR-Code (zeigen/scannen), NFC (Telefone zusammenhalten) oder E-Mail (MAILCHAT_OG-Zeichenkette senden/einfügen).\n\nSicherheitshinweis: Der Short-Fingerprint ist ein menschliches Vergleichs-Tool, kein kryptographischer Mechanismus — die eigentliche Sicherheit kommt vom Vergleich des vollständigen Fingerprintes.</string>
+    <string name="help_business_card_title">Visitenkarten scannen</string>
+    <string name="help_business_card_text">Scanne eine Visitenkarte über das KI-Menü mit Kamera oder Galerie. Die KI liest Name, E-Mail, Telefon, Firma, Funktion, Adresse und Website. Prüfe die erkannten Daten und übernehme sie nur in der App oder lege einen Systemkontakt mit Foto an.</string>
     <string name="help_selection_title">Auswahlmodus</string>
     <string name="help_selection_text">Langdrücken auf einen Chat in der Übersicht aktiviert den Auswahlmodus (Langdrücken auf eine Nachricht im Chat öffnet stattdessen ihr Aktionsmenü). Das Bearbeitungsmenü (oben rechts) bietet Massenaktionen: Alle auswählen, umkehren, nach Richtung auswählen, als bearbeitet markieren, Spam-Kategorie setzen, KI-Zusammenfassung und mehr. Wischen von rechts nach links zum Abwählen, von links nach rechts zum Auswählen. Das Menü bleibt offen, bis der Auswahlmodus beendet wird.</string>
     <string name="help_rating_title">Smiley-Bewertung</string>
@@ -1587,7 +1624,7 @@
     <string name="help_ai_translation_title">KI-Übersetzungssprache</string>
     <string name="help_ai_translation_text">Die KI-Übersetzungssprache (Einstellungen → KI) ist die Ziel-Sprache für die Aktion „Übersetzen" von E-Mails. Sie wird auch als Ausgabesprache für KI-Zusammenfassungen, KI-Antworten (inkl. Betreff) und Quick-Replies verwendet – alle KI-generierten Texte erscheinen also in der von dir gewählten Sprache. Zur Auswahl stehen Deutsch, Englisch, Spanisch, Italienisch, Französisch, Russisch, Koreanisch, Japanisch und Chinesisch.</string>
     <string name="help_backup_title">Sichern &amp; Wiederherstellen</string>
-    <string name="help_backup_text">Exportiere alle Daten (Konten, Chats, Nachrichten, Einstellungen) in eine passwortgeschützte Datei. Importiere ein Backup zur Wiederherstellung auf einem neuen Gerät. Das Backup enthält alle lokalen Daten, aber keine serverseitigen E-Mails.\n\nHinweis: Die OpenPGP-Schlüssel-Passphrase ist durch die sichere Hardware (Android Keystore) dieses Geräts geschützt und kann nicht auf ein anderes Gerät übertragen werden. Nach der Wiederherstellung auf einem anderen Gerät ist dein OpenPGP-Privatschlüssel möglicherweise nicht nutzbar. Workaround: Exportiere deinen privaten Schlüssel mit eigener Passphrase (Einstellungen → Verschlüsselung → Privaten Schlüssel exportieren) und importiere ihn auf dem neuen Gerät.</string>
+    <string name="help_backup_text">Exportiere deine Daten (Konten, Chats, Nachrichten, Einstellungen) in eine passwortgeschützte Datei. Importiere ein Backup zur Wiederherstellung auf einem neuen Gerät. Serverseitige E-Mails sind nicht enthalten. Private Schlüssel, PINs und Passphrasen sind in Konfigurations-Backups niemals enthalten.\n\nZum Übertragen eines privaten Schlüssels verwende den ausdrücklichen Export mit eigener Passphrase (Einstellungen → Verschlüsselung → Privaten Schlüssel exportieren) und importiere ihn auf dem neuen Gerät.</string>
     <string name="help_recipient_title">Empfänger auswählen</string>
     <string name="help_recipient_text">Wähle aus, an wen du in einem Gruppenchat antwortest. Deine eigene Adresse ist ausgeblendet. Wähle "An alle senden" oder eine bestimmte Person.\n\nAuto-Antwort „Wo bist Du?“ (nur 1:1-Chats): Wenn aktiviert, antwortet die App diesem Kontakt automatisch mit deinem aktuellen Standort, wenn er „Wo bist Du?“ fragt (erkannt werden: „wo bist du“, „wo bist ihr“, „wo seid ihr“, „where are you“). Hinweise und Einschränkungen: Es werden nur eingehende Mails geprüft; die Standort-Berechtigung muss erteilt sein; es wird die letzte bekannte Position verwendet, falls keine vorliegt wird eine frische GPS/Netzwerk-Position angefordert (max. ~20 s, sonst wird nicht geantwortet und es wird ins Log geschrieben); pro Nachricht wird nur einmal geantwortet; bei aktiviertem Wetter wird dein Standort an open-meteo.com gesendet, um die Vorhersage für die nächsten 4 Stunden abzurufen.</string>
     <string name="help_assistant_title">Chat mit deinen Daten</string>
@@ -1616,7 +1653,7 @@
     <string name="secure_nfc_instructions">Halte dein Telefon nahe am Telefon der anderen Person. Beide Telefone müssen JAEC mit dem Secure-Connection-Dialog geöffnet haben. Die Schlüssel werden automatisch per NFC ausgetauscht.</string>
     <string name="secure_exchange_setting">Schlüsselaustausch (ohne keys.openpgp.org)</string>
     <string name="secure_exchange_hint">Schlüssel direkt per QR-Code, NFC oder E-Mail austauschen — ohne Key-Server</string>
-    <string name="secure_peers_title">Verschlüsselungsfähige Adressen</string>
+    <string name="secure_peers_title">Verschlüsselungsfähige Adressen &amp; Verifizieren</string>
     <string name="secure_peer_verified">Verifiziert (PIN bestätigt)</string>
     <string name="secure_peer_unverified">Noch nicht verifiziert</string>
     <string name="secure_encrypted_send">Verschlüsselt</string>
@@ -1625,7 +1662,7 @@
     <string name="secure_no_peers">Noch keine verschlüsselungsfähigen Adressen. Schlüssel über "Schlüsselaustausch" austauschen.</string>
     <string name="secure_scan_contacts">Kontakte auf verschlüsselungsfähige Adressen prüfen</string>
     <string name="secure_scan_in_progress">Kontakte werden geprüft…</string>
-    <string name="secure_scan_result">%1$d verschlüsselungsfähige(r) Kontakt(e) gefunden und hinzugefügt</string>
+    <string name="secure_scan_result">%1$d gültige(r) Schlüssel gefunden. Importiere und verifiziere sie in der sicheren Verbindung vor der Verwendung.</string>
     <string name="ai_context_size">Context-Größe (Tokens)</string>
     <string name="secure_select_account">Konto auswählen</string>
     <string name="secure_peer_delete">Löschen</string>
@@ -1639,7 +1676,7 @@
     <string name="secure_delete_key_warning">Warnung: Dein Public-Key muss erneut mit allen Kontakten geteilt werden. Verschlüsselte Nachrichten, die nach dem Löschen an dich gesendet wurden, können nicht entschlüsselt werden.</string>
     <string name="secure_delete_key_confirm">Schlüssel löschen</string>
     <string name="secure_auto_lookup">Automatische Schlüsselsuche</string>
-    <string name="secure_auto_lookup_hint">Öffentlichen Schlüssel des Empfängers beim Senden auf keys.openpgp.org suchen</string>
+    <string name="secure_auto_lookup_hint">Prüft auf einen geänderten veröffentlichten Schlüssel; gespeicherte Schlüssel werden nie automatisch ersetzt. Neue oder geänderte Schlüssel benötigen Import und Fingerabdruck-Bestätigung.</string>
     <string name="secure_encrypt_subject_title">Betreff auch verschlüsseln</string>
     <string name="secure_encrypt_subject_hint">Der Betreff wird mit dem Schlüssel des Empfängers verschlüsselt. Nur JAEC-Nutzer können ihn lesen; andere E-Mail-Programme sehen einen verschlüsselten Betreff.</string>
     <string name="secure_sign_only_title">Nur signieren, nicht verschlüsseln</string>
@@ -1686,30 +1723,38 @@
     <string name="secure_email_select_own">Deine Adressen:</string>
     <string name="secure_select_contact">Aus Kontakten auswählen:</string>
     <string name="secure_key_gen_hint">Ein neues RSA-4096-Schlüsselpaar wird generiert. Teile deinen Fingerprint mit Kontakten über einen vertrauenswürdigen Kanal (Telefon, persönlich), um Man-in-the-Middle-Angriffe zu verhindern.</string>
-    <string name="secure_verify_fingerprint">Verifiziert</string>
+    <string name="secure_verify">Verifizieren</string>
+    <string name="secure_verify_fingerprint">Fingerabdruck verifizieren</string>
+    <string name="secure_contact_fingerprint_input">Kontakt-Fingerabdruck (vollständig)</string>
     <string name="secure_fingerprint_mismatch">Fingerprint stimmt nicht mit dem vom Kontakt geteilten überein</string>
+    <string name="secure_key_replace_title">Vorhandenen Schlüssel ersetzen?</string>
+    <string name="secure_key_replace_message">Für diese Adresse ist bereits ein anderer Schlüssel gespeichert. Ersetze ihn erst nach dem Abgleich der Fingerprints über einen vertrauenswürdigen Kanal.</string>
+    <string name="secure_replace">Schlüssel ersetzen</string>
+    <string name="secure_key_unverified">Schlüssel importiert – Fingerabdruck noch nicht verifiziert</string>
+    <string name="secure_key_invalid">Schlüssel oder Fingerabdruck ist ungültig</string>
     <string name="secure_verify_title">Verbindung verifizieren</string>
     <string name="secure_my_fingerprint">Dein Fingerprint: %1$s</string>
     <string name="secure_peer_fingerprint">Kontakt-Fingerprint: %1$s</string>
-    <string name="secure_verify_hint">Ruf den Kontakt an und vergleiche: Sag ihm deinen Fingerprint, frag nach seinem. Wenn der Kontakt-Fingerprint mit dem übereinstimmt, was er dir sagt, ist die Verbindung sicher.</string>
+    <string name="secure_verify_hint">Vergleiche die vollständigen Fingerprints über einen vertrauenswürdigen Kanal. Gib den vom Kontakt bestätigten Fingerabdruck hier ein; erst dann wird der Schlüssel als verifiziert markiert.</string>
     <string name="fingerprint_copied">Fingerprint in Zwischenablage kopiert</string>
     <string name="pgp_key_received">Öffentlicher Schlüssel erhalten</string>
     <string name="import_key">Schlüssel importieren</string>
     <string name="key_imported">Schlüssel importiert – Fingerprint verifizieren</string>
     <string name="secure_no_peer_found">Kein Schlüssel für diese Adresse gefunden. Zuerst den Schlüssel des Kontakts scannen oder importieren.</string>
     <string name="secure_exchange_first">Zuerst Schlüssel austauschen (QR scannen oder per E-Mail importieren), um den Fingerprint zur Verifizierung zu sehen.</string>
-    <string name="help_peers_text">Dies sind die Kontakte, deren öffentliche Schlüssel du importiert hast. Wenn du an eine dieser Adressen eine E-Mail sendest, wird sie mit ihrem öffentlichen Schlüssel verschlüsselt, sodass nur sie sie lesen kann.\n\nVerifizierung: Nach dem Import eines Schlüssels vergleiche den 4-stelligen Fingerprint mit dem Kontakt über einen vertrauenswürdigen Kanal (Telefon, Videocall, persönlich). Wenn sie übereinstimmen, tippe auf „Verifiziert", um den Schlüssel als vertrauenswürdig zu markieren. Dies schützt vor Man-in-the-Middle-Angriffen, bei denen ein Angreifer seinen eigenen Schlüssel einsetzen könnte.</string>
+    <string name="help_peers_text">Dies sind die Kontakte, deren öffentliche Schlüssel du importiert hast. Wenn du an eine dieser Adressen eine E-Mail sendest, wird sie mit ihrem öffentlichen Schlüssel verschlüsselt, sodass nur sie sie lesen kann.\n\nVerifizierung: Nach dem Import eines Schlüssels vergleiche den vollständigen Fingerabdruck mit dem Kontakt über einen vertrauenswürdigen Kanal (Telefon, Videocall, persönlich). Gib den bestätigten Fingerabdruck in der sicheren Verbindung ein, um den Schlüssel als vertrauenswürdig zu markieren. Dies schützt vor Man-in-the-Middle-Angriffen, bei denen ein Angreifer seinen eigenen Schlüssel einsetzen könnte.</string>
     <string name="help_secure_title">Sichere Verbindung</string>
     <string name="help_secure_qr">Zeige deinen QR-Code dem Kontakt. Er scannt ihn, um deinen Public-Key zu importieren.</string>
     <string name="help_secure_scan">Scanne den QR-Code des Kontakts, um seinen Public-Key zu importieren.</string>
     <string name="help_secure_nfc">Halte dein Telefon an das des Kontakts, um Schlüssel per NFC auszutauschen.</string>
     <string name="help_secure_email">Sende deinen Public-Key per E-Mail an den Kontakt, oder füge seinen Schlüssel hier ein.</string>
     <string name="sig_verified">Signiert &amp; verifiziert</string>
+    <string name="sig_unverified">Signatur gültig, Schlüssel nicht verifiziert</string>
     <string name="sig_invalid">Signatur ungültig</string>
     <string name="sig_not_signed">Nicht signiert</string>
     <string name="sig_no_key">Kein Absender-Key</string>
     <string name="auth_failed">Authentifizierung fehlgeschlagen</string>
-    <string name="auth_unverified">Nicht authentifiziert</string>
+    <string name="auth_unverified">Nicht verifiziert</string>
     <string name="auth_verified">Authentifiziert</string>
     <string name="auth_unknown">Unbekannt</string>
     <string name="message_details">Details</string>

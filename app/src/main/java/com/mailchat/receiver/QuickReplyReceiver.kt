@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.RemoteInput
 import com.mailchat.service.QuickReplyService
+import com.mailchat.util.InternalIntents
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -27,7 +28,7 @@ class QuickReplyReceiver : BroadcastReceiver() {
     @Inject lateinit var quickReplyService: QuickReplyService
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != ACTION_QUICK_REPLY) return
+        if (intent.action != ACTION_QUICK_REPLY || !InternalIntents.isTrusted(context, intent)) return
         val text = RemoteInput.getResultsFromIntent(intent)
             ?.getCharSequence(EXTRA_REPLY_TEXT)?.toString()?.trim()
         if (text.isNullOrBlank()) return

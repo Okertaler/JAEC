@@ -1,8 +1,12 @@
 package com.mailchat.util
 
+import android.app.Activity
 import android.app.KeyguardManager
 import android.content.Context
+import android.content.Intent
 import android.os.Build
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
@@ -44,14 +48,13 @@ object DeviceLock {
         onSuccess: () -> Unit,
         onCancel: () -> Unit
     ) {
-        if (Build.VERSION.SDK_INT < 28) {
-            // BiometricPrompt requires API 28; on older devices the lock is a no-op.
-            onSuccess()
-            return
-        }
         if (!isDeviceSecure(activity)) {
             // No device lock set up: nothing to verify, just proceed.
             onSuccess()
+            return
+        }
+        if (Build.VERSION.SDK_INT < 28) {
+            showDeviceCredentialPrompt(activity, title, description, onSuccess, onCancel)
             return
         }
         val prompt = BiometricPrompt(
@@ -89,5 +92,42 @@ object DeviceLock {
             builder.setDeviceCredentialAllowed(true)
         }
         prompt.authenticate(builder.build())
+    }
+
+    /** API 26/27 fallback using Android's own device-credential confirmation activity. */
+    private fun showDeviceCredentialPrompt(
+        activity: FragmentActivity,
+        title: String,
+        description: String,
+        onSuccess: () -> Unit,
+        onCancel: () -> Unit
+    ) {
+        val manager = activity.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+        val intent = try {
+            manager.createConfirmDeviceCredentialIntent(title, description)
+        } catch (e: Exception) {
+            onCancel()
+            return
+        }
+        if (intent == null) {
+            onCancel()
+            return
+        }
+        val requestKey = "mailchat_device_credential_${System.nanoTime()}"
+        var launcher: ActivityResultLauncher<Intent>? = null
+        try {
+            launcher = activity.activityResultRegistry.register(
+                requestKey,
+                activity,
+                ActivityResultContracts.StartActivityForResult()
+            ) { result ->
+                launcher?.unregister()
+                if (result.resultCode == Activity.RESULT_OK) onSuccess() else onCancel()
+            }
+            launcher.launch(intent)
+        } catch (e: Exception) {
+            launcher?.unregister()
+            onCancel()
+        }
     }
 }

@@ -16,6 +16,7 @@ import com.mailchat.data.repository.MessageRepository
 import com.mailchat.network.MapImageService
 import com.mailchat.network.SmtpService
 import com.mailchat.network.WeatherService
+import com.mailchat.util.EmailGrouping
 import com.mailchat.util.SettingsUtils
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -62,15 +63,25 @@ class AutoReplyService @Inject constructor(
         if (!isWhereAreYouQuestion(bodyToCheck)) {
             com.mailchat.ai.AppLogger.log(
                 appContext,
-                "Auto-reply skipped: not a 'Wo bist Du?' question (encrypted=${message.isEncrypted}, body starts: ${bodyToCheck.take(80).replace("\n", " ")})"
+                "Auto-reply skipped: not a location question (encrypted=${message.isEncrypted})"
             )
+            return false
+        }
+        if (!isReplyAllowed(message, sender)) {
+            com.mailchat.ai.AppLogger.log(appContext, "Auto-reply skipped: replies prohibited")
             return false
         }
         // Avoid replying twice to the same message (e.g. on re-sync).
         if (message.messageId.isNotBlank() &&
             message.messageId in SettingsUtils.getAutoRepliedMessageIds(appContext)
         ) {
-            com.mailchat.ai.AppLogger.log(appContext, "Auto-reply skipped: already replied to ${message.messageId}")
+            com.mailchat.ai.AppLogger.log(appContext, "Auto-reply skipped: already replied")
+            return false
+        }
+
+        if (!hasVerifiedEncryption(sender)) {
+            com.mailchat.ai.AppLogger.log(appContext, "Auto-reply skipped: no verified encryption key")
+            insertEncryptionNotice(message, account)
             return false
         }
 
@@ -176,13 +187,13 @@ class AutoReplyService @Inject constructor(
             val plainBody = sb.toString()
 
             val extraHeaders = mutableMapOf<String, String>()
-            if (message.messageId.isNotBlank()) {
+            if (isSafeHeaderValue(message.messageId)) {
                 extraHeaders["In-Reply-To"] = message.messageId
                 extraHeaders["References"] = message.messageId
             }
 
-            // --- Encryption: OpenPGP (primary) + legacy MAILCHAT_ENC fallback, same as the
-            // normal send flow. The local copy is always stored in plaintext; the lock icon in
+            // --- Encryption: OpenPGP only for new auto-replies. The local copy is always stored
+            // in plaintext; the lock icon in
             // the chat comes from the isEncrypted flag. ---
             var finalBody = plainBody
             var isEncryptedMsg = false
@@ -216,41 +227,19 @@ class AutoReplyService @Inject constructor(
                                 }
                             }
                         } else {
-                            com.mailchat.ai.AppLogger.log(appContext, "Auto-reply: no public key for $sender -> plaintext")
+                            com.mailchat.ai.AppLogger.log(appContext, "Auto-reply: no public key for recipient")
                         }
                     } catch (e: Exception) {
                         com.mailchat.ai.AppLogger.log(appContext, "Auto-reply: OpenPGP encryption failed: ${e.message}")
                     }
                 }
             }
-            if (!isEncryptedMsg) {
-                val peer = com.mailchat.crypto.CryptoService.getPeers(appContext)
-                    .firstOrNull { it.email.lowercase() == sender && it.pinVerified }
-                if (peer != null) {
-                    try {
-                        val encrypted = com.mailchat.crypto.CryptoService.encryptForRecipient(plainBody, peer.publicKeyArmored)
-                        finalBody = "MAILCHAT_ENC:$encrypted"
-                        isEncryptedMsg = true
-                        extraHeaders["X-MailChat-Encryption"] = "AES-256-GCM"
-                        extraHeaders["X-MailChat-Fingerprint"] = peer.fingerprint
-                        com.mailchat.ai.AppLogger.log(appContext, "Auto-reply: encrypted with legacy MAILCHAT_ENC")
-                        if (mapFile != null) {
-                            try {
-                                val encDir = java.io.File(appContext.cacheDir, "enc_attachments").apply { mkdirs() }
-                                val encFile = java.io.File(encDir, "${mapFile.name}.enc")
-                                com.mailchat.crypto.CryptoService.encryptFile(mapFile, encFile, peer.publicKeyArmored)
-                                finalMapFile = encFile
-                            } catch (e: Exception) {
-                                com.mailchat.ai.AppLogger.log(appContext, "Auto-reply: map attachment encryption failed (legacy), sending without map: ${e.message}")
-                                finalMapFile = null
-                            }
-                        }
-                    } catch (e: Exception) {
-                        com.mailchat.ai.AppLogger.log(appContext, "Auto-reply: legacy encryption failed: ${e.message}")
-                    }
-                }
-            }
+            // Legacy MAILCHAT_ENC is decrypt-only and is never used for new auto-replies.
 
+            if (!isEncryptedMsg) {
+                com.mailchat.ai.AppLogger.log(appContext, "Auto-reply skipped: refusing unencrypted location")
+                return false
+            }
             val sentMessageId = smtpService.sendEmail(
                 account = account,
                 to = sender,
@@ -258,8 +247,7 @@ class AutoReplyService @Inject constructor(
                 body = finalBody,
                 attachments = finalMapFile?.let { listOf(it) } ?: emptyList(),
                 extraHeaders = extraHeaders,
-                bodyFormat = if (isEncryptedMsg) com.mailchat.network.BodyFormat.PLAIN
-                    else com.mailchat.network.BodyFormat.PLAIN_AS_HTML
+                bodyFormat = com.mailchat.network.BodyFormat.PLAIN
             )
             if (message.messageId.isNotBlank()) {
                 SettingsUtils.addAutoRepliedMessageId(appContext, message.messageId)
@@ -342,16 +330,16 @@ class AutoReplyService @Inject constructor(
         if (sender.isBlank()) return false
         if (sender !in SettingsUtils.getAwayAutoReplyContacts(appContext)) return false
         val replyText = SettingsUtils.getAwayAutoReplyMessage(appContext).trim()
-        if (replyText.isBlank()) return false
+        if (replyText.isBlank() || !isReplyAllowed(message, sender)) return false
         // Avoid replying twice to the same message (e.g. on re-sync), and avoid a double
         // reply when the location auto-reply already answered this message.
         if (message.messageId.isNotBlank()) {
             if (message.messageId in SettingsUtils.getAwayAutoRepliedMessageIds(appContext)) {
-                com.mailchat.ai.AppLogger.log(appContext, "Away auto-reply skipped: already replied to ${message.messageId}")
+                com.mailchat.ai.AppLogger.log(appContext, "Away auto-reply skipped: already replied")
                 return false
             }
             if (message.messageId in SettingsUtils.getAutoRepliedMessageIds(appContext)) {
-                com.mailchat.ai.AppLogger.log(appContext, "Away auto-reply skipped: location auto-reply already answered ${message.messageId}")
+                com.mailchat.ai.AppLogger.log(appContext, "Away auto-reply skipped: location auto-reply already answered")
                 return false
             }
         }
@@ -364,12 +352,12 @@ class AutoReplyService @Inject constructor(
             } else if (german) "Automatische Antwort" else "Automatic reply"
 
             val extraHeaders = mutableMapOf<String, String>()
-            if (message.messageId.isNotBlank()) {
+            if (isSafeHeaderValue(message.messageId)) {
                 extraHeaders["In-Reply-To"] = message.messageId
                 extraHeaders["References"] = message.messageId
             }
 
-            // Encryption: same as the normal send flow (OpenPGP primary, legacy fallback).
+            // Encryption: OpenPGP only; unencrypted auto-replies are refused.
             var finalBody = replyText
             var isEncryptedMsg = false
             if (com.mailchat.crypto.OpenPgpKeyService.hasIdentity(appContext)) {
@@ -390,20 +378,8 @@ class AutoReplyService @Inject constructor(
                 }
             }
             if (!isEncryptedMsg) {
-                val peer = com.mailchat.crypto.CryptoService.getPeers(appContext)
-                    .firstOrNull { it.email.lowercase() == sender && it.pinVerified }
-                if (peer != null) {
-                    try {
-                        val encrypted = com.mailchat.crypto.CryptoService.encryptForRecipient(replyText, peer.publicKeyArmored)
-                        finalBody = "MAILCHAT_ENC:$encrypted"
-                        isEncryptedMsg = true
-                        extraHeaders["X-MailChat-Encryption"] = "AES-256-GCM"
-                        extraHeaders["X-MailChat-Fingerprint"] = peer.fingerprint
-                        com.mailchat.ai.AppLogger.log(appContext, "Away auto-reply: encrypted with legacy MAILCHAT_ENC")
-                    } catch (e: Exception) {
-                        com.mailchat.ai.AppLogger.log(appContext, "Away auto-reply: legacy encryption failed: ${e.message}")
-                    }
-                }
+                com.mailchat.ai.AppLogger.log(appContext, "Away auto-reply skipped: refusing unencrypted message")
+                return false
             }
 
             val sentMessageId = smtpService.sendEmail(
@@ -456,6 +432,77 @@ class AutoReplyService @Inject constructor(
         } catch (e: Exception) {
             com.mailchat.ai.AppLogger.log(appContext, "Away auto-reply failed: ${e.message}")
             false
+        }
+    }
+
+    private fun isValidSender(sender: String): Boolean =
+        sender.length <= 254 && sender.none { it.isWhitespace() || it.isISOControl() } &&
+            android.util.Patterns.EMAIL_ADDRESS.matcher(sender).matches()
+
+    private suspend fun isReplyAllowed(message: Message, sender: String): Boolean {
+        if (!isValidSender(sender) || EmailGrouping.isNoReplyEmail(sender) ||
+            message.spamCategory == "phishing"
+        ) {
+            return false
+        }
+        if (message.chatId > 0) {
+            val chat = chatRepository.getChatById(message.chatId)
+            if (chat != null && EmailGrouping.isNoReply(chat)) return false
+            val messages = messageRepository.getMessagesByChatSync(message.chatId)
+            if (messages.any { it.isIncoming && it.spamCategory == "phishing" }) return false
+        }
+        return true
+    }
+
+    /** Location data must never fall back to plaintext, even if encryption later fails. */
+    private fun hasVerifiedEncryption(sender: String): Boolean {
+        val openPgpReady = com.mailchat.crypto.OpenPgpKeyService.hasIdentity(appContext) &&
+            com.mailchat.crypto.OpenPgpKeyService.isPeerVerified(appContext, sender)
+        val legacyReady = com.mailchat.crypto.CryptoService.getPeers(appContext).any {
+            it.email.equals(sender, ignoreCase = true) && it.pinVerified &&
+                it.publicKeyArmored.isNotBlank()
+        }
+        return openPgpReady || legacyReady
+    }
+
+    private fun isSafeHeaderValue(value: String): Boolean =
+        value.isNotBlank() && value.length <= 998 && value.all { it.code in 33..126 }
+
+    private suspend fun insertEncryptionNotice(message: Message, account: EmailAccount) {
+        if (message.chatId <= 0) return
+        if (message.messageId.isNotBlank() &&
+            message.messageId in SettingsUtils.getAutoReplyErrorShownMessageIds(appContext)
+        ) {
+            return
+        }
+        val german = SettingsUtils.isGermanUi(appContext)
+        val body = if (german) {
+            "⚠️ Auto-Antwort übersprungen: Für den Standort wurde kein verifizierter Empfänger-Schlüssel gefunden. Bitte verifiziere den Schlüssel oder sende den Standort manuell."
+        } else {
+            "⚠️ Auto-reply skipped: no verified recipient key for location. Please verify the key or share the location manually."
+        }
+        try {
+            val notice = Message(
+                chatId = message.chatId,
+                accountId = account.id,
+                from = "JAEC",
+                subject = "",
+                body = body,
+                bodyFull = "",
+                timestamp = System.currentTimeMillis(),
+                isRead = true,
+                isIncoming = true,
+                isProcessed = true,
+                messageId = "local-encryption-error-${message.messageId.ifBlank { System.currentTimeMillis().toString() }}",
+                isEncrypted = false
+            )
+            messageRepository.insertMessage(notice)
+            if (message.messageId.isNotBlank()) {
+                SettingsUtils.addAutoReplyErrorShownMessageId(appContext, message.messageId)
+            }
+            com.mailchat.ai.AppLogger.log(appContext, "Auto-reply: encryption notice inserted")
+        } catch (e: Exception) {
+            com.mailchat.ai.AppLogger.log(appContext, "Auto-reply: encryption notice failed: ${e.javaClass.simpleName}")
         }
     }
 

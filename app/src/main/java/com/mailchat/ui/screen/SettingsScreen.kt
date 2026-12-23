@@ -296,6 +296,7 @@ fun SettingsScreen(
     /** The account whose key pair the generate dialog creates (per-account keys). */
     var keyDialogAccountEmail by remember { mutableStateOf("") }
     var showSecureConnectionDialog by remember { mutableStateOf(false) }
+    var secureConnectionTargetEmail by remember { mutableStateOf("") }
     var pgpKeyVersion by remember { mutableStateOf(0) }
     var autoLookupEnabled by remember { mutableStateOf(com.mailchat.crypto.OpenPgpKeyService.isAutoLookupEnabled(context)) }
     var isScanningContacts by remember { mutableStateOf(false) }
@@ -306,6 +307,7 @@ fun SettingsScreen(
     var lockSettingsEnabled by remember { mutableStateOf(SettingsUtils.isLockSettingsEnabled(context)) }
     var lockAppEnabled by remember { mutableStateOf(SettingsUtils.isLockAppEnabled(context)) }
     var notificationMaskingEnabled by remember { mutableStateOf(SettingsUtils.isNotificationMaskingEnabled(context)) }
+    var allowLocalHttp by remember { mutableStateOf(SettingsUtils.isLocalHttpAllowed(context)) }
 
     // Private key export/import (.asc)
     var showImportPassphraseDialog by remember { mutableStateOf(false) }
@@ -1367,6 +1369,7 @@ fun SettingsScreen(
                 var apiKey by remember { mutableStateOf(SettingsUtils.getOpenAiApiKey(context)) }
                 var endpoint by remember { mutableStateOf(SettingsUtils.getOpenAiEndpoint(context)) }
                 var apiModel by remember { mutableStateOf(SettingsUtils.getOpenAiModel(context)) }
+                val endpointValid = SettingsUtils.isValidOpenAiEndpoint(context, endpoint)
 
                 OutlinedTextField(
                     value = apiKey,
@@ -1389,6 +1392,15 @@ fun SettingsScreen(
                     },
                     label = { Text(stringResource(R.string.ai_api_endpoint)) },
                     singleLine = true,
+                    isError = endpoint.isNotBlank() && !endpointValid,
+                    supportingText = {
+                        if (endpoint.isNotBlank() && !endpointValid) {
+                            Text(
+                                text = stringResource(R.string.ai_endpoint_invalid),
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 4.dp)
@@ -2120,17 +2132,13 @@ fun SettingsScreen(
                                                 if (ownEmails.contains(email)) continue
                                                 if (com.mailchat.crypto.OpenPgpKeyService.getPeer(context, email) != null) continue
                                                 val pubKey = com.mailchat.crypto.OpenPgpKeyService.fetchKeyByEmail(email, 8000, 12000)
-                                                if (!pubKey.isNullOrBlank()) {
-                                                    try {
-                                                        val ring = com.mailchat.crypto.OpenPgpKeyService.parsePublicKeyRing(pubKey)
-                                                        val fp = ring.publicKey.getFingerprint().joinToString("") { "%02X".format(it) }
-                                                        com.mailchat.crypto.OpenPgpKeyService.addPeer(
-                                                            context,
-                                                            com.mailchat.crypto.OpenPgpKeyService.OpenPgpPeer(email, pubKey, fp)
-                                                        )
-                                                        found++
-                                                    } catch (_: Exception) {
-                                                    }
+                                                if (!pubKey.isNullOrBlank() &&
+                                                    com.mailchat.crypto.OpenPgpKeyService.fingerprintOfPublicKey(pubKey) != null
+                                                ) {
+                                                    // Do not silently turn a keyserver response into a
+                                                    // stored peer. The user must explicitly import and
+                                                    // confirm the fingerprint in Secure Connection.
+                                                    found++
                                                 }
                                             }
                                         }
@@ -2186,6 +2194,16 @@ fun SettingsScreen(
                                                 )
                                             }
                                         }
+                                        TextButton(
+                                            onClick = {
+                                                secureConnectionTargetEmail = peer.email
+                                                showPeersDialog = false
+                                                showSecureConnectionDialog = true
+                                            },
+                                            modifier = Modifier.padding(horizontal = 4.dp)
+                                        ) {
+                                            Text(stringResource(R.string.secure_verify))
+                                        }
                                         Text(
                                             text = "✕",
                                             color = MaterialTheme.colorScheme.error,
@@ -2229,6 +2247,7 @@ fun SettingsScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(enabled = hasPgpKey) {
+                        secureConnectionTargetEmail = ""
                         showSecureConnectionDialog = true
                     }
             )
@@ -2304,6 +2323,19 @@ fun SettingsScreen(
                     )
                 }
             )
+            ListItem(
+                headlineContent = { Text("🌐 " + stringResource(R.string.security_allow_local_http)) },
+                supportingContent = { Text(stringResource(R.string.security_allow_local_http_hint)) },
+                trailingContent = {
+                    Switch(
+                        checked = allowLocalHttp,
+                        onCheckedChange = {
+                            allowLocalHttp = it
+                            SettingsUtils.setLocalHttpAllowed(context, it)
+                        }
+                    )
+                }
+            )
             }
 
             SectionDivider()
@@ -2360,24 +2392,24 @@ fun SettingsScreen(
                         try {
                             val file = com.mailchat.util.ConfigBackupUtils.exportConfig(context, pw, includeAtt)
                             val bytes = file.readBytes()
-                            android.util.Log.i("MailchatExport", "exportConfig produced ${bytes.size} bytes, uri=$uri")
+                            android.util.Log.i("MailchatExport", "exportConfig produced ${bytes.size} bytes")
                             if (bytes.isEmpty()) {
                                 backupMessage = "Fehler: Export ist leer (0 Bytes)"
                                 return@launch
                             }
                             val out = context.contentResolver.openOutputStream(uri)
                             if (out == null) {
-                                android.util.Log.e("MailchatExport", "openOutputStream returned null for uri=$uri")
+                                android.util.Log.e("MailchatExport", "openOutputStream returned null")
                                 backupMessage = "Fehler: Ziel-Datei konnte nicht geöffnet werden"
                                 return@launch
                             }
                             out.use { it.write(bytes) }
                             file.delete()
-                            android.util.Log.i("MailchatExport", "Export written: ${bytes.size} bytes to $uri")
+                            android.util.Log.i("MailchatExport", "Export written: ${bytes.size} bytes")
                             backupMessage = "OK: Export erstellt (${bytes.size} Bytes)"
                         } catch (e: Exception) {
-                            android.util.Log.e("MailchatExport", "Export failed", e)
-                            backupMessage = "Fehler: ${e.message}"
+                            android.util.Log.e("MailchatExport", "Export failed: ${e.javaClass.simpleName}")
+                            backupMessage = "Fehler: Export konnte nicht erstellt werden"
                         }
                     }
                 }
@@ -2487,7 +2519,7 @@ fun SettingsScreen(
                         } catch (e: Exception) {
                             importFile = null
                             importReadError = true
-                            android.util.Log.e("MailchatImport", "Failed to read selected file: ${uri}", e)
+                            android.util.Log.e("MailchatImport", "Failed to read selected file: ${e.javaClass.simpleName}")
                         }
                     }
                 }
@@ -3680,7 +3712,11 @@ fun SettingsScreen(
         com.mailchat.ui.component.SecureConnectionDialog(
             ownEmails = uiState.accounts.map { it.emailAddress.lowercase() },
             contacts = contactItems,
-            onDismiss = { showSecureConnectionDialog = false },
+            initialTargetEmail = secureConnectionTargetEmail,
+            onDismiss = {
+                showSecureConnectionDialog = false
+                secureConnectionTargetEmail = ""
+            },
             onConnected = { },
             onSendKeyByEmail = { recipient, keyData ->
                 showSecureConnectionDialog = false

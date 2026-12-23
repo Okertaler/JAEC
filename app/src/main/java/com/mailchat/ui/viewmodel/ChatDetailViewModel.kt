@@ -700,7 +700,7 @@ class ChatDetailViewModel @Inject constructor(
                     )
                 } catch (e: Exception) {
                     android.util.Log.w("MailchatChat", "attach repair failed for ${msg.messageId}", e)
-                    com.mailchat.ai.AppLogger.log(appContext, "ATTACH repair (chat) error for '${msg.subject.take(40)}': ${e.message}")
+                    com.mailchat.ai.AppLogger.log(appContext, "ATTACH repair (chat) error: ${e.javaClass.simpleName}")
                 }
             }
         }
@@ -1871,50 +1871,34 @@ class ChatDetailViewModel @Inject constructor(
                 val attachDir = File(appContext.filesDir, "compose_attachments").apply { mkdirs() }
                 val finalFile = File(attachDir, "mailchat_archive.zip")
 
-                if (password.isNotBlank()) {
-                    // Echte passwortgeschtzte ZIP (WinZip-kompatibel), damit externe Entpacker sie oeffnen koennen
-                    val zipFile = net.lingala.zip4j.ZipFile(finalFile)
-                    zipFile.setPassword(password.toCharArray())
-                    val params = net.lingala.zip4j.model.ZipParameters().apply {
-                        encryptionMethod = net.lingala.zip4j.model.enums.EncryptionMethod.AES
-                        aesKeyStrength = net.lingala.zip4j.model.enums.AesKeyStrength.KEY_STRENGTH_256
-                        compressionMethod = net.lingala.zip4j.model.enums.CompressionMethod.DEFLATE
+                if (password.length < 12) {
+                    android.util.Log.w("MailchatCompress", "A password of at least 12 characters is required")
+                    return@launch
+                }
+                // AES-256 ZIP is mandatory; never silently create a plaintext archive.
+                val zipFile = net.lingala.zip4j.ZipFile(finalFile)
+                zipFile.setPassword(password.toCharArray())
+                val params = net.lingala.zip4j.model.ZipParameters().apply {
+                    encryptionMethod = net.lingala.zip4j.model.enums.EncryptionMethod.AES
+                    aesKeyStrength = net.lingala.zip4j.model.enums.AesKeyStrength.KEY_STRENGTH_256
+                    compressionMethod = net.lingala.zip4j.model.enums.CompressionMethod.DEFLATE
+                }
+                var entryIndex = 0
+                if (text.isNotBlank()) {
+                    val tmpTxt = File(appContext.cacheDir, "message.txt").apply {
+                        mkdirs()
+                        writeText(text)
                     }
-                    var entryIndex = 0
-                    if (text.isNotBlank()) {
-                        val tmpTxt = File(appContext.cacheDir, "message.txt").apply {
-                            mkdirs()
-                            writeText(text)
-                        }
-                        params.setFileNameInZip("message.txt")
-                        zipFile.addFile(tmpTxt, params)
-                        tmpTxt.delete()
-                        entryIndex++
-                    }
-                    for (file in attachments) {
-                        if (!file.exists()) continue
-                        params.setFileNameInZip(file.name.ifBlank { "attachment_$entryIndex" })
-                        entryIndex++
-                        zipFile.addFile(file, params)
-                    }
-                } else {
-                    val dir = File(appContext.cacheDir, "compress_tmp").apply { mkdirs() }
-                    val zipFilePlain = File(dir, "mailchat_archive.zip")
-                    java.util.zip.ZipOutputStream(java.io.FileOutputStream(zipFilePlain)).use { zos ->
-                        if (text.isNotBlank()) {
-                            zos.putNextEntry(java.util.zip.ZipEntry("message.txt"))
-                            zos.write(text.toByteArray())
-                            zos.closeEntry()
-                        }
-                        for (file in attachments) {
-                            zos.putNextEntry(java.util.zip.ZipEntry(file.name))
-                            file.inputStream().use { it.copyTo(zos) }
-                            zos.closeEntry()
-                        }
-                    }
-                    zipFilePlain.copyTo(finalFile, overwrite = true)
-                    zipFilePlain.delete()
-                    dir.deleteRecursively()
+                    params.setFileNameInZip("message.txt")
+                    zipFile.addFile(tmpTxt, params)
+                    tmpTxt.delete()
+                    entryIndex++
+                }
+                for (file in attachments) {
+                    if (!file.exists()) continue
+                    params.setFileNameInZip(file.name.ifBlank { "attachment_$entryIndex" })
+                    entryIndex++
+                    zipFile.addFile(file, params)
                 }
 
                 _uiState.update {
@@ -2431,57 +2415,62 @@ class ChatDetailViewModel @Inject constructor(
                 var finalBody = body
                 var finalSubject = fwdSubject
                 var isEncryptedMsg = false
-                var encryptionAttempted = false
                 val extraHeaders = mutableMapOf<String, String>()
-                val firstRecipient = to.split(",").firstOrNull()?.trim()?.lowercase() ?: ""
+                val recipients = to.split(",").map { it.trim().lowercase() }.filter { it.isNotBlank() }
+                val firstRecipient = recipients.firstOrNull() ?: ""
                 val hasId = com.mailchat.crypto.OpenPgpKeyService.hasIdentity(appContext)
                 com.mailchat.ai.AppLogger.log(appContext, "forwardTo: to=$firstRecipient hasIdentity=$hasId forceUnencrypted=$forceUnencrypted")
 
                 // --- OpenPGP (primary): same as the send flow ---
-                if (!forceUnencrypted && hasId) {
+                if (!forceUnencrypted) {
+                    if (!hasId) {
+                        encryptionErrorRetry = { forwardToUnencryptedRetry() }
+                        _uiState.update { it.copy(isSending = false, encryptionErrorDialog = "No OpenPGP identity; refusing plaintext send") }
+                        return@launch
+                    }
                     // Returns an error string when encryption was attempted (peer key found)
                     // but failed; null otherwise. withContext is not inline, so the error is
                     // returned instead of using a non-local return.
                     val encError: String? = withContext(Dispatchers.IO) {
                         try {
-                            val pubKey = com.mailchat.crypto.OpenPgpKeyService
-                                .currentPeerKey(appContext, firstRecipient)
-                            com.mailchat.ai.AppLogger.log(appContext, "forwardTo: peer key found=${!pubKey.isNullOrBlank()}")
-                            if (!pubKey.isNullOrBlank()) {
-                                encryptionAttempted = true
-                                // Optionally append the key signature (own public key or a
-                                // link to it) so the recipient can reply encrypted. Only part
-                                // of the sent (encrypted) body, not the local display copy.
+                            val pubKeys = recipients.mapNotNull {
+                                com.mailchat.crypto.OpenPgpKeyService.currentPeerKey(appContext, it)
+                            }
+                            com.mailchat.ai.AppLogger.log(appContext, "forwardTo: peer keys found=${pubKeys.size}/${recipients.size}")
+                            if (pubKeys.isNotEmpty() && pubKeys.size == recipients.size) {
                                 val keySig = com.mailchat.util.SettingsUtils.getEncryptedKeySignatureText(appContext, account.emailAddress)
                                 val bodyToEncrypt = if (keySig.isNotBlank()) "$body\n\n$keySig" else body
-                                finalBody = com.mailchat.crypto.OpenPgpKeyService.signAndEncryptForRecipient(appContext, bodyToEncrypt, pubKey, account.emailAddress)
+                                finalBody = if (pubKeys.size > 1) {
+                                    com.mailchat.crypto.OpenPgpKeyService.signAndEncryptForRecipients(appContext, bodyToEncrypt, pubKeys, account.emailAddress)
+                                } else {
+                                    com.mailchat.crypto.OpenPgpKeyService.signAndEncryptForRecipient(appContext, bodyToEncrypt, pubKeys.first(), account.emailAddress)
+                                }
                                 isEncryptedMsg = true
                                 extraHeaders["X-MailChat-Encryption"] = "OpenPGP"
                                 com.mailchat.ai.AppLogger.log(appContext, "forwardTo: signed+encrypted with OpenPGP (keySig=${keySig.isNotBlank()})")
-                                // Optionally encrypt the subject as well (never fails the send).
                                 if (com.mailchat.crypto.OpenPgpKeyService.isEncryptSubjectEnabled(appContext) && fwdSubject.isNotBlank()) {
-                                    try {
-                                        finalSubject = com.mailchat.crypto.OpenPgpKeyService.encryptSubject(appContext, fwdSubject, listOf(pubKey)) ?: fwdSubject
-                                    } catch (e: Exception) {
-                                        com.mailchat.ai.AppLogger.log(appContext, "forwardTo: subject encryption failed: ${e.message}")
-                                    }
+                                    finalSubject = com.mailchat.crypto.OpenPgpKeyService.encryptSubject(appContext, fwdSubject, pubKeys)
+                                        ?: throw IllegalStateException("Subject encryption failed")
                                 }
                                 if (forwardAttachments.isNotEmpty()) {
                                     val encDir = java.io.File(appContext.cacheDir, "enc_attachments").apply { mkdirs() }
                                     forwardAttachments = forwardAttachments.map { file ->
                                         val encFile = java.io.File(encDir, "${file.name}.gpg")
-                                        com.mailchat.crypto.OpenPgpKeyService.encryptFile(file, encFile, pubKey)
+                                        if (pubKeys.size > 1) {
+                                            com.mailchat.crypto.OpenPgpKeyService.encryptFilesForRecipients(file, encFile, pubKeys)
+                                        } else {
+                                            com.mailchat.crypto.OpenPgpKeyService.encryptFile(file, encFile, pubKeys.first())
+                                        }
                                         encFile
                                     }
                                 }
                                 null
                             } else {
-                                com.mailchat.ai.AppLogger.log(appContext, "forwardTo: no public key for $firstRecipient -> plaintext")
-                                null
+                                "Not all recipients have verified OpenPGP keys; refusing send"
                             }
                         } catch (e: Exception) {
                             com.mailchat.ai.AppLogger.log(appContext, "forwardTo: OpenPGP encryption failed: ${e.message}")
-                            if (encryptionAttempted) "OpenPGP: ${e.message}" else null
+                            "OpenPGP: ${e.message}"
                         }
                     }
                     if (encError != null) {
@@ -2491,37 +2480,7 @@ class ChatDetailViewModel @Inject constructor(
                     }
                 }
 
-                // --- Legacy MAILCHAT_ENC fallback ---
-                if (!isEncryptedMsg && !forceUnencrypted) {
-                    val peer = com.mailchat.crypto.CryptoService.getPeers(appContext)
-                        .firstOrNull { it.email.lowercase() == firstRecipient && it.pinVerified }
-                    if (peer != null) {
-                        try {
-                            encryptionAttempted = true
-                            val encrypted = com.mailchat.crypto.CryptoService.encryptForRecipient(body, peer.publicKeyArmored)
-                            finalBody = "MAILCHAT_ENC:$encrypted"
-                            isEncryptedMsg = true
-                            extraHeaders["X-MailChat-Encryption"] = "AES-256-GCM"
-                            extraHeaders["X-MailChat-Fingerprint"] = peer.fingerprint
-                            com.mailchat.ai.AppLogger.log(appContext, "forwardTo: encrypted with legacy MAILCHAT_ENC")
-                            if (forwardAttachments.isNotEmpty()) {
-                                val encDir = java.io.File(appContext.cacheDir, "enc_attachments").apply { mkdirs() }
-                                forwardAttachments = forwardAttachments.map { file ->
-                                    val encFile = java.io.File(encDir, "${file.name}.enc")
-                                    com.mailchat.crypto.CryptoService.encryptFile(file, encFile, peer.publicKeyArmored)
-                                    encFile
-                                }
-                            }
-                        } catch (e: Exception) {
-                            com.mailchat.ai.AppLogger.log(appContext, "forwardTo: legacy encryption failed: ${e.message}")
-                            if (encryptionAttempted) {
-                                encryptionErrorRetry = { forwardToUnencryptedRetry() }
-                                _uiState.update { it.copy(isSending = false, encryptionErrorDialog = "Legacy: ${e.message}") }
-                                return@launch
-                            }
-                        }
-                    }
-                }
+                // Legacy MAILCHAT_ENC is decrypt-only and is never used for new sends.
                 com.mailchat.ai.AppLogger.log(appContext, "forwardTo: final isEncrypted=$isEncryptedMsg")
                 val sentMessageId = smtpService.sendEmail(
                     account = account,
@@ -2772,7 +2731,6 @@ class ChatDetailViewModel @Inject constructor(
                 var finalBody = body
                 var finalSubject = replySubject
                 var isEncryptedMsg = false
-                var encryptionAttempted = false
                 var finalAttachments = state.composeAttachments
                 val hasId = com.mailchat.crypto.OpenPgpKeyService.hasIdentity(appContext)
                 val bcOk = com.mailchat.crypto.OpenPgpKeyService.ensureProviderRegistered()
@@ -2802,7 +2760,12 @@ class ChatDetailViewModel @Inject constructor(
                 // Group chats are only encrypted when they were created as encrypted; 1:1 chats
                 // keep the automatic behavior (encrypt when the recipient has a key).
                 val shouldEncrypt = if (isGroupChat) chat.isEncrypted else true
-                if (!forceUnencrypted && hasId && shouldEncrypt && !signedOnly) {
+                if (!forceUnencrypted && shouldEncrypt && !signedOnly) {
+                    if (!hasId) {
+                        encryptionErrorRetry = { send(forceUnencrypted = true) }
+                        _uiState.update { it.copy(isSending = false, encryptionErrorDialog = "No OpenPGP identity; refusing plaintext send") }
+                        return@launch
+                    }
                     // Returns an error string when encryption was attempted (peer key found)
                     // but failed; null otherwise. withContext is not inline, so the error is
                     // returned instead of using a non-local return.
@@ -2815,8 +2778,7 @@ class ChatDetailViewModel @Inject constructor(
                                 com.mailchat.crypto.OpenPgpKeyService.currentPeerKey(appContext, it)
                             }
                             com.mailchat.ai.AppLogger.log(appContext, "sendEmail: peer keys found=${pubKeys.size}/${recipients.size}")
-                            if (pubKeys.isNotEmpty()) {
-                                encryptionAttempted = true
+                            if (pubKeys.isNotEmpty() && pubKeys.size == recipients.size) {
                                 // Optionally append the key signature (own public key or a
                                 // link to it) so the recipient can reply encrypted. Only part
                                 // of the sent (encrypted) body, not the local display copy.
@@ -2830,13 +2792,10 @@ class ChatDetailViewModel @Inject constructor(
                                 isEncryptedMsg = true
                                 extraHeaders["X-MailChat-Encryption"] = "OpenPGP"
                                 com.mailchat.ai.AppLogger.log(appContext, "sendEmail: signed+encrypted with OpenPGP for ${pubKeys.size} recipient(s) (keySig=${keySig.isNotBlank()})")
-                                // Optionally encrypt the subject as well (never fails the send).
+                                // If subject encryption is enabled, failure aborts the send.
                                 if (com.mailchat.crypto.OpenPgpKeyService.isEncryptSubjectEnabled(appContext) && replySubject.isNotBlank()) {
-                                    try {
-                                        finalSubject = com.mailchat.crypto.OpenPgpKeyService.encryptSubject(appContext, replySubject, pubKeys) ?: replySubject
-                                    } catch (e: Exception) {
-                                        com.mailchat.ai.AppLogger.log(appContext, "sendEmail: subject encryption failed: ${e.message}")
-                                    }
+                                    finalSubject = com.mailchat.crypto.OpenPgpKeyService.encryptSubject(appContext, replySubject, pubKeys)
+                                        ?: throw IllegalStateException("Subject encryption failed")
                                 }
                                 if (state.composeAttachments.isNotEmpty()) {
                                     val encDir = java.io.File(appContext.cacheDir, "enc_attachments").apply { mkdirs() }
@@ -2852,12 +2811,11 @@ class ChatDetailViewModel @Inject constructor(
                                 }
                                 null
                             } else {
-                                com.mailchat.ai.AppLogger.log(appContext, "sendEmail: no public key for any recipient -> plaintext")
-                                null
+                                "Not all recipients have verified OpenPGP keys; refusing send"
                             }
                         } catch (e: Exception) {
                             com.mailchat.ai.AppLogger.log(appContext, "sendEmail: OpenPGP encryption failed: ${e.message}")
-                            if (encryptionAttempted) "OpenPGP: ${e.message}" else null
+                            "OpenPGP: ${e.message}"
                         }
                     }
                     if (encError != null) {
@@ -2867,37 +2825,7 @@ class ChatDetailViewModel @Inject constructor(
                     }
                 }
 
-                // --- Legacy MAILCHAT_ENC fallback ---
-                if (!isEncryptedMsg && !forceUnencrypted && !signedOnly) {
-                    val peer = com.mailchat.crypto.CryptoService.getPeers(appContext)
-                        .firstOrNull { it.email.lowercase() == firstRecipient && it.pinVerified }
-                    if (peer != null) {
-                        try {
-                            encryptionAttempted = true
-                            val encrypted = com.mailchat.crypto.CryptoService.encryptForRecipient(body, peer.publicKeyArmored)
-                            finalBody = "MAILCHAT_ENC:$encrypted"
-                            isEncryptedMsg = true
-                            extraHeaders["X-MailChat-Encryption"] = "AES-256-GCM"
-                            extraHeaders["X-MailChat-Fingerprint"] = peer.fingerprint
-                            com.mailchat.ai.AppLogger.log(appContext, "sendEmail: encrypted with legacy MAILCHAT_ENC")
-                            if (state.composeAttachments.isNotEmpty()) {
-                                val encDir = java.io.File(appContext.cacheDir, "enc_attachments").apply { mkdirs() }
-                                finalAttachments = state.composeAttachments.map { file ->
-                                    val encFile = java.io.File(encDir, "${file.name}.enc")
-                                    com.mailchat.crypto.CryptoService.encryptFile(file, encFile, peer.publicKeyArmored)
-                                    encFile
-                                }
-                            }
-                        } catch (e: Exception) {
-                            com.mailchat.ai.AppLogger.log(appContext, "sendEmail: legacy encryption failed: ${e.message}")
-                            if (encryptionAttempted) {
-                                encryptionErrorRetry = { send(forceUnencrypted = true) }
-                                _uiState.update { it.copy(isSending = false, encryptionErrorDialog = "Legacy: ${e.message}") }
-                                return@launch
-                            }
-                        }
-                    }
-                }
+                // Legacy MAILCHAT_ENC is decrypt-only and is never used for new sends.
                 com.mailchat.ai.AppLogger.log(appContext, "sendEmail: final isEncrypted=$isEncryptedMsg signedOnly=$signedOnly")
                 val bodyFormat = if (isEncryptedMsg || signedOnly) com.mailchat.network.BodyFormat.PLAIN
                     else if (com.mailchat.network.SmtpService.looksLikeHtml(body)) com.mailchat.network.BodyFormat.HTML
@@ -3213,7 +3141,6 @@ class ChatDetailViewModel @Inject constructor(
             _uiState.update { it.copy(isSending = true, sendError = null) }
             try {
                 val recipients = recipient.split(",").map { it.trim().lowercase() }.filter { it.isNotBlank() }
-                val firstRecipient = recipients.firstOrNull() ?: ""
                 var finalBody = body
                 var isEncryptedMsg = false
                 val extraHeaders = mutableMapOf<String, String>()
@@ -3221,37 +3148,32 @@ class ChatDetailViewModel @Inject constructor(
                 if (com.mailchat.crypto.OpenPgpKeyService.hasIdentity(appContext)) {
                     withContext(Dispatchers.IO) {
                         try {
-                            val pubKey = com.mailchat.crypto.OpenPgpKeyService.currentPeerKey(appContext, firstRecipient)
-                            if (!pubKey.isNullOrBlank()) {
+                            val pubKeys = recipients.mapNotNull {
+                                com.mailchat.crypto.OpenPgpKeyService.currentPeerKey(appContext, it)
+                            }
+                            if (pubKeys.isNotEmpty() && pubKeys.size == recipients.size) {
                                 val keySig = com.mailchat.util.SettingsUtils.getEncryptedKeySignatureText(appContext, account.emailAddress)
                                 val bodyToEncrypt = if (keySig.isNotBlank()) "$body\n\n$keySig" else body
-                                finalBody = com.mailchat.crypto.OpenPgpKeyService.signAndEncryptForRecipient(appContext, bodyToEncrypt, pubKey, account.emailAddress)
+                                finalBody = if (pubKeys.size > 1) {
+                                    com.mailchat.crypto.OpenPgpKeyService.signAndEncryptForRecipients(appContext, bodyToEncrypt, pubKeys, account.emailAddress)
+                                } else {
+                                    com.mailchat.crypto.OpenPgpKeyService.signAndEncryptForRecipient(appContext, bodyToEncrypt, pubKeys.first(), account.emailAddress)
+                                }
                                 isEncryptedMsg = true
                                 extraHeaders["X-MailChat-Encryption"] = "OpenPGP"
                                 com.mailchat.ai.AppLogger.log(appContext, "Location request: signed+encrypted with OpenPGP")
                             } else {
-                                com.mailchat.ai.AppLogger.log(appContext, "Location request: no public key for $firstRecipient -> plaintext")
+                                com.mailchat.ai.AppLogger.log(appContext, "Location request: not all recipients have verified OpenPGP keys")
                             }
                         } catch (e: Exception) {
                             com.mailchat.ai.AppLogger.log(appContext, "Location request: OpenPGP encryption failed: ${e.message}")
                         }
                     }
                 }
-                // Legacy MAILCHAT_ENC fallback.
                 if (!isEncryptedMsg) {
-                    val peer = com.mailchat.crypto.CryptoService.getPeers(appContext)
-                        .firstOrNull { it.email.lowercase() == firstRecipient && it.pinVerified }
-                    if (peer != null) {
-                        try {
-                            finalBody = "MAILCHAT_ENC:" + com.mailchat.crypto.CryptoService.encryptForRecipient(body, peer.publicKeyArmored)
-                            isEncryptedMsg = true
-                            extraHeaders["X-MailChat-Encryption"] = "AES-256-GCM"
-                            extraHeaders["X-MailChat-Fingerprint"] = peer.fingerprint
-                            com.mailchat.ai.AppLogger.log(appContext, "Location request: encrypted with legacy MAILCHAT_ENC")
-                        } catch (e: Exception) {
-                            com.mailchat.ai.AppLogger.log(appContext, "Location request: legacy encryption failed: ${e.message}")
-                        }
-                    }
+                    com.mailchat.ai.AppLogger.log(appContext, "Location request skipped: refusing unencrypted message")
+                    _uiState.update { it.copy(isSending = false, sendError = "OpenPGP encryption required") }
+                    return@launch
                 }
                 val sentMessageId = smtpService.sendEmail(
                     account = account,
@@ -3396,7 +3318,7 @@ class ChatDetailViewModel @Inject constructor(
                             "X-MailChat-Rating-From" to account.emailAddress
                         )
                     )
-                    com.mailchat.ai.AppLogger.log(appContext, "Rating $rating for '$originalSubject' sent to $ratingRecipient (id=$sentMessageId)")
+                    com.mailchat.ai.AppLogger.log(appContext, "Rating $rating sent")
                     android.widget.Toast.makeText(
                         appContext,
                         appContext.getString(com.mailchat.R.string.rating_sent, rating),
@@ -3749,17 +3671,13 @@ class ChatDetailViewModel @Inject constructor(
     ) {
         viewModelScope.launch {
             // Resolve the target chat: an explicit recipient (forwarding flow) overrides the
-            // current chat. A contact that is not in the chats (targetEmail) is wrapped in a
-            // synthetic chat using the current account. Mirrors createAppointment.
+            // current chat. A new target address is persisted as a real chat before the first
+            // message is inserted, so messages.chatId always satisfies the foreign key.
             val chat = when {
                 targetEmail != null -> {
                     val currentChat = _uiState.value.chat ?: return@launch
-                    com.mailchat.data.model.Chat(
-                        id = 0,
-                        participantEmail = targetEmail,
-                        participantName = targetEmail.substringBefore('@'),
-                        accountId = currentChat.accountId
-                    )
+                    val sender = senderAccountFor(currentChat) ?: return@launch
+                    resolveOrCreateChatForEmail(targetEmail, sender.id)
                 }
                 targetChatId != null -> {
                     chatRepository.getChatById(targetChatId) ?: _uiState.value.chat ?: return@launch
@@ -3930,16 +3848,11 @@ class ChatDetailViewModel @Inject constructor(
     ) {
         viewModelScope.launch {
             val chat = when {
-                // A contact that is not in the chats (id = 0): use the current account and the
-                // contact's email as the recipient.
+                // A new contact/address gets a persistent chat before its message is stored.
                 targetEmail != null -> {
                     val currentChat = _uiState.value.chat ?: return@launch
-                    com.mailchat.data.model.Chat(
-                        id = 0,
-                        participantEmail = targetEmail,
-                        participantName = targetEmail.substringBefore('@'),
-                        accountId = currentChat.accountId
-                    )
+                    val sender = senderAccountFor(currentChat) ?: return@launch
+                    resolveOrCreateChatForEmail(targetEmail, sender.id)
                 }
                 targetChatId != null -> {
                     chatRepository.getChatById(targetChatId) ?: _uiState.value.chat ?: return@launch
@@ -4469,7 +4382,7 @@ class ChatDetailViewModel @Inject constructor(
             val recipient = if (isCreator) account.emailAddress else recipientForChat(chat, account)
             _uiState.update { it.copy(isSending = true, sendError = null) }
             try {
-                // Encrypt the answer like a regular message (OpenPGP / legacy fallback).
+                // Encrypt the answer like a regular message; legacy formats are decrypt-only.
                 val recipients = recipient.split(",").map { it.trim().lowercase() }.filter { it.isNotBlank() }
                 val isGroupChat = EmailGrouping.isGroupKey(chat.participantEmail)
                 val enc = com.mailchat.crypto.EncryptionHelper.encryptForRecipients(
@@ -4535,6 +4448,27 @@ class ChatDetailViewModel @Inject constructor(
                 pollProcessor.closePollByCreator(poll, chat)
             }
         }
+    }
+
+    /**
+     * Resolves a forwarding destination to a persistent chat. The recipient picker uses a
+     * synthetic Chat with id = 0 for contacts/free-form addresses that do not have a chat yet.
+     * Such an id must never be stored in messages.chatId: messages has a foreign key to chats.id
+     * and Room therefore rejects the insert with SQLITE_CONSTRAINT_FOREIGNKEY (code 787).
+     */
+    private suspend fun resolveOrCreateChatForEmail(email: String, accountId: Long): Chat {
+        val normalized = EmailGrouping.normalize(email)
+        val existing = chatRepository.findByEmailOrAlias(normalized, accountId)
+        if (existing != null) {
+            if (existing.hidden) chatRepository.setChatHidden(existing.id, false)
+            return existing.copy(hidden = false)
+        }
+        val newChat = Chat(
+            participantEmail = normalized,
+            participantName = normalized.substringBefore('@').ifBlank { normalized },
+            accountId = accountId
+        )
+        return newChat.copy(id = chatRepository.insertChat(newChat))
     }
 
     /** The recipient emails for the current chat (1:1 or group, excluding the sender). */

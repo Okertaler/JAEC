@@ -86,6 +86,8 @@ object OpenPgpKeyService {
      */
     private const val KEY_IDENTITIES = "openpgp_identities"
     private const val KEY_PEERS = "openpgp_peers"
+    /** Email -> fingerprint of the key explicitly confirmed by the user. */
+    private const val KEY_VERIFIED_PEERS = "openpgp_verified_peers"
     private const val KEY_AUTO_LOOKUP = "openpgp_auto_lookup"
     private const val KEY_AUTO_WRITEBACK = "openpgp_auto_writeback"
     private const val KEY_AUTO_WRITEBACK_INBOX = "openpgp_auto_writeback_inbox"
@@ -253,14 +255,20 @@ object OpenPgpKeyService {
      * Returns an empty string if no identity exists or the Keystore key is unavailable
      * (e.g. after restoring a backup on a different device).
      */
-    fun getPassphrase(context: Context): String =
-        decryptPassphrase(prefs(context).getString(KEY_PASSPHRASE, "") ?: "")
+    fun getPassphrase(context: Context): String {
+        migratePlaintextPassphrases(context)
+        return decryptPassphrase(prefs(context).getString(KEY_PASSPHRASE, "") ?: "")
+    }
 
     /**
-     * The passphrase in its Keystore-encrypted form (for backup/restore).
+     * The passphrase in its Keystore-encrypted form (for backup/restore). Legacy plaintext
+     * entries are never exported.
      */
-    fun getEncryptedPassphrase(context: Context): String =
-        prefs(context).getString(KEY_PASSPHRASE, "") ?: ""
+    fun getEncryptedPassphrase(context: Context): String {
+        migratePlaintextPassphrases(context)
+        val value = prefs(context).getString(KEY_PASSPHRASE, "") ?: ""
+        return if (value.startsWith("plain:")) "" else value
+    }
 
     /**
      * The email address to associate with the identity: the selected sender account if set,
@@ -378,8 +386,10 @@ object OpenPgpKeyService {
         getIdentityEntry(context, email)?.fingerprint ?: ""
 
     /** The passphrase protecting [email]'s key pair ("" if the account has no key). */
-    fun getPassphraseForAccount(context: Context, email: String): String =
-        getIdentityEntry(context, email)?.let { decryptPassphrase(it.passphraseEncrypted) } ?: ""
+    fun getPassphraseForAccount(context: Context, email: String): String {
+        migratePlaintextPassphrases(context)
+        return getIdentityEntry(context, email)?.let { decryptPassphrase(it.passphraseEncrypted) } ?: ""
+    }
 
     /**
      * Generate a fresh OpenPGP key pair for the account [userId] and store it under that address
@@ -410,21 +420,53 @@ object OpenPgpKeyService {
     }
 
     /**
-     * Raw JSON of all per-account identities (for config backup). Empty string when no account
-     * has a key. The stored passphrases are Keystore-encrypted, so a backup restored on another
-     * device may not be able to decrypt them (same limitation as the global identity).
+     * JSON of per-account identities for config backup. Private keys and passphrases are excluded
+     * by default; callers must explicitly opt in to exporting passphrase-protected private keys.
      */
-    fun exportIdentitiesJson(context: Context): String {
-        val json = identitiesJson(context)
-        return if (json.length() == 0) "" else json.toString()
+    fun exportIdentitiesJson(context: Context, includeSecrets: Boolean = false): String {
+        migratePlaintextPassphrases(context)
+        val exported = JSONObject(identitiesJson(context).toString())
+        val keys = mutableListOf<String>()
+        val iterator = exported.keys()
+        while (iterator.hasNext()) keys.add(iterator.next())
+        for (key in keys) {
+            val entry = exported.optJSONObject(key) ?: continue
+            if (!includeSecrets) {
+                entry.remove("secret")
+                entry.remove("pass")
+            } else if (entry.optString("pass", "").startsWith("plain:")) {
+                entry.remove("pass")
+            }
+        }
+        return if (exported.length() == 0) "" else exported.toString()
     }
 
-    /** Restore per-account identities from [json] (see [exportIdentitiesJson]). No-op when blank. */
-    fun importIdentitiesJson(context: Context, json: String) {
+    /**
+     * Restores public per-account identity metadata. Private keys and passphrases are excluded
+     * unless [includeSecrets] is explicitly requested; legacy plaintext passphrases are re-encrypted.
+     */
+    fun importIdentitiesJson(context: Context, json: String, includeSecrets: Boolean = false) {
         if (json.isBlank()) return
         try {
-            JSONObject(json)
-            saveIdentitiesJson(context, JSONObject(json))
+            val imported = JSONObject(json)
+            val keys = mutableListOf<String>()
+            val iterator = imported.keys()
+            while (iterator.hasNext()) keys.add(iterator.next())
+            for (key in keys) {
+                val entry = imported.optJSONObject(key) ?: continue
+                if (!includeSecrets) {
+                    entry.remove("secret")
+                    entry.remove("pass")
+                    continue
+                }
+                val pass = entry.optString("pass", "")
+                if (pass.startsWith("plain:")) {
+                    val plaintext = decodePlaintextPassphrase(pass)
+                    val encrypted = runCatching { encryptPassphrase(plaintext) }.getOrNull().orEmpty()
+                    if (encrypted.isBlank()) entry.remove("pass") else entry.put("pass", encrypted)
+                }
+            }
+            saveIdentitiesJson(context, imported)
         } catch (_: Exception) {
             // Ignore malformed backup data.
         }
@@ -437,6 +479,7 @@ object OpenPgpKeyService {
      * without the caller having to know which account received it.
      */
     private fun allDecryptionKeys(context: Context): List<Pair<String, CharArray>> {
+        migratePlaintextPassphrases(context)
         val pairs = mutableListOf<Pair<String, CharArray>>()
         val json = identitiesJson(context)
         val it = json.keys()
@@ -460,6 +503,7 @@ object OpenPgpKeyService {
      * first per-account key (so signing keeps working when only per-account keys exist).
      */
     private fun resolveSigningKey(context: Context, accountEmail: String?): Pair<String, CharArray> {
+        migratePlaintextPassphrases(context)
         if (!accountEmail.isNullOrBlank()) {
             val entry = getIdentityEntry(context, accountEmail)
             if (entry != null) {
@@ -718,6 +762,7 @@ object OpenPgpKeyService {
             val conn = URL(url).openConnection() as HttpURLConnection
             conn.requestMethod = "POST"
             conn.doOutput = true
+            conn.instanceFollowRedirects = false
             conn.connectTimeout = 15000
             conn.readTimeout = 30000
             conn.setRequestProperty("Content-Type", "application/json")
@@ -757,12 +802,12 @@ object OpenPgpKeyService {
     ): Pair<PGPSecretKeyRing, PGPPublicKeyRing> {
         ensureProvider()
         val signKeyPair = JcaPGPKeyPair(
-            PublicKeyAlgorithmTags.RSA_SIGN,
+            PublicKeyAlgorithmTags.RSA_GENERAL,
             KeyPairGenerator.getInstance("RSA").apply { initialize(KEY_SIZE) }.generateKeyPair(),
             Date()
         )
         val encKeyPair = JcaPGPKeyPair(
-            PublicKeyAlgorithmTags.RSA_ENCRYPT,
+            PublicKeyAlgorithmTags.RSA_GENERAL,
             KeyPairGenerator.getInstance("RSA").apply { initialize(KEY_SIZE) }.generateKeyPair(),
             Date()
         )
@@ -770,7 +815,7 @@ object OpenPgpKeyService {
         val digestProvider = JcaPGPDigestCalculatorProviderBuilder().build()
         // OpenPGP mandates SHA-1 for the secret-key checksum.
         val sha1: PGPDigestCalculator = digestProvider.get(HashAlgorithmTags.SHA1)
-        val contentSigner = JcaPGPContentSignerBuilder(PublicKeyAlgorithmTags.RSA_SIGN, HashAlgorithmTags.SHA256)
+        val contentSigner = JcaPGPContentSignerBuilder(PublicKeyAlgorithmTags.RSA_GENERAL, HashAlgorithmTags.SHA256)
         val pbeEncryptor = JcePBESecretKeyEncryptorBuilder(SymmetricKeyAlgorithmTags.AES_256, sha1).build(passphrase)
 
         // Hashed subpackets for the primary key's self-signature: key flags and
@@ -1028,8 +1073,12 @@ object OpenPgpKeyService {
     enum class SignatureStatus {
         /** No signature check was performed (e.g. the message was not encrypted). */
         NOT_CHECKED,
-        /** The signature is valid and matches the sender's key. */
+        /** The signature is mathematically valid, but the sender key is not trusted. */
         VERIFIED,
+        /** The signature is valid and the signer fingerprint was explicitly confirmed. */
+        TRUSTED,
+        /** The signature is valid, but no confirmed sender fingerprint is available. */
+        UNVERIFIED,
         /** A signature is present but does not verify (tampered or wrong key). */
         INVALID,
         /** The message is encrypted but carries no signature. */
@@ -1242,19 +1291,34 @@ object OpenPgpKeyService {
     fun decryptAndVerify(
         context: Context,
         armoredMessage: String,
-        senderPublicKeyArmored: String?
+        senderPublicKeyArmored: String?,
+        senderEmail: String? = null
     ): DecryptResult {
         val keys = allDecryptionKeys(context)
         if (keys.isEmpty()) throw IllegalStateException("No OpenPGP identity")
         var lastError: Exception? = null
         for ((secret, pass) in keys) {
             try {
-                return decryptAndVerify(armoredMessage, secret, pass, senderPublicKeyArmored)
+                val result = decryptAndVerify(armoredMessage, secret, pass, senderPublicKeyArmored)
+                return applySignerTrust(context, senderEmail, result)
             } catch (e: Exception) {
                 lastError = e
             }
         }
         throw lastError ?: IllegalStateException("Decryption failed")
+    }
+
+    private fun applySignerTrust(
+        context: Context,
+        senderEmail: String?,
+        result: DecryptResult
+    ): DecryptResult {
+        if (result.signatureStatus != SignatureStatus.VERIFIED) return result
+        val trusted = !senderEmail.isNullOrBlank() &&
+            isTrustedSigner(context, senderEmail, result.signerFingerprint)
+        return result.copy(
+            signatureStatus = if (trusted) SignatureStatus.TRUSTED else SignatureStatus.UNVERIFIED
+        )
     }
 
     /**
@@ -1332,7 +1396,11 @@ object OpenPgpKeyService {
             return try {
                 val ring = parsePublicKeyRing(senderPublicKeyArmored)
                 val signerKey = ring.publicKeys.asSequence().firstOrNull { it.keyID == finalSig.keyID }
-                    ?: ring.publicKey
+                    ?: return DecryptResult(
+                        String(content, Charsets.UTF_8),
+                        SignatureStatus.INVALID,
+                        ""
+                    )
                 finalSig.init(JcaPGPContentVerifierBuilderProvider(), signerKey)
                 finalSig.update(content)
                 val ok = finalSig.verify()
@@ -1474,7 +1542,7 @@ object OpenPgpKeyService {
             } ?: return DecryptResult(text, SignatureStatus.INVALID, "")
             val ring = parsePublicKeyRing(senderPublicKeyArmored)
             val signerKey = ring.publicKeys.asSequence().firstOrNull { it.keyID == sig.keyID }
-                ?: ring.publicKey
+                ?: return DecryptResult(text, SignatureStatus.INVALID, "")
             sig.init(JcaPGPContentVerifierBuilderProvider(), signerKey)
             sig.update(canonicalizeCleartext(text))
             val ok = sig.verify()
@@ -1486,6 +1554,17 @@ object OpenPgpKeyService {
         } catch (e: Exception) {
             DecryptResult(text, SignatureStatus.INVALID, "")
         }
+    }
+
+    /** Context-aware variant: a valid signature is trusted only for a confirmed peer fingerprint. */
+    fun verifyCleartextSignature(
+        context: Context,
+        content: String,
+        senderPublicKeyArmored: String?,
+        senderEmail: String
+    ): DecryptResult {
+        val result = verifyCleartextSignature(content, senderPublicKeyArmored)
+        return applySignerTrust(context, senderEmail, result)
     }
 
     // ------------------------------------------------------------------
@@ -1501,6 +1580,7 @@ object OpenPgpKeyService {
             val url = URL("https://keys.openpgp.org/vks/v1/by-email/" + URLEncoder.encode(email, "UTF-8"))
             val conn = url.openConnection() as HttpURLConnection
             conn.requestMethod = "GET"
+            conn.instanceFollowRedirects = false
             conn.connectTimeout = connectTimeoutMs
             conn.readTimeout = readTimeoutMs
             conn.setRequestProperty("User-Agent", "JAEC/1.0")
@@ -1517,34 +1597,38 @@ object OpenPgpKeyService {
     }
 
     /**
-     * The public key to use when encrypting for [email].
-     *
-     * When auto-lookup is enabled, the freshness of the key is checked before every send:
-     * keys.openpgp.org is queried and, if the published key differs from the stored peer
-     * (different fingerprint), the stored peer is updated and the fresh key is used.
-     * If the lookup finds nothing (no published key) or fails (network error), the stored
-     * peer key is used as a fallback so sending never breaks because of the network.
+     * The public key to use when encrypting for [email]. Only a key already stored for this
+     * address is used. A keyserver response never replaces or creates a peer key: a new or
+     * changed key must be explicitly imported. Fingerprint confirmation is required for trusted
+     * signature badges, not silently granted by a keyserver response.
      */
     fun currentPeerKey(context: Context, email: String): String? {
         jceDiagnosticsOnce()?.let { com.mailchat.ai.AppLogger.log(context, "JCE diagnostics: $it") }
-        val stored = getPeer(context, email)?.publicKeyArmored
-        if (!isAutoLookupEnabled(context)) return stored
+        val storedPeer = getPeer(context, email)
+        val stored = storedPeer?.publicKeyArmored
+        if (stored.isNullOrBlank() || !isAutoLookupEnabled(context)) return stored
+
+        // Keep the lookup as a diagnostic freshness check, but never let its result change the
+        // key used for encryption or signature verification.
         val fresh = fetchKeyByEmail(email, 5000, 8000)
-        if (fresh.isNullOrBlank()) {
-            com.mailchat.ai.AppLogger.log(context, "Key check: no published key for $email -> using stored key")
-            return stored
-        }
+        if (fresh.isNullOrBlank()) return stored
         return try {
-            val ring = parsePublicKeyRing(fresh)
-            val fp = fingerprintHex(ring.publicKey.getFingerprint())
-            val storedPeer = getPeer(context, email)
-            if (storedPeer == null || storedPeer.fingerprint != fp) {
-                addPeer(context, OpenPgpPeer(email, fresh, fp))
-                com.mailchat.ai.AppLogger.log(context, "Key check: peer key for $email updated (fp=$fp)")
+            val freshFingerprint = fingerprintOfPublicKey(fresh)
+            val storedFingerprint = fingerprintOfPublicKey(stored)
+            if (freshFingerprint == null || storedFingerprint == null ||
+                freshFingerprint != storedFingerprint
+            ) {
+                com.mailchat.ai.AppLogger.log(
+                    context,
+                    "Key check: published key for $email differs; stored key retained (confirmation required)"
+                )
             }
-            fresh
+            stored
         } catch (e: Exception) {
-            com.mailchat.ai.AppLogger.log(context, "Key check: failed to parse fresh key for $email: ${e.message} -> using stored key")
+            com.mailchat.ai.AppLogger.log(
+                context,
+                "Key check: failed to parse fresh key for $email: ${e.message} -> using stored key"
+            )
             stored
         }
     }
@@ -1561,16 +1645,110 @@ object OpenPgpKeyService {
     fun getPeer(context: Context, email: String): OpenPgpPeer? =
         getPeers(context).firstOrNull { it.email.equals(email, ignoreCase = true) }
 
-    fun addPeer(context: Context, peer: OpenPgpPeer) {
+    enum class PeerImportResult {
+        IMPORTED,
+        FINGERPRINT_MISMATCH,
+        REPLACEMENT_REQUIRES_CONFIRMATION,
+        INVALID_KEY
+    }
+
+    /**
+     * Imports a public key only if its claimed fingerprint matches the fingerprint calculated
+     * from the key itself. A different key for an existing address is never replaced unless
+     * [allowReplace] was explicitly granted by the user.
+     */
+    fun importPeer(
+        context: Context,
+        peer: OpenPgpPeer,
+        allowReplace: Boolean = false
+    ): PeerImportResult {
+        val email = peer.email.trim()
+        if (email.isBlank()) return PeerImportResult.INVALID_KEY
+        val actualFingerprint = fingerprintOfPublicKey(peer.publicKeyArmored)
+            ?: return PeerImportResult.INVALID_KEY
+        if (normalizeFingerprint(peer.fingerprint) != actualFingerprint) {
+            return PeerImportResult.FINGERPRINT_MISMATCH
+        }
+
+        val existing = getPeer(context, email)
+        if (existing != null && !isSamePeerKey(existing, actualFingerprint) && !allowReplace) {
+            return PeerImportResult.REPLACEMENT_REQUIRES_CONFIRMATION
+        }
+
+        val sameKey = existing != null && isSamePeerKey(existing, actualFingerprint)
+        if (!sameKey) clearVerifiedPeer(context, email)
         val peers = getPeers(context).toMutableList()
-        peers.removeAll { it.email.equals(peer.email, ignoreCase = true) }
-        peers.add(peer)
+        peers.removeAll { it.email.equals(email, ignoreCase = true) }
+        peers.add(peer.copy(email = email, fingerprint = actualFingerprint))
         prefs(context).edit().putString(KEY_PEERS, serializePeers(peers)).apply()
+        return PeerImportResult.IMPORTED
+    }
+
+    /** Compatibility wrapper for callers that only need to add a new, unverified key. */
+    fun addPeer(context: Context, peer: OpenPgpPeer) {
+        importPeer(context, peer)
+    }
+
+    private fun isSamePeerKey(peer: OpenPgpPeer, actualFingerprint: String): Boolean =
+        fingerprintOfPublicKey(peer.publicKeyArmored) == actualFingerprint &&
+            normalizeFingerprint(peer.fingerprint) == actualFingerprint
+
+    private fun verifiedPeersJson(context: Context): JSONObject {
+        val raw = prefs(context).getString(KEY_VERIFIED_PEERS, "{}") ?: "{}"
+        return try {
+            JSONObject(raw)
+        } catch (_: Exception) {
+            JSONObject()
+        }
+    }
+
+    private fun saveVerifiedPeersJson(context: Context, json: JSONObject) {
+        prefs(context).edit().putString(KEY_VERIFIED_PEERS, json.toString()).apply()
+    }
+
+    private fun clearVerifiedPeer(context: Context, email: String) {
+        val json = verifiedPeersJson(context)
+        if (json.remove(email.trim().lowercase()) != null) saveVerifiedPeersJson(context, json)
+    }
+
+    /** True only when the user confirmed this exact key fingerprint through a trusted channel. */
+    fun isPeerVerified(context: Context, email: String): Boolean {
+        val peer = getPeer(context, email) ?: return false
+        val actual = fingerprintOfPublicKey(peer.publicKeyArmored) ?: return false
+        if (normalizeFingerprint(peer.fingerprint) != actual) return false
+        val confirmed = verifiedPeersJson(context).optString(email.trim().lowercase(), "")
+        return normalizeFingerprint(confirmed) == actual
+    }
+
+    /**
+     * Marks [email]'s current key as trusted only when [enteredFingerprint] matches both the
+     * stored key and the fingerprint calculated from its public key.
+     */
+    fun markPeerVerified(context: Context, email: String, enteredFingerprint: String): Boolean {
+        val peer = getPeer(context, email) ?: return false
+        val actual = fingerprintOfPublicKey(peer.publicKeyArmored) ?: return false
+        val entered = normalizeFingerprint(enteredFingerprint)
+        if (entered.isBlank() || entered != actual || normalizeFingerprint(peer.fingerprint) != actual) {
+            return false
+        }
+        val json = verifiedPeersJson(context)
+        json.put(email.trim().lowercase(), actual)
+        saveVerifiedPeersJson(context, json)
+        return true
+    }
+
+    /** Checks the signer against the confirmed peer, not merely against a keyserver key. */
+    fun isTrustedSigner(context: Context, email: String, signerFingerprint: String): Boolean {
+        if (!isPeerVerified(context, email)) return false
+        val peer = getPeer(context, email) ?: return false
+        val actual = fingerprintOfPublicKey(peer.publicKeyArmored) ?: return false
+        return normalizeFingerprint(signerFingerprint) == actual
     }
 
     fun removePeer(context: Context, email: String) {
         val peers = getPeers(context).filterNot { it.email.equals(email, ignoreCase = true) }
         prefs(context).edit().putString(KEY_PEERS, serializePeers(peers)).apply()
+        clearVerifiedPeer(context, email)
     }
 
     private fun serializePeers(peers: List<OpenPgpPeer>): String {
@@ -1636,8 +1814,9 @@ object OpenPgpKeyService {
         // identity when the account has no key of its own.
         val pubKey = if (hasIdentityForAccount(context, email)) getPublicKeyArmoredForAccount(context, email)
         else getPublicKeyArmored(context)
-        val fp = if (hasIdentityForAccount(context, email)) getFingerprintForAccount(context, email)
+        val storedFp = if (hasIdentityForAccount(context, email)) getFingerprintForAccount(context, email)
         else getFingerprint(context)
+        val fp = fingerprintOfPublicKey(pubKey) ?: storedFp
         return "MAILCHAT_OG:$email:$fp:$pubKey"
     }
 
@@ -1666,35 +1845,62 @@ object OpenPgpKeyService {
         return kg.generateKey()
     }
 
+    /** Keystore encryption deliberately has no plaintext fallback. */
     private fun encryptPassphrase(passphrase: String): String {
-        return try {
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.ENCRYPT_MODE, getOrCreateAesKey())
-            val combined = cipher.iv + cipher.doFinal(passphrase.toByteArray(Charsets.UTF_8))
-            "ks:" + Base64.encodeToString(combined, Base64.NO_WRAP)
-        } catch (e: Exception) {
-            // Keystore unavailable — fall back to obfuscated plaintext so the key is never lost.
-            // The PGP secret key itself stays passphrase-protected regardless.
-            "plain:" + Base64.encodeToString(passphrase.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateAesKey())
+        val combined = cipher.iv + cipher.doFinal(passphrase.toByteArray(Charsets.UTF_8))
+        return "ks:" + Base64.encodeToString(combined, Base64.NO_WRAP)
+    }
+
+    private fun decodePlaintextPassphrase(encoded: String): String {
+        require(encoded.startsWith("plain:")) { "Not a legacy plaintext passphrase" }
+        return String(
+            Base64.decode(encoded.removePrefix("plain:"), Base64.NO_WRAP),
+            Charsets.UTF_8
+        )
+    }
+
+    /** One-time, fail-closed migration of old `plain:` values to Keystore encryption. */
+    private fun migratePlaintextPassphrases(context: Context) {
+        val preferences = prefs(context)
+        val global = preferences.getString(KEY_PASSPHRASE, "") ?: ""
+        if (global.startsWith("plain:")) {
+            val migrated = runCatching {
+                encryptPassphrase(decodePlaintextPassphrase(global))
+            }.getOrNull().orEmpty()
+            preferences.edit().putString(KEY_PASSPHRASE, migrated).apply()
         }
+
+        val json = identitiesJson(context)
+        val keys = mutableListOf<String>()
+        val iterator = json.keys()
+        while (iterator.hasNext()) keys.add(iterator.next())
+        var changed = false
+        for (key in keys) {
+            val entry = json.optJSONObject(key) ?: continue
+            val pass = entry.optString("pass", "")
+            if (!pass.startsWith("plain:")) continue
+            val migrated = runCatching {
+                encryptPassphrase(decodePlaintextPassphrase(pass))
+            }.getOrNull().orEmpty()
+            if (migrated.isBlank()) entry.remove("pass") else entry.put("pass", migrated)
+            changed = true
+        }
+        if (changed) saveIdentitiesJson(context, json)
     }
 
     private fun decryptPassphrase(encrypted: String): String {
-        if (encrypted.isBlank()) return ""
+        if (encrypted.isBlank() || encrypted.startsWith("plain:")) return ""
         return try {
-            when {
-                encrypted.startsWith("plain:") ->
-                    String(Base64.decode(encrypted.removePrefix("plain:"), Base64.NO_WRAP), Charsets.UTF_8)
-                else -> {
-                    val raw = if (encrypted.startsWith("ks:")) encrypted.removePrefix("ks:") else encrypted
-                    val combined = Base64.decode(raw, Base64.NO_WRAP)
-                    val iv = combined.copyOfRange(0, 12)
-                    val ct = combined.copyOfRange(12, combined.size)
-                    val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-                    cipher.init(Cipher.DECRYPT_MODE, getOrCreateAesKey(), GCMParameterSpec(128, iv))
-                    String(cipher.doFinal(ct), Charsets.UTF_8)
-                }
-            }
+            val raw = if (encrypted.startsWith("ks:")) encrypted.removePrefix("ks:") else encrypted
+            val combined = Base64.decode(raw, Base64.NO_WRAP)
+            if (combined.size <= 12) return ""
+            val iv = combined.copyOfRange(0, 12)
+            val ct = combined.copyOfRange(12, combined.size)
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, getOrCreateAesKey(), GCMParameterSpec(128, iv))
+            String(cipher.doFinal(ct), Charsets.UTF_8)
         } catch (e: Exception) {
             ""
         }
@@ -1707,6 +1913,20 @@ object OpenPgpKeyService {
         armorOut.close()
         return out.toString("UTF-8")
     }
+
+    /** Calculates the fingerprint from the key, rather than trusting a value supplied with it. */
+    fun fingerprintOfPublicKey(armored: String): String? {
+        if (armored.isBlank()) return null
+        return try {
+            fingerprintHex(parsePublicKeyRing(armored).publicKey.getFingerprint())
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /** Normalizes human-formatted fingerprints for comparison (spaces, colons and case). */
+    fun normalizeFingerprint(fingerprint: String): String =
+        fingerprint.replace(Regex("[\\s:-]"), "").uppercase()
 
     private fun fingerprintHex(fp: ByteArray): String = fp.joinToString("") { "%02X".format(it) }
 }

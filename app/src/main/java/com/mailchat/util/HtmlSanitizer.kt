@@ -3,6 +3,7 @@ package com.mailchat.util
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Attribute
 import org.jsoup.nodes.Document
+import org.jsoup.nodes.Entities
 
 /**
  * Sanitizes untrusted HTML (incoming email bodies) for safe rendering in a WebView with
@@ -24,10 +25,10 @@ object HtmlSanitizer {
     private val DANGEROUS_ELEMENTS =
         "script, iframe, frame, frameset, object, embed, applet, svg, " +
             "form, input, button, select, textarea, " +
-            "base, meta[http-equiv], link[rel=import]"
+            "base, meta, link, template, noscript, math, annotation-xml"
 
     private val URL_ATTRIBUTES = setOf(
-        "href", "src", "xlink:href", "action", "formaction", "background", "poster", "data"
+        "href", "src", "xlink:href", "action", "formaction", "background", "poster", "data", "srcdoc"
     )
 
     private val DANGEROUS_CSS = Regex(
@@ -37,8 +38,8 @@ object HtmlSanitizer {
 
     /**
      * Returns a sanitized version of [html] that is safe to render in a no-JS WebView.
-     * Falls back to the original input when parsing fails (the WebView without JavaScript
-     * is still a much smaller attack surface than unsanitized HTML with JS).
+     * Parsing failures and empty results fail closed: the input is returned only as escaped
+     * text, never as active HTML.
      */
     fun sanitize(html: String): String {
         if (html.isBlank()) return html
@@ -58,9 +59,71 @@ object HtmlSanitizer {
             val headStyles = doc.head()?.select("style")?.map { it.outerHtml() } ?: emptyList()
             val bodyHtml = doc.body()?.html() ?: ""
             val result = headStyles.joinToString("") + bodyHtml
-            result.ifBlank { html }
+            result.ifBlank { escapeHtml(html) }
         } catch (e: Exception) {
-            html
+            escapeHtml(html)
+        }
+    }
+
+    /** Escapes text for safe insertion into HTML text or an HTML attribute. */
+    fun escapeHtml(value: String): String = Entities.escape(value)
+        .replace("\"", "&quot;")
+        .replace("'", "&#39;")
+
+    private val EDITOR_TAGS = setOf(
+        "b", "strong", "i", "em", "u", "s", "strike", "div", "span", "p", "br",
+        "ul", "ol", "li", "font", "table", "thead", "tbody", "tfoot", "tr", "td", "th"
+    )
+    private val EDITOR_ATTRIBUTES = setOf(
+        "style", "color", "face", "size", "align", "colspan", "rowspan"
+    )
+    private val EDITOR_CSS_PROPERTIES = setOf(
+        "color", "background-color", "font-size", "font-family", "font-weight",
+        "font-style", "text-decoration", "text-align"
+    )
+    private val CSS_URL = Regex("url\\s*\\(", RegexOption.IGNORE_CASE)
+
+    /**
+     * Strict sanitizer for contenteditable HTML. It keeps basic formatting only and removes
+     * active content, links, images and unsafe attributes before the value reaches a WebView.
+     */
+    fun sanitizeEditorHtml(html: String): String {
+        if (html.isBlank()) return html
+        return try {
+            val doc = Jsoup.parse(html)
+            doc.select(DANGEROUS_ELEMENTS).remove()
+            doc.select("style, template, noscript, math, annotation-xml").remove()
+            val body = doc.body() ?: return escapeHtml(html)
+            for (element in body.getAllElements().toList()) {
+                if (element == body) continue
+                if (element.tagName().lowercase() !in EDITOR_TAGS) element.unwrap()
+            }
+            for (element in body.getAllElements()) {
+                if (element == body) continue
+                for (attr in element.attributes().asList()) {
+                    val key = attr.key.lowercase()
+                    val keep = key in EDITOR_ATTRIBUTES &&
+                        (key != "style" || isSafeEditorStyle(attr.value))
+                    if (!keep) element.removeAttr(attr.key)
+                }
+            }
+            doc.outputSettings().prettyPrint(false)
+            body.html().ifBlank { escapeHtml(html) }
+        } catch (e: Exception) {
+            escapeHtml(html)
+        }
+    }
+
+    private fun isSafeEditorStyle(value: String): Boolean {
+        if (value.isBlank() || DANGEROUS_CSS.containsMatchIn(value) || CSS_URL.containsMatchIn(value)) {
+            return false
+        }
+        return value.split(';').all { declaration ->
+            if (declaration.isBlank()) return@all true
+            val parts = declaration.split(':', limit = 2)
+            parts.size == 2 &&
+                parts[0].trim().lowercase() in EDITOR_CSS_PROPERTIES &&
+                parts[1].isNotBlank()
         }
     }
 
@@ -86,9 +149,13 @@ object HtmlSanitizer {
     private fun isDangerousUrl(value: String): Boolean {
         // Strip whitespace, control chars and leading null bytes that browsers may ignore.
         val cleaned = value.replace(Regex("[\\x00-\\x20]"), "").lowercase()
+        val safeDataImage = listOf(
+            "data:image/png", "data:image/jpeg", "data:image/jpg",
+            "data:image/gif", "data:image/webp", "data:image/bmp"
+        ).any { cleaned.startsWith(it) }
         return cleaned.startsWith("javascript:") ||
             cleaned.startsWith("vbscript:") ||
-            cleaned.startsWith("data:text/html") ||
+            (cleaned.startsWith("data:") && !safeDataImage) ||
             cleaned.startsWith("blob:")
     }
 }

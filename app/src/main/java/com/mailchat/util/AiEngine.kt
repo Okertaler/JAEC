@@ -12,7 +12,8 @@ object AiEngine {
             SettingsUtils.getAiProvider(context),
             SettingsUtils.getOpenAiEndpoint(context),
             SettingsUtils.getOpenAiApiKey(context),
-            SettingsUtils.getOpenAiModel(context)
+            SettingsUtils.getOpenAiModel(context),
+            SettingsUtils.isLocalHttpAllowed(context)
         )
         GeminiService.cleanupUnknownModels(context)
         var modelId = SettingsUtils.getAiModel(context)

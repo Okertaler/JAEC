@@ -50,6 +50,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -81,6 +82,7 @@ data class ContactItem(
 fun SecureConnectionDialog(
     ownEmails: List<String> = emptyList(),
     contacts: List<ContactItem> = emptyList(),
+    initialTargetEmail: String = "",
     onDismiss: () -> Unit,
     onConnected: (fingerprint: String) -> Unit,
     onSendKeyByEmail: (recipient: String, keyData: String) -> Unit = { _, _ -> }
@@ -93,9 +95,16 @@ fun SecureConnectionDialog(
     var error by remember { mutableStateOf("") }
     var scanResult by remember { mutableStateOf<ScanResult?>(null) }
     var pasteKeyInput by remember { mutableStateOf("") }
-    var targetEmail by remember { mutableStateOf("") }
-    var emailInput by remember { mutableStateOf("") }
+    var targetEmail by remember { mutableStateOf(initialTargetEmail) }
+    var emailInput by remember { mutableStateOf(initialTargetEmail) }
     var verificationSuccess by remember { mutableStateOf(false) }
+    var verificationInput by remember { mutableStateOf("") }
+    var pendingPeer by remember { mutableStateOf<OpenPgpKeyService.OpenPgpPeer?>(null) }
+
+    LaunchedEffect(targetEmail) {
+        verificationSuccess = false
+        verificationInput = ""
+    }
 
     val hasKey = OpenPgpKeyService.hasIdentity(context)
     // Die für den Austausch genutzte eigene Adresse: die ausgewählte, sonst die erste. Der
@@ -107,7 +116,7 @@ fun SecureConnectionDialog(
     } else {
         OpenPgpKeyService.getFingerprint(context)
     }
-    val isVerified = targetEmail.isNotBlank() && OpenPgpKeyService.getPeer(context, targetEmail) != null
+    val isVerified = targetEmail.isNotBlank() && OpenPgpKeyService.isPeerVerified(context, targetEmail)
     val isOwnAddress = targetEmail.isNotBlank() && ownEmails.any { it.lowercase() == targetEmail.lowercase() }
     val ownAddressError = stringResource(R.string.secure_peer_own_address)
     val emailRequiredError = stringResource(R.string.secure_peer_email)
@@ -127,15 +136,26 @@ fun SecureConnectionDialog(
                 } else if (effectiveEmail.isBlank()) {
                     error = emailRequiredError
                 } else {
-                    OpenPgpKeyService.addPeer(
-                        context,
-                        OpenPgpKeyService.OpenPgpPeer(
-                            email = effectiveEmail,
-                            publicKeyArmored = pubKey,
-                            fingerprint = fingerprint
-                        )
+                    val peer = OpenPgpKeyService.OpenPgpPeer(
+                        email = effectiveEmail,
+                        publicKeyArmored = pubKey,
+                        fingerprint = fingerprint
                     )
-                    scanResult = ScanResult.SUCCESS
+                    when (OpenPgpKeyService.importPeer(context, peer)) {
+                        OpenPgpKeyService.PeerImportResult.IMPORTED -> {
+                            scanResult = ScanResult.SUCCESS
+                            error = ""
+                        }
+                        OpenPgpKeyService.PeerImportResult.FINGERPRINT_MISMATCH,
+                        OpenPgpKeyService.PeerImportResult.INVALID_KEY -> {
+                            scanResult = ScanResult.INVALID
+                            error = context.getString(R.string.secure_key_invalid)
+                        }
+                        OpenPgpKeyService.PeerImportResult.REPLACEMENT_REQUIRES_CONFIRMATION -> {
+                            pendingPeer = peer
+                            error = ""
+                        }
+                    }
                 }
             } else {
                 scanResult = ScanResult.INVALID
@@ -405,7 +425,7 @@ fun SecureConnectionDialog(
                                 scanResult?.let { result ->
                                     Spacer(modifier = Modifier.size(8.dp))
                                     val (msg, color) = when (result) {
-                                        ScanResult.SUCCESS -> stringResource(R.string.secure_peer_imported) to Color(0xFF4CAF50)
+                                        ScanResult.SUCCESS -> stringResource(R.string.secure_key_unverified) to Color(0xFFF9A825)
                                         ScanResult.INVALID -> stringResource(R.string.secure_qr_invalid) to MaterialTheme.colorScheme.error
                                         ScanResult.DECODE_ERROR -> stringResource(R.string.secure_qr_decode_error) to MaterialTheme.colorScheme.error
                                         ScanResult.PERMISSION -> stringResource(R.string.secure_camera_permission) to MaterialTheme.colorScheme.error
@@ -537,16 +557,27 @@ fun SecureConnectionDialog(
                                             } else if (effectiveEmail.isBlank()) {
                                                 error = emailRequiredError
                                             } else {
-                                                OpenPgpKeyService.addPeer(
-                                                    context,
-                                                    OpenPgpKeyService.OpenPgpPeer(
-                                                        email = effectiveEmail,
-                                                        publicKeyArmored = pubKey,
-                                                        fingerprint = fingerprint
-                                                    )
+                                                val peer = OpenPgpKeyService.OpenPgpPeer(
+                                                    email = effectiveEmail,
+                                                    publicKeyArmored = pubKey,
+                                                    fingerprint = fingerprint
                                                 )
-                                                scanResult = ScanResult.SUCCESS
-                                                pasteKeyInput = ""
+                                                when (OpenPgpKeyService.importPeer(context, peer)) {
+                                                    OpenPgpKeyService.PeerImportResult.IMPORTED -> {
+                                                        scanResult = ScanResult.SUCCESS
+                                                        pasteKeyInput = ""
+                                                        error = ""
+                                                    }
+                                                    OpenPgpKeyService.PeerImportResult.FINGERPRINT_MISMATCH,
+                                                    OpenPgpKeyService.PeerImportResult.INVALID_KEY -> {
+                                                        scanResult = ScanResult.INVALID
+                                                        error = context.getString(R.string.secure_key_invalid)
+                                                    }
+                                                    OpenPgpKeyService.PeerImportResult.REPLACEMENT_REQUIRES_CONFIRMATION -> {
+                                                        pendingPeer = peer
+                                                        error = ""
+                                                    }
+                                                }
                                             }
                                         } else {
                                             scanResult = ScanResult.INVALID
@@ -561,7 +592,7 @@ fun SecureConnectionDialog(
                                 scanResult?.let { result ->
                                     if (result == ScanResult.SUCCESS || result == ScanResult.INVALID) {
                                         val (msg, color) = when (result) {
-                                            ScanResult.SUCCESS -> stringResource(R.string.secure_peer_imported) to Color(0xFF4CAF50)
+                                            ScanResult.SUCCESS -> stringResource(R.string.secure_key_unverified) to Color(0xFFF9A825)
                                             ScanResult.INVALID -> stringResource(R.string.secure_qr_invalid) to MaterialTheme.colorScheme.error
                                             else -> "" to Color.Transparent
                                         }
@@ -634,6 +665,24 @@ fun SecureConnectionDialog(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                            Spacer(modifier = Modifier.size(8.dp))
+                            OutlinedTextField(
+                                value = verificationInput,
+                                onValueChange = {
+                                    verificationInput = it
+                                    verificationSuccess = false
+                                },
+                                label = { Text(stringResource(R.string.secure_contact_fingerprint_input)) },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            if (!isVerified) {
+                                Text(
+                                    stringResource(R.string.secure_peer_unverified),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xFFF9A825)
+                                )
+                            }
                         }
                     } else if (targetEmail.isNotBlank()) {
                         Text(
@@ -653,15 +702,22 @@ fun SecureConnectionDialog(
                     TextButton(
                         onClick = {
                             val existingPeer = OpenPgpKeyService.getPeer(context, targetEmail)
-                            if (existingPeer != null) {
-                                OpenPgpKeyService.addPeer(context, existingPeer)
-                                onConnected(myFingerprint)
+                            if (existingPeer != null && OpenPgpKeyService.markPeerVerified(
+                                    context,
+                                    targetEmail,
+                                    verificationInput
+                                )
+                            ) {
+                                onConnected(existingPeer.fingerprint)
                                 verificationSuccess = true
-                            } else {
+                                error = ""
+                            } else if (existingPeer == null) {
                                 error = noPeerText
+                            } else {
+                                error = context.getString(R.string.secure_fingerprint_mismatch)
                             }
                         },
-                        enabled = peerFingerprint.isNotBlank()
+                        enabled = peerFingerprint.isNotBlank() && verificationInput.isNotBlank()
                     ) {
                         Text(stringResource(R.string.secure_verify_fingerprint))
                     }
@@ -712,6 +768,37 @@ fun SecureConnectionDialog(
                 showContactPicker = false
             },
             onDismiss = { showContactPicker = false }
+        )
+    }
+
+    pendingPeer?.let { peer ->
+        AlertDialog(
+            onDismissRequest = { pendingPeer = null },
+            title = { Text(stringResource(R.string.secure_key_replace_title)) },
+            text = { Text(stringResource(R.string.secure_key_replace_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        when (OpenPgpKeyService.importPeer(context, peer, allowReplace = true)) {
+                            OpenPgpKeyService.PeerImportResult.IMPORTED -> {
+                                targetEmail = peer.email
+                                scanResult = ScanResult.SUCCESS
+                                verificationSuccess = false
+                                error = ""
+                            }
+                            else -> error = context.getString(R.string.secure_key_invalid)
+                        }
+                        pendingPeer = null
+                    }
+                ) {
+                    Text(stringResource(R.string.secure_replace))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingPeer = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
         )
     }
 }

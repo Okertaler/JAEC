@@ -63,11 +63,14 @@ object NotificationHelper {
      * notification ID (offset so it cannot collide with chat-based notification IDs).
      */
     fun postPollReminder(context: Context, chatId: Long, pollId: String, title: String, question: String) {
-        val intent = Intent(context, MainActivity::class.java).apply {
-            action = Intent.ACTION_VIEW
-            putExtra("chat_id", chatId)
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
+        val intent = InternalIntents.protect(
+            context,
+            Intent(context, MainActivity::class.java).apply {
+                action = Intent.ACTION_VIEW
+                putExtra("chat_id", chatId)
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+        )
         val notificationId = 100_000_000 + (pollId.hashCode() and 0x7fffffff) % 1_000_000
         val pendingIntent = PendingIntent.getActivity(
             context,
@@ -89,10 +92,13 @@ object NotificationHelper {
     }
 
     fun postSyncError(context: Context, message: String) {
-        val intent = Intent(context, MainActivity::class.java).apply {
-            action = Intent.ACTION_VIEW
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
+        val intent = InternalIntents.protect(
+            context,
+            Intent(context, MainActivity::class.java).apply {
+                action = Intent.ACTION_VIEW
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+        )
         val pendingIntent = PendingIntent.getActivity(
             context,
             SYNC_ERROR_NOTIFICATION_ID,
@@ -118,11 +124,14 @@ object NotificationHelper {
         subject: String,
         preview: String
     ) {
-        val intent = Intent(context, MainActivity::class.java).apply {
-            action = Intent.ACTION_VIEW
-            putExtra("chat_id", chatId)
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
+        val intent = InternalIntents.protect(
+            context,
+            Intent(context, MainActivity::class.java).apply {
+                action = Intent.ACTION_VIEW
+                putExtra("chat_id", chatId)
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+        )
         val pendingIntent = PendingIntent.getActivity(
             context,
             chatId.toInt(),
@@ -158,10 +167,13 @@ object NotificationHelper {
      * gets its own PendingIntent (the system attaches the typed reply to the intent).
      */
     private fun buildQuickReplyAction(context: Context, chatId: Long): NotificationCompat.Action {
-        val replyIntent = Intent(context, QuickReplyReceiver::class.java).apply {
-            action = QuickReplyReceiver.ACTION_QUICK_REPLY
-            putExtra(QuickReplyReceiver.EXTRA_CHAT_ID, chatId)
-        }
+        val replyIntent = InternalIntents.protect(
+            context,
+            Intent(context, QuickReplyReceiver::class.java).apply {
+                action = QuickReplyReceiver.ACTION_QUICK_REPLY
+                putExtra(QuickReplyReceiver.EXTRA_CHAT_ID, chatId)
+            }
+        )
         // FLAG_MUTABLE: the system must be able to attach the RemoteInput result to the intent.
         val replyPendingIntent = PendingIntent.getBroadcast(
             context,
@@ -248,11 +260,14 @@ object NotificationHelper {
         // Deep-link target: tapping the summary opens the chat of the most recent unread email
         // (instead of just resuming whatever screen — e.g. settings — was last shown).
         val targetChatId = emails.maxByOrNull { it.timestamp }?.chatId ?: -1L
-        val intent = Intent(context, MainActivity::class.java).apply {
-            action = Intent.ACTION_VIEW
-            if (targetChatId > 0) putExtra("chat_id", targetChatId)
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
+        val intent = InternalIntents.protect(
+            context,
+            Intent(context, MainActivity::class.java).apply {
+                action = Intent.ACTION_VIEW
+                if (targetChatId > 0) putExtra("chat_id", targetChatId)
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+        )
         val pendingIntent = PendingIntent.getActivity(
             context,
             SUMMARY_NOTIFICATION_ID,

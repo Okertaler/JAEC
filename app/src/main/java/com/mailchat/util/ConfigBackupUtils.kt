@@ -2,6 +2,7 @@ package com.mailchat.util
 
 import android.content.Context
 import com.mailchat.data.database.MailchatDatabase
+import com.mailchat.data.database.SqlCipherDatabase
 import com.mailchat.data.model.EmailAccount
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -9,29 +10,15 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import java.security.SecureRandom
-import java.security.spec.KeySpec
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
-import org.bouncycastle.crypto.engines.AESEngine
-import org.bouncycastle.crypto.modes.GCMBlockCipher
-import org.bouncycastle.crypto.params.KeyParameter
-import org.bouncycastle.crypto.params.ParametersWithIV
-import javax.crypto.SecretKeyFactory
-import javax.crypto.spec.PBEKeySpec
-import javax.crypto.spec.SecretKeySpec
 
 data class ImportResult(
     val needsRestart: Boolean = false
 )
 
 object ConfigBackupUtils {
-
-    private const val KEY_LENGTH = 256
-    private const val SALT_LENGTH = 16
-    private const val IV_LENGTH = 12
-    private const val PBKDF2_ITERATIONS = 100_000
 
     suspend fun exportConfig(context: Context, password: String, includeAttachments: Boolean = false): File = withContext(Dispatchers.IO) {
         val json = buildJson(context)
@@ -41,7 +28,7 @@ object ConfigBackupUtils {
         val zipFile = File(context.cacheDir, "mailchat_config_$ts.zip")
         createZipFile(context, json, zipFile, includeAttachments)
         val outFile = File(context.filesDir, "mailchat_config_$ts.enc")
-        encryptFile(zipFile, outFile, password)
+        BackupCrypto.encryptFile(zipFile, outFile, password)
         zipFile.delete()
         outFile
     }
@@ -51,51 +38,31 @@ object ConfigBackupUtils {
             // Validate the file size up front so the user gets a clear message instead of a
             // cryptic decryption error.
             val fileSize = file.length()
-            if (fileSize < SALT_LENGTH + IV_LENGTH) {
+            if (fileSize > ZipSecurity.MAX_TOTAL_BYTES + 1024L * 1024L ||
+                fileSize > context.cacheDir.usableSpace
+            ) {
+                throw SecurityException("Backup file exceeds the import size limit")
+            }
+            if (fileSize < BackupCrypto.LEGACY_HEADER_BYTES) {
                 val err = IllegalStateException("Backup file is too small ($fileSize bytes) — not a valid MailChat backup. Please select the exported .enc file again.")
-                android.util.Log.e("MailchatImport", "importConfig: file too small (size=$fileSize), path=${file.absolutePath}")
-                com.mailchat.ai.AppLogger.log(context, "Config import failed: file too small ($fileSize bytes), path=${file.absolutePath}")
+                android.util.Log.e("MailchatImport", "importConfig: file too small (size=$fileSize)")
+                com.mailchat.ai.AppLogger.log(context, "Config import failed: file too small ($fileSize bytes)")
                 return@withContext Result.failure(err)
             }
-            android.util.Log.i("MailchatImport", "importConfig: file size=$fileSize, path=${file.absolutePath}")
-            // Read the header (salt + iv), then decrypt the rest STREAMING to a temp file so a
-            // large backup (hundreds of MB) does not cause an OutOfMemoryError.
-            val header = ByteArray(SALT_LENGTH + IV_LENGTH)
-            file.inputStream().use { readFully(it, header) }
-            val salt = header.copyOfRange(0, SALT_LENGTH)
-            val iv = header.copyOfRange(SALT_LENGTH, SALT_LENGTH + IV_LENGTH)
-            val key = deriveKey(password, salt)
-            // BouncyCastle's GCM cipher streams properly (Android's Conscrypt/OpenSSL GCM buffers
-            // the entire payload in memory and OOMs on large backups, even when driven with
-            // update() in chunks). The format is standard AES-GCM (ciphertext + 16-byte tag), so
-            // backups created by older versions still import.
-            val gcm = GCMBlockCipher(AESEngine())
-            gcm.init(false, ParametersWithIV(KeyParameter(key.encoded), iv))
+            android.util.Log.i("MailchatImport", "importConfig: file size=$fileSize")
+            // The header identifies the KDF version. Decryption remains streaming so large
+            // backups do not cause an OutOfMemoryError; old salt+IV files remain supported.
+            val backupHeader = BackupCrypto.readHeader(file, password)
             val decryptedFile = File(context.cacheDir, "import_decrypted_${System.currentTimeMillis()}")
             try {
-                val buffer = ByteArray(8192)
-                val outBuf = ByteArray(buffer.size + 16)
-                file.inputStream().use { input ->
-                    input.skip((SALT_LENGTH + IV_LENGTH).toLong())
-                    decryptedFile.outputStream().buffered().use { output ->
-                        while (true) {
-                            val read = input.read(buffer)
-                            if (read == -1) break
-                            if (read > 0) {
-                                val n = gcm.processBytes(buffer, 0, read, outBuf, 0)
-                                output.write(outBuf, 0, n)
-                            }
-                        }
-                        // Finalize: verifies the GCM authentication tag (throws on wrong password).
-                        val finalLen = gcm.doFinal(outBuf, 0)
-                        if (finalLen > 0) output.write(outBuf, 0, finalLen)
-                        output.flush()
-                    }
-                }
+                BackupCrypto.decryptFile(file, decryptedFile, backupHeader, ZipSecurity.MAX_TOTAL_BYTES)
                 if (isZipFile(decryptedFile)) {
                     restoreFromZipFile(context, decryptedFile)
                     Result.success(ImportResult(needsRestart = true))
                 } else {
+                    if (decryptedFile.length() > 16L * 1024L * 1024L) {
+                        throw SecurityException("JSON backup exceeds the size limit")
+                    }
                     val jsonStr = decryptedFile.readText(Charsets.UTF_8)
                     val json = JSONObject(jsonStr)
                     restoreFromJson(context, json)
@@ -105,12 +72,9 @@ object ConfigBackupUtils {
                 decryptedFile.delete()
             }
         } catch (e: Exception) {
-            // Log the full stack trace so import failures can be diagnosed (the UI only shows e.message).
-            android.util.Log.e("MailchatImport", "importConfig failed", e)
-            com.mailchat.ai.AppLogger.log(
-                context,
-                "Config import failed: ${e::class.java.name}: ${e.message}\n${e.stackTraceToString()}"
-            )
+            // Do not persist paths, file contents, or stack traces that may contain mail data.
+            android.util.Log.e("MailchatImport", "importConfig failed: ${e.javaClass.simpleName}")
+            com.mailchat.ai.AppLogger.log(context, "Config import failed: ${e.javaClass.simpleName}")
             Result.failure(e)
         }
     }
@@ -285,20 +249,14 @@ object ConfigBackupUtils {
 
         val prefs = context.getSharedPreferences("mailchat_crypto", android.content.Context.MODE_PRIVATE)
         val pgp = JSONObject()
-        // NOTE: the real prefs keys are "pgp_private_key"/"pgp_public_key" (see CryptoService).
-        // Older versions read "private_key"/"public_key" (wrong), so legacy keys were never backed up.
-        val privKey = prefs.getString("pgp_private_key", "") ?: ""
+        // Only public metadata is exported. Private keys, PINs and passphrases must never be
+        // written into a backup file, even when the backup itself is password-protected.
         val pubKey = prefs.getString("pgp_public_key", "") ?: ""
         val keyEmail = prefs.getString("key_email", "") ?: ""
         val pgpFingerprint = prefs.getString("pgp_fingerprint", "") ?: ""
-        val pinHash = prefs.getString("pin_hash", "") ?: ""
-        val pinValue = prefs.getString("pin_value", "") ?: ""
-        if (privKey.isNotBlank()) pgp.put("privateKey", privKey)
         if (pubKey.isNotBlank()) pgp.put("publicKey", pubKey)
         if (keyEmail.isNotBlank()) pgp.put("keyEmail", keyEmail)
         if (pgpFingerprint.isNotBlank()) pgp.put("fingerprint", pgpFingerprint)
-        if (pinHash.isNotBlank()) pgp.put("pinHash", pinHash)
-        if (pinValue.isNotBlank()) pgp.put("pinValue", pinValue)
         val peers = com.mailchat.crypto.CryptoService.getPeers(context)
         if (peers.isNotEmpty()) {
             val peersArr = JSONArray()
@@ -315,14 +273,10 @@ object ConfigBackupUtils {
         if (pgp.length() > 0) root.put("pgp", pgp)
 
         val openpgp = JSONObject()
-        val ogSecret = com.mailchat.crypto.OpenPgpKeyService.getSecretKeyArmored(context)
         val ogPublic = com.mailchat.crypto.OpenPgpKeyService.getPublicKeyArmored(context)
         val ogFp = com.mailchat.crypto.OpenPgpKeyService.getFingerprint(context)
-        val ogPass = com.mailchat.crypto.OpenPgpKeyService.getEncryptedPassphrase(context)
-        if (ogSecret.isNotBlank()) openpgp.put("secretKey", ogSecret)
         if (ogPublic.isNotBlank()) openpgp.put("publicKey", ogPublic)
         if (ogFp.isNotBlank()) openpgp.put("fingerprint", ogFp)
-        if (ogPass.isNotBlank()) openpgp.put("passphrase", ogPass)
         val ogPeers = com.mailchat.crypto.OpenPgpKeyService.getPeers(context)
         if (ogPeers.isNotEmpty()) {
             val ogPeersArr = JSONArray()
@@ -354,10 +308,12 @@ object ConfigBackupUtils {
 
                 val dbFile = context.getDatabasePath("mailchat_database")
                 if (dbFile.exists()) {
-                    try {
-                        val db = MailchatDatabase.getInstance(context)
-                        db.openHelper.writableDatabase.execSQL("PRAGMA wal_checkpoint(TRUNCATE)")
-                    } catch (_: Exception) {}
+                    val db = MailchatDatabase.getInstance(context)
+                    db.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(TRUNCATE)", emptyArray()).use { cursor ->
+                        if (cursor.moveToFirst() && cursor.getInt(0) != 0) {
+                            throw java.io.IOException("Could not checkpoint database for backup")
+                        }
+                    }
                     zos.putNextEntry(ZipEntry("mailchat_database"))
                     dbFile.inputStream().use { it.copyTo(zos) }
                     zos.closeEntry()
@@ -385,35 +341,74 @@ object ConfigBackupUtils {
     }
 
     private fun restoreFromZipFile(context: Context, zipFile: File) {
-        val tempDir = File(context.cacheDir, "import_tmp").apply { mkdirs() }
+        val tempDir = File(context.cacheDir, "import_tmp")
+        if (tempDir.exists() && !tempDir.deleteRecursively()) {
+            throw SecurityException("Cannot clear import directory")
+        }
+        if (!tempDir.mkdirs() && !tempDir.isDirectory) {
+            throw SecurityException("Cannot create import directory")
+        }
         try {
+            val seenEntries = mutableSetOf<String>()
+            var entryCount = 0
+            var totalBytes = 0L
             ZipInputStream(zipFile.inputStream().buffered()).use { zis ->
-                var entry: ZipEntry?
-                while (zis.nextEntry.also { entry = it } != null) {
-                    val entryFile = File(tempDir, entry!!.name)
-                    if (!entryFile.canonicalPath.startsWith(tempDir.canonicalPath)) {
-                        throw SecurityException("Zip slip detected")
+                while (true) {
+                    val entry = zis.nextEntry ?: break
+                    entryCount++
+                    if (entryCount > ZipSecurity.MAX_ENTRIES) {
+                        throw SecurityException("Too many ZIP entries")
                     }
+                    if (entry.isDirectory) continue
+                    val name = entry.name
+                    if (!ZipSecurity.isAllowedBackupEntry(name) || !seenEntries.add(name)) {
+                        throw SecurityException("Unsafe or duplicate ZIP entry")
+                    }
+                    val declaredSize = entry.size
+                    if (declaredSize > ZipSecurity.MAX_ENTRY_BYTES ||
+                        (declaredSize >= 0 && declaredSize > ZipSecurity.MAX_TOTAL_BYTES - totalBytes)
+                    ) {
+                        throw SecurityException("ZIP entry exceeds size limit")
+                    }
+                    val entryFile = ZipSecurity.resolveEntry(tempDir, name)
+                        ?: throw SecurityException("Zip slip detected")
                     entryFile.parentFile?.mkdirs()
-                    entryFile.outputStream().use { zis.copyTo(it) }
+                    var entryBytes = 0L
+                    entryFile.outputStream().buffered().use { output ->
+                        val buffer = ByteArray(8192)
+                        while (true) {
+                            val read = zis.read(buffer)
+                            if (read < 0) break
+                            if (read == 0) continue
+                            entryBytes += read
+                            totalBytes += read
+                            if (entryBytes > ZipSecurity.MAX_ENTRY_BYTES ||
+                                totalBytes > ZipSecurity.MAX_TOTAL_BYTES
+                            ) {
+                                throw SecurityException("ZIP bomb detected")
+                            }
+                            output.write(buffer, 0, read)
+                        }
+                    }
+                    if (declaredSize >= 0 && entryBytes != declaredSize) {
+                        throw java.io.IOException("Incomplete ZIP entry")
+                    }
+                    zis.closeEntry()
                 }
             }
 
             val dbFile = context.getDatabasePath("mailchat_database")
-            val importedDb = File(tempDir, "mailchat_database")
-            if (importedDb.exists()) {
+            val importedDb = ZipSecurity.resolveEntry(tempDir, "mailchat_database")
+            if (importedDb?.isFile == true) {
                 MailchatDatabase.closeInstance()
-                dbFile.parentFile?.mkdirs()
-                importedDb.copyTo(dbFile, overwrite = true)
-                File(dbFile.parentFile, dbFile.name + "-wal").delete()
-                File(dbFile.parentFile, dbFile.name + "-shm").delete()
+                SqlCipherDatabase.restoreDatabase(context, importedDb, dbFile)
             }
 
-            copyDirectory(File(tempDir, "attachments"), File(context.filesDir, "attachments"))
-            copyDirectory(File(tempDir, "compose_attachments"), File(context.filesDir, "compose_attachments"))
+            copyDirectory(context, File(tempDir, "attachments"), File(context.filesDir, "attachments"))
+            copyDirectory(context, File(tempDir, "compose_attachments"), File(context.filesDir, "compose_attachments"))
 
-            val configJson = File(tempDir, "config.json")
-            if (configJson.exists()) {
+            val configJson = ZipSecurity.resolveEntry(tempDir, "config.json")
+            if (configJson?.isFile == true) {
                 val json = JSONObject(configJson.readText())
                 restoreSettings(context, json)
             }
@@ -422,15 +417,32 @@ object ConfigBackupUtils {
         }
     }
 
-    private fun copyDirectory(from: File, to: File) {
-        if (!from.exists() || !from.isDirectory) return
-        to.mkdirs()
+    private fun copyDirectory(context: Context, from: File, to: File) {
+        val fromRoot = from.canonicalFile
+        if (!fromRoot.isDirectory) return
+        val toRoot = to.canonicalFile
+        val filesRoot = context.filesDir.canonicalFile
+        if (!ZipSecurity.isWithin(filesRoot, toRoot)) {
+            throw SecurityException("Unsafe restore destination")
+        }
+        if (!toRoot.exists() && !toRoot.mkdirs()) {
+            throw SecurityException("Cannot create restore destination")
+        }
         from.walkTopDown().filter { it.isFile }.forEach { file ->
-            val target = File(to, file.relativeTo(from).path)
+            if (!ZipSecurity.isWithin(fromRoot, file)) {
+                throw SecurityException("Unsafe extracted file")
+            }
+            val relative = file.relativeTo(fromRoot).path
+            if (!ZipSecurity.isSafeEntryName(relative)) {
+                throw SecurityException("Unsafe extracted filename")
+            }
+            val target = ZipSecurity.resolveEntry(toRoot, relative)
+                ?: throw SecurityException("Unsafe restore target")
             target.parentFile?.mkdirs()
             file.copyTo(target, overwrite = true)
         }
     }
+
 
     private fun restoreSettings(context: Context, json: JSONObject) {
         val passwords = json.optJSONObject("accountPasswords")
@@ -635,19 +647,13 @@ object ConfigBackupUtils {
         if (pgp != null) {
             val cryptoPrefs = context.getSharedPreferences("mailchat_crypto", Context.MODE_PRIVATE)
             val cryptoEditor = cryptoPrefs.edit()
-            val privKey = pgp.optString("privateKey", "")
             val pubKey = pgp.optString("publicKey", "")
             val keyEmail = pgp.optString("keyEmail", "")
             val pgpFingerprint = pgp.optString("fingerprint", "")
-            val pinHash = pgp.optString("pinHash", "")
-            val pinValue = pgp.optString("pinValue", "")
-            // NOTE: the real prefs keys are "pgp_private_key"/"pgp_public_key" (see CryptoService).
-            if (privKey.isNotBlank()) cryptoEditor.putString("pgp_private_key", privKey)
+            // Do not restore private keys or PIN material from a backup file.
             if (pubKey.isNotBlank()) cryptoEditor.putString("pgp_public_key", pubKey)
             if (keyEmail.isNotBlank()) cryptoEditor.putString("key_email", keyEmail)
             if (pgpFingerprint.isNotBlank()) cryptoEditor.putString("pgp_fingerprint", pgpFingerprint)
-            if (pinHash.isNotBlank()) cryptoEditor.putString("pin_hash", pinHash)
-            if (pinValue.isNotBlank()) cryptoEditor.putString("pin_value", pinValue)
             cryptoEditor.apply()
 
             val peersArr = pgp.optJSONArray("peers")
@@ -671,14 +677,11 @@ object ConfigBackupUtils {
         if (openpgp != null) {
             val ogPrefs = context.getSharedPreferences("mailchat_openpgp", Context.MODE_PRIVATE)
             val ogEditor = ogPrefs.edit()
-            val ogSecret = openpgp.optString("secretKey", "")
             val ogPublic = openpgp.optString("publicKey", "")
             val ogFp = openpgp.optString("fingerprint", "")
-            val ogPass = openpgp.optString("passphrase", "")
-            if (ogSecret.isNotBlank()) ogEditor.putString("openpgp_secret_key", ogSecret)
+            // Secret keys and passphrases are intentionally not restored from config backups.
             if (ogPublic.isNotBlank()) ogEditor.putString("openpgp_public_key", ogPublic)
             if (ogFp.isNotBlank()) ogEditor.putString("openpgp_fingerprint", ogFp)
-            if (ogPass.isNotBlank()) ogEditor.putString("openpgp_passphrase", ogPass)
             ogEditor.apply()
 
             // Per-account key pairs (one key pair per email account).
@@ -735,46 +738,4 @@ object ConfigBackupUtils {
         restoreSettings(context, json)
     }
 
-    /**
-     * Encrypts [inputFile] to [outputFile] using AES-GCM, streaming in chunks (so large files do
-     * not cause an OutOfMemoryError). The output format is: salt (16) + iv (12) + ciphertext + tag.
-     *
-     * NOTE: Android's default (Conscrypt/OpenSSL) GCM cipher buffers the entire payload in memory
-     * even when driven with update() in chunks, so we use BouncyCastle's GCMBlockCipher, which
-     * streams. The format is standard AES-GCM, so backups created by older versions still import.
-     */
-    private fun encryptFile(inputFile: File, outputFile: File, password: String) {
-        val salt = ByteArray(SALT_LENGTH).also { SecureRandom().nextBytes(it) }
-        val iv = ByteArray(IV_LENGTH).also { SecureRandom().nextBytes(it) }
-        val key = deriveKey(password, salt)
-        val gcm = GCMBlockCipher(AESEngine())
-        gcm.init(true, ParametersWithIV(KeyParameter(key.encoded), iv))
-        val buffer = ByteArray(8192)
-        val outBuf = ByteArray(buffer.size + 16)
-        outputFile.outputStream().buffered().use { out ->
-            out.write(salt)
-            out.write(iv)
-            inputFile.inputStream().use { input ->
-                while (true) {
-                    val read = input.read(buffer)
-                    if (read == -1) break
-                    if (read > 0) {
-                        val n = gcm.processBytes(buffer, 0, read, outBuf, 0)
-                        out.write(outBuf, 0, n)
-                    }
-                }
-            }
-            // Finalize: flushes the remaining ciphertext and appends the GCM authentication tag.
-            val finalLen = gcm.doFinal(outBuf, 0)
-            if (finalLen > 0) out.write(outBuf, 0, finalLen)
-            out.flush()
-        }
-    }
-
-    private fun deriveKey(password: String, salt: ByteArray): SecretKeySpec {
-        val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
-        val spec: KeySpec = PBEKeySpec(password.toCharArray(), salt, PBKDF2_ITERATIONS, KEY_LENGTH)
-        val keyBytes = factory.generateSecret(spec).encoded
-        return SecretKeySpec(keyBytes, "AES")
-    }
 }

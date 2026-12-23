@@ -66,7 +66,13 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.window.Dialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
@@ -133,6 +139,12 @@ import com.mailchat.ui.component.SpinningRefreshButton
 import com.mailchat.ui.viewmodel.ChatListViewModel
 import com.mailchat.util.EmailGrouping
 import com.mailchat.util.SettingsUtils
+import android.content.Context
+import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.core.content.ContextCompat
+import androidx.compose.material.icons.filled.BusinessCenter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -206,6 +218,42 @@ fun ChatListScreen(
     val permissionLauncher = rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()
     ) { }
+
+    // ---- Business-card scan (AI menu → "Scan business card") ----
+    // Source picker (camera / gallery), the two capture launchers, and the WRITE_CONTACTS
+    // permission request for the "create phone contact" option.
+    var showBusinessCardSourceDialog by remember { mutableStateOf(false) }
+    val businessCardCameraFile = remember {
+        java.io.File(context.cacheDir, "business_card/business_card_capture.jpg").apply { parentFile?.mkdirs() }
+    }
+    val businessCardCameraUri = remember {
+        androidx.core.content.FileProvider.getUriForFile(
+            context, "${context.packageName}.fileprovider", businessCardCameraFile
+        )
+    }
+    val businessCardCameraLauncher = rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.TakePicture()
+    ) { success: Boolean ->
+        if (success) {
+            val bmp = decodeScaledBitmap(businessCardCameraFile.absolutePath, 1600)
+            if (bmp != null) viewModel.scanBusinessCard(bmp)
+        }
+    }
+    val businessCardGalleryLauncher = rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        uri?.let { picked ->
+            val bmp = decodeScaledBitmapFromUri(context, picked, 1600)
+            if (bmp != null) viewModel.scanBusinessCard(bmp)
+        }
+    }
+    val writeContactsLauncher = rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { granted: Boolean ->
+        // On grant, create the contact; on denial the result dialog stays so the user can still
+        // choose "import to app only" or cancel.
+        if (granted) viewModel.createPhoneContactFromBusinessCard()
+    }
 
     // Persist the chat-list filter settings so they survive navigation / app restarts
     // (previously they were reset to defaults every time the screen was recreated).
@@ -444,6 +492,24 @@ fun ChatListScreen(
         uiState.createdChatId?.let { chatId ->
             onChatClick(chatId)
             viewModel.clearCreatedChatId()
+        }
+    }
+
+    // One-shot: after a business-card contact was created, open it in the system contacts app so
+    // the user can review/edit it. If no contacts app handles the URI, the contact still exists.
+    LaunchedEffect(uiState.contactUriToOpen) {
+        uiState.contactUriToOpen?.let { uriString ->
+            try {
+                val intent = android.content.Intent(
+                    android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse(uriString)
+                )
+                intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(intent)
+            } catch (e: Exception) {
+                com.mailchat.ai.AppLogger.log(context, "openContact: ${e.message}")
+            }
+            viewModel.clearContactUriToOpen()
         }
     }
 
@@ -963,6 +1029,14 @@ fun ChatListScreen(
                                         onClick = {
                                             showAiMenu = false
                                             viewModel.extractRealNamesForAll()
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.business_card_scan)) },
+                                        leadingIcon = { Icon(Icons.Default.BusinessCenter, contentDescription = null) },
+                                        onClick = {
+                                            showAiMenu = false
+                                            showBusinessCardSourceDialog = true
                                         }
                                     )
                                     DropdownMenuItem(
@@ -1500,6 +1574,162 @@ fun ChatListScreen(
                 TextButton(onClick = { showAiWarningDialog = false }) { Text(stringResource(R.string.cancel)) }
             }
         )
+    }
+
+    // ---- Business-card scan dialogs ----
+    if (showBusinessCardSourceDialog) {
+        AlertDialog(
+            onDismissRequest = { showBusinessCardSourceDialog = false },
+            title = { Text(stringResource(R.string.business_card_source_title)) },
+            text = {
+                Column {
+                    TextButton(onClick = {
+                        showBusinessCardSourceDialog = false
+                        businessCardCameraLauncher.launch(businessCardCameraUri)
+                    }) {
+                        Text(stringResource(R.string.business_card_camera))
+                    }
+                    TextButton(onClick = {
+                        showBusinessCardSourceDialog = false
+                        businessCardGalleryLauncher.launch("image/*")
+                    }) {
+                        Text(stringResource(R.string.business_card_gallery))
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showBusinessCardSourceDialog = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
+
+    if (uiState.isScanningBusinessCard) {
+        AlertDialog(
+            onDismissRequest = { },
+            confirmButton = { },
+            text = {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Text(stringResource(R.string.business_card_scanning))
+                }
+            }
+        )
+    }
+
+    uiState.businessCardScan?.let { scan ->
+        val data = scan.data
+        val hasAnyData = data.name.isNotBlank() || data.email.isNotBlank() ||
+            data.phone.isNotBlank() || data.company.isNotBlank() || data.title.isNotBlank() ||
+            data.address.isNotBlank() || data.website.isNotBlank()
+        val hasWriteContacts = ContextCompat.checkSelfPermission(
+            context, android.Manifest.permission.WRITE_CONTACTS
+        ) == PackageManager.PERMISSION_GRANTED
+        // Custom dialog (not AlertDialog): the action buttons are stacked vertically below the
+        // content, so all choices stay visible on narrow screens instead of sliding out of the
+        // button row.
+        Dialog(onDismissRequest = { viewModel.clearBusinessCardScan() }) {
+            Surface(
+                shape = MaterialTheme.shapes.extraLarge,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                tonalElevation = 6.dp,
+                modifier = Modifier.widthIn(min = 280.dp, max = 400.dp)
+            ) {
+                Column(modifier = Modifier.padding(24.dp)) {
+                    Text(
+                        text = stringResource(R.string.business_card_result_title),
+                        style = MaterialTheme.typography.headlineSmall
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    Column(
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        // Contact-photo preview: the cropped photo/logo of the card (or full card).
+                        scan.photo?.let { photo ->
+                            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                Image(
+                                    bitmap = photo.asImageBitmap(),
+                                    contentDescription = null,
+                                    modifier = Modifier
+                                        .size(88.dp)
+                                        .clip(CircleShape),
+                                    contentScale = ContentScale.Crop
+                                )
+                            }
+                            Spacer(Modifier.height(10.dp))
+                        }
+                        if (!hasAnyData) {
+                            Text(stringResource(R.string.business_card_no_data))
+                        } else {
+                            val fields = listOf(
+                                stringResource(R.string.business_card_name) to data.name,
+                                stringResource(R.string.business_card_email) to data.email,
+                                stringResource(R.string.business_card_phone) to data.phone,
+                                stringResource(R.string.business_card_company) to data.company,
+                                stringResource(R.string.business_card_title_label) to data.title,
+                                stringResource(R.string.business_card_address) to data.address,
+                                stringResource(R.string.business_card_website) to data.website
+                            )
+                            fields.forEach { (label, value) ->
+                                if (value.isNotBlank()) {
+                                    Text(
+                                        "$label: $value",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        modifier = Modifier.padding(vertical = 2.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(20.dp))
+                    // Option (b): create a phone contact in the system address book.
+                    if (hasAnyData) {
+                        Button(
+                            onClick = {
+                                if (hasWriteContacts) {
+                                    viewModel.createPhoneContactFromBusinessCard()
+                                } else {
+                                    writeContactsLauncher.launch(android.Manifest.permission.WRITE_CONTACTS)
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                        ) {
+                            Text(stringResource(R.string.business_card_create_contact))
+                        }
+                        Spacer(Modifier.height(8.dp))
+                    }
+                    // Option (a): import into the app only (needs an email address).
+                    if (data.email.isNotBlank()) {
+                        OutlinedButton(
+                            onClick = { viewModel.importBusinessCardToApp() },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                        ) {
+                            Text(stringResource(R.string.business_card_import_to_app))
+                        }
+                        Spacer(Modifier.height(8.dp))
+                    }
+                    TextButton(
+                        onClick = { viewModel.clearBusinessCardScan() },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                    ) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                }
+            }
+        }
     }
 
     if (showMergeSuggestionsDialog) {
@@ -2372,5 +2602,52 @@ private fun ComicNewButton(onClick: () -> Unit) {
             fontWeight = FontWeight.Black,
             fontSize = 12.sp
         )
+    }
+}
+
+/**
+ * Decodes the image at [path] downscaled so its longest side is at most [maxDim] pixels (via
+ * [BitmapFactory.Options.inSampleSize]), so a full-resolution camera photo does not blow up memory
+ * when it is sent to the on-device AI. Returns null when the file cannot be decoded.
+ */
+private fun decodeScaledBitmap(path: String, maxDim: Int): android.graphics.Bitmap? {
+    return try {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(path, bounds)
+        var sample = 1
+        val maxSide = maxOf(bounds.outWidth, bounds.outHeight)
+        while (maxSide > 0 && maxSide / sample > maxDim && sample < 32) sample *= 2
+        val opts = BitmapFactory.Options().apply { if (sample > 1) inSampleSize = sample }
+        BitmapFactory.decodeFile(path, opts)
+    } catch (_: Exception) {
+        null
+    }
+}
+
+/** Same as [decodeScaledBitmap] but for a content [uri] (gallery pick). The stream is read twice
+ *  (bounds pass + decode pass), matching the pattern used in DrawingScreen. */
+private fun decodeScaledBitmapFromUri(
+    context: Context,
+    uri: Uri,
+    maxDim: Int
+): android.graphics.Bitmap? {
+    return try {
+        var outWidth = 0
+        var outHeight = 0
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeStream(input, null, bounds)
+            outWidth = bounds.outWidth
+            outHeight = bounds.outHeight
+        }
+        var sample = 1
+        val maxSide = maxOf(outWidth, outHeight)
+        while (maxSide > 0 && maxSide / sample > maxDim && sample < 32) sample *= 2
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            val opts = BitmapFactory.Options().apply { if (sample > 1) inSampleSize = sample }
+            BitmapFactory.decodeStream(input, null, opts)
+        }
+    } catch (_: Exception) {
+        null
     }
 }

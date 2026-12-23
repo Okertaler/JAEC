@@ -373,9 +373,9 @@ abstract class MailchatDatabase : RoomDatabase() {
             }
         }
 
-        // Email authentication: the messages table gains authStatus — the compact result of the
-        // Authentication-Results / Received-SPF headers (e.g. "spf=pass;dkim=fail;dmarc=pass").
-        // Used to warn the user when a message could not be authenticated.
+        // Email authentication: the messages table gains authStatus. Values written by older
+        // versions contain message-supplied header results and are now treated as unverified;
+        // only an explicitly server-verified status can produce a positive badge.
         val MIGRATION_32_33 = object : Migration(32, 33) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE `messages` ADD COLUMN `authStatus` TEXT NOT NULL DEFAULT ''")
@@ -469,8 +469,9 @@ abstract class MailchatDatabase : RoomDatabase() {
                 Room.databaseBuilder(
                     context.applicationContext,
                     MailchatDatabase::class.java,
-                    "mailchat_database"
+                    SqlCipherDatabase.DATABASE_NAME
                 )
+                .openHelperFactory(SqlCipherDatabase.createOpenHelperFactory(context.applicationContext))
                 .addCallback(object : RoomDatabase.Callback() {
                     override fun onOpen(db: SupportSQLiteDatabase) {
                         super.onOpen(db)

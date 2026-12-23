@@ -17,6 +17,7 @@ import com.mailchat.MainActivity
 import com.mailchat.R
 import com.mailchat.data.database.MailchatDatabase
 import com.mailchat.data.model.EmailAccount
+import com.mailchat.util.InternalIntents
 import com.mailchat.util.Secrets
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -289,9 +290,12 @@ class ImapPushService : Service() {
     }
 
     private fun buildNotification(text: String): Notification {
-        val intent = Intent(this, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
+        val intent = InternalIntents.protect(
+            this,
+            Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+        )
         val pi = PendingIntent.getActivity(
             this, 0, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE

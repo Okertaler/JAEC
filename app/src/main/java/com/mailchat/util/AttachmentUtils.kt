@@ -14,16 +14,30 @@ object AttachmentUtils {
      */
     fun resolveFile(context: Context, attachment: Attachment): File? {
         val original = File(attachment.uri)
-        if (original.exists()) return original
+        if (isShareableFile(context, original)) return original
         val attDir = File(context.filesDir, "attachments")
         if (attDir.exists()) {
             val searchName = attachment.fileName.ifBlank { attachment.contentId }
             if (searchName.isNotBlank()) {
-                val found = attDir.listFiles()?.firstOrNull { it.name.endsWith(searchName) }
+                val found = attDir.listFiles()?.firstOrNull {
+                    it.name.endsWith(searchName) && isShareableFile(context, it)
+                }
                 if (found != null) return found
             }
         }
         return null
+    }
+
+    /** Only files below an explicitly shared FileProvider root may be granted to another app. */
+    fun isShareableFile(context: Context, file: File): Boolean {
+        val roots = listOf(
+            File(context.filesDir, "attachments"),
+            File(context.filesDir, "compose_attachments"),
+            File(context.cacheDir, "zip_extract"),
+            File(context.cacheDir, "camera"),
+            File(context.cacheDir, "business_card")
+        )
+        return roots.any { ZipSecurity.isWithin(it, file) }
     }
 
     fun openAttachment(context: Context, attachment: Attachment) {
@@ -92,6 +106,10 @@ object AttachmentUtils {
     /** Oeffnet eine lokale Datei: VIEW mit passendem MIME -> octet-stream -> Sharing-Auswahl. */
     fun openFile(context: Context, file: File, mime: String? = null) {
         try {
+            if (!isShareableFile(context, file)) {
+                android.util.Log.w("MailchatAttach", "Blocked file outside shared roots")
+                return
+            }
             val finalMime = mime ?: when {
                 file.name.endsWith(".zip", true) -> "application/zip"
                 file.name.endsWith(".pdf", true) -> "application/pdf"

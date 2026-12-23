@@ -14,17 +14,39 @@ object AppLogger {
     private var headerLine: String = ""
     private var headerWritten = false
 
-    /**
-     * Setzt die Kopfzeile (Version/Build-Info), die als ERSTE Zeile in den App-Log geschrieben
-     * wird, sobald der Log (neu) angelegt wird — beim App-Start oder nach dem täglichen Löschen.
-     */
+    private val emailAddress = Regex("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+")
+    private val coordinates = Regex("(-?\\d{1,3}\\.\\d{4,})\\s*[,/]\\s*(-?\\d{1,3}\\.\\d{4,})")
+    private val secretLine = Regex(
+        "(?i)\\b(api[_-]?key|authorization|password|passphrase|pin|secret|token)\\s*[:=].*$"
+    )
+    private val bearerValue = Regex("(?i)\\bbearer\\s+[^\\s]+")
+    private val sensitiveLine = Regex(
+        "(?i)\\b(subject|body|raw|preview|result|text|messageid|msgid|mid|path|uri|url|to|from|sender|recipient|file|filename|partfilename|fn|cid|contentid|name|label|folder|msg|account|email|id)\\s*[:=].*$"
+    )
+
+    /** Removes common sensitive values while preserving line boundaries for log viewing. */
+    fun sanitizeForLog(message: String): String =
+        message.split('\n').joinToString("\n") { sanitizeLine(it) }
+
+    private fun sanitizeLine(line: String): String {
+        var value = line.map { char ->
+            if (char.isISOControl() || char == '\u2028' || char == '\u2029') ' ' else char
+        }.joinToString("")
+        value = secretLine.replace(value) { "${it.groupValues[1]}=[redacted]" }
+        value = bearerValue.replace(value, "Bearer [redacted]")
+        value = sensitiveLine.replace(value) { "${it.groupValues[1]}=[redacted]" }
+        value = emailAddress.replace(value, "[redacted-email]")
+        value = coordinates.replace(value, "[redacted-coordinates]")
+        return value.take(1_000)
+    }
+
+    /** Setzt die Kopfzeile (Version/Build-Info) in die Logdatei. */
     fun init(context: Context, versionLine: String) {
         headerLine = versionLine
         headerWritten = false
         ensureHeader(context)
     }
 
-    /** Schreibt die Kopfzeile, falls die Logdatei leer/neu ist. Günstig: Boolean-Check im Normalfall. */
     private fun ensureHeader(context: Context) {
         if (headerWritten || headerLine.isEmpty()) return
         try {
@@ -34,12 +56,10 @@ object AppLogger {
             if (!file.exists() || file.length() == 0L) {
                 file.appendText("[${format.format(Date())}] $headerLine\n")
             } else {
-                // Log enthält schon Inhalte (z.B. von einem älteren Build am selben Tag):
-                // fehlt die Kopfzeile, wird sie vorangestellt, damit die ERSTE Zeile den
-                // Build identifiziert.
                 val lines = file.readLines()
                 if (lines.none { it.contains(headerLine) }) {
-                    file.writeText("[${format.format(Date())}] $headerLine\n" + lines.joinToString("\n") + "\n")
+                    val safeLines = sanitizeForLog(lines.joinToString("\n"))
+                    file.writeText("[${format.format(Date())}] $headerLine\n" + safeLines + "\n")
                 }
             }
             headerWritten = true
@@ -56,19 +76,17 @@ object AppLogger {
             if (today != lastClearedDay) {
                 lastClearedDay = today
                 if (file.exists()) file.delete()
-                // Neuer Tag → Log wurde gelöscht, Kopfzeile gleich wieder schreiben.
                 headerWritten = false
             }
             ensureHeader(context)
             val timestamp = format.format(Date())
-            file.appendText("[$timestamp] $message\n")
-            // Trim only when the file grew past a size threshold. The cheap length() check keeps
-            // the common path O(1); reading the WHOLE file on every log call (the old behaviour)
-            // was O(n) per line and a significant CPU drain when logging frequently (e.g. the
-            // IMAP IDLE loop logging on every wake).
+            // A log entry is one line: prevent log injection and bound attacker-controlled input.
+            val safeMessage = sanitizeLine(message).replace('\n', ' ').replace('\r', ' ')
+            file.appendText("[$timestamp] $safeMessage\n")
             if (file.length() > MAX_LOG_BYTES) {
                 val lines = file.readLines()
-                file.writeText(lines.takeLast(500).joinToString("\n"))
+                val safeLines = sanitizeForLog(lines.takeLast(500).joinToString("\n"))
+                file.writeText(safeLines)
             }
         } catch (_: Exception) {
         }
@@ -77,7 +95,7 @@ object AppLogger {
     fun getLog(context: Context): String {
         return try {
             val file = File(context.filesDir, "logs/app_log.txt")
-            if (file.exists()) file.readText() else "(empty)"
+            if (file.exists()) sanitizeForLog(file.readText()) else "(empty)"
         } catch (_: Exception) {
             "(error reading log)"
         }
@@ -86,7 +104,15 @@ object AppLogger {
     fun getLogFile(context: Context): File? {
         return try {
             val file = File(context.filesDir, "logs/app_log.txt")
-            if (file.exists() && file.length() > 0) file else null
+            if (file.exists() && file.length() > 0) {
+                // Also clean logs written by older versions before they can be exported.
+                val original = file.readText()
+                val sanitized = sanitizeForLog(original)
+                if (sanitized != original) file.writeText(sanitized)
+                file
+            } else {
+                null
+            }
         } catch (_: Exception) {
             null
         }
@@ -99,6 +125,5 @@ object AppLogger {
         }
     }
 
-    /** Trim the log once it grows past this size (keeps the last 500 lines). */
     private const val MAX_LOG_BYTES = 200 * 1024L
 }

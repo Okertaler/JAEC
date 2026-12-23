@@ -374,6 +374,40 @@ fun ChatDetailScreen(
     // Set when the spam category dialog was opened from the "full email" detail view; the dialog
     // then applies to that single message (and, for phishing/ham, to the whole sender).
     var spamDialogSingleMessage by remember { mutableStateOf<Message?>(null) }
+
+    // Shared entry point for forwarding a poll/appointment from the selection menu and from
+    // the full email detail view. The destination picker and editor are the same in both flows.
+    val startForwardPoll: (Message) -> Unit = { msg ->
+        showMessageEditSheet = false
+        scope.launch {
+            val data = viewModel.resolveForwardPoll(msg)
+            if (data != null) {
+                // The detail view is replaced by the destination picker/editor. Keeping it open
+                // would also leave the full compose overlay in a misleading state.
+                selectedMessage = null
+                forwardResultsText = data.resultsText
+                if (data.poll.appointmentMode) {
+                    appointmentEditorInitial = AppointmentInitial(
+                        title = data.poll.title,
+                        question = data.poll.question,
+                        startDate = data.poll.startDate,
+                        startTime = data.poll.startTime,
+                        endDate = data.poll.endDate,
+                        endTime = data.poll.endTime,
+                        allDay = data.poll.allDay,
+                        location = data.poll.location
+                    )
+                    apptTargetChat = null
+                    showApptChatPicker = true
+                } else {
+                    forwardPollInitial = data.poll
+                    pollTargetChat = null
+                    showApptChatPicker = true
+                }
+            }
+        }
+    }
+
     val chatSubjects = remember(uiState.messages) {
         val subjects = uiState.messages.map { it.subject }.filter { it.isNotBlank() }.toSet()
         (listOf("MailChat für Dich", "Sprachnachricht für Dich") + subjects.toList()).distinct()
@@ -544,7 +578,7 @@ fun ChatDetailScreen(
         ActivityResultContracts.TakePicture()
     ) { success: Boolean ->
         if (success) {
-            val file = java.io.File(context.cacheDir, "camera_capture.jpg")
+            val file = java.io.File(context.cacheDir, "camera/camera_capture.jpg").apply { parentFile?.mkdirs() }
             if (file.exists()) {
                 val compressed = compressImage(file, 800)
                 if (compressed != null) {
@@ -553,7 +587,9 @@ fun ChatDetailScreen(
             }
         }
     }
-    val cameraFile = remember { java.io.File(context.cacheDir, "camera_capture.jpg") }
+    val cameraFile = remember {
+        java.io.File(context.cacheDir, "camera/camera_capture.jpg").apply { parentFile?.mkdirs() }
+    }
     val cameraUri = remember {
         androidx.core.content.FileProvider.getUriForFile(
             context, "${context.packageName}.fileprovider", cameraFile
@@ -970,33 +1006,7 @@ fun ChatDetailScreen(
                                         enabled = singleMsgIsPoll,
                                         onClick = {
                                             val msg = singleMsg ?: return@DropdownMenuItem
-                                            showMessageEditSheet = false
-                                            scope.launch {
-                                                val data = viewModel.resolveForwardPoll(msg)
-                                                if (data != null) {
-                                                    forwardResultsText = data.resultsText
-                                                    if (data.poll.appointmentMode) {
-                                                        appointmentEditorInitial = AppointmentInitial(
-                                                            title = data.poll.title,
-                                                            question = data.poll.question,
-                                                            startDate = data.poll.startDate,
-                                                            startTime = data.poll.startTime,
-                                                            endDate = data.poll.endDate,
-                                                            endTime = data.poll.endTime,
-                                                            allDay = data.poll.allDay,
-                                                            location = data.poll.location
-                                                        )
-                                                        apptTargetChat = null
-                                                        // Pick the destination address (Zieladresse) first.
-                                                        showApptChatPicker = true
-                                                    } else {
-                                                        forwardPollInitial = data.poll
-                                                        pollTargetChat = null
-                                                        // Pick the destination address (Zieladresse) first.
-                                                        showApptChatPicker = true
-                                                    }
-                                                }
-                                            }
+                                            startForwardPoll(msg)
                                         }
                                     )
                                     DropdownMenuItem(
@@ -2614,7 +2624,8 @@ fun ChatDetailScreen(
         if (msg.signatureStatus.isNotBlank()) {
             tags.add(
                 when (msg.signatureStatus) {
-                    "VERIFIED" -> stringResource(R.string.sig_verified)
+                    "TRUSTED" -> stringResource(R.string.sig_verified)
+                    "VERIFIED", "UNVERIFIED" -> stringResource(R.string.sig_unverified)
                     "INVALID" -> stringResource(R.string.sig_invalid)
                     "NOT_SIGNED" -> stringResource(R.string.sig_not_signed)
                     else -> stringResource(R.string.sig_no_key)
@@ -2624,18 +2635,21 @@ fun ChatDetailScreen(
         if (!msg.isStickyNote && msg.summary.isNotBlank()) tags.add("AI")
         if (msg.customTag.isNotBlank()) tags.add(msg.customTag)
         if (msg.isStickyNote) tags.add(stringResource(R.string.sticky_note_not_sent))
-        // Authentication status: "Authentifiziert" when at least one mechanism (SPF/DKIM/DMARC)
-        // passed, "Nicht authentifiziert" when info is available but nothing passed,
-        // "Unbekannt" when no authentication headers were present at all.
+        // Authentication status: message-supplied headers are never a trust decision. Only an
+        // explicitly server-verified status can show "Authenticated" or a failure; everything
+        // else is shown as "Not verified" (including legacy database rows).
         val (authLabel, authColor) = when {
             msg.authStatus.isBlank() ->
                 stringResource(R.string.auth_unknown) to MaterialTheme.colorScheme.onSurfaceVariant
-            com.mailchat.util.EmailAuth.hasFailure(msg.authStatus) ->
+            com.mailchat.util.EmailAuth.isServerVerified(msg.authStatus) &&
+                com.mailchat.util.EmailAuth.hasFailure(msg.authStatus) ->
                 stringResource(R.string.auth_failed) to Color(0xFFD32F2F)
             com.mailchat.util.EmailAuth.isUnauthenticated(msg.authStatus) ->
                 stringResource(R.string.auth_unverified) to Color(0xFFF9A825)
-            else ->
+            com.mailchat.util.EmailAuth.isServerVerified(msg.authStatus) ->
                 stringResource(R.string.auth_verified) to Color(0xFF4CAF50)
+            else ->
+                stringResource(R.string.auth_unverified) to Color(0xFFF9A825)
         }
         // Recipient: for incoming mail the user's own address, for outgoing mail the chat
         // participant (a group chat shows the group's address list).
@@ -3478,6 +3492,7 @@ fun ChatDetailScreen(
                 viewModel.onSubjectChange(fwdSubject)
                 selectedMessage = null
             },
+            onForwardPoll = startForwardPoll,
             isSpamNow = liveMessage.isSpam,
             spamCategory = liveMessage.spamCategory,
             onShowSpamCategory = {
@@ -4917,9 +4932,9 @@ private fun CompressPasswordDialog(
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
-                    label = { Text(stringResource(R.string.password_optional)) },
+                    label = { Text(stringResource(R.string.password)) },
                     supportingText = {
-                        if (password.isNotEmpty() && password.length < 12) {
+                        if (password.length < 12) {
                             Text(stringResource(R.string.password_min_length), color = MaterialTheme.colorScheme.error)
                         }
                     },
@@ -4956,7 +4971,7 @@ private fun CompressPasswordDialog(
         confirmButton = {
             TextButton(
                 onClick = { onConfirm(password) },
-                enabled = password.isEmpty() || (password.length >= 12 && passwordConfirm == password)
+                enabled = password.length >= 12 && passwordConfirm == password
             ) {
                 Text(stringResource(R.string.ok))
             }
@@ -7068,6 +7083,7 @@ private fun FullEmailView(
     onReply: (Message) -> Unit,
     onReplyAll: (Message) -> Unit,
     onForward: (Message) -> Unit,
+    onForwardPoll: (Message) -> Unit,
     isSpamNow: Boolean,
     spamCategory: String = "",
     onShowSpamCategory: () -> Unit,
@@ -7149,7 +7165,7 @@ private fun FullEmailView(
             )
             if (ok) data.event else null
         } catch (e: Exception) {
-            com.mailchat.ai.AppLogger.log(context, "ICS read/parse FEHLER: ${e.javaClass.simpleName}: ${e.message}")
+            com.mailchat.ai.AppLogger.log(context, "ICS read/parse failed: ${e.javaClass.simpleName}")
             null
         }
     }
@@ -7285,12 +7301,8 @@ private fun FullEmailView(
                     kotlinx.coroutines.CoroutineExceptionHandler { _, e ->
                         // Safety net: any throwable escaping renderEncryptAndSave (e.g. an Error
                         // from OpenPDF) is logged instead of crashing the app.
-                        val trace = android.util.Log.getStackTraceString(e)
-                        com.mailchat.ai.AppLogger.log(
-                            context,
-                            "PDF export uncaught: ${e.javaClass.name}: ${e.message}\n$trace"
-                        )
-                        android.util.Log.e("PdfExport", "PDF export uncaught", e)
+                        com.mailchat.ai.AppLogger.log(context, "PDF export uncaught: ${e.javaClass.simpleName}")
+                        android.util.Log.e("PdfExport", "PDF export uncaught: ${e.javaClass.simpleName}")
                         pdfExporting = false
                     }
             )
@@ -7546,6 +7558,16 @@ private fun FullEmailView(
                                     context.startActivity(android.content.Intent.createChooser(intent, shareLabel))
                                 }
                             )
+                            if (isPoll) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.forward_poll)) },
+                                    leadingIcon = { Icon(Icons.Default.Poll, null) },
+                                    onClick = {
+                                        showEmailEditMenu = false
+                                        onForwardPoll(message)
+                                    }
+                                )
+                            }
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.save_as_pdf)) },
                                 leadingIcon = { Icon(Icons.Default.PictureAsPdf, null) },
@@ -7600,7 +7622,7 @@ private fun FullEmailView(
                                     // header (From/To/Date/Subject) contains the email's received
                                     // date, which must not be extracted as an appointment.
                                     val textToUse = stripEmailHeader(rawText)
-                                    com.mailchat.ai.AppLogger.log(context, "Termin: textLen=${textToUse.length} selected=$useSelection preview=${textToUse.take(100)}")
+                                    com.mailchat.ai.AppLogger.log(context, "Termin: textLen=${textToUse.length} selected=$useSelection")
                                     val initOk = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                                         com.mailchat.util.AiEngine.configureAndInitialize(context)
                                     }
@@ -7612,7 +7634,7 @@ private fun FullEmailView(
                                     val aiResults = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                                         com.mailchat.ai.GeminiService.extractAppointments(textToUse)
                                     }
-                                    com.mailchat.ai.AppLogger.log(context, "Termin: AI results=$aiResults")
+                                    com.mailchat.ai.AppLogger.log(context, "Termin: AI extraction completed (${aiResults.size} results)")
                                     when {
                                         aiResults.isEmpty() -> {
                                             com.mailchat.ai.AppLogger.log(context, "Termin: AI could not extract appointment")
@@ -8443,7 +8465,7 @@ private fun ReplyAllIcon(
 
 private fun shareAttachmentFile(context: android.content.Context, file: File, mimeType: String) {
     try {
-        if (!file.exists()) return
+        if (!file.exists() || !com.mailchat.util.AttachmentUtils.isShareableFile(context, file)) return
         val uri = androidx.core.content.FileProvider.getUriForFile(
             context,
             "${context.packageName}.fileprovider",

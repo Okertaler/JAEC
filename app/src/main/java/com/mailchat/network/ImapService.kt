@@ -62,6 +62,11 @@ class ImapService @Inject constructor(
         get() = Properties().apply {
             put("mail.store.protocol", "imaps")
             put("mail.imaps.ssl.enable", "true")
+            // JavaMail does not verify the server identity by default. Keep TLS 1.2 as the
+            // minimum protocol and let the platform trust store validate the certificate.
+            put("mail.imaps.ssl.checkserveridentity", "true")
+            put("mail.imaps.ssl.protocols", TlsSecurity.javaMailProtocols())
+            put("mail.imaps.socketFactory.fallback", "false")
             put("mail.imaps.connectiontimeout", "15000")
             put("mail.imaps.timeout", "30000")
             put("mail.imaps.writetimeout", "30000")
@@ -561,7 +566,7 @@ class ImapService @Inject constructor(
                 if (newFound.size == 1) {
                     folder.getMessage(newFound[0].messageNumber).setFlags(originalFlags, true)
                 }
-                com.mailchat.ai.AppLogger.log(context, "Write-back: decrypted copy saved in $label")
+                com.mailchat.ai.AppLogger.log(context, "Write-back: decrypted copy saved")
                 true
             } finally {
                 folder.close(false)
@@ -925,22 +930,23 @@ class ImapService @Inject constructor(
             var bodyFull = extractTextBody(sourceMail)
             // Signature status of the incoming message ("" = not checked / not encrypted).
             var signatureStatus = ""
-            // Sender's public key (local peer first, then keys.openpgp.org with short timeouts
-            // so a slow network never blocks the fetch). Looked up once, shared by the subject
-            // and the body decryption.
+            // Only a locally stored peer key can establish signature trust. A keyserver key may
+            // still be used to decrypt a subject, but never turns a signature into TRUSTED.
             var senderPubKeyCache: String? = null
             fun senderKey(): String? {
                 if (senderPubKeyCache == null) {
-                    senderPubKeyCache = com.mailchat.crypto.OpenPgpKeyService.getPeer(context, fromAddress)?.publicKeyArmored
-                        ?: com.mailchat.crypto.OpenPgpKeyService.fetchKeyByEmail(fromAddress, 5000, 8000)
+                    senderPubKeyCache = com.mailchat.crypto.OpenPgpKeyService
+                        .getPeer(context, fromAddress)?.publicKeyArmored
                 }
                 return senderPubKeyCache
             }
+            fun senderKeyForSubject(): String? = senderKey()
+                ?: com.mailchat.crypto.OpenPgpKeyService.fetchKeyByEmail(fromAddress, 5000, 8000)
             // Decrypt an encrypted subject ("ENC:...") so the chat shows the plaintext subject.
             if (isIncoming && subject.startsWith(com.mailchat.crypto.OpenPgpKeyService.SUBJECT_ENC_PREFIX)
                 && com.mailchat.crypto.OpenPgpKeyService.hasIdentity(context)
             ) {
-                val decryptedSubject = com.mailchat.crypto.OpenPgpKeyService.decryptSubject(context, subject, senderKey())
+                val decryptedSubject = com.mailchat.crypto.OpenPgpKeyService.decryptSubject(context, subject, senderKeyForSubject())
                 if (decryptedSubject != null) subject = decryptedSubject
             }
             // Decrypt incoming OpenPGP-encrypted bodies (inline armored PGP, not PGP/MIME) with
@@ -951,7 +957,12 @@ class ImapService @Inject constructor(
                 && com.mailchat.crypto.OpenPgpKeyService.hasIdentity(context)
             ) {
                 try {
-                    val result = com.mailchat.crypto.OpenPgpKeyService.decryptAndVerify(context, bodyFull, senderKey())
+                    val result = com.mailchat.crypto.OpenPgpKeyService.decryptAndVerify(
+                        context,
+                        bodyFull,
+                        senderKey(),
+                        fromAddress
+                    )
                     bodyFull = result.plaintext
                     signatureStatus = result.signatureStatus.name
                     com.mailchat.ai.AppLogger.log(
@@ -968,7 +979,7 @@ class ImapService @Inject constructor(
                 // block stripped) so the chat shows clean plaintext instead of the armor block.
                 try {
                     val result = com.mailchat.crypto.OpenPgpKeyService
-                        .verifyCleartextSignature(bodyFull, senderKey())
+                        .verifyCleartextSignature(context, bodyFull, senderKey(), fromAddress)
                     signatureStatus = result.signatureStatus.name
                     bodyFull = result.plaintext
                     com.mailchat.ai.AppLogger.log(
@@ -1074,8 +1085,9 @@ class ImapService @Inject constructor(
             val cc = parseAddressListHeader(mail, "Cc")
             val bcc = parseAddressListHeader(mail, "Bcc")
 
-            // Email authentication (SPF/DKIM/DMARC) from the server-written headers. Only
-            // meaningful for incoming mail; "" = unknown (no warning shown in the UI).
+            // Authentication-Results/Received-SPF are message-supplied and untrusted. EmailAuth
+            // marks their presence as "unverified"; only a trusted server integration may create
+            // a positive status. "" = unknown/outgoing mail.
             val authStatus = if (isIncoming) com.mailchat.util.EmailAuth.parse(mail) else ""
 
             val message = Message(
@@ -1309,10 +1321,10 @@ class ImapService @Inject constructor(
             }
 
             if (contentId.isNotBlank()) {
-                com.mailchat.ai.AppLogger.log(context, "CID image saved: $contentId -> ${finalFile.name} (${finalFile.length()} bytes)")
+                com.mailchat.ai.AppLogger.log(context, "CID image saved (${finalFile.length()} bytes)")
             }
             if (isPgpContent || isEncryptedExt) {
-                com.mailchat.ai.AppLogger.log(context, "Encrypted attachment processed: $fileName (${finalFile.length()} bytes) pgp=$isPgpContent")
+                com.mailchat.ai.AppLogger.log(context, "Encrypted attachment processed (${finalFile.length()} bytes) pgp=$isPgpContent")
             }
 
             Attachment(

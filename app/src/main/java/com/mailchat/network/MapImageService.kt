@@ -127,7 +127,7 @@ class MapImageService @Inject constructor(
             val conn = url.openConnection() as HttpURLConnection
             conn.connectTimeout = 8000
             conn.readTimeout = 8000
-            conn.instanceFollowRedirects = true
+            conn.instanceFollowRedirects = false
             conn.setRequestProperty(
                 "User-Agent",
                 "MailChat/2.8 (personal use, auto-reply map; contact: florescu@web.de)"

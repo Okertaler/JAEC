@@ -2,5 +2,7 @@
 <paths>
     <files-path name="attachments" path="attachments/" />
     <files-path name="compose_attachments" path="compose_attachments/" />
-    <cache-path name="cache" path="/" />
+    <cache-path name="zip_extract" path="zip_extract/" />
+    <cache-path name="camera" path="camera/" />
+    <cache-path name="business_card" path="business_card/" />
 </paths>

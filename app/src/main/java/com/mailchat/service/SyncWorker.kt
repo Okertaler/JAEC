@@ -121,7 +121,7 @@ class SyncWorker @AssistedInject constructor(
                         msg.copy(bodyFull = fetched.message.bodyFull, body = fetched.message.body)
                     )
                     messageRepository.deleteEmbeddingForMessage(msg.id)
-                    com.mailchat.ai.AppLogger.log(applicationContext, "CID repair OK: ${msg.subject}")
+                    com.mailchat.ai.AppLogger.log(applicationContext, "CID repair completed")
                 } catch (e: Exception) {
                     android.util.Log.w("MailchatSync", "cid repair failed for ${msg.messageId}", e)
                 }

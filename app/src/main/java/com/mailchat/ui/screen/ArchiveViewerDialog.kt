@@ -35,12 +35,14 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.mailchat.R
 import com.mailchat.util.AttachmentUtils
+import com.mailchat.util.ZipSecurity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.lingala.zip4j.ZipFile
 import net.lingala.zip4j.model.FileHeader
 import java.io.File
+import java.util.UUID
 
 @Composable
 fun ArchiveViewerDialog(
@@ -58,7 +60,11 @@ fun ArchiveViewerDialog(
     LaunchedEffect(file) {
         entries = withContext(Dispatchers.IO) {
             try {
-                ZipFile(file).fileHeaders.filter { !it.isDirectory }
+                val headers = ZipFile(file).fileHeaders
+                if (headers.size > ZipSecurity.MAX_ENTRIES) {
+                    throw SecurityException("Too many ZIP entries")
+                }
+                headers.filter { !it.isDirectory }
             } catch (_: Exception) {
                 loadError = true
                 null
@@ -187,15 +193,22 @@ private fun extractEntry(
     header: FileHeader,
     password: String
 ): File? {
+    if (header.uncompressedSize > ZipSecurity.MAX_ENTRY_BYTES) return null
+    val destDir = File(cacheDir, "zip_extract/${UUID.randomUUID()}").canonicalFile
     return try {
-        val destDir = File(cacheDir, "zip_extract/${System.currentTimeMillis()}")
-        destDir.mkdirs()
+        if (!destDir.mkdirs() && !destDir.isDirectory) return null
         val zipFile = ZipFile(zipPath)
         if (password.isNotBlank()) zipFile.setPassword(password.toCharArray())
-        val safeName = header.fileName.replace("..", "_").trimStart('/', '\\').replace(Regex("[/\\\\]"), "_")
+        val safeName = ZipSecurity.safeFileName(header.fileName)
         zipFile.extractFile(header, destDir.absolutePath, safeName)
-        File(destDir, safeName).takeIf { it.exists() }
+        val extracted = File(destDir, safeName).canonicalFile
+        if (extracted.parentFile != destDir || extracted.length() > ZipSecurity.MAX_ENTRY_BYTES) {
+            destDir.deleteRecursively()
+            return null
+        }
+        extracted.takeIf { it.isFile }
     } catch (_: Exception) {
+        destDir.deleteRecursively()
         null
     }
 }

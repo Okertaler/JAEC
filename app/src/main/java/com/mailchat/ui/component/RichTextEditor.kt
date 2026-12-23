@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -59,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.mailchat.R
 import com.mailchat.network.SmtpService
+import com.mailchat.util.HtmlSanitizer
 import com.mailchat.util.SpellCheckEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -238,15 +240,18 @@ fun RichTextEditor(
                     // The last change came from the user typing — swallow it so we never push
                     // content back into the WebView (which would reset the caret / flicker).
                     bridge.isUserEdit = false
-                } else if (initialHtml != bridge.lastReported) {
-                    // External change (AI suggestion applied, draft restored, forward prep) —
-                    // push it in, preserving the caret so it does not jump to the start.
-                    bridge.lastReported = initialHtml
-                    val isHtml = SmtpService.looksLikeHtml(initialHtml)
-                    wv.evaluateJavascript(
-                        "setContent(${JSONObject.quote(initialHtml)}, $isHtml);",
-                        null
-                    )
+                } else {
+                    val safeHtml = HtmlSanitizer.sanitizeEditorHtml(initialHtml)
+                    if (safeHtml != bridge.lastReported) {
+                        // External change (AI suggestion applied, draft restored, forward prep) —
+                        // push only sanitized HTML, preserving the caret.
+                        bridge.lastReported = safeHtml
+                        val isHtml = SmtpService.looksLikeHtml(safeHtml)
+                        wv.evaluateJavascript(
+                            "setContent(${JSONObject.quote(safeHtml)}, $isHtml);",
+                            null
+                        )
+                    }
                 }
             },
             modifier = Modifier
@@ -451,7 +456,8 @@ private class HtmlBridge {
 
     @JavascriptInterface
     fun onHtmlChanged(html: String) {
-        Handler(Looper.getMainLooper()).post { onChange?.invoke(html) }
+        val safeHtml = HtmlSanitizer.sanitizeEditorHtml(html)
+        Handler(Looper.getMainLooper()).post { onChange?.invoke(safeHtml) }
     }
 
     @JavascriptInterface
@@ -487,6 +493,12 @@ private fun createEditorWebView(
     settings.javaScriptEnabled = true
     settings.domStorageEnabled = true
     settings.allowFileAccess = false
+    settings.allowContentAccess = false
+    settings.allowFileAccessFromFileURLs = false
+    settings.allowUniversalAccessFromFileURLs = false
+    setWebViewClient(object : WebViewClient() {
+        override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean = true
+    })
     setBackgroundColor(android.graphics.Color.TRANSPARENT)
     isHorizontalScrollBarEnabled = false
     isVerticalScrollBarEnabled = false
@@ -502,12 +514,14 @@ private fun createEditorWebView(
 }
 
 private fun buildEditorHtml(initialContent: String, placeholder: String, darkTheme: Boolean, spellCheck: Boolean, addWordLabel: String): String {
+    val safeContent = HtmlSanitizer.sanitizeEditorHtml(initialContent)
+    val safePlaceholder = HtmlSanitizer.escapeHtml(placeholder)
     val textColor = if (darkTheme) "#e0e0e0" else "#222222"
     val placeholderColor = if (darkTheme) "#888888" else "#999999"
-    val contentJs = if (SmtpService.looksLikeHtml(initialContent)) {
-        "document.getElementById('editor').innerHTML = ${JSONObject.quote(initialContent)};"
+    val contentJs = if (SmtpService.looksLikeHtml(safeContent)) {
+        "document.getElementById('editor').innerHTML = ${JSONObject.quote(safeContent)};"
     } else {
-        "document.getElementById('editor').textContent = ${JSONObject.quote(initialContent)};"
+        "document.getElementById('editor').textContent = ${JSONObject.quote(safeContent)};"
     }
     return """
         <!DOCTYPE html>
@@ -524,7 +538,7 @@ private fun buildEditorHtml(initialContent: String, placeholder: String, darkThe
         </style>
         </head>
         <body>
-        <div id="editor" contenteditable="true" data-placeholder="${placeholder.replace("\"", "&quot;")}"></div>
+        <div id="editor" contenteditable="true" data-placeholder="$safePlaceholder"></div>
         <script>
             var lastNotified = '';
             // Lokalisiertes Label für den "Zum Wörterbuch hinzufügen"-Eintrag im Vorschlags-Popup

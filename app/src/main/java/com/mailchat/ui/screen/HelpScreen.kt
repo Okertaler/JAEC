@@ -216,6 +216,19 @@ fun HelpScreen(
                 )
             )
 
+            HelpSection(
+                title = stringResource(R.string.secure_group_directory),
+                text = stringResource(R.string.help_secure_directory_text)
+            )
+            HelpSection(
+                title = stringResource(R.string.secure_peers_title),
+                text = stringResource(R.string.help_secure_contacts_text)
+            )
+            HelpSection(
+                title = stringResource(R.string.help_security_title),
+                text = stringResource(R.string.help_security_text)
+            )
+
             // ── AI ─────────────────────────────────────────────────────────
             HelpCategory(stringResource(R.string.help_category_ai))
             HelpSection(
@@ -257,6 +270,10 @@ fun HelpScreen(
             HelpSection(
                 title = stringResource(R.string.help_ai_image_block_title),
                 text = stringResource(R.string.help_ai_image_block_text)
+            )
+            HelpSection(
+                title = stringResource(R.string.help_business_card_title),
+                text = stringResource(R.string.help_business_card_text)
             )
             HelpSection(
                 title = stringResource(R.string.help_ai_summarize_menu_title),
@@ -339,6 +356,10 @@ fun HelpScreen(
             HelpSection(
                 title = stringResource(R.string.help_language_title),
                 text = stringResource(R.string.help_language_text)
+            )
+            HelpSection(
+                title = stringResource(R.string.help_backup_title),
+                text = stringResource(R.string.help_backup_text)
             )
             HelpSection(
                 title = stringResource(R.string.help_dark_mode_title),

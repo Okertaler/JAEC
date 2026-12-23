@@ -5,8 +5,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
 
 object OpenAiService {
 
@@ -20,74 +18,29 @@ object OpenAiService {
         logContext?.let { AppLogger.log(it, msg) }
     }
 
-    suspend fun chat(endpoint: String, apiKey: String, model: String, prompt: String, systemPrompt: String = ""): String =
-        withContext(Dispatchers.IO) {
-            try {
-                val trimmedModel = model.trim()
-                val trimmedEndpoint = endpoint.trim().trimEnd('/')
-                val trimmedKey = apiKey.trim()
-                val url = URL(trimmedEndpoint + "/chat/completions")
-                log("Request: $url model=$trimmedModel")
-                val connection = url.openConnection() as HttpURLConnection
-                connection.requestMethod = "POST"
-                connection.connectTimeout = 60000
-                connection.readTimeout = 180000
-                connection.setRequestProperty("Content-Type", "application/json")
-                if (trimmedKey.isNotBlank()) {
-                    connection.setRequestProperty("Authorization", "Bearer $trimmedKey")
-                }
-                connection.doOutput = true
-
-                val messages = JSONArray()
-                if (systemPrompt.isNotBlank()) {
-                    messages.put(JSONObject().put("role", "system").put("content", systemPrompt))
-                }
-                messages.put(JSONObject().put("role", "user").put("content", prompt))
-
-                val body = JSONObject()
-                    .put("model", trimmedModel)
-                    .put("messages", messages)
-                    .put("max_tokens", 2048)
-                    .put("temperature", 0.7)
-                    .toString()
-
-                connection.outputStream.use { it.write(body.toByteArray()) }
-
-                val responseCode = connection.responseCode
-                log("Response code: $responseCode")
-                if (responseCode != 200) {
-                    val errorStream = if (responseCode >= 400) connection.errorStream else connection.inputStream
-                    val errorMsg = errorStream?.bufferedReader()?.use { it.readText() } ?: "HTTP $responseCode"
-                    log("ERROR: $errorMsg")
-                    throw Exception(errorMsg.take(200))
-                }
-
-                val response = connection.inputStream.bufferedReader().use { it.readText() }
-                connection.disconnect()
-                log("Raw response (first 500): '${response.take(500)}'")
-
-                val json = JSONObject(response)
-                val choices = json.getJSONArray("choices")
-                if (choices.length() == 0) {
-                    log("WARNING: empty choices array")
-                    return@withContext ""
-                }
-                val result = choices.getJSONObject(0)
-                    .getJSONObject("message")
-                    .getString("content")
-                    .trim()
-                log("Result (first 80): '${result.take(80)}'")
-                result
-            } catch (e: Exception) {
-                log("FAILED: ${e.message}")
-                throw e
-            }
+    suspend fun chat(
+        endpoint: String,
+        apiKey: String,
+        model: String,
+        prompt: String,
+        systemPrompt: String = "",
+        allowLocalHttp: Boolean = false
+    ): String = withContext(Dispatchers.IO) {
+        try {
+            val result = executeChat(endpoint, apiKey, model, prompt, systemPrompt, null, allowLocalHttp)
+            log("Result received")
+            result
+        } catch (e: Exception) {
+            // Do not log response bodies, prompts, API keys, or exception messages that may
+            // contain a user-supplied URL or server data.
+            log("FAILED: ${e.javaClass.simpleName}")
+            throw e
         }
+    }
 
     /**
      * Multimodal chat (vision): sends an image (base64, JPEG/PNG) together with a text prompt.
-     * Used for image analysis (handwriting recognition / image description) when the API
-     * provider is configured. [imageBase64] must NOT include the data-URL prefix.
+     * [imageBase64] must NOT include the data-URL prefix.
      */
     suspend fun chatWithImage(
         endpoint: String,
@@ -95,79 +48,89 @@ object OpenAiService {
         model: String,
         prompt: String,
         imageBase64: String,
-        systemPrompt: String = ""
-    ): String =
-        withContext(Dispatchers.IO) {
-            try {
-                val trimmedModel = model.trim()
-                val trimmedEndpoint = endpoint.trim().trimEnd('/')
-                val trimmedKey = apiKey.trim()
-                val url = URL(trimmedEndpoint + "/chat/completions")
-                log("Vision request: $url model=$trimmedModel")
-                val connection = url.openConnection() as HttpURLConnection
-                connection.requestMethod = "POST"
-                connection.connectTimeout = 60000
-                connection.readTimeout = 180000
-                connection.setRequestProperty("Content-Type", "application/json")
-                if (trimmedKey.isNotBlank()) {
-                    connection.setRequestProperty("Authorization", "Bearer $trimmedKey")
-                }
-                connection.doOutput = true
-
-                val contentParts = JSONArray()
-                contentParts.put(
-                    JSONObject()
-                        .put("type", "text")
-                        .put("text", prompt)
-                )
-                contentParts.put(
-                    JSONObject()
-                        .put("type", "image_url")
-                        .put("image_url", JSONObject().put("url", "data:image/jpeg;base64,$imageBase64"))
-                )
-
-                val messages = JSONArray()
-                if (systemPrompt.isNotBlank()) {
-                    messages.put(JSONObject().put("role", "system").put("content", systemPrompt))
-                }
-                messages.put(JSONObject().put("role", "user").put("content", contentParts))
-
-                val body = JSONObject()
-                    .put("model", trimmedModel)
-                    .put("messages", messages)
-                    .put("max_tokens", 2048)
-                    .put("temperature", 0.7)
-                    .toString()
-
-                connection.outputStream.use { it.write(body.toByteArray()) }
-
-                val responseCode = connection.responseCode
-                log("Vision response code: $responseCode")
-                if (responseCode != 200) {
-                    val errorStream = if (responseCode >= 400) connection.errorStream else connection.inputStream
-                    val errorMsg = errorStream?.bufferedReader()?.use { it.readText() } ?: "HTTP $responseCode"
-                    log("ERROR: $errorMsg")
-                    throw Exception(errorMsg.take(200))
-                }
-
-                val response = connection.inputStream.bufferedReader().use { it.readText() }
-                connection.disconnect()
-
-                val json = JSONObject(response)
-                val choices = json.getJSONArray("choices")
-                if (choices.length() == 0) {
-                    log("WARNING: empty choices array")
-                    return@withContext ""
-                }
-                val result = choices.getJSONObject(0)
-                    .getJSONObject("message")
-                    .getString("content")
-                    .trim()
-                log("Vision result (first 80): '${result.take(80)}'")
-                result
-            } catch (e: Exception) {
-                log("Vision FAILED: ${e.message}")
-                throw e
-            }
+        systemPrompt: String = "",
+        allowLocalHttp: Boolean = false
+    ): String = withContext(Dispatchers.IO) {
+        try {
+            val result = executeChat(endpoint, apiKey, model, prompt, systemPrompt, imageBase64, allowLocalHttp)
+            log("Result received")
+            result
+        } catch (e: Exception) {
+            log("FAILED: ${e.javaClass.simpleName}")
+            throw e
         }
+    }
+
+    private fun executeChat(
+        endpoint: String,
+        apiKey: String,
+        model: String,
+        prompt: String,
+        systemPrompt: String,
+        imageBase64: String?,
+        allowLocalHttp: Boolean
+    ): String {
+        val trimmedModel = model.trim()
+        val trimmedEndpoint = endpoint.trim().trimEnd('/')
+        val trimmedKey = apiKey.trim()
+        if (trimmedKey.any { it == '\r' || it == '\n' }) {
+            throw IllegalArgumentException("Invalid API key")
+        }
+        val requestUri = NetworkSecurity.validateHttpUrl(
+            "$trimmedEndpoint/chat/completions",
+            allowLocalHttp
+        ) ?: throw IllegalArgumentException("Invalid or insecure AI endpoint")
+
+        val messages = JSONArray()
+        if (systemPrompt.isNotBlank()) {
+            messages.put(JSONObject().put("role", "system").put("content", systemPrompt))
+        }
+        if (imageBase64 == null) {
+            messages.put(JSONObject().put("role", "user").put("content", prompt))
+        } else {
+            val contentParts = JSONArray()
+            contentParts.put(JSONObject().put("type", "text").put("text", prompt))
+            contentParts.put(
+                JSONObject().put("type", "image_url").put(
+                    "image_url",
+                    JSONObject().put("url", "data:image/jpeg;base64,$imageBase64")
+                )
+            )
+            messages.put(JSONObject().put("role", "user").put("content", contentParts))
+        }
+        val body = JSONObject()
+            .put("model", trimmedModel)
+            .put("messages", messages)
+            .put("max_tokens", 2048)
+            .put("temperature", 0.7)
+            .toString()
+            .toByteArray(Charsets.UTF_8)
+        val headers = mutableMapOf(
+            "Accept" to "application/json",
+            "Content-Type" to "application/json; charset=utf-8"
+        )
+        if (trimmedKey.isNotBlank()) headers["Authorization"] = "Bearer $trimmedKey"
+
+        log("Request: ${NetworkSecurity.logSafeUrl(requestUri)}")
+        val response = HttpTransport.execute(
+            uri = requestUri,
+            method = "POST",
+            headers = headers,
+            body = body,
+            allowLocalHttp = allowLocalHttp,
+            connectTimeoutMs = 60000,
+            readTimeoutMs = 180000,
+            maxResponseBytes = 10 * 1024 * 1024
+        )
+        log("Response code: ${response.statusCode}")
+        if (response.statusCode != 200) throw Exception("HTTP ${response.statusCode}")
+
+        val json = JSONObject(String(response.body, Charsets.UTF_8))
+        val choices = json.getJSONArray("choices")
+        if (choices.length() == 0) return ""
+        return choices.getJSONObject(0)
+            .getJSONObject("message")
+            .getString("content")
+            .trim()
+    }
 }

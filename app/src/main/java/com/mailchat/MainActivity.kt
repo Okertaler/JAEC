@@ -35,6 +35,7 @@ import com.mailchat.ui.navigation.ComposeDataStore
 import com.mailchat.ui.navigation.MailchatNavHost
 import com.mailchat.ui.navigation.PendingCompose
 import com.mailchat.ui.theme.MailchatTheme
+import com.mailchat.util.InternalIntents
 import com.mailchat.util.LanguageUtils
 import com.mailchat.util.NotificationHelper
 import dagger.hilt.android.AndroidEntryPoint
@@ -84,17 +85,19 @@ class MainActivity : FragmentActivity() {
                 requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1001)
             }
         }
-        handleChatShortcut(intent)
-        intent?.getLongExtra("message_id", -1L)?.let {
-            if (it > 0) com.mailchat.ui.navigation.PendingMessageStore.messageId = it
+        val trustedIntent = InternalIntents.isTrusted(this, intent)
+        if (trustedIntent) {
+            handleChatShortcut(intent)
+            intent?.getLongExtra("message_id", -1L)?.let {
+                if (it > 0) com.mailchat.ui.navigation.PendingMessageStore.messageId = it
+            }
+            // Three-dot menu in the home-screen widget: open the settings on the widget section.
+            if (intent?.getBooleanExtra("open_widget_settings", false) == true) {
+                com.mailchat.ui.navigation.PendingSettingsStore.openWidgetSection = true
+                pendingSettings.value = true
+            }
         }
-        // Three-dot menu in the home-screen widget: open the settings on the widget section.
-        if (intent?.getBooleanExtra("open_widget_settings", false) == true) {
-            com.mailchat.ui.navigation.PendingSettingsStore.openWidgetSection = true
-            pendingSettings.value = true
-        }
-        android.util.Log.i("MailchatNav", "onCreate action=${intent?.action} data=${intent?.data}")
-        handleShareIntent(intent)
+        handleShareIntent(intent, trustedIntent)
         com.mailchat.service.ImapPushService.startIfEnabled(applicationContext)
         // Refresh the home-screen widget on app launch so its PendingIntents and data are always
         // up to date (e.g. after an app update). Safe: does nothing if no widget is placed.
@@ -148,16 +151,14 @@ class MainActivity : FragmentActivity() {
         }
     }
 
-    private fun handleShareIntent(intent: Intent?) {
+    private fun handleShareIntent(intent: Intent?, trustedIntent: Boolean) {
         if (intent == null) return
-        // Direct-share target tapped from the Sharesheet: the intent carries the selected
-        // shortcut's id (android.intent.extra.shortcut.ID). For a chat shortcut with shared
-        // text, open that chat with the text pre-filled as a draft. Files (and everything
-        // else) fall through to the compose flow below so the attachment is preserved.
+        // Only an app-internal direct-share shortcut may write text into an existing chat.
+        // External ACTION_SEND intents always use the empty compose flow below.
         val shortcutId = intent.getStringExtra("android.intent.extra.shortcut.ID")
-        if (shortcutId != null && shortcutId.startsWith("chat_")) {
+        if (trustedIntent && shortcutId != null && shortcutId.startsWith("chat_")) {
             val chatId = shortcutId.removePrefix("chat_").toLongOrNull()
-            val text = intent.getStringExtra(Intent.EXTRA_TEXT)
+            val text = normalizeSharedText(intent.getStringExtra(Intent.EXTRA_TEXT))
             if (chatId != null && chatId > 0 && !text.isNullOrBlank()) {
                 lifecycleScope.launch {
                     draftDao.saveDraft(com.mailchat.data.model.Draft(chatId = chatId, body = text))
@@ -169,7 +170,8 @@ class MainActivity : FragmentActivity() {
         when (intent.action) {
             Intent.ACTION_SEND -> {
                 val uri = intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
-                val text = intent.getStringExtra(Intent.EXTRA_TEXT)
+                    .takeIf(::isShareUriAllowed)
+                val text = normalizeSharedText(intent.getStringExtra(Intent.EXTRA_TEXT))
                 val mimeType = intent.type
                 if (uri != null || !text.isNullOrBlank()) {
                     pendingShare.value = com.mailchat.ui.navigation.ShareData(uri, text, mimeType)
@@ -177,10 +179,11 @@ class MainActivity : FragmentActivity() {
             }
             Intent.ACTION_SEND_MULTIPLE -> {
                 @Suppress("DEPRECATION")
-                val uris = intent.getParcelableArrayExtra(Intent.EXTRA_STREAM) as? Array<Uri>
-                val text = intent.getStringExtra(Intent.EXTRA_TEXT)
+                val uris = (intent.getParcelableArrayExtra(Intent.EXTRA_STREAM) as? Array<Uri>)
+                    ?.filter(::isShareUriAllowed)
+                val text = normalizeSharedText(intent.getStringExtra(Intent.EXTRA_TEXT))
                 val mimeType = intent.type
-                if ((uris != null && uris.isNotEmpty()) || !text.isNullOrBlank()) {
+                if (!uris.isNullOrEmpty() || !text.isNullOrBlank()) {
                     pendingShare.value = com.mailchat.ui.navigation.ShareData(
                         uri = uris?.firstOrNull(),
                         text = text,
@@ -189,14 +192,26 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
-        // Direct share via a published shortcut: the shortcut's intent carries the shared
-        // content. A compose shortcut opens the compose screen (with the content if present,
-        // otherwise empty).
-        if (intent.getBooleanExtra("shortcut_compose", false)) {
+        // Compose shortcuts are internal navigation, not a reason to trust other extras.
+        if (trustedIntent && intent.getBooleanExtra("shortcut_compose", false)) {
             val uri = intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
-            val text = intent.getStringExtra(Intent.EXTRA_TEXT)
+                .takeIf(::isShareUriAllowed)
+            val text = normalizeSharedText(intent.getStringExtra(Intent.EXTRA_TEXT))
             pendingShare.value = com.mailchat.ui.navigation.ShareData(uri, text, intent.type)
         }
+    }
+
+    private fun normalizeSharedText(text: String?): String? {
+        val value = text ?: return null
+        // Bound external input before it is persisted as a draft or placed in the composer.
+        return value.takeIf { it.length <= 1_000_000 }
+    }
+
+    private fun isShareUriAllowed(uri: Uri?): Boolean {
+        if (uri == null || uri.scheme?.equals("content", ignoreCase = true) != true) return false
+        val name = uri.lastPathSegment ?: return true
+        return name.isNotBlank() && name != "." && name != ".." &&
+            !name.contains('/') && !name.contains('\\') && name.none { it.isISOControl() }
     }
 
     /**
@@ -206,10 +221,10 @@ class MainActivity : FragmentActivity() {
      * the chat opens with it ready).
      */
     private fun handleChatShortcut(intent: Intent?) {
-        if (intent == null) return
+        if (intent == null || !InternalIntents.isTrusted(this, intent)) return
         val chatId = intent.getLongExtra("chat_id", -1L)
         if (chatId <= 0) return
-        val text = intent.getStringExtra(Intent.EXTRA_TEXT)
+        val text = normalizeSharedText(intent.getStringExtra(Intent.EXTRA_TEXT))
         if (!text.isNullOrBlank()) {
             // Save the shared text as a draft, then open the chat (the chat loads the draft
             // into its compose field when it opens).
@@ -225,15 +240,17 @@ class MainActivity : FragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleShareIntent(intent)
-        handleChatShortcut(intent)
-        val messageId = intent.getLongExtra("message_id", -1L)
-        if (messageId > 0) com.mailchat.ui.navigation.PendingMessageStore.messageId = messageId
-        if (intent.getBooleanExtra("open_widget_settings", false)) {
-            com.mailchat.ui.navigation.PendingSettingsStore.openWidgetSection = true
-            pendingSettings.value = true
+        val trustedIntent = InternalIntents.isTrusted(this, intent)
+        if (trustedIntent) {
+            handleChatShortcut(intent)
+            val messageId = intent.getLongExtra("message_id", -1L)
+            if (messageId > 0) com.mailchat.ui.navigation.PendingMessageStore.messageId = messageId
+            if (intent.getBooleanExtra("open_widget_settings", false)) {
+                com.mailchat.ui.navigation.PendingSettingsStore.openWidgetSection = true
+                pendingSettings.value = true
+            }
         }
-        android.util.Log.i("MailchatNav", "onNewIntent action=${intent.action} data=${intent.data}")
+        handleShareIntent(intent, trustedIntent)
     }
 
     override fun onResume() {
