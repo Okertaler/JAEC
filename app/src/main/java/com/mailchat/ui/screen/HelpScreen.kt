@@ -71,6 +71,10 @@ fun HelpScreen(
                 text = stringResource(R.string.help_chats_text)
             )
             HelpSection(
+                title = stringResource(R.string.help_quote_title),
+                text = stringResource(R.string.help_quote_text)
+            )
+            HelpSection(
                 title = stringResource(R.string.help_full_email_title),
                 text = stringResource(R.string.help_full_email_text)
             )
@@ -223,6 +227,10 @@ fun HelpScreen(
             HelpSection(
                 title = stringResource(R.string.secure_peers_title),
                 text = stringResource(R.string.help_secure_contacts_text)
+            )
+            HelpSection(
+                title = stringResource(R.string.help_verified_contact_title),
+                text = stringResource(R.string.help_verified_contact_text)
             )
             HelpSection(
                 title = stringResource(R.string.help_security_title),

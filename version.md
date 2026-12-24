@@ -1,6 +1,6 @@
 <de-DE>
-Version 3.12 – Neu: Visitenkarten scannen und Kontakte importieren. Neu: SQLCipher-Datenbank, TLS-Härtung und AES-256-Backups. Verbessert: OpenPGP-/Fingerprint-Verifizierung, Umfrage-Weiterleitung auch in der Detailansicht, LiteRT-LM 0.21.0 mit 64-Bit-ARM. Behoben: HTTP-Header- und Foreign-Key-Fehler beim Weiterleiten.
+Version 3.13 – Neu: „Zitat“ als einmalige Fünferzeilen-Aktion im Textfeld (ohne Auswahl: letzte Antwort). Neu: HTML-Signatur-Editor, KI-Modell laden, Hindi/Arabisch, verifizierte Kontakte und Signatur-Badges. Verbessert: Tastatur in den Einstellungen, alphabetische KI-Sprachen. Behoben: OpenPGP-Keystore-Passwort; bei Fehler privaten Schlüssel exportieren, löschen und mit Passwort erneut importieren.
 </de-DE>
 <en-GB>
-Version 3.12 – New: scan business cards and import contacts. New: SQLCipher database, TLS hardening and AES-256 backups. Improved: OpenPGP/fingerprint verification, poll forwarding in the detail view, LiteRT-LM 0.21.0 with 64-bit ARM. Fixed: HTTP header and foreign-key errors when forwarding.
+Version 3.13 – New: one-shot five-line “Zitat” quotes in the text field (fallback: latest reply). New: HTML signature editor, load AI models, Hindi/Arabic, verified contacts and signature badges. Improved: settings keyboard, alphabetical AI languages. Fixed: OpenPGP Keystore passphrase; if needed, export, delete and re-import the private key with its passphrase.
 </en-GB>

@@ -21,14 +21,14 @@ JAEC – Just Another Email Client – but it's a chat client.
 
 In der Play Console unter **Release → What's new** eintragen.
 
-### Englisch (293 Zeichen)
+### Englisch (364 Zeichen)
 ```
-Version 3.12 – New: scan business cards and import contacts. New: SQLCipher database, TLS hardening and AES-256 backups. Improved: OpenPGP/fingerprint verification, poll forwarding in the detail view, LiteRT-LM 0.21.0 with 64-bit ARM. Fixed: HTTP header and foreign-key errors when forwarding.
+Version 3.13 – New: one-shot five-line “Zitat” quotes in the text field (fallback: latest reply). New: HTML signature editor, load AI models, Hindi/Arabic, verified contacts and signature badges. Improved: settings keyboard, alphabetical AI languages. Fixed: OpenPGP Keystore passphrase; if needed, export, delete and re-import the private key with its passphrase.
 ```
 
-### Deutsch (320 Zeichen)
+### Deutsch (402 Zeichen)
 ```
-Version 3.12 – Neu: Visitenkarten scannen und Kontakte importieren. Neu: SQLCipher-Datenbank, TLS-Härtung und AES-256-Backups. Verbessert: OpenPGP-/Fingerprint-Verifizierung, Umfrage-Weiterleitung auch in der Detailansicht, LiteRT-LM 0.21.0 mit 64-Bit-ARM. Behoben: HTTP-Header- und Foreign-Key-Fehler beim Weiterleiten.
+Version 3.13 – Neu: „Zitat“ als einmalige Fünferzeilen-Aktion im Textfeld (ohne Auswahl: letzte Antwort). Neu: HTML-Signatur-Editor, KI-Modell laden, Hindi/Arabisch, verifizierte Kontakte und Signatur-Badges. Verbessert: Tastatur in den Einstellungen, alphabetische KI-Sprachen. Behoben: OpenPGP-Keystore-Passwort; bei Fehler privaten Schlüssel exportieren, löschen und mit Passwort erneut importieren.
 ```
 
 > Hinweis: In der Play Console unter **Release → What's new** wird der Text **ohne** die `<de-DE>`/`<en-GB>`-Tags eingetragen (die Tags sind nur für `version.md` im Repo). Pro Sprache ein eigener Eintrag, jeweils ≤ 500 Zeichen.
@@ -37,7 +37,7 @@ Version 3.12 – Neu: Visitenkarten scannen und Kontakte importieren. Neu: SQLCi
 
 ## 2. Kurzbeschreibung (max. 80 Zeichen)
 
-### Englisch (64 Zeichen)
+### Englisch (65 Zeichen)
 ```
 Email as private, encrypted chats with on-device AI. No tracking.
 ```
@@ -55,59 +55,38 @@ E-Mails als private, verschlüsselte Chats. KI direkt auf dem Gerät.
 ```
 JAEC – Just Another Email Client – but it's a chat client.
 
-JAEC turns your email into private, chat-style conversations — with encryption and AI that runs entirely on your device.
+JAEC turns your inbox into private, chat-style conversations — with OpenPGP encryption and AI that runs entirely on your device.
 
 🔒 PRIVACY FIRST
-• Your emails are stored locally and synced directly with your provider (IMAP/SMTP, TLS).
-• No ads, no tracking, no analytics, no crash reporters. Your data leaves your device only to the recipient.
-• Using of local AI
-• OpenPGP encryption: send emails that only the recipient can read.
+• Local storage and direct IMAP/SMTP sync (TLS). No ads, tracking, analytics or crash reporters.
+• OpenPGP encryption and digital signatures; private keys protected by a passphrase in Android Keystore.
+• SQLCipher database, AES-256-GCM backups and device lock / screenshot blocking.
 
-🤖 ON-DEVICE AI
-• Summaries, spam/phishing detection, custom tags, reply suggestions and appointment detection — processed locally with the Gemma-4 model (Google LiteRT). No email content is sent to the cloud.
-• Optionally connect your own OpenAI-compatible endpoint for higher quality.
+🤖 ALL AI FEATURES
+• 5-line summaries, spam/phishing/unwanted detection with probability scores.
+• Custom tags, formal/informal reply suggestions, quick replies and subject suggestions.
+• Grammar check and translation into many languages (including Hindi and Arabic).
+• Real-name, appointment and task/follow-up detection with reminders.
+• Business card scanning with contact import, AI assistant (chat with your data).
+• Image analysis in the drawing window: handwriting recognition and image description.
+• On-device via NPU/GPU (LiteRT) or your own OpenAI-compatible endpoint.
 
 💬 EMAIL AS CHATS
-• See your inbox as conversations, not a flat list.
-• Group chats for multiple recipients.
-• Quick replies, voice messages and file attachments.
-• Rich text formatting in replies: bold, italic, underline, alignment, font size, font family and lists — sent as clean HTML.
-• Smart auto-replies (e.g. "Where are you?" shares your location, an optional map image and the current weather).
-• "My Location" (plus menu): attach an OpenStreetMap map image of your position plus map links.
-• Sticky notes: local notes in the chat in four colors (never sent), with own filter plus per-color filters.
-• Attachment circles show the file type (PDF, TXT, DOCX…).
-• Chat-list filters are kept between sessions; "Clear filters" resets everything.
-• Delayed send: schedule emails to go out later (1–60 min or a specific date & time). A countdown is pinned below the message and the send can be stopped before it goes out.
+• Conversations instead of a flat list; group chats, quick replies, voice messages and attachments.
+• Rich text formatting as clean HTML; sticky notes in four colors (never sent).
+• Delayed send with countdown and stop; smart auto-replies with location, map and weather.
+• Polls and appointment polls with graphical results and calendar integration.
 
 🛡️ SECURITY
-• OpenPGP (RFC 4880) with key management and optional key-server lookup.
-• SQLCipher-encrypted local database and TLS hostname verification for mail and AI endpoints.
-• Digital signatures: sign your emails and verify the sender's signature (✓ / ✗ / ⚠).
-• Private key protected by a passphrase in the Android Keystore.
-• AES-256-GCM encrypted backups of your accounts and settings with PBKDF2.
-• Device security: block screenshots & screen recording, and a device lock (PIN/pattern/biometrics) for the app and the settings.
+• OpenPGP key management, optional keyserver lookup and verified contacts.
+• TLS hostname verification for mail and AI endpoints.
+• AES-256-GCM backups, device lock and screenshot/screen-recording blocking.
 
-📱 FEATURES
-• Spam & phishing classification with probability scores.
-• Phishing blacklist: flagged senders stay flagged, even after deleting the chat.
-• Custom tags (AI-assigned or manual).
-• Message summaries (5 lines).
-• Reply suggestions (formal / informal).
-• Real-name & appointment extraction.
-• AI assistant (chat with your data).
-• Business card scanning with contact import and photo.
-• Poll/appointment forwarding, including the detail email view and new recipient addresses.
-• Polls in chat (single/multiple choice, number mode, person-related) with a bar chart or table and a result email.
-• Appointment polls (date/time, all-day, location) with Yes/No/Maybe answers and a graphical result; add the appointment to your calendar.
-• Image mosaic in the chat bubble (up to 4 images) with full-screen zoom and image editing (drawings are saved to the Pictures folder).
-• Smiley rating: rate any email or sticky note with one of eight smileys (😄 😂 😭 👍 🚀 💩 😉 ❤️) via long-press. Email ratings go to yourself as a plain-text system email; sticky notes are rated locally.
-• Message details (long-press → (i)): all tags plus authentication status (SPF/DKIM/DMARC).
-• Mark (long-press): opens the multi-select mode with the message pre-selected.
-• Home-screen widget showing your latest or unread emails (adjustable font size).
-• Image blocking for spam (anti tracking pixels).
-• Compress attachments (optional password-protected ZIP).
-• Spell check (German + English) marks errors as you type, with on-device suggestions.
-• AI grammar check and AI translation of the text you type (AI button menu).
+📱 MORE FEATURES
+• Image mosaic with full-screen zoom and drawing editor.
+• Smiley ratings, message details (SPF/DKIM/DMARC), spam image blocking.
+• Home-screen widget, templates, spell check, attachment compression.
+• Poll/appointment forwarding and detail-view actions.
 
 JAEC is a private, non-commercial app. Free to use.
 Documents: https://okertaler.github.io/JAEC/docs/
@@ -118,59 +97,38 @@ Source code: https://github.com/Okertaler/JAEC/
 ```
 JAEC – Just Another Email Client – but it's a chat client.
 
-JAEC verwandelt deine E-Mails in private, chatartige Gespräche — mit einfacher Verschlüsselung und KI, die komplett auf deinem Gerät läuft.
+JAEC verwandelt dein Postfach in private, chatartige Gespräche — mit OpenPGP-Verschlüsselung und KI, die komplett auf deinem Gerät läuft.
 
 🔒 PRIVATHEIT VOR ALLEM
-• Deine E-Mails werden lokal gespeichert und direkt mit deinem Provider synchronisiert (IMAP/SMTP, TLS).
-• Keine Werbung, kein Tracking, keine Analyse, keine Crash-Reporter. Deine Daten verlassen dein Gerät nur zum Empfänger.
-• Nutzung von lokaler KI
-• OpenPGP-Verschlüsselung: Sende E-Mails, die nur der Empfänger lesen kann.
+• Lokale Speicherung und direkte IMAP/SMTP-Synchronisation (TLS). Keine Werbung, kein Tracking, keine Analyse, keine Crash-Reporter.
+• OpenPGP-Verschlüsselung und digitale Signaturen; privater Schlüssel durch Passphrase im Android Keystore geschützt.
+• SQLCipher-Datenbank, AES-256-GCM-Backups sowie Gerätesperre und Screenshot-Sperre.
 
-🤖 KI AUF DEM GERÄT
-• KI: Zusammenfassungen, Spam-/Phishing-Erkennung, Tags, Antwortvorschläge und Termin-Erkennung lokal mit Gemma 4 (LiteRT); keine Cloud-Übertragung.
-• Optional: Eigener OpenAI-kompatibler Endpunkt für höhere Qualität.
+🤖 ALLE KI-FUNKTIONEN
+• Zusammenfassungen (5 Zeilen), Spam-/Phishing-/Ungewollt-Erkennung mit Wahrscheinlichkeitswerten.
+• Eigene Tags, Antwortvorschläge (formell/locker), Quick-Replies und Betreff-Vorschläge.
+• Grammatikprüfung und Übersetzung in viele Sprachen (inkl. Hindi und Arabisch).
+• Echte Namen, Termin- und Aufgaben-Erkennung mit Follow-ups/Erinnerungen.
+• Visitenkarten scannen mit Kontaktimport, KI-Assistent (Chat mit deinen Daten).
+• Bildanalyse im Zeichnungsfenster: Erkennung von Handschrift und Bildbeschreibung.
+• On-Device via NPU/GPU (LiteRT) oder eigener OpenAI-kompatibler Endpunkt.
 
 💬 E-MAIL ALS CHATS
-• Sieh dein Postfach als Gespräche, nicht als flache Liste.
-• Gruppenchats für mehrere Empfänger.
-• Schnelle Antworten, Sprachnachrichten und Dateianhänge.
-• Text-Formatierung in Antworten als sauberes HTML (fett, kursiv, Listen u. a.).
-• Clevere Auto-Antworten (z. B. "Wo bist Du?" teilt deinen Standort, ein optionales Kartenbild und das aktuelle Wetter).
-• "Mein Standort" (Plus-Menü): OpenStreetMap-Kartenbild deines Standorts plus Karten-Links anhängen.
-• Notizzettel: lokale Notizen im Chat in vier Farben (nie gesendet), mit eigener Filter plus Farbfilter.
-• Anhang-Kreise zeigen das Dateiformat (PDF, TXT, DOCX…).
-• Chat-Filter bleiben zwischen den Sitzungen erhalten; "Filter löschen" setzt alles zurück.
-• Verzögertes Senden: Versand für später planen (1–60 Min. oder Datum/Uhrzeit); Countdown und Stopp in der Nachricht.
+• Gespräche statt flacher Liste; Gruppenchats, Quick-Replies, Sprachnachrichten und Anhänge.
+• Text-Formatierung als sauberes HTML; Notizzettel in vier Farben (nie gesendet).
+• Verzögertes Senden mit Countdown und Stopp; clevere Auto-Antworten mit Standort, Karte und Wetter.
+• Umfragen und Terminabfragen mit graphischem Ergebnis und Kalender-Integration.
 
 🛡️ SICHERHEIT
-• OpenPGP (RFC 4880) mit Schlüsselverwaltung und optionalem Key-Server-Lookup.
-• SQLCipher-verschlüsselte lokale Datenbank und TLS-Hostnamenprüfung für Mail- und KI-Endpunkte.
-• Digitale Signatur: Signiere deine E-Mails und prüfe die Signatur des Absenders (✓ / ✗ / ⚠).
-• Privater Schlüssel durch Passphrase im Android Keystore geschützt.
-• AES-256-GCM-verschlüsselte Backups deiner Konten und Einstellungen mit PBKDF2.
-• Gerätesicherheit: Screenshots & Bildschirmaufnahmen blockieren und Gerätesperre (PIN/Muster/Biometrie) für App und Einstellungen.
+• OpenPGP-Schlüsselverwaltung, optionaler Key-Server-Lookup und verifizierte Kontakte.
+• TLS-Hostnamenprüfung für Mail- und KI-Endpunkte.
+• AES-256-GCM-Backups, Gerätesperre und Screenshot-/Bildschirmaufnahme-Sperre.
 
-📱 FUNKTIONEN
-• Spam- & Phishing-Klassifizierung mit Wahrscheinlichkeitswerten.
-• Phishing-Blacklist: Markierte Absender bleiben markiert, auch nach Chat-Löschung.
-• Eigene Tags (KI-zugeordnet oder manuell).
-• Nachrichten-Zusammenfassungen (5 Zeilen).
-• Antwortvorschläge (formell / locker).
-• Name- & Termin-Erkennung.
-• KI-Assistent (Chat mit deinen Daten).
-• Visitenkarten scannen mit Kontaktimport und Foto.
-• Umfrage-/Termin-Weiterleitung auch in der Detail-E-Mail-Ansicht und an neue Adressen.
-• Umfragen im Chat (Einzel-/Mehrfachauswahl, Zahlen-Modus, personenbezogen) mit Balkendiagramm oder Tabelle und Ergebnis per E-Mail.
-• Terminabfragen (Datum/Zeit, ganztägig, Ort) mit Ja/Nein/Vielleicht-Antworten und graphischem Ergebnis; Termin in den Kalender übernehmen.
-• Bild-Mosaik in der Chatblase (bis zu 4 Bilder) mit Vollbild-Zoom und Bildbearbeitung (Zeichnungen werden im Bilder-Ordner gespeichert).
-• Smiley-Bewertung per Langdruck für E-Mails und Notizzettel; E-Mail-Bewertungen als System-E-Mail an sich selbst, Notizen lokal.
-• Nachrichten-Details (Langdruck → (i)): alle Tags plus Authentifizierungsstatus (SPF/DKIM/DMARC).
-• Markieren (Langdruck): öffnet die Mehrfachauswahl mit der Nachricht vorselektiert.
-• Startbildschirm-Widget mit deinen letzten oder ungelesenen E-Mails (Schriftgröße einstellbar).
-• Bild-Blockierung für Spam (Anti-Tracking-Pixel).
-• Anhänge komprimieren (optional passwortgeschütztes ZIP).
-• Rechtschreibprüfung (Deutsch + Englisch) markiert Fehler beim Tippen, Vorschläge vom Gerät.
-• KI-Grammatikprüfung & KI-Übersetzung des getippten Texts (KI-Button-Menü).
+📱 MEHR FUNKTIONEN
+• Bild-Mosaik mit Vollbild-Zoom und Zeichnungseditor.
+• Smiley-Bewertung, Nachrichten-Details (SPF/DKIM/DMARC), Spam-Bildblockierung.
+• Startbildschirm-Widget, Templates, Rechtschreibprüfung, Anhang-Komprimierung.
+• Umfrage-/Termin-Weiterleitung und Aktionen in der Detailansicht.
 
 JAEC ist eine private, nicht-gewerbliche App. Kostenlos in der Nutzung.
 Dokumente: https://okertaler.github.io/JAEC/docs/

@@ -1,12 +1,12 @@
 <de-DE>
 # Cybersecurity – JAEC-Mail-App
 
-**Stand:** 23.12.2026  
+**Stand:** 24.12.2026
 **Repository:** `/home/marc/mailchat`  
-**App-Version:** 3.12 (`versionCode 105`, Google Play 105)  
+**App-Version:** 3.13 (`versionCode 106`, Google Play 106)
 **Room-Datenbank:** Version 37  
 **Lizenz:** GPL v3  
-**Git-Ausgangsstand:** HEAD `e6e20f7`; diese Dokumentation ist für den nächsten Commit vorgesehen.
+**Git-Ausgangsstand:** HEAD `f32cc37`; diese Dokumentation ist für den nächsten Commit vorgesehen.
 
 > Diese Datei dokumentiert Code-Prüfungen, Umsetzungen und Build-/Testberichte. Sie ersetzt keine Penetrationstests oder Geräteabnahme.
 
@@ -95,15 +95,16 @@ Aktueller Stand:
 | SQLCipher | 34/34 Tests; Debug und Release erfolgreich; damalige APK mit arm64-v8a/armeabi-v7a | `/media/homemarc/app-debug-sqlcipher.apk`; `/media/homemarc/sqlcipher-report.txt` | Migration, Neustart und Backup auf SM-S948B ausstehend |
 | Aktuelle Kryptographie-Härtung | **41/41 Tests**; Debug und Release mit R8 erfolgreich | `/media/homemarc/app-debug-security-hardening.apk`; `/media/homemarc/security-hardening-report.txt` | SM-S948B ausstehend |
 | LiteRT-LM/ABI und Release | LiteRT-LM 0.21.0; **41/41 Tests**; Debug, Release/R8 und signiertes AAB erfolgreich | `/media/homemarc/app-debug-security-hardening.apk`; `/media/homemarc/app-release-security-hardening.apk`; `/media/homemarc/app-release-security-hardening.aab` | SM-S948B: LiteRT-Laufzeit und Modell-Inference noch zu testen |
+| Version 3.13 | **41/41 Tests**; Debug, Release/R8 und signiertes AAB erfolgreich | `/media/homemarc/app-debug-3.13.apk`; `/media/homemarc/app-release-3.13.apk`; `/media/homemarc/app-release-3.13.aab` | SM-S948B: neue UI-/KI-/OpenPGP-Funktionen zu testen |
 
 Historischer Release-Stand: Release 3.11 (`versionCode 104`, Commit `e6e20f7`) wurde bereits abgeschlossen und gepusht. Die seit diesem Commit hinzugekommenen Security-/KI-/UI-Änderungen sind in diesem Commit vorbereitet.
 
 ### Aktuelle Artefakt-Prüfsummen
 
 ```text
-383245c94d974ec6a4af7b422991575e5c10d32b5abacd7b27c44c1ef53320a2  /media/homemarc/app-debug-security-hardening.apk
-85491c11a0187a4b6b2ae740cdf45a6d7467474b20733dcaaa9b160b93270c4b  /media/homemarc/app-release-security-hardening.apk
-f9bf86c3ba5cf1f2cf60dbb50f29571f0668dde7af38b20074ca05a70017e675  /media/homemarc/app-release-security-hardening.aab
+ffab9f84e9bf690c5c05cdcb0488ed7a15779f7672b7cb34c010bea5a6ee835d  /media/homemarc/app-debug-3.13.apk
+f20e88c33329e2ddc6f5ad5710658e079aecdc8c30f0aa2cba38daa29f9dac10  /media/homemarc/app-release-3.13.apk
+088954f2c69fb525b358bd269e7baeaee3a8218f784fdaa8890c1699fa055fb9  /media/homemarc/app-release-3.13.aab
 ```
 
 ## 6. Aktuelle Verifikation
@@ -123,10 +124,10 @@ Ergebnis:
 - LiteRT-LM **0.21.0**; Dependency-Tree bestätigt `litert-gpu` und `litert-ynnpack` **2.5.0**. ML Kit GenAI Prompt bleibt `1.0.0-beta5`.
 - Debug- und Release-APK enthalten native Libraries nur unter `lib/arm64-v8a`; **kein `armeabi-v7a`**.
 - Der erneute Build mit `--rerun-tasks` war erfolgreich. Das Log `/media/homemarc/litert-abi-build.log` enthält keine D8-, `Should never be called`- oder Kotlin-Metadatenwarnungen.
-- Debug-APK, Release-APK und signiertes Release-AAB wurden erstellt; Google Play bleibt auf **versionCode 105**.
+- Debug-APK, Release-APK und signiertes Release-AAB wurden erstellt; Google Play ist auf **versionCode 106**.
 - Neue Tests: `BackupCryptoTest`, `TlsSecurityTest`, `HttpTransportTest` (wiederholte nicht-framing-relevante Header und doppelte `Content-Length`); `OpenPgpKeyServiceTest` enthält zusätzlich einen Signatur-Roundtrip.
 - `ComposeEmailScreen` und Route `COMPOSE` sind unverändert.
-- Room DB-Version bleibt **37**; App-Version bleibt **3.12/105**.
+- Room DB-Version bleibt **37**; App-Version ist **3.13/106**.
 - Testdateien und Testergebnisse wurden nach `/media/homemarc` kopiert.
 
 Wichtige neue Testdateien:
@@ -174,7 +175,7 @@ Wichtige neue Testdateien:
 - [x] Erneute Debug-/Release-Builds mit `--rerun-tasks` erfolgreich; keine D8-/Kotlin-Metadatenwarnungen
 - [x] LiteRT-LM 0.21.0 und LiteRT 2.5.0 im Dependency-Tree bestätigt
 - [x] APK-Inspektion: nur `arm64-v8a`, kein `armeabi-v7a`
-- [x] DB-Version 37 unverändert; App-Version/Google Play auf 3.12/105 gesetzt
+- [x] DB-Version 37 unverändert; App-Version/Google Play auf 3.13/106 gesetzt
 - [x] `ComposeEmailScreen` und Route `COMPOSE` unverändert
 - [x] Versionshistorie, zweisprachige `cybersecurity.md`, `version.md`, `PLAY_STORE.md` und Help-Texte aktualisiert
 - [x] Abschlussberichte und Testartefakte nach `/media/homemarc` kopiert
@@ -218,16 +219,27 @@ Wichtige neue Testdateien:
 - `/media/homemarc/sqlcipher-report.txt`
 - `/media/homemarc/security-hardening-report.txt`
 - `/media/homemarc/litert-abi-build.log`
+## 8. Version 3.13 (24.12.2026)
+
+Seit dem letzten GitHub-Commit `0ac8f43` wurden folgende sicherheitsrelevante Änderungen umgesetzt:
+
+- **OpenPGP-Keystore-Passwort:** `AndroidKeyStore` erfordert `KeyGenParameterSpec`; das bisherige `kg.init(256)` warf eine Exception. Der AES-256/GCM-Schlüssel wird jetzt mit Alias erzeugt und persistiert. Die Passwort-Migration ist nicht-destruktiv; legacy `plain:`-Passwörter bleiben lesbar.
+- **Recovery bei Passwortfehlern:** Falls ein gespeichertes Passwort durch die alte Migration entfernt wurde, kann der private Schlüssel exportiert, gelöscht und mit dem ursprünglichen Passwort erneut importiert werden.
+- **Verifizierte Kontakte:** Der Chat-Header zeigt „Verifizierter Kontakt“. Gültige Signatur-Badges in eingehenden Blasen und der Detailansicht werden nach der Verifizierung auf `TRUSTED` hochgestuft, aber nur für Nachrichten der aktuellen Schlüsselgeneration.
+- **Weitere Änderungen:** Tastatur-Fokus in den Einstellungen, KI-Modell laden, Hindi/Arabisch, „Zitat“ als einmalige Fünferzeilen-Aktion, HTML-Signatur-Editor und alphabetische KI-Sprachen.
+
+Verifikation: 41/41 Unit-Tests, Debug-APK, Release-APK und signiertes AAB erfolgreich; Room DB bleibt Version 37; App/Google Play 3.13/106. Gerätetest auf SM-S948B ausstehend.
+
 </de-DE>
 <en-GB>
 # Cybersecurity – JAEC-Mail-App
 
-**Date:** 23 December 2026  
+**Date:** 24 December 2026
 **Repository:** `/home/marc/mailchat`  
-**App version:** 3.12 (`versionCode 105`, Google Play 105)  
+**App version:** 3.13 (`versionCode 106`, Google Play 106)
 **Room database:** version 37  
 **License:** GPL v3  
-**Git baseline:** HEAD `e6e20f7`; this document is prepared for the next commit.
+**Git baseline:** HEAD `f32cc37`; this document is prepared for the next commit.
 
 > This document records code reviews, implementations and build/test reports. It does not replace penetration testing or on-device acceptance testing.
 
@@ -316,15 +328,16 @@ Current state:
 | SQLCipher | 34/34 tests; debug and release successful; then APK with arm64-v8a/armeabi-v7a | `/media/homemarc/app-debug-sqlcipher.apk`; `/media/homemarc/sqlcipher-report.txt` | Migration, restart and backup on SM-S948B pending |
 | Current cryptography hardening | **41/41 tests**; debug and release with R8 successful | `/media/homemarc/app-debug-security-hardening.apk`; `/media/homemarc/security-hardening-report.txt` | SM-S948B pending |
 | LiteRT-LM/ABI and release | LiteRT-LM 0.21.0; **41/41 tests**; debug, release/R8 and signed AAB successful | `/media/homemarc/app-debug-security-hardening.apk`; `/media/homemarc/app-release-security-hardening.apk`; `/media/homemarc/app-release-security-hardening.aab` | SM-S948B: LiteRT runtime and model inference still to test |
+| Version 3.13 | **41/41 tests**; debug, release/R8 and signed AAB successful | `/media/homemarc/app-debug-3.13.apk`; `/media/homemarc/app-release-3.13.apk`; `/media/homemarc/app-release-3.13.aab` | SM-S948B: new UI/AI/OpenPGP features to test |
 
 Historical release: release 3.11 (`versionCode 104`, commit `e6e20f7`) was already completed and pushed. The Security/KI/UI changes made since that commit are prepared for this commit.
 
 ### Current artifact checksums
 
 ```text
-383245c94d974ec6a4af7b422991575e5c10d32b5abacd7b27c44c1ef53320a2  /media/homemarc/app-debug-security-hardening.apk
-85491c11a0187a4b6b2ae740cdf45a6d7467474b20733dcaaa9b160b93270c4b  /media/homemarc/app-release-security-hardening.apk
-f9bf86c3ba5cf1f2cf60dbb50f29571f0668dde7af38b20074ca05a70017e675  /media/homemarc/app-release-security-hardening.aab
+ffab9f84e9bf690c5c05cdcb0488ed7a15779f7672b7cb34c010bea5a6ee835d  /media/homemarc/app-debug-3.13.apk
+f20e88c33329e2ddc6f5ad5710658e079aecdc8c30f0aa2cba38daa29f9dac10  /media/homemarc/app-release-3.13.apk
+088954f2c69fb525b358bd269e7baeaee3a8218f784fdaa8890c1699fa055fb9  /media/homemarc/app-release-3.13.aab
 ```
 
 ## 6. Current verification
@@ -344,10 +357,10 @@ Result:
 - LiteRT-LM **0.21.0**; dependency tree confirms `litert-gpu` and `litert-ynnpack` **2.5.0**. ML Kit GenAI Prompt remains `1.0.0-beta5`.
 - Debug and release APKs contain native libraries only under `lib/arm64-v8a`; **no `armeabi-v7a`**.
 - The rerun build with `--rerun-tasks` succeeded. `/media/homemarc/litert-abi-build.log` contains no D8, `Should never be called` or Kotlin metadata warnings.
-- Debug APK, release APK and signed release AAB were built; Google Play remains at **versionCode 105**.
+- Debug APK, release APK and signed release AAB were built; Google Play is at **versionCode 106**.
 - New tests: `BackupCryptoTest`, `TlsSecurityTest`, `HttpTransportTest` (repeated non-framing headers and duplicate `Content-Length`); `OpenPgpKeyServiceTest` also includes a signature roundtrip.
 - `ComposeEmailScreen` and route `COMPOSE` are unchanged.
-- Room DB version remains **37**; app version remains **3.12/105**.
+- Room DB version remains **37**; app version is **3.13/106**.
 - Test files and results were copied to `/media/homemarc`.
 
 Important new test files:
@@ -395,7 +408,7 @@ Important new test files:
 - [x] Rerun debug/release builds with `--rerun-tasks` successful; no D8/Kotlin metadata warnings
 - [x] LiteRT-LM 0.21.0 and LiteRT 2.5.0 confirmed in the dependency tree
 - [x] APK inspection: only `arm64-v8a`, no `armeabi-v7a`
-- [x] DB version 37 unchanged; app/Google Play version set to 3.12/105
+- [x] DB version 37 unchanged; app/Google Play version set to 3.13/106
 - [x] `ComposeEmailScreen` and route `COMPOSE` unchanged
 - [x] Version history, bilingual `cybersecurity.md`, `version.md`, `PLAY_STORE.md` and help texts updated
 - [x] Completion reports and test artifacts copied to `/media/homemarc`
@@ -439,4 +452,15 @@ Important new test files:
 - `/media/homemarc/sqlcipher-report.txt`
 - `/media/homemarc/security-hardening-report.txt`
 - `/media/homemarc/litert-abi-build.log`
+## 8. Version 3.13 (24 December 2026)
+
+Since the last GitHub commit `0ac8f43`, the following security-relevant changes were implemented:
+
+- **OpenPGP Keystore passphrase:** `AndroidKeyStore` requires `KeyGenParameterSpec`; the previous `kg.init(256)` threw an exception. The AES-256/GCM key is now generated with an alias and persisted. Passphrase migration is non-destructive; legacy `plain:` passphrases remain readable.
+- **Recovery after passphrase errors:** If a stored passphrase was removed by the old migration, the private key can be exported, deleted and re-imported with the original passphrase.
+- **Verified contacts:** The chat header shows “Verified contact”. Valid signature badges in incoming bubbles and the detail view are upgraded to `TRUSTED` after verification, but only for messages from the current key generation.
+- **Other changes:** Settings keyboard focus, load AI models, Hindi/Arabic, one-shot five-line “Zitat” quotes, HTML signature editor and alphabetically sorted AI languages.
+
+Verification: 41/41 unit tests, debug APK, release APK and signed AAB successful; Room DB remains version 37; app/Google Play 3.13/106. Device test on SM-S948B pending.
+
 </en-GB>
