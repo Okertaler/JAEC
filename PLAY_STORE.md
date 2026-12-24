@@ -21,14 +21,14 @@ JAEC – Just Another Email Client – but it's a chat client.
 
 In der Play Console unter **Release → What's new** eintragen.
 
-### Englisch (352 Zeichen)
+### Englisch (422 Zeichen)
 ```
-Version 3.13 – New: S/MIME business encryption with PKCS#12/X.509 import; text and attachments are signed and encrypted together. New: OpenPGP attachments are encrypted for all recipients by default. Also includes quotes, HTML signature editor, AI model loading, Hindi/Arabic, verified contacts and signature badges. Fixed: OpenPGP Keystore passphrase.
+Version 3.13 – New: S/MIME business encryption with PKCS#12/X.509 import, PKIX/CA validation, signing time/RFC 3161 and HTTPS CRL/OCSP. Text and attachments are signed and encrypted together. New: OpenPGP attachments encrypted by default; secrets stored directly in Android Keystore; sending logic refactored. “Sign only” remains unencrypted. Also includes quotes, HTML signature editor, AI features and verified contacts.
 ```
 
-### Deutsch (368 Zeichen)
+### Deutsch (443 Zeichen)
 ```
-Version 3.13 – Neu: S/MIME-Business-Verschlüsselung mit PKCS#12-/X.509-Import; Text und Anhänge werden signiert und gemeinsam verschlüsselt. Neu: OpenPGP-Anhänge standardmäßig für alle Empfänger verschlüsselt. Enthält außerdem Zitate, HTML-Signatur-Editor, KI-Modell laden, Hindi/Arabisch, verifizierte Kontakte und Signatur-Badges. Behoben: OpenPGP-Keystore-Passwort.
+Version 3.13 – Neu: S/MIME-Business-Verschlüsselung mit PKCS#12-/X.509-Import, PKIX-/CA-Prüfung, Signing Time/RFC 3161 und HTTPS-CRL/OCSP. Text und Anhänge werden gemeinsam signiert und verschlüsselt. Neu: OpenPGP-Anhänge standardmäßig verschlüsselt; Secrets direkt im Android Keystore; Versandlogik refaktorisiert. „Nur signieren“ bleibt unverschlüsselt. Enthält außerdem Zitate, HTML-Signatur-Editor, KI-Funktionen und verifizierte Kontakte.
 ```
 
 > Hinweis: In der Play Console unter **Release → What's new** wird der Text **ohne** die `<de-DE>`/`<en-GB>`-Tags eingetragen (die Tags sind nur für `version.md` im Repo). Pro Sprache ein eigener Eintrag, jeweils ≤ 500 Zeichen.
@@ -79,7 +79,7 @@ JAEC turns your inbox into private, chat-style conversations — with OpenPGP an
 
 🛡️ SECURITY
 • OpenPGP key management, optional keyserver lookup and verified contacts.
-• S/MIME business encryption: PKCS#12/X.509 import; text and attachments are signed and encrypted together.
+• S/MIME business encryption: PKCS#12/X.509 import; text and attachments are signed and encrypted together; PKIX/CA, signing-time and HTTPS revocation checks.
 • TLS hostname verification for mail and AI endpoints.
 • AES-256-GCM backups, device lock and screenshot/screen-recording blocking.
 
@@ -122,7 +122,7 @@ JAEC verwandelt dein Postfach in private, chatartige Gespräche — mit OpenPGP-
 
 🛡️ SICHERHEIT
 • OpenPGP-Schlüsselverwaltung, optionaler Key-Server-Lookup und verifizierte Kontakte.
-• S/MIME-Business-Verschlüsselung: PKCS#12-/X.509-Import; Text und Anhänge werden gemeinsam signiert und verschlüsselt.
+• S/MIME-Business-Verschlüsselung: PKCS#12-/X.509-Import; Text und Anhänge werden gemeinsam signiert und verschlüsselt; PKIX-/CA-, Signing-Time- und HTTPS-Revocation-Prüfung.
 • TLS-Hostnamenprüfung für Mail- und KI-Endpunkte.
 • AES-256-GCM-Backups, Gerätesperre und Screenshot-/Bildschirmaufnahme-Sperre.
 

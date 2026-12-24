@@ -478,6 +478,40 @@ fun SettingsScreen(
         }
     }
 
+    val smimeCaLauncher = rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            try {
+                val data = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    ?: throw IllegalStateException("Could not read CA certificate")
+                MainScope().launch {
+                    try {
+                        withContext(Dispatchers.IO) {
+                            com.mailchat.crypto.SmimeKeyService.importCaCertificate(context, data)
+                        }
+                        android.widget.Toast.makeText(
+                            context, R.string.smime_import_success, android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                    } catch (e: Exception) {
+                        android.widget.Toast.makeText(
+                            context,
+                            "${context.getString(R.string.smime_import_failed)}: ${e.message}",
+                            android.widget.Toast.LENGTH_LONG
+                        ).show()
+                    }
+                    smimeKeyVersion++
+                }
+            } catch (e: Exception) {
+                android.widget.Toast.makeText(
+                    context,
+                    "${context.getString(R.string.smime_import_failed)}: ${e.message}",
+                    android.widget.Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+
     // Collapsible sections: all collapsed by default, except Info.
     var accountsExpanded by remember { mutableStateOf(false) }
     var mailSettingsExpanded by remember { mutableStateOf(false) }
@@ -1916,6 +1950,54 @@ fun SettingsScreen(
                         trailingContent = {
                             IconButton(onClick = {
                                 com.mailchat.crypto.SmimeKeyService.deletePeer(context, peer.email)
+                                smimeKeyVersion++
+                            }) {
+                                Icon(
+                                    Icons.Default.Delete,
+                                    contentDescription = stringResource(R.string.smime_certificate_delete),
+                                    tint = Color(0xFFD32F2F)
+                                )
+                            }
+                        }
+                    )
+                }
+            }
+
+            Text(
+                text = stringResource(R.string.smime_ca_title),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+            )
+            TextButton(onClick = {
+                smimeCaLauncher.launch(
+                    arrayOf(
+                        "application/pkix-cert", "application/x-x509-ca-cert",
+                        "application/octet-stream", "text/plain"
+                    )
+                )
+            }) {
+                Icon(Icons.Default.Download, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(R.string.smime_ca_import))
+            }
+            val smimeCaCertificates = remember(smimeKeyVersion) {
+                com.mailchat.crypto.SmimeKeyService.getTrustedCaCertificates(context)
+            }
+            if (smimeCaCertificates.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.smime_no_ca),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                )
+            } else {
+                smimeCaCertificates.forEach { ca ->
+                    val fingerprint = com.mailchat.crypto.SmimeKeyService.fingerprint(ca)
+                    ListItem(
+                        headlineContent = { Text(ca.subjectX500Principal.name) },
+                        supportingContent = { Text(fingerprint.take(23) + "…") },
+                        trailingContent = {
+                            IconButton(onClick = {
+                                com.mailchat.crypto.SmimeKeyService.deleteCaCertificate(context, fingerprint)
                                 smimeKeyVersion++
                             }) {
                                 Icon(

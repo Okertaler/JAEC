@@ -209,10 +209,11 @@ class AutoReplyService @Inject constructor(
                 return false
             }
             if (signOnly) {
-                finalBody = com.mailchat.crypto.OpenPgpKeyService.signCleartext(
+                val result = com.mailchat.crypto.EncryptionHelper.signOnlyIfRequested(
                     appContext, plainBody, account.emailAddress
-                )
-                extraHeaders["X-MailChat-Encryption"] = "OpenPGP-Signature"
+                ) ?: throw IllegalStateException("Sign-only was not prepared")
+                finalBody = result.body
+                extraHeaders.putAll(result.headers)
                 // Sign-only explicitly leaves the map attachment unencrypted as well.
                 finalMapFile = mapFile
             } else if (encryptionMethod == SettingsUtils.ENCRYPTION_SMIME) {
@@ -398,10 +399,11 @@ class AutoReplyService @Inject constructor(
                 return false
             }
             if (signOnly) {
-                finalBody = com.mailchat.crypto.OpenPgpKeyService.signCleartext(
+                val result = com.mailchat.crypto.EncryptionHelper.signOnlyIfRequested(
                     appContext, replyText, account.emailAddress
-                )
-                extraHeaders["X-MailChat-Encryption"] = "OpenPGP-Signature"
+                ) ?: throw IllegalStateException("Sign-only was not prepared")
+                finalBody = result.body
+                extraHeaders.putAll(result.headers)
             } else if (encryptionMethod == SettingsUtils.ENCRYPTION_SMIME) {
                 try {
                     finalBody = com.mailchat.crypto.SmimeService.encryptForRecipients(

@@ -273,11 +273,10 @@ fun ChatBubble(
                     }
                     // Signature status badge (incoming messages that were signed + encrypted).
                     // Only set for incoming mail, so this naturally limits the badge to those.
-                    // If the contact's current key is explicitly verified, an already valid
-                    // signature becomes TRUSTED as well — but only for messages created with
-                    // that key (not with an older, replaced key).
+                    // Only OpenPGP's UNVERIFIED status may be upgraded after explicit contact
+                    // verification. S/MIME VERIFIED requires the full trust/revocation checks.
                     val sigStatus = if (message.isIncoming && verifiedContactKeyCreated != null &&
-                        (message.signatureStatus == "UNVERIFIED" || message.signatureStatus == "VERIFIED") &&
+                        message.signatureStatus == "UNVERIFIED" &&
                         message.timestamp >= verifiedContactKeyCreated
                     ) {
                         "TRUSTED"

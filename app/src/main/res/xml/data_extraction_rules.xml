@@ -5,6 +5,8 @@
         <exclude domain="sharedpref" path="mailchat_crypto.xml" />
         <exclude domain="sharedpref" path="mailchat_secrets.xml" />
         <exclude domain="sharedpref" path="mailchat_secrets_key.xml" />
+        <exclude domain="sharedpref" path="mailchat_secrets_keystore.xml" />
+        <exclude domain="sharedpref" path="mailchat_smime.xml" />
         <exclude domain="sharedpref" path="mailchat_internal_intent_guard.xml" />
         <exclude domain="database" path="mailchat_database" />
         <exclude domain="database" path="mailchat_database-wal" />
@@ -19,6 +21,8 @@
         <exclude domain="sharedpref" path="mailchat_crypto.xml" />
         <exclude domain="sharedpref" path="mailchat_secrets.xml" />
         <exclude domain="sharedpref" path="mailchat_secrets_key.xml" />
+        <exclude domain="sharedpref" path="mailchat_secrets_keystore.xml" />
+        <exclude domain="sharedpref" path="mailchat_smime.xml" />
         <exclude domain="sharedpref" path="mailchat_internal_intent_guard.xml" />
         <exclude domain="database" path="mailchat_database" />
         <exclude domain="database" path="mailchat_database-wal" />

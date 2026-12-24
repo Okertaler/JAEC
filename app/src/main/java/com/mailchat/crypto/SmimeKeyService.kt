@@ -42,6 +42,7 @@ object SmimeKeyService {
     private const val IDENTITY_INDEX = "identity_index"
     private const val IDENTITY_PREFIX = "identity_"
     private const val PEER_PREFIX = "peer_"
+    private const val CA_PREFIX = "ca_"
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -241,5 +242,31 @@ object SmimeKeyService {
 
     fun deletePeer(context: Context, email: String) {
         prefs(context).edit().remove(peerKey(email)).apply()
+    }
+
+    /** Imports a CA certificate that may be used as an explicit S/MIME trust anchor. */
+    fun importCaCertificate(context: Context, data: ByteArray): SmimeCertificateInfo {
+        val certificate = CertificateFactory.getInstance("X.509")
+            .generateCertificate(ByteArrayInputStream(data)) as? X509Certificate
+            ?: throw IllegalArgumentException("No X.509 CA certificate found")
+        require(certificate.basicConstraints >= 0) { "Certificate is not a CA certificate" }
+        certificate.checkValidity()
+        val fingerprint = fingerprint(certificate)
+        if (!prefs(context).edit().putString(CA_PREFIX + fingerprint, encode(certificate.encoded)).commit()) {
+            throw IllegalStateException("Could not persist S/MIME CA certificate")
+        }
+        return SmimeCertificateInfo("", certificate, fingerprint,
+            certificate.subjectX500Principal.getName(X500Principal.RFC2253), true)
+    }
+
+    fun getTrustedCaCertificates(context: Context): List<X509Certificate> {
+        val all = prefs(context).all
+        return all.keys.filter { it.startsWith(CA_PREFIX) }.mapNotNull { key ->
+            runCatching { certificateFromDer(decode(all[key] as String)) }.getOrNull()
+        }
+    }
+
+    fun deleteCaCertificate(context: Context, fingerprint: String) {
+        prefs(context).edit().remove(CA_PREFIX + fingerprint).apply()
     }
 }

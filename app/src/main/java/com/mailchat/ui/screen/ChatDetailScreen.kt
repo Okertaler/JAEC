@@ -2677,7 +2677,7 @@ fun ChatDetailScreen(
         }
         if (msg.isEncrypted) tags.add(stringResource(R.string.secure_encrypted))
         val effectiveSignatureStatus = if (msg.isIncoming && verifiedContactKeyCreated != null &&
-            (msg.signatureStatus == "UNVERIFIED" || msg.signatureStatus == "VERIFIED") &&
+            msg.signatureStatus == "UNVERIFIED" &&
             msg.timestamp >= verifiedContactKeyCreated
         ) {
             "TRUSTED"

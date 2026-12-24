@@ -6,7 +6,7 @@
 **App-Version:** 3.13 (`versionCode 106`, Google Play 106)
 **Room-Datenbank:** Version 37  
 **Lizenz:** GPL v3  
-**Git-Ausgangsstand:** HEAD `03dcfcb`; diese Dokumentation ist für den nächsten Commit vorgesehen.
+**Git-Ausgangsstand:** HEAD `a476e00`; diese Dokumentation ist für den nächsten Commit vorgesehen.
 
 > Diese Datei dokumentiert Code-Prüfungen, Umsetzungen und Build-/Testberichte. Sie ersetzt keine Penetrationstests oder Geräteabnahme.
 
@@ -18,7 +18,7 @@ Aktueller Stand:
 
 - Room-Datenbank mit **SQLCipher 4.22.0** verschlüsselt; Bestandsdaten werden per `sqlcipher_export` migriert.
 - OpenPGP mit BouncyCastle 1.87; X25519/X448-Unterstützung und vollständiger BouncyCastle-Provider für `AESWrap`.
-- S/MIME mit BouncyCastle 1.87: PKCS#12-/X.509-Import, Signatur und AES-256-CMS-Verschlüsselung für das komplette MIME-Paket einschließlich Anhängen.
+- S/MIME mit BouncyCastle 1.87: PKCS#12-/X.509-Import, Signatur und AES-256-CMS für das komplette MIME-Paket; PKIX-Kettenprüfung, Signing Time/RFC 3161 sowie HTTPS-CRL/OCSP für `TRUSTED`.
 - Legacy-`MAILCHAT_ENC`-Versand entfernt; Legacy-Entschlüsselung bleibt für Bestandsnachrichten erhalten.
 - Neue Nachrichten werden mit dem ausgewählten OpenPGP- oder S/MIME-Verfahren und Schlüsseln/Zertifikaten **für alle Empfänger** versendet. OpenPGP-Anhänge werden standardmäßig ebenfalls verschlüsselt. Fehlende Schlüssel oder Fehler führen zum Abbruch beziehungsweise zum ausdrücklich bestätigten Unencrypted-Retry.
 - Backup mit versioniertem AES-256-GCM-Format und PBKDF2-HMAC-SHA256 mit **600.000 Iterationen**; alte Formate bleiben lesbar.
@@ -29,7 +29,7 @@ Aktueller Stand:
 - Visitenkarten-Scan mit Kontaktimport; Umfrage-/Termin-Weiterleitung auch in der Detail-E-Mail-Ansicht und an neue Adressen ohne Foreign-Key-Fehler.
 - OpenAI-HTTP-Antworten mit wiederholten nicht-framing-relevanten Headern werden akzeptiert; doppelte Framing-Header bleiben abgelehnt.
 - Pro bekanntem OpenPGP-Schlüssel gibt es in den Einstellungen einen **„Verifizieren“-Button**; der Abschnitt heißt **„Verschlüsselungsfähige Adressen & Verifizieren“**.
-- Aktuelle Verifikation: **46/46 Unit-Tests erfolgreich**, Debug-APK, Release-APK und signiertes Release-AAB erfolgreich erstellt.
+- Aktuelle Verifikation: **50/50 Unit-Tests erfolgreich**, Debug-APK, Release-APK und signiertes Release-AAB erfolgreich erstellt.
 
 ## 2. Prüffelder und Sicherheitsprinzipien
 
@@ -64,7 +64,7 @@ Aktueller Stand:
 | Backup-KDF | 100.000 PBKDF2-Iterationen und kein Format-Header | `BackupCrypto`: versioniertes Magic-Header-Format, AES-256-GCM, 600.000 Iterationen; alte 100.000er-Formate bleiben importierbar; Streaming und GCM-Tag-Prüfung | `BackupCryptoTest`: aktuelles Format, Legacy, falsches Passwort, truncated Header |
 | PDF/ZIP | PDF AES-128; ZIP optional unverschlüsselt | PDF `ENCRYPTION_AES_256_V3`; ZIP AES-256 mit mindestens 12 Zeichen Passwort, Plaintext-Zweig entfernt | Debug/Release/AAB erfolgreich; PDF-/ZIP-Gerätetest ausstehend |
 | OpenPGP/Senden | Veraltete RSA-Tags, Legacy-Fallback, unvollständige Gruppenverschlüsselung, Betreff-Fallback | Neue Identitäten mit `RSA_GENERAL`; Legacy-Versand entfernt; alle Empfänger benötigen Schlüssel; Betreff fail-closed; QuickReply/Auto-Reply/Standort ohne Plaintext-Fallback; Anhänge standardmäßig mitverschlüsselt | OpenPGP-Verschlüsselungs-, X25519- und Signatur-Roundtrips erfolgreich; Anhangstest mit gleichen Dateinamen erfolgreich |
-| S/MIME/Business | Bisher nur OpenPGP; Anhänge mussten im selben geschützten Paket bleiben | PKCS#12-/X.509-Import, private Schlüssel nur in verschlüsselter App-Ablage; SHA-256-Signatur und AES-256-CMS für komplettes MIME-Paket; Empfänger-Zertifikate und Signaturvertrauen; „Nur signieren“ bleibt ausdrücklich unverschlüsselt und bricht bei Fehlern ab | `SmimeServiceTest`: 4/4 Roundtrip-, MIME-, SMTP- und Signaturtests erfolgreich |
+| S/MIME/Business | Bisher nur OpenPGP; Anhänge mussten im selben geschützten Paket bleiben | PKCS#12-/X.509-Import, private Schlüssel nur in verschlüsselter App-Ablage; SHA-256-Signatur und AES-256-CMS für komplettes MIME-Paket; Empfänger-Zertifikate und Signaturvertrauen; „Nur signieren“ bleibt ausdrücklich unverschlüsselt und bricht bei Fehlern ab | `SmimeServiceTest`: 4/4 Roundtrip-, MIME-, SMTP- und Signaturtests; `SmimeTrustServiceTest`: 4/4 PKIX-/Pin-Tests erfolgreich |
 | PIN/App-Sperre | Einmaliges SHA-256 für PIN; API 26/27 No-op | PBKDF2-HMAC-SHA256 mit 600.000 Iterationen und Keystore-Rückgewinnung; API-26/27-Device-Credential-Dialog über `ActivityResultRegistry` | Kompilierung erfolgreich; API-26/27-Gerätetest ausstehend |
 
 ## 4. Aktuelles kryptografisches Bestandsverzeichnis
@@ -76,7 +76,7 @@ Aktueller Stand:
 | S/MIME / BouncyCastle 1.87 | Business-Nachrichten mit Anhängen | PKCS#12-/X.509-Import; SHA-256-Signatur; AES-256-CMS `application/pkcs7-mime`; private Schlüssel nur über `Secrets`/Android Keystore; Betreff bleibt lesbar |
 | Legacy `MAILCHAT_ENC` / RSA-PEM | Nur Bestandsnachrichten | **Nur Entschlüsselung**; keine neuen Sends mehr |
 | Backup `.enc` | Konfigurations-/Database-Backups | AES-256-GCM, PBKDF2-HMAC-SHA256 600.000 Iterationen; Legacy-100.000er-Import; GCM-Authentifizierung |
-| App-Secrets | Preferences, Passphrasen, Datenbank-Schlüssel | Android-Keystore/MasterKey AES-256-GCM; EncryptedSharedPreferences AES256_SIV/AES256_GCM; stabile Bibliothek 1.1.0, API weiterhin als deprecated markiert |
+| App-Secrets | Preferences, Passphrasen, Datenbank-Schlüssel | Direkte Android-Keystore-AES-256-GCM-Speicherung mit frischem IV; alte EncryptedSharedPreferences-Werte nur über eine isolierte, nicht-destruktive Migrationsbrücke |
 | PDF | Exportierte PDFs | OpenPDF `ENCRYPTION_AES_256_V3` (AES-256/R6); unverschlüsselte Variante bleibt ausdrücklich wählbar |
 | ZIP | Komprimierte Anhänge | zip4j AES-256; Passwort mindestens 12 Zeichen; unverschlüsselte Archivvariante entfernt |
 | IMAP/SMTP | Mailtransport | JavaMail-Hostname-Prüfung, TLS 1.2 Minimum, TLS 1.3 bei Unterstützung, kein Socket-Fallback |
@@ -98,16 +98,16 @@ Aktueller Stand:
 | SQLCipher | 34/34 Tests; Debug und Release erfolgreich; damalige APK mit arm64-v8a/armeabi-v7a | `/media/homemarc/app-debug-sqlcipher.apk`; `/media/homemarc/sqlcipher-report.txt` | Migration, Neustart und Backup auf SM-S948B ausstehend |
 | Aktuelle Kryptographie-Härtung | **41/41 Tests**; Debug und Release mit R8 erfolgreich | `/media/homemarc/app-debug-security-hardening.apk`; `/media/homemarc/security-hardening-report.txt` | SM-S948B ausstehend |
 | LiteRT-LM/ABI und Release | LiteRT-LM 0.21.0; **41/41 Tests**; Debug, Release/R8 und signiertes AAB erfolgreich | `/media/homemarc/app-debug-security-hardening.apk`; `/media/homemarc/app-release-security-hardening.apk`; `/media/homemarc/app-release-security-hardening.aab` | SM-S948B: LiteRT-Laufzeit und Modell-Inference noch zu testen |
-| Version 3.13 | **46/46 Tests**; Debug, Release/R8 und signiertes AAB erfolgreich | `/media/homemarc/app-debug-3.13.apk`; `/media/homemarc/app-release-3.13.apk`; `/media/homemarc/app-release-3.13.aab` | SM-S948B: S/MIME-Import/Versand/Empfang, OpenPGP-Anhänge und „Nur signieren“ zu testen |
+| Version 3.13 | **50/50 Tests**; Debug, Release/R8 und signiertes AAB erfolgreich | `/media/homemarc/app-debug-3.13.apk`; `/media/homemarc/app-release-3.13.apk`; `/media/homemarc/app-release-3.13.aab` | SM-S948B: S/MIME-Import/Versand/Empfang, OpenPGP-Anhänge und „Nur signieren“ zu testen |
 
 Historischer Release-Stand: Release 3.11 (`versionCode 104`, Commit `e6e20f7`) wurde bereits abgeschlossen und gepusht. Die seit diesem Commit hinzugekommenen Security-/KI-/UI-Änderungen sind in diesem Commit vorbereitet.
 
 ### Aktuelle Artefakt-Prüfsummen
 
 ```text
-fb24cffd4df4f90c968cd2dfbb032c8b799e1229358c0781baf82b45036c3446  /media/homemarc/app-debug-3.13.apk
-5235b534355be8e555a8738432fa332f77adf993ba1a0b1d47105534755513bc  /media/homemarc/app-release-3.13.apk
-628f5a16df4e99280d9befe3a9052d6f0e8ed18f71f7f454d92231f166261a3a  /media/homemarc/app-release-3.13.aab
+735f1ed5db6e774b8925ae7c8d4eabecab636a453023bca55ccb74593d2e44d7  /media/homemarc/app-debug-3.13.apk
+3b54a92965f8115eb35a746ff95741df3b604ccbaba060fdb0c5d955958ab7e4  /media/homemarc/app-release-3.13.apk
+62a0465e7adbf1528e3d4c87e0ae5fe86a5e18aeecc9606dd71418bd1c0a13ba  /media/homemarc/app-release-3.13.aab
 ```
 
 ## 6. Aktuelle Verifikation
@@ -139,6 +139,7 @@ Wichtige neue Testdateien:
 - `app/src/test/java/com/mailchat/network/TlsSecurityTest.kt`
 - `app/src/test/java/com/mailchat/OpenPgpKeyServiceTest.kt`
 - `app/src/test/java/com/mailchat/SmimeServiceTest.kt`
+- `app/src/test/java/com/mailchat/SmimeTrustServiceTest.kt`
 - `app/src/test/java/com/mailchat/HttpTransportTest.kt`
 
 ## 7. Offene Punkte und Restrisiken
@@ -152,7 +153,7 @@ Wichtige neue Testdateien:
 7. **API-Kompatibilität:** Der Device-Credential-Fallback für API 26/27 und die auf neueren APIs deprecated `createConfirmDeviceCredentialIntent`-Methode benötigen einen Gerätetest.
 8. **Keine Penetrationstests:** Die Dokumentation beschreibt statische Code-Prüfungen, Unit-Tests und Builds, keine vollständige Penetrationstest-Abnahme.
 9. **64-bit-/LiteRT-Kompatibilität:** 32-Bit-ARM wird nicht mehr unterstützt. LiteRT-LM 0.21.0 verwendet Java-25-Classfiles; der aktuelle AGP/D8-Build ist erfolgreich, die LiteRT-Laufzeit einschließlich GPU/NPU muss aber noch auf dem SM-S948B geprüft werden.
-10. **S/MIME-Vertragsmodell:** Signaturen werden kryptografisch geprüft und nur bei Übereinstimmung mit einem explizit importierten Zertifikat als `TRUSTED` markiert. Automatische CA-Ketten-, Revocation- und Zeitstempalvalidation ist nicht implementiert; Interoperabilität und Geräteabnahme stehen noch aus.
+10. **S/MIME-Vertragsmodell und Migration:** PKIX-Kettenprüfung, Signing Time/RFC 3161 sowie HTTPS-CRL/OCSP werden umgesetzt. Plain-HTTP-Revocation-Endpunkte werden nicht unsicher abgerufen; bei fehlenden oder nicht erreichbaren Prüfungen bleibt der Status `VERIFIED`. Der alte EncryptedSharedPreferences-Leser bleibt ausschließlich für die einmalige Migration vorhanden. Geräte-/Interoperabilitätstests und Penetrationstests stehen noch aus.
 
 ## 8. Empfohlene Gerätetests auf SM-S948B
 
@@ -173,7 +174,7 @@ Wichtige neue Testdateien:
 ## 9. Commit-Checkliste
 
 - [x] `git diff --check` ohne Fehler
-- [x] Vollständige Unit-Test-Suite: 46/46 erfolgreich
+- [x] Vollständige Unit-Test-Suite: 50/50 erfolgreich
 - [x] `HttpTransportTest`: 6/6 erfolgreich, inklusive HTTP-Header-Regressionstests
 - [x] „Verifizieren“-Button pro gespeichertem OpenPGP-Schlüssel und umbenannter Einstellungsabschnitt umgesetzt
 - [x] `assembleDebug` erfolgreich
@@ -184,6 +185,9 @@ Wichtige neue Testdateien:
 - [x] APK-Inspektion: nur `arm64-v8a`, kein `armeabi-v7a`
 - [x] DB-Version 37 unverändert; App-Version/Google Play auf 3.13/106 gesetzt
 - [x] S/MIME-Roundtrip, MIME-Anhang, SMTP-Content-Type und Signaturvertrauen durch 4 neue Tests abgesichert
+- [x] PKIX-Kettenprüfung, CA-/Pin-Handling sowie Signing-Time-/RFC-3161-/CRL-/OCSP-Logik ergänzt; 4 Trust-Tests erfolgreich
+- [x] Secret-Speicher auf direkte Android-Keystore-AES-GCM umgestellt; Migration und Backup-Ausschlüsse ergänzt
+- [x] OpenPGP- und Sign-only-Vorbereitung in `EncryptionHelper` refaktorisiert
 - [x] OpenPGP-Anhangsverschlüsselung zentralisiert; Kollision gleicher Dateinamen behoben
 - [x] „Nur signieren“ ohne Verschlüsselungs-Fallback und mit unverschlüsselten Anhängen fail-closed umgesetzt
 - [x] `ComposeEmailScreen` und Route `COMPOSE` unverändert
@@ -214,6 +218,8 @@ Wichtige neue Testdateien:
 - `app/src/main/java/com/mailchat/crypto/OpenPgpKeyService.kt`
 - `app/src/main/java/com/mailchat/crypto/SmimeKeyService.kt`
 - `app/src/main/java/com/mailchat/crypto/SmimeService.kt`
+- `app/src/main/java/com/mailchat/crypto/SmimeTrustService.kt`
+- `app/src/main/java/com/mailchat/util/LegacySecretsMigration.kt`
 - `app/src/main/java/com/mailchat/network/MimeMessageFactory.kt`
 - `app/src/main/java/com/mailchat/crypto/CryptoService.kt`
 - `app/src/main/java/com/mailchat/crypto/MailChatX25519Provider.kt`
@@ -234,6 +240,7 @@ Wichtige neue Testdateien:
 - `/media/homemarc/litert-abi-build.log`
 - `/media/homemarc/smime-final-build-3.13.log`
 - `/media/homemarc/smime-tests-3.13.xml`
+- `/media/homemarc/smime-trust-tests-3.13.xml`
 ## 8. Version 3.13 (24.12.2026)
 
 Seit dem letzten GitHub-Commit `0ac8f43` wurden folgende sicherheitsrelevante Änderungen umgesetzt:
@@ -245,7 +252,7 @@ Seit dem letzten GitHub-Commit `0ac8f43` wurden folgende sicherheitsrelevante Ä
 - **OpenPGP-Anhänge:** Zentralisiert für alle Empfänger und mit Kollisionsschutz bei gleichen Dateinamen. **„Nur signieren“ bleibt ausdrücklich unverschlüsselt**, einschließlich Anhängen; Signaturfehler oder fehlender Schlüssel brechen den Versand ab.
 - **Weitere Änderungen:** Tastatur-Fokus in den Einstellungen, KI-Modell laden, Hindi/Arabisch, „Zitat“ als einmalige Fünferzeilen-Aktion, HTML-Signatur-Editor und alphabetische KI-Sprachen.
 
-Verifikation: 46/46 Unit-Tests, Debug-APK, Release-APK und signiertes AAB erfolgreich; Room DB bleibt Version 37; App/Google Play 3.13/106. Gerätetest auf SM-S948B ausstehend.
+Verifikation: 50/50 Unit-Tests, Debug-APK, Release-APK und signiertes AAB erfolgreich; Room DB bleibt Version 37; App/Google Play 3.13/106. Gerätetest auf SM-S948B ausstehend.
 
 </de-DE>
 <en-GB>
@@ -256,7 +263,7 @@ Verifikation: 46/46 Unit-Tests, Debug-APK, Release-APK und signiertes AAB erfolg
 **App version:** 3.13 (`versionCode 106`, Google Play 106)
 **Room database:** version 37  
 **License:** GPL v3  
-**Git baseline:** HEAD `03dcfcb`; this document is prepared for the next commit.
+**Git baseline:** HEAD `a476e00`; this document is prepared for the next commit.
 
 > This document records code reviews, implementations and build/test reports. It does not replace penetration testing or on-device acceptance testing.
 
@@ -268,7 +275,7 @@ Current state:
 
 - Room database encrypted with **SQLCipher 4.22.0**; existing data is migrated using `sqlcipher_export`.
 - OpenPGP with BouncyCastle 1.87; X25519/X448 support and a complete BouncyCastle provider for `AESWrap`.
-- S/MIME with BouncyCastle 1.87: PKCS#12/X.509 import, signatures and AES-256-CMS encryption of the complete MIME entity including attachments.
+- S/MIME with BouncyCastle 1.87: PKCS#12/X.509 import, signatures and AES-256-CMS for the complete MIME entity; PKIX chain validation, signing time/RFC 3161 and HTTPS CRL/OCSP for `TRUSTED`.
 - Legacy `MAILCHAT_ENC` sending removed; legacy decryption remains available for existing messages.
 - New messages use the selected OpenPGP or S/MIME method and keys/certificates **for every recipient**. OpenPGP attachments are encrypted by default. Missing keys or failures abort the send or require an explicitly confirmed unencrypted retry.
 - Versioned AES-256-GCM backups using PBKDF2-HMAC-SHA256 with **600,000 iterations**; legacy formats remain readable.
@@ -279,7 +286,7 @@ Current state:
 - Business-card scanning with contact import; poll/appointment forwarding also in the detail email view and to new addresses without a foreign-key error.
 - OpenAI HTTP responses with repeated non-framing headers are accepted; duplicate framing headers remain rejected.
 - Every known OpenPGP key has a **Verify** button in Settings; the section is named **“Encryption-capable addresses & Verify”**.
-- Current verification: **46/46 unit tests passed**; debug APK, release APK and signed release AAB built successfully.
+- Current verification: **50/50 unit tests passed**; debug APK, release APK and signed release AAB built successfully.
 
 ## 2. Review areas and security principles
 
@@ -314,7 +321,7 @@ Current state:
 | Backup KDF | 100,000 PBKDF2 iterations and no format header | `BackupCrypto`: versioned magic-header format, AES-256-GCM, 600,000 iterations; legacy 100,000-iteration formats remain importable; streaming and GCM tag verification | `BackupCryptoTest`: current format, legacy, wrong password, truncated header |
 | PDF/ZIP | PDF AES-128; ZIP optionally unencrypted | PDF `ENCRYPTION_AES_256_V3`; ZIP AES-256 with a password of at least 12 characters; plaintext branch removed | Debug/release/AAB successful; PDF/ZIP device test pending |
 | OpenPGP/sending | Outdated RSA tags, legacy fallback, incomplete group encryption, subject fallback | New identities use `RSA_GENERAL`; legacy sending removed; every recipient needs a key; subject fail-closed; QuickReply/auto-reply/location without plaintext fallback; attachments encrypted by default | OpenPGP encryption, X25519 and signature roundtrips passed; same-name attachment test passed |
-| S/MIME/business | Previously OpenPGP only; attachments had to remain in the same protected package | PKCS#12/X.509 import, private keys only in encrypted app storage; SHA-256 signature and AES-256-CMS for the complete MIME entity; recipient certificates and signature trust; “sign only” remains explicitly unencrypted and aborts on errors | `SmimeServiceTest`: 4/4 roundtrip, MIME, SMTP and signature tests passed |
+| S/MIME/business | Previously OpenPGP only; attachments had to remain in the same protected package | PKCS#12/X.509 import, private keys only in encrypted app storage; SHA-256 signature and AES-256-CMS for the complete MIME entity; recipient certificates and signature trust; “sign only” remains explicitly unencrypted and aborts on errors | `SmimeServiceTest`: 4/4 roundtrip, MIME, SMTP and signature tests; `SmimeTrustServiceTest`: 4/4 PKIX/pin tests passed |
 | PIN/app lock | Single SHA-256 for PIN; API 26/27 no-op | PBKDF2-HMAC-SHA256 with 600,000 iterations and Keystore recovery; API 26/27 Device Credential dialog through `ActivityResultRegistry` | Compilation successful; API 26/27 device test pending |
 
 ## 4. Current cryptographic inventory
@@ -326,7 +333,7 @@ Current state:
 | S/MIME / BouncyCastle 1.87 | Business messages with attachments | PKCS#12/X.509 import; SHA-256 signature; AES-256-CMS `application/pkcs7-mime`; private keys only through `Secrets`/Android Keystore; subject remains readable |
 | Legacy `MAILCHAT_ENC` / RSA-PEM | Existing messages only | **Decryption only**; no new sends |
 | Backup `.enc` | Configuration/database backups | AES-256-GCM, PBKDF2-HMAC-SHA256 600,000 iterations; legacy 100,000-iteration import; GCM authentication |
-| App secrets | Preferences, passphrases, database keys | Android Keystore/MasterKey AES-256-GCM; EncryptedSharedPreferences AES256_SIV/AES256_GCM; stable library 1.1.0, API still marked deprecated |
+| App secrets | Preferences, passphrases, database keys | Direct Android Keystore AES-256-GCM storage with a fresh IV; legacy EncryptedSharedPreferences values only through an isolated, non-destructive migration bridge |
 | PDF | Exported PDFs | OpenPDF `ENCRYPTION_AES_256_V3` (AES-256/R6); unencrypted variant remains explicitly selectable |
 | ZIP | Compressed attachments | zip4j AES-256; password at least 12 characters; unencrypted archive variant removed |
 | IMAP/SMTP | Mail transport | JavaMail hostname verification, TLS 1.2 minimum, TLS 1.3 when supported, no socket fallback |
@@ -348,16 +355,16 @@ Current state:
 | SQLCipher | 34/34 tests; debug and release successful; then APK with arm64-v8a/armeabi-v7a | `/media/homemarc/app-debug-sqlcipher.apk`; `/media/homemarc/sqlcipher-report.txt` | Migration, restart and backup on SM-S948B pending |
 | Current cryptography hardening | **41/41 tests**; debug and release with R8 successful | `/media/homemarc/app-debug-security-hardening.apk`; `/media/homemarc/security-hardening-report.txt` | SM-S948B pending |
 | LiteRT-LM/ABI and release | LiteRT-LM 0.21.0; **41/41 tests**; debug, release/R8 and signed AAB successful | `/media/homemarc/app-debug-security-hardening.apk`; `/media/homemarc/app-release-security-hardening.apk`; `/media/homemarc/app-release-security-hardening.aab` | SM-S948B: LiteRT runtime and model inference still to test |
-| Version 3.13 | **46/46 tests**; debug, release/R8 and signed AAB successful | `/media/homemarc/app-debug-3.13.apk`; `/media/homemarc/app-release-3.13.apk`; `/media/homemarc/app-release-3.13.aab` | SM-S948B: S/MIME import/send/receive, OpenPGP attachments and “sign only” to test |
+| Version 3.13 | **50/50 tests**; debug, release/R8 and signed AAB successful | `/media/homemarc/app-debug-3.13.apk`; `/media/homemarc/app-release-3.13.apk`; `/media/homemarc/app-release-3.13.aab` | SM-S948B: S/MIME import/send/receive, OpenPGP attachments and “sign only” to test |
 
 Historical release: release 3.11 (`versionCode 104`, commit `e6e20f7`) was already completed and pushed. The Security/KI/UI changes made since that commit are prepared for this commit.
 
 ### Current artifact checksums
 
 ```text
-fb24cffd4df4f90c968cd2dfbb032c8b799e1229358c0781baf82b45036c3446  /media/homemarc/app-debug-3.13.apk
-5235b534355be8e555a8738432fa332f77adf993ba1a0b1d47105534755513bc  /media/homemarc/app-release-3.13.apk
-628f5a16df4e99280d9befe3a9052d6f0e8ed18f71f7f454d92231f166261a3a  /media/homemarc/app-release-3.13.aab
+735f1ed5db6e774b8925ae7c8d4eabecab636a453023bca55ccb74593d2e44d7  /media/homemarc/app-debug-3.13.apk
+3b54a92965f8115eb35a746ff95741df3b604ccbaba060fdb0c5d955958ab7e4  /media/homemarc/app-release-3.13.apk
+62a0465e7adbf1528e3d4c87e0ae5fe86a5e18aeecc9606dd71418bd1c0a13ba  /media/homemarc/app-release-3.13.aab
 ```
 
 ## 6. Current verification
@@ -389,6 +396,7 @@ Important new test files:
 - `app/src/test/java/com/mailchat/network/TlsSecurityTest.kt`
 - `app/src/test/java/com/mailchat/OpenPgpKeyServiceTest.kt`
 - `app/src/test/java/com/mailchat/SmimeServiceTest.kt`
+- `app/src/test/java/com/mailchat/SmimeTrustServiceTest.kt`
 - `app/src/test/java/com/mailchat/HttpTransportTest.kt`
 
 ## 7. Open points and residual risks
@@ -402,7 +410,7 @@ Important new test files:
 7. **API compatibility:** The API 26/27 Device Credential fallback and the deprecated `createConfirmDeviceCredentialIntent` method require a device test.
 8. **No penetration tests:** This document describes static code reviews, unit tests and builds, not a complete penetration-test acceptance.
 9. **64-bit/LiteRT compatibility:** 32-bit ARM is no longer supported. LiteRT-LM 0.21.0 uses Java 25 class files; the current AGP/D8 build succeeds, but LiteRT runtime including GPU/NPU still needs testing on the SM-S948B.
-10. **S/MIME trust model:** Signatures are verified cryptographically and marked `TRUSTED` only when they match an explicitly imported certificate. Automatic CA-chain, revocation and timestamp validation is not implemented; interoperability and device acceptance remain pending.
+10. **S/MIME trust model and migration:** PKIX chain validation, signing time/RFC 3161 and HTTPS CRL/OCSP are implemented. Plain-HTTP revocation endpoints are not fetched insecurely; missing or unreachable checks remain `VERIFIED`. The legacy EncryptedSharedPreferences reader remains only for one-time migration. Device/interoperability tests and penetration tests remain pending.
 
 ## 8. Recommended device tests on SM-S948B
 
@@ -423,7 +431,7 @@ Important new test files:
 ## 9. Commit checklist
 
 - [x] `git diff --check` without errors
-- [x] Full unit-test suite: 46/46 passed
+- [x] Full unit-test suite: 50/50 passed
 - [x] `HttpTransportTest`: 6/6 passed, including HTTP header regression tests
 - [x] Verify button per stored OpenPGP key and renamed Settings section implemented
 - [x] `assembleDebug` successful
@@ -434,6 +442,9 @@ Important new test files:
 - [x] APK inspection: only `arm64-v8a`, no `armeabi-v7a`
 - [x] DB version 37 unchanged; app/Google Play version set to 3.13/106
 - [x] S/MIME roundtrip, MIME attachment, SMTP content type and signature trust covered by 4 new tests
+- [x] PKIX chain validation, CA/pin handling and signing-time/RFC 3161/CRL/OCSP logic added; 4 trust tests passed
+- [x] Secret storage migrated to direct Android Keystore AES-GCM; migration and backup exclusions added
+- [x] OpenPGP and sign-only preparation refactored into `EncryptionHelper`
 - [x] OpenPGP attachment encryption centralized; same-name collision fixed
 - [x] “Sign only” implemented fail-closed without encryption fallback and with unencrypted attachments
 - [x] `ComposeEmailScreen` and route `COMPOSE` unchanged
@@ -464,6 +475,8 @@ Important new test files:
 - `app/src/main/java/com/mailchat/crypto/OpenPgpKeyService.kt`
 - `app/src/main/java/com/mailchat/crypto/SmimeKeyService.kt`
 - `app/src/main/java/com/mailchat/crypto/SmimeService.kt`
+- `app/src/main/java/com/mailchat/crypto/SmimeTrustService.kt`
+- `app/src/main/java/com/mailchat/util/LegacySecretsMigration.kt`
 - `app/src/main/java/com/mailchat/network/MimeMessageFactory.kt`
 - `app/src/main/java/com/mailchat/crypto/CryptoService.kt`
 - `app/src/main/java/com/mailchat/crypto/MailChatX25519Provider.kt`
@@ -484,6 +497,7 @@ Important new test files:
 - `/media/homemarc/litert-abi-build.log`
 - `/media/homemarc/smime-final-build-3.13.log`
 - `/media/homemarc/smime-tests-3.13.xml`
+- `/media/homemarc/smime-trust-tests-3.13.xml`
 ## 8. Version 3.13 (24 December 2026)
 
 Since the last GitHub commit `0ac8f43`, the following security-relevant changes were implemented:
@@ -495,6 +509,6 @@ Since the last GitHub commit `0ac8f43`, the following security-relevant changes 
 - **OpenPGP attachments:** Centralized for all recipients with collision protection for identical filenames. **“Sign only” remains explicitly unencrypted**, including attachments; signing errors or a missing key abort the send.
 - **Other changes:** Settings keyboard focus, load AI models, Hindi/Arabic, one-shot five-line “Zitat” quotes, HTML signature editor and alphabetically sorted AI languages.
 
-Verification: 46/46 unit tests, debug APK, release APK and signed AAB successful; Room DB remains version 37; app/Google Play 3.13/106. Device test on SM-S948B pending.
+Verification: 50/50 unit tests, debug APK, release APK and signed AAB successful; Room DB remains version 37; app/Google Play 3.13/106. Device test on SM-S948B pending.
 
 </en-GB>

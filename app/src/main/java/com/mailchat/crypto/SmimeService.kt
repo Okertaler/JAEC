@@ -12,6 +12,7 @@ import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter
 import org.bouncycastle.cert.jcajce.JcaX509CertificateHolder
 import org.bouncycastle.cms.CMSAlgorithm
 import org.bouncycastle.cms.CMSEnvelopedData
+import org.bouncycastle.cms.SignerInformation
 import org.bouncycastle.cms.jcajce.JcaSimpleSignerInfoGeneratorBuilder
 import org.bouncycastle.cms.jcajce.JcaSignerInfoVerifierBuilder
 import org.bouncycastle.cms.jcajce.JceCMSContentEncryptorBuilder
@@ -149,7 +150,7 @@ object SmimeService {
         return encryptedPart.inputStream.use { it.readBytes() }
     }
 
-    /** Decrypts with any stored identity and verifies the embedded S/MIME signature. */
+    /** Decrypts with any stored identity and applies Android trust/revocation checks. */
     fun decryptMime(
         context: Context,
         encryptedDer: ByteArray,
@@ -159,7 +160,7 @@ object SmimeService {
             .mapNotNull { SmimeKeyService.getIdentityForAccount(context, it) }
         val trustedCertificate = if (senderEmail.isBlank()) null
         else SmimeKeyService.getPeerCertificate(context, senderEmail)
-        return decryptMime(encryptedDer, identities, senderEmail, trustedCertificate)
+        return decryptMimeInternal(encryptedDer, identities, senderEmail, trustedCertificate, context)
     }
 
     /**
@@ -171,6 +172,16 @@ object SmimeService {
         identities: List<SmimeIdentity>,
         senderEmail: String = "",
         trustedCertificate: X509Certificate? = null
+    ): DecryptedMime = decryptMimeInternal(
+        encryptedDer, identities, senderEmail, trustedCertificate, null
+    )
+
+    private fun decryptMimeInternal(
+        encryptedDer: ByteArray,
+        identities: List<SmimeIdentity>,
+        senderEmail: String,
+        trustedCertificate: X509Certificate?,
+        context: Context?
     ): DecryptedMime {
         require(identities.isNotEmpty()) { "No S/MIME identity" }
         ensureProvider()
@@ -182,7 +193,7 @@ object SmimeService {
                     val content = recipient.getContent(
                         JceKeyTransEnvelopedRecipient(identity.privateKey).setProvider("BC")
                     )
-                    return parseDecryptedContent(content, senderEmail, trustedCertificate)
+                    return parseDecryptedContent(content, senderEmail, trustedCertificate, context)
                 } catch (e: Exception) {
                     lastError = e
                 }
@@ -194,7 +205,8 @@ object SmimeService {
     private fun parseDecryptedContent(
         content: ByteArray,
         senderEmail: String,
-        trustedCertificate: X509Certificate?
+        trustedCertificate: X509Certificate?,
+        context: Context?
     ): DecryptedMime {
         val part = MimeBodyPart(ByteArrayInputStream(content))
         val type = part.contentType?.lowercase().orEmpty()
@@ -211,6 +223,7 @@ object SmimeService {
 
         var allValid = true
         var signerCertificate: X509Certificate? = null
+        var primarySigner: SignerInformation? = null
         var signerEmail = ""
         for (signer in signers) {
             val matches = parser.certificates.getMatches(signer.sid) as? Collection<*>
@@ -221,6 +234,7 @@ object SmimeService {
             if (!signer.verify(verifier)) allValid = false
             if (signerCertificate == null) {
                 signerCertificate = certificate
+                primarySigner = signer
                 signerEmail = SmimeKeyService.extractEmail(certificate).orEmpty()
             }
         }
@@ -230,6 +244,19 @@ object SmimeService {
             SmimeKeyService.normalizeEmail(senderEmail) != SmimeKeyService.normalizeEmail(signerEmail)
         ) {
             return DecryptedMime(message, "INVALID", fingerprint)
+        }
+        if (context != null) {
+            val leaf = signerCertificate ?: return DecryptedMime(message, "NO_KEY", fingerprint)
+            val signer = primarySigner ?: return DecryptedMime(message, "NO_KEY", fingerprint)
+            val chain = parser.certificates.getMatches(null).mapNotNull { item ->
+                (item as? X509CertificateHolder)?.let {
+                    runCatching { JcaX509CertificateConverter().getCertificate(it) }.getOrNull()
+                }
+            }
+            val status = SmimeTrustService.evaluate(
+                context, leaf, chain, signer, trustedCertificate
+            )
+            return DecryptedMime(message, status, fingerprint)
         }
         val trusted = trustedCertificate != null && signerCertificate != null &&
             SmimeKeyService.fingerprint(trustedCertificate) == fingerprint

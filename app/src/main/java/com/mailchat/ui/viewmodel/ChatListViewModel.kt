@@ -642,17 +642,12 @@ class ChatListViewModel @Inject constructor(
                 com.mailchat.ai.AppLogger.log(appContext, "sendNewEmail: to=$firstRecipient hasIdentity=$hasId bcProvider=$bcOk forceUnencrypted=$forceUnencrypted method=$encryptionMethod")
                 val signOnly = com.mailchat.util.SettingsUtils.isSignOnlyEnabled(appContext)
                 if (signOnly && !forceUnencrypted) {
-                    if (!hasId) {
-                        _uiState.update {
-                            it.copy(isSendingNewEmail = false, newEmailError = "Sign-only requires an OpenPGP identity; nothing was sent")
-                        }
-                        return@launch
-                    }
                     try {
-                        finalBody = withContext(Dispatchers.IO) {
-                            com.mailchat.crypto.OpenPgpKeyService.signCleartext(appContext, fullBody, account.emailAddress)
-                        }
-                        extraHeaders["X-MailChat-Encryption"] = "OpenPGP-Signature"
+                        val result = com.mailchat.crypto.EncryptionHelper.signOnlyIfRequested(
+                            appContext, fullBody, account.emailAddress
+                        ) ?: throw IllegalStateException("Sign-only was not prepared")
+                        finalBody = result.body
+                        extraHeaders.putAll(result.headers)
                     } catch (e: Exception) {
                         _uiState.update {
                             it.copy(isSendingNewEmail = false, newEmailError = "Sign-only failed; nothing was sent")
@@ -693,56 +688,26 @@ class ChatListViewModel @Inject constructor(
                         return@launch
                     }
                 }
-                // When auto-lookup is enabled the key freshness is checked on
-                // keys.openpgp.org before every send (see currentPeerKey).
+                // Shared OpenPGP preparation, including key freshness and attachments.
                 if (!forceUnencrypted && !smimeEncrypted && !signOnly &&
                     encryptionMethod != com.mailchat.util.SettingsUtils.ENCRYPTION_SMIME
                 ) {
-                    if (!hasId) {
-                        _uiState.update { it.copy(isSendingNewEmail = false, encryptionErrorDialog = "No OpenPGP identity; refusing plaintext send") }
-                        return@launch
-                    }
-                    // Returns an error string when encryption was attempted (peer key found)
-                    // but failed; null otherwise. withContext is not inline, so the error is
-                    // returned instead of using a non-local return.
-                    val encError: String? = withContext(Dispatchers.IO) {
-                        try {
-                            val pubKeys = recipients.mapNotNull {
-                                com.mailchat.crypto.OpenPgpKeyService.currentPeerKey(appContext, it)
-                            }
-                            com.mailchat.ai.AppLogger.log(appContext, "sendNewEmail: peer keys found=${pubKeys.size}/${recipients.size}")
-                            if (pubKeys.isNotEmpty() && pubKeys.size == recipients.size) {
-                                val keySig = com.mailchat.util.SettingsUtils.getEncryptedKeySignatureText(appContext, account.emailAddress)
-                                val bodyToEncrypt = if (keySig.isNotBlank()) "$fullBody\n\n$keySig" else fullBody
-                                finalBody = if (pubKeys.size > 1) {
-                                    com.mailchat.crypto.OpenPgpKeyService.signAndEncryptForRecipients(appContext, bodyToEncrypt, pubKeys, account.emailAddress)
-                                } else {
-                                    com.mailchat.crypto.OpenPgpKeyService.signAndEncryptForRecipient(appContext, bodyToEncrypt, pubKeys.first(), account.emailAddress)
-                                }
-                                isEncryptedMsg = true
-                                extraHeaders["X-MailChat-Encryption"] = "OpenPGP"
-                                com.mailchat.ai.AppLogger.log(appContext, "sendNewEmail: signed+encrypted with OpenPGP (keySig=${keySig.isNotBlank()})")
-                                if (com.mailchat.crypto.OpenPgpKeyService.isEncryptSubjectEnabled(appContext) && subject.isNotBlank()) {
-                                    finalSubject = com.mailchat.crypto.OpenPgpKeyService.encryptSubject(appContext, subject, pubKeys)
-                                        ?: throw IllegalStateException("Subject encryption failed")
-                                }
-                                if (sendAttachments.isNotEmpty()) {
-                                    // Never send an original attachment alongside an OpenPGP-
-                                    // encrypted body: every attachment is encrypted as well.
-                                    sendAttachments = com.mailchat.crypto.OpenPgpKeyService
-                                        .encryptAttachmentsForRecipients(appContext, sendAttachments, pubKeys)
-                                }
-                                null
-                            } else {
-                                "Not all recipients have verified OpenPGP keys; refusing send"
-                            }
-                        } catch (e: Exception) {
-                            com.mailchat.ai.AppLogger.log(appContext, "sendNewEmail: OpenPGP encryption failed: ${e.message}")
-                            "OpenPGP: ${e.message}"
-                        }
-                    }
-                    if (encError != null) {
-                        _uiState.update { it.copy(isSendingNewEmail = false, encryptionErrorDialog = encError) }
+                    try {
+                        val prepared = com.mailchat.crypto.EncryptionHelper.encryptOpenPgp(
+                            context = appContext,
+                            body = fullBody,
+                            recipients = recipients,
+                            subject = subject,
+                            accountEmail = account.emailAddress,
+                            attachments = sendAttachments
+                        )
+                        finalBody = prepared.body
+                        finalSubject = prepared.subject ?: subject
+                        sendAttachments = prepared.attachments
+                        isEncryptedMsg = true
+                        extraHeaders.putAll(prepared.headers)
+                    } catch (e: Exception) {
+                        _uiState.update { it.copy(isSendingNewEmail = false, encryptionErrorDialog = e.message) }
                         return@launch
                     }
                 }
