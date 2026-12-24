@@ -111,17 +111,23 @@ class QuickReplyService @Inject constructor(
         ) baseSubject else "Re: $baseSubject"
 
         // Quick replies are fail-closed: no legacy or plaintext fallback.
-        if (!com.mailchat.crypto.OpenPgpKeyService.hasIdentity(appContext)) {
+        val encryptionMethod = SettingsUtils.getEncryptionMethod(appContext)
+        val signOnly = SettingsUtils.isSignOnlyEnabled(appContext)
+        if ((signOnly || encryptionMethod != SettingsUtils.ENCRYPTION_SMIME) &&
+            !com.mailchat.crypto.OpenPgpKeyService.hasIdentity(appContext)
+        ) {
             com.mailchat.ai.AppLogger.log(appContext, "QuickReply skipped: no OpenPGP identity")
             return@withContext false
         }
-        val pubKeys = try {
+        val pubKeys = if (signOnly || encryptionMethod == SettingsUtils.ENCRYPTION_SMIME) emptyList() else try {
             recipients.mapNotNull { com.mailchat.crypto.OpenPgpKeyService.currentPeerKey(appContext, it) }
         } catch (e: Exception) {
             com.mailchat.ai.AppLogger.log(appContext, "QuickReply: key lookup failed: ${e.message}")
             return@withContext false
         }
-        if (pubKeys.isEmpty() || pubKeys.size != recipients.size) {
+        if (!signOnly && encryptionMethod != SettingsUtils.ENCRYPTION_SMIME &&
+            (pubKeys.isEmpty() || pubKeys.size != recipients.size)
+        ) {
             com.mailchat.ai.AppLogger.log(appContext, "QuickReply skipped: not all recipients have verified OpenPGP keys")
             return@withContext false
         }
@@ -129,25 +135,43 @@ class QuickReplyService @Inject constructor(
         var finalSubject = subject
         var isEncryptedMsg = false
         try {
-            val keySig = SettingsUtils.getEncryptedKeySignatureText(appContext, account.emailAddress)
-            val bodyToEncrypt = if (keySig.isNotBlank()) "$text\n\n$keySig" else text
-            finalBody = if (pubKeys.size > 1) {
-                com.mailchat.crypto.OpenPgpKeyService.signAndEncryptForRecipients(
-                    appContext, bodyToEncrypt, pubKeys, account.emailAddress
+            if (signOnly) {
+                finalBody = com.mailchat.crypto.OpenPgpKeyService.signCleartext(
+                    appContext, text, account.emailAddress
                 )
+                extraHeaders["X-MailChat-Encryption"] = "OpenPGP-Signature"
+            } else if (encryptionMethod == SettingsUtils.ENCRYPTION_SMIME) {
+                finalBody = com.mailchat.crypto.SmimeService.encryptForRecipients(
+                    context = appContext,
+                    account = account,
+                    to = to,
+                    subject = subject,
+                    body = text,
+                    extraHeaders = extraHeaders,
+                    bodyFormat = com.mailchat.network.BodyFormat.PLAIN
+                )
+                extraHeaders["X-MailChat-Encryption"] = "S/MIME"
             } else {
-                com.mailchat.crypto.OpenPgpKeyService.signAndEncryptForRecipient(
-                    appContext, bodyToEncrypt, pubKeys.first(), account.emailAddress
-                )
+                val keySig = SettingsUtils.getEncryptedKeySignatureText(appContext, account.emailAddress)
+                val bodyToEncrypt = if (keySig.isNotBlank()) "$text\n\n$keySig" else text
+                finalBody = if (pubKeys.size > 1) {
+                    com.mailchat.crypto.OpenPgpKeyService.signAndEncryptForRecipients(
+                        appContext, bodyToEncrypt, pubKeys, account.emailAddress
+                    )
+                } else {
+                    com.mailchat.crypto.OpenPgpKeyService.signAndEncryptForRecipient(
+                        appContext, bodyToEncrypt, pubKeys.first(), account.emailAddress
+                    )
+                }
+                extraHeaders["X-MailChat-Encryption"] = "OpenPGP"
+                if (com.mailchat.crypto.OpenPgpKeyService.isEncryptSubjectEnabled(appContext)) {
+                    finalSubject = com.mailchat.crypto.OpenPgpKeyService.encryptSubject(appContext, subject, pubKeys)
+                        ?: throw IllegalStateException("Subject encryption failed")
+                }
             }
-            isEncryptedMsg = true
-            extraHeaders["X-MailChat-Encryption"] = "OpenPGP"
-            if (com.mailchat.crypto.OpenPgpKeyService.isEncryptSubjectEnabled(appContext)) {
-                finalSubject = com.mailchat.crypto.OpenPgpKeyService.encryptSubject(appContext, subject, pubKeys)
-                    ?: throw IllegalStateException("Subject encryption failed")
-            }
+            if (!signOnly) isEncryptedMsg = true
         } catch (e: Exception) {
-            com.mailchat.ai.AppLogger.log(appContext, "QuickReply: OpenPGP encryption failed: ${e.message}")
+            com.mailchat.ai.AppLogger.log(appContext, "QuickReply: encryption failed: ${e.message}")
             return@withContext false
         }
 
@@ -159,7 +183,7 @@ class QuickReplyService @Inject constructor(
                 body = finalBody,
                 attachments = emptyList(),
                 extraHeaders = extraHeaders,
-                bodyFormat = if (isEncryptedMsg) com.mailchat.network.BodyFormat.PLAIN
+                bodyFormat = if (isEncryptedMsg || signOnly) com.mailchat.network.BodyFormat.PLAIN
                     else com.mailchat.network.BodyFormat.PLAIN_AS_HTML
             )
             // Store the reply locally so it shows up in the chat (the quick reply is sent

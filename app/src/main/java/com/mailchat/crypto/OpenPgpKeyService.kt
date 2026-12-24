@@ -1257,6 +1257,38 @@ object OpenPgpKeyService {
         return outputFile
     }
 
+    /**
+     * Encrypts every attachment for all recipients. A separate directory per send prevents
+     * same-named files from overwriting each other. The original file name is retained inside
+     * the OpenPGP literal data packet and the transmitted name remains "name.gpg".
+     */
+    fun encryptAttachmentsForRecipients(
+        context: Context,
+        inputFiles: List<java.io.File>,
+        recipientPublicKeys: List<String>
+    ): List<java.io.File> = encryptAttachmentsForRecipients(
+        context.cacheDir, inputFiles, recipientPublicKeys
+    )
+
+    /** Context-free variant used by local crypto tests and other send pipelines. */
+    fun encryptAttachmentsForRecipients(
+        cacheDir: java.io.File,
+        inputFiles: List<java.io.File>,
+        recipientPublicKeys: List<String>
+    ): List<java.io.File> {
+        if (inputFiles.isEmpty()) return emptyList()
+        val keys = recipientPublicKeys.filter { it.isNotBlank() }
+        require(keys.isNotEmpty()) { "No recipient public keys" }
+        val sendDir = java.io.File(cacheDir, "enc_attachments/send_${System.nanoTime()}").apply { mkdirs() }
+        return inputFiles.mapIndexed { index, input ->
+            // Same-named attachments must not overwrite one another in a multi-attachment send.
+            val fileDir = java.io.File(sendDir, index.toString()).apply { mkdirs() }
+            val output = java.io.File(fileDir, "${input.name}.gpg")
+            if (keys.size == 1) encryptFile(input, output, keys.first())
+            else encryptFilesForRecipients(input, output, keys)
+        }
+    }
+
     private fun encryptDataMulti(data: ByteArray, fileName: String, recipientPublicKeys: List<String>): ByteArray {
         ensureProvider()
         val encKeys = recipientPublicKeys.map { findEncryptionKey(parsePublicKeyRing(it)) }

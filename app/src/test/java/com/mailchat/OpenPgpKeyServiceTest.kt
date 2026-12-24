@@ -81,6 +81,37 @@ class OpenPgpKeyServiceTest {
     }
 
     @Test
+    fun `attachments are encrypted by default with unique names`() {
+        val identity = OpenPgpKeyService.generate("Mailchat <mail@mailchat.local>", "attachments-pass")
+        val cacheDir = File.createTempFile("mailchat-cache", "").apply {
+            delete()
+            mkdirs()
+        }
+        val first = File(cacheDir, "same.txt").apply { writeText("first secret") }
+        val secondDir = File(cacheDir, "second").apply { mkdirs() }
+        val second = File(secondDir, "same.txt").apply { writeText("second secret") }
+        try {
+            val encrypted = OpenPgpKeyService.encryptAttachmentsForRecipients(
+                cacheDir, listOf(first, second), listOf(identity.publicKeyArmored)
+            )
+            check(encrypted.size == 2)
+            check(encrypted[0].name == "same.txt.gpg")
+            check(encrypted[1].name == "same.txt.gpg")
+            check(encrypted[0].absolutePath != encrypted[1].absolutePath)
+            encrypted.zip(listOf(first, second)).forEach { (enc, original) ->
+                check(!enc.readBytes().contentEquals(original.readBytes()))
+                val (plain, name) = OpenPgpKeyService.decryptData(
+                    enc.readBytes(), identity.privateKeyArmored, "attachments-pass".toCharArray()
+                )
+                check(plain.contentEquals(original.readBytes()))
+                check(name == original.name)
+            }
+        } finally {
+            cacheDir.deleteRecursively()
+        }
+    }
+
+    @Test
     fun `new identity signs and verifies round trip`() {
         val passphrase = "signature-passphrase"
         val identity = OpenPgpKeyService.generate("Signer <signer@mailchat.local>", passphrase)

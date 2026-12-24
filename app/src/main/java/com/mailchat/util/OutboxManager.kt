@@ -128,13 +128,14 @@ object OutboxManager {
                         .filter { it.isNotBlank() }
                         .map { File(it) }
                         .filter { it.exists() }
+                    val headers = deserializeHeaders(item.extraHeaders)
                     val messageId = smtp.sendEmail(
                         account = account,
                         to = item.recipient,
                         subject = item.subject,
                         body = item.body,
                         attachments = attachments,
-                        extraHeaders = deserializeHeaders(item.extraHeaders),
+                        extraHeaders = headers,
                         cc = item.cc,
                         bcc = item.bcc,
                         bodyFormat = runCatching { BodyFormat.valueOf(item.bodyFormat) }
@@ -150,6 +151,7 @@ object OutboxManager {
                     // (same as the immediate send path, with retries — the message may not be
                     // in the Sent folder yet). Runs detached so it does not block the flush.
                     if (item.isEncrypted && messageId.isNotBlank() &&
+                        headers["X-MailChat-Encryption"]?.equals("S/MIME", ignoreCase = true) != true &&
                         com.mailchat.crypto.OpenPgpKeyService.isAutoWriteBackEnabled(context)
                     ) {
                         val imap = imapService

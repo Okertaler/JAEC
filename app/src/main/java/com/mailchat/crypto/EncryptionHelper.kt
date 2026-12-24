@@ -2,6 +2,8 @@ package com.mailchat.crypto
 
 import android.content.Context
 import com.mailchat.ai.AppLogger
+import com.mailchat.data.model.EmailAccount
+import com.mailchat.network.BodyFormat
 import com.mailchat.util.SettingsUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -9,10 +11,11 @@ import kotlinx.coroutines.withContext
 /**
  * Applies the app's encryption rules to a body before sending.
  *
- * OpenPGP is required whenever encryption is requested. Plaintext is returned only for an
- * explicitly unencrypted group chat or for forceUnencrypted, which represents the user's explicit
- * confirmation in the encryption-error dialog. Legacy MAILCHAT_ENC is decrypt-only and is never
- * used for new sends.
+ * OpenPGP or S/MIME is required whenever encryption is requested, according to the selected
+ * method. Plaintext is returned only for an explicitly unencrypted group chat or for
+ * forceUnencrypted, which represents the user's explicit confirmation in the encryption-error
+ * dialog. Explicit sign-only mode returns a cleartext signature without encrypting the body or
+ * attachments. Legacy MAILCHAT_ENC is decrypt-only and is never used for new sends.
  */
 object EncryptionHelper {
 
@@ -35,12 +38,47 @@ object EncryptionHelper {
         chatEncrypted: Boolean,
         forceUnencrypted: Boolean = false,
         subject: String? = null,
-        accountEmail: String? = null
+        accountEmail: String? = null,
+        account: EmailAccount? = null
     ): Result {
         if (forceUnencrypted) return Result(body, false, emptyMap())
+        if (SettingsUtils.isSignOnlyEnabled(context)) {
+            val signerEmail = account?.emailAddress ?: accountEmail
+            if (signerEmail.isNullOrBlank() || !OpenPgpKeyService.hasIdentity(context)) {
+                throw EncryptionFailed("Sign-only requires an OpenPGP identity; nothing was sent")
+            }
+            try {
+                val signed = OpenPgpKeyService.signCleartext(context, body, signerEmail)
+                return Result(signed, false, mapOf("X-MailChat-Encryption" to "OpenPGP-Signature"))
+            } catch (e: Exception) {
+                throw EncryptionFailed("Sign-only failed; nothing was sent: ${e.message}")
+            }
+        }
 
         val shouldEncrypt = if (isGroupChat) chatEncrypted else true
         if (!shouldEncrypt) return Result(body, false, emptyMap())
+        if (SettingsUtils.getEncryptionMethod(context) == SettingsUtils.ENCRYPTION_SMIME) {
+            val smimeAccount = account
+                ?: throw EncryptionFailed("S/MIME requires the sending account")
+            try {
+                val encrypted = SmimeService.encryptForRecipients(
+                    context = context,
+                    account = smimeAccount,
+                    to = recipients.joinToString(","),
+                    subject = subject.orEmpty(),
+                    body = body,
+                    bodyFormat = BodyFormat.PLAIN
+                )
+                return Result(
+                    encrypted,
+                    true,
+                    mapOf("X-MailChat-Encryption" to "S/MIME"),
+                    null
+                )
+            } catch (e: Exception) {
+                throw EncryptionFailed("S/MIME: ${e.message}")
+            }
+        }
         if (!OpenPgpKeyService.hasIdentity(context)) {
             throw EncryptionFailed("No OpenPGP identity is available; refusing plaintext send")
         }

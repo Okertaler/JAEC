@@ -44,7 +44,9 @@ data class FetchedMessage(
     val ratingRef: String = "",
     // For rating emails only: the email address of the person who rated (from the
     // X-MailChat-Rating-From header). Empty ("") when the sender's app version did not send it.
-    val ratingFrom: String = ""
+    val ratingFrom: String = "",
+    /** Transient transport metadata; not stored in Room. */
+    val encryptionMethod: String = ""
 )
 
 data class FetchResult(
@@ -914,6 +916,31 @@ class ImapService @Inject constructor(
             // this the message shows up empty with a single "encrypted" file attachment.
             var sourceMail: JMessage = mail
             var pgpMimeDecrypted = false
+            var smimeMimeDecrypted = false
+            var signatureStatus = ""
+            val smimeEnvelope = com.mailchat.crypto.SmimeService.isEnveloped(mail)
+            // S/MIME enveloped data (application/pkcs7-mime) contains the complete signed
+            // MIME entity, including attachments. Decrypt it before extracting body parts.
+            if (smimeEnvelope &&
+                com.mailchat.crypto.SmimeKeyService.getIdentityEmails(context).isNotEmpty()
+            ) {
+                try {
+                    val result = com.mailchat.crypto.SmimeService.decryptMime(
+                        context,
+                        com.mailchat.crypto.SmimeService.encryptedDer(mail),
+                        fromAddress
+                    )
+                    sourceMail = result.message
+                    smimeMimeDecrypted = true
+                    signatureStatus = result.signatureStatus
+                    com.mailchat.ai.AppLogger.log(
+                        context,
+                        "S/MIME decrypted: subject=${mail.subject?.take(40)} sig=$signatureStatus"
+                    )
+                } catch (e: Exception) {
+                    com.mailchat.ai.AppLogger.log(context, "S/MIME decrypt failed: ${e.message}")
+                }
+            }
             if (isIncoming && isPgpMimeEncrypted(mail)
                 && com.mailchat.crypto.OpenPgpKeyService.hasIdentity(context)
             ) {
@@ -928,8 +955,6 @@ class ImapService @Inject constructor(
             // is empty, in the decrypted message. Prefer the decrypted one, fall back to outer.
             var subject = (sourceMail.subject ?: "").ifBlank { mail.subject ?: "" }
             var bodyFull = extractTextBody(sourceMail)
-            // Signature status of the incoming message ("" = not checked / not encrypted).
-            var signatureStatus = ""
             // Only a locally stored peer key can establish signature trust. A keyserver key may
             // still be used to decrypt a subject, but never turns a signature into TRUSTED.
             var senderPubKeyCache: String? = null
@@ -1036,8 +1061,13 @@ class ImapService @Inject constructor(
             } catch (e: Exception) {
                 ""
             }
-            val isEncryptedMsg = pgpMimeDecrypted || encHeader.isNotBlank() ||
+            val signatureOnlyHeader = encHeader.equals("OpenPGP-Signature", ignoreCase = true)
+            val isEncryptedMsg = pgpMimeDecrypted || smimeMimeDecrypted || smimeEnvelope ||
+                (encHeader.isNotBlank() && !signatureOnlyHeader) ||
                 com.mailchat.crypto.OpenPgpKeyService.isEncryptedContent(bodyFull)
+            val encryptionMethod = if (!isEncryptedMsg) "" else if (
+                smimeEnvelope || encHeader.equals("S/MIME", ignoreCase = true)
+            ) "S/MIME" else "OpenPGP"
 
             // Rating system email (sent by this app to the chat partner): not stored in the app —
             // the sync applies the rating to the referenced message instead. Detected via the
@@ -1123,7 +1153,8 @@ class ImapService @Inject constructor(
                 isRatingEmail = isRatingEmailMsg,
                 ratingValue = ratingValueHeader,
                 ratingRef = ratingRefHeader,
-                ratingFrom = ratingFromHeader
+                ratingFrom = ratingFromHeader,
+                encryptionMethod = encryptionMethod
             )
         } catch (e: Exception) {
             null

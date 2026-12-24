@@ -32,6 +32,20 @@ object SettingsUtils {
     const val DELAYED_SEND_ONE_MINUTE = "one_minute"
     const val DELAYED_SEND_ASK = "ask"
 
+    /** Encryption method used for new outgoing messages. OpenPGP remains the default. */
+    const val ENCRYPTION_OPENPGP = "openpgp"
+    const val ENCRYPTION_SMIME = "smime"
+
+    fun getEncryptionMethod(context: Context): String =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString("encryption_method", ENCRYPTION_OPENPGP) ?: ENCRYPTION_OPENPGP
+
+    fun setEncryptionMethod(context: Context, method: String) {
+        require(method == ENCRYPTION_OPENPGP || method == ENCRYPTION_SMIME)
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString("encryption_method", method).apply()
+    }
+
     /**
      * Bumped whenever an auto-reply-related setting changes (location/weather contact lists,
      * away switch, away contact list). UI composables that render the auto-reply badges read
@@ -555,8 +569,9 @@ object SettingsUtils {
     /**
      * When enabled, outgoing messages are signed with an OpenPGP *cleartext signature* instead of
      * being encrypted: the body stays readable plaintext, but recipients can verify the sender's
-     * identity ("sign only, do not encrypt"). Incoming signed messages are always verified
-     * regardless of this setting.
+     * identity ("sign only, do not encrypt"). Attachments also remain unencrypted in this mode.
+     * Signing failure aborts the send; it never falls back to encryption. Incoming signed messages
+     * are always verified regardless of this setting.
      */
     fun isSignOnlyEnabled(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

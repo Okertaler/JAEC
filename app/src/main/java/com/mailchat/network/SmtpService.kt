@@ -8,14 +8,9 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Properties
 import javax.mail.Authenticator
-import javax.mail.Message
 import javax.mail.PasswordAuthentication
 import javax.mail.Session
 import javax.mail.Transport
-import javax.mail.internet.InternetAddress
-import javax.mail.internet.MimeBodyPart
-import javax.mail.internet.MimeMessage
-import javax.mail.internet.MimeMultipart
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -110,113 +105,50 @@ class SmtpService @Inject constructor() {
             }
         )
 
-        val message = MimeMessage(session).apply {
-            setFrom(InternetAddress(account.emailAddress))
-            setRecipients(Message.RecipientType.TO, InternetAddress.parse(to))
-            if (cc.isNotBlank()) setRecipients(Message.RecipientType.CC, InternetAddress.parse(cc))
-            if (bcc.isNotBlank()) setRecipients(Message.RecipientType.BCC, InternetAddress.parse(bcc))
-            setSubject(subject, "UTF-8")
-            extraHeaders.forEach { (name, value) -> setHeader(name, value) }
-
-            // Body handling depends on the format:
-            //  - PLAIN: sent as-is as text/plain (encrypted bodies MUST stay plain text,
-            //    as does the SMTP connection test).
-            //  - PLAIN_AS_HTML: plain text rendered as simple HTML so line breaks, the
-            //    signature and section spacing display cleanly in the recipient's client.
-            //  - HTML: the body is already HTML (rich-text editor) — wrapped in a minimal
-            //    document (if needed) and sent as text/html.
-            val (bodyToSend, contentType) = when (bodyFormat) {
-                BodyFormat.PLAIN -> body to "text/plain"
-                BodyFormat.PLAIN_AS_HTML -> plainTextToHtml(body) to "text/html"
-                BodyFormat.HTML -> wrapHtmlDocument(body) to "text/html"
-            }
-            if (attachments.isNotEmpty()) {
-                val multipart = MimeMultipart()
-                val textPart = MimeBodyPart()
-                textPart.setContent(bodyToSend, "$contentType; charset=UTF-8")
-                multipart.addBodyPart(textPart)
-                for (file in attachments) {
-                    val part = MimeBodyPart()
-                    part.attachFile(file)
-                    val fileName = ensureFileSuffix(file)
-                    part.setFileName(fileName)
-                    multipart.addBodyPart(part)
-                }
-                setContent(multipart)
-            } else {
-                setContent(bodyToSend, "$contentType; charset=UTF-8")
-            }
+        val isSmime = extraHeaders["X-MailChat-Encryption"]?.equals("S/MIME", ignoreCase = true) == true
+        if (isSmime && attachments.isNotEmpty()) {
+            throw IllegalArgumentException("S/MIME attachments must be encrypted before sending")
+        }
+        val message = if (isSmime) {
+            // The body contains base64-encoded DER from SmimeService. No plaintext or original
+            // attachment can leak through this path.
+            MimeMessageFactory.createSmime(
+                session = session,
+                account = account,
+                to = to,
+                subject = subject,
+                encryptedDer = java.util.Base64.getDecoder().decode(body),
+                extraHeaders = extraHeaders,
+                cc = cc,
+                bcc = bcc
+            )
+        } else {
+            MimeMessageFactory.create(
+                session = session,
+                account = account,
+                to = to,
+                subject = subject,
+                body = body,
+                attachments = attachments,
+                extraHeaders = extraHeaders,
+                cc = cc,
+                bcc = bcc,
+                bodyFormat = bodyFormat
+            )
         }
 
         message.saveChanges()
+        if (isSmime) {
+            // saveChanges() may update data-handler headers; restore the S/MIME parameters.
+            message.setHeader(
+                "Content-Type",
+                "application/pkcs7-mime; smime-type=enveloped-data; name=smime.p7m"
+            )
+            message.setHeader("Content-Transfer-Encoding", "base64")
+            message.setHeader("Content-Disposition", "attachment; filename=smime.p7m")
+        }
         Transport.send(message)
         message.messageID ?: ""
-    }
-
-    /**
-     * Converts a plain-text email body into simple, clean HTML: HTML special characters are
-     * escaped, blank lines become paragraph breaks and single line breaks become <br>. A minimal
-     * inline style keeps the rendering consistent across clients.
-     */
-    private fun plainTextToHtml(text: String): String {
-        val escaped = text
-            .replace("&", "&amp;")
-            .replace("<", "&lt;")
-            .replace(">", "&gt;")
-        val paragraphs = escaped
-            .split(Regex("\n{2,}"))
-            .filter { it.isNotBlank() }
-            .joinToString("</p>\n<p>") { it.replace("\n", "<br>") }
-        return "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"></head>" +
-            "<body style=\"font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#222222;\">" +
-            "<p>$paragraphs</p></body></html>"
-    }
-
-    /**
-     * Wraps an HTML fragment (rich-text editor output) in a minimal document with a base style,
-     * so the email renders consistently across clients. Full documents are returned unchanged.
-     */
-    private fun wrapHtmlDocument(fragment: String): String {
-        if (fragment.contains("<html", ignoreCase = true)) return fragment
-        return "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"></head>" +
-            "<body style=\"font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#222222;\">" +
-            fragment + "</body></html>"
-    }
-
-    private fun ensureFileSuffix(file: File): String {
-        val name = file.name
-        val dotIndex = name.lastIndexOf('.')
-        return if (dotIndex > 0 && dotIndex < name.length - 1) {
-            name
-        } else {
-            val ext = extensionForFile(file)
-            if (ext.isBlank()) name else "$name.$ext"
-        }
-    }
-
-    private fun extensionForFile(file: File): String {
-        return try {
-            val type = java.net.URLConnection.guessContentTypeFromName(file.name)
-            extensionForMime(type)
-        } catch (e: Exception) {
-            ""
-        }
-    }
-
-    private fun extensionForMime(mime: String?): String = when {
-        mime == null -> ""
-        mime.contains("jpeg") || mime.contains("jpg") -> "jpg"
-        mime.contains("png") -> "png"
-        mime.contains("gif") -> "gif"
-        mime.contains("webp") -> "webp"
-        mime.contains("pdf") -> "pdf"
-        mime.contains("msword") -> "doc"
-        mime.contains("ms-excel") -> "xls"
-        mime.contains("mspowerpoint") -> "ppt"
-        mime.contains("zip") -> "zip"
-        mime.contains("plain") -> "txt"
-        mime.contains("html") -> "html"
-        else -> ""
     }
 
     companion object {

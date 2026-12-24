@@ -174,6 +174,10 @@ fun HelpScreen(
                 text = stringResource(R.string.help_secure_text)
             )
             HelpSection(
+                title = stringResource(R.string.smime_help_title),
+                text = stringResource(R.string.smime_help_text)
+            )
+            HelpSection(
                 title = stringResource(R.string.help_digital_signature_title),
                 text = stringResource(R.string.help_digital_signature_text)
             )

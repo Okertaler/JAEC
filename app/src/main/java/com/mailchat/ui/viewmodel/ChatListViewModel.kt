@@ -386,7 +386,8 @@ class ChatListViewModel @Inject constructor(
         var msgBody = fetchedMsg.message.body
         var msgBodyFull = fetchedMsg.message.bodyFull
         var msgSubject = fetchedMsg.message.subject
-        var isEncryptedMsg = false
+        // Preserve the encryption flag computed by the primary fetch path (including S/MIME).
+        var isEncryptedMsg = fetchedMsg.message.isEncrypted
         // Preserve the signature status computed by the primary fetch path (ImapService); it is
         // only recomputed here if this fallback still has to decrypt the body.
         var signatureStatus = fetchedMsg.message.signatureStatus
@@ -406,7 +407,7 @@ class ChatListViewModel @Inject constructor(
             } catch (_: Exception) {
             }
         }
-        if (fetchedMsg.isIncoming &&
+        if (fetchedMsg.isIncoming && fetchedMsg.encryptionMethod != "S/MIME" &&
             com.mailchat.crypto.OpenPgpKeyService.isEncryptedContent(sourceBody) &&
             com.mailchat.crypto.OpenPgpKeyService.hasIdentity(appContext)
         ) {
@@ -519,7 +520,7 @@ class ChatListViewModel @Inject constructor(
         // with its decrypted version (same Message-ID, date and headers). Background + retry;
         // no-op if the server copy is no longer encrypted.
         if (fetchedMsg.isIncoming && msgId.isNotBlank() &&
-            fetchedMsg.message.isEncrypted &&
+            fetchedMsg.message.isEncrypted && fetchedMsg.encryptionMethod != "S/MIME" &&
             com.mailchat.crypto.OpenPgpKeyService.isAutoWriteBackInboxEnabled(appContext)
         ) {
             val acc = account
@@ -629,7 +630,7 @@ class ChatListViewModel @Inject constructor(
                 // encryption lambdas below).
                 var sendAttachments = attachments
 
-                // --- Encryption: OpenPGP only, for every recipient. Legacy formats are decrypt-only. ---
+                // --- Encryption: selected method, for every recipient. Legacy formats are decrypt-only. ---
                 val firstRecipient = recipients.firstOrNull()?.lowercase() ?: ""
                 var finalBody = fullBody
                 var finalSubject = subject
@@ -637,10 +638,66 @@ class ChatListViewModel @Inject constructor(
                 val extraHeaders = mutableMapOf<String, String>()
                 val hasId = com.mailchat.crypto.OpenPgpKeyService.hasIdentity(appContext)
                 val bcOk = com.mailchat.crypto.OpenPgpKeyService.ensureProviderRegistered()
-                com.mailchat.ai.AppLogger.log(appContext, "sendNewEmail: to=$firstRecipient hasIdentity=$hasId bcProvider=$bcOk forceUnencrypted=$forceUnencrypted")
+                val encryptionMethod = com.mailchat.util.SettingsUtils.getEncryptionMethod(appContext)
+                com.mailchat.ai.AppLogger.log(appContext, "sendNewEmail: to=$firstRecipient hasIdentity=$hasId bcProvider=$bcOk forceUnencrypted=$forceUnencrypted method=$encryptionMethod")
+                val signOnly = com.mailchat.util.SettingsUtils.isSignOnlyEnabled(appContext)
+                if (signOnly && !forceUnencrypted) {
+                    if (!hasId) {
+                        _uiState.update {
+                            it.copy(isSendingNewEmail = false, newEmailError = "Sign-only requires an OpenPGP identity; nothing was sent")
+                        }
+                        return@launch
+                    }
+                    try {
+                        finalBody = withContext(Dispatchers.IO) {
+                            com.mailchat.crypto.OpenPgpKeyService.signCleartext(appContext, fullBody, account.emailAddress)
+                        }
+                        extraHeaders["X-MailChat-Encryption"] = "OpenPGP-Signature"
+                    } catch (e: Exception) {
+                        _uiState.update {
+                            it.copy(isSendingNewEmail = false, newEmailError = "Sign-only failed; nothing was sent")
+                        }
+                        return@launch
+                    }
+                }
+                var smimeEncrypted = false
+                if (!forceUnencrypted && !signOnly && encryptionMethod == com.mailchat.util.SettingsUtils.ENCRYPTION_SMIME) {
+                    try {
+                        val plainBodyFormat = if (com.mailchat.network.SmtpService.looksLikeHtml(fullBody)) {
+                            com.mailchat.network.BodyFormat.HTML
+                        } else {
+                            com.mailchat.network.BodyFormat.PLAIN
+                        }
+                        finalBody = com.mailchat.crypto.SmimeService.encryptForRecipients(
+                            context = appContext,
+                            account = account,
+                            to = recipients.joinToString(","),
+                            subject = subject,
+                            body = fullBody,
+                            attachments = sendAttachments,
+                            extraHeaders = extraHeaders,
+                            cc = cc,
+                            bcc = bcc,
+                            bodyFormat = plainBodyFormat
+                        )
+                        sendAttachments = emptyList()
+                        isEncryptedMsg = true
+                        smimeEncrypted = true
+                        extraHeaders["X-MailChat-Encryption"] = "S/MIME"
+                        com.mailchat.ai.AppLogger.log(appContext, "sendNewEmail: signed+encrypted with S/MIME")
+                    } catch (e: Exception) {
+                        com.mailchat.ai.AppLogger.log(appContext, "sendNewEmail: S/MIME encryption failed: ${e.message}")
+                        _uiState.update {
+                            it.copy(isSendingNewEmail = false, encryptionErrorDialog = "S/MIME: ${e.message}")
+                        }
+                        return@launch
+                    }
+                }
                 // When auto-lookup is enabled the key freshness is checked on
                 // keys.openpgp.org before every send (see currentPeerKey).
-                if (!forceUnencrypted) {
+                if (!forceUnencrypted && !smimeEncrypted && !signOnly &&
+                    encryptionMethod != com.mailchat.util.SettingsUtils.ENCRYPTION_SMIME
+                ) {
                     if (!hasId) {
                         _uiState.update { it.copy(isSendingNewEmail = false, encryptionErrorDialog = "No OpenPGP identity; refusing plaintext send") }
                         return@launch
@@ -670,16 +727,10 @@ class ChatListViewModel @Inject constructor(
                                         ?: throw IllegalStateException("Subject encryption failed")
                                 }
                                 if (sendAttachments.isNotEmpty()) {
-                                    val encDir = java.io.File(appContext.cacheDir, "enc_attachments").apply { mkdirs() }
-                                    sendAttachments = sendAttachments.map { file ->
-                                        val encFile = java.io.File(encDir, "${file.name}.gpg")
-                                        if (pubKeys.size > 1) {
-                                            com.mailchat.crypto.OpenPgpKeyService.encryptFilesForRecipients(file, encFile, pubKeys)
-                                        } else {
-                                            com.mailchat.crypto.OpenPgpKeyService.encryptFile(file, encFile, pubKeys.first())
-                                        }
-                                        encFile
-                                    }
+                                    // Never send an original attachment alongside an OpenPGP-
+                                    // encrypted body: every attachment is encrypted as well.
+                                    sendAttachments = com.mailchat.crypto.OpenPgpKeyService
+                                        .encryptAttachmentsForRecipients(appContext, sendAttachments, pubKeys)
                                 }
                                 null
                             } else {
@@ -783,7 +834,7 @@ class ChatListViewModel @Inject constructor(
                 )
                 // Encrypted new email: replace the copy in the Sent folder with the decrypted
                 // version so all email clients can read it (recipient got the encrypted one).
-                if (isEncryptedMsg && sentMessageId.isNotBlank() &&
+                if (isEncryptedMsg && !smimeEncrypted && sentMessageId.isNotBlank() &&
                     com.mailchat.crypto.OpenPgpKeyService.isAutoWriteBackEnabled(appContext)
                 ) {
                     val acc = account

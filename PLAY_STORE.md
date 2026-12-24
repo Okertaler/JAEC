@@ -21,14 +21,14 @@ JAEC – Just Another Email Client – but it's a chat client.
 
 In der Play Console unter **Release → What's new** eintragen.
 
-### Englisch (364 Zeichen)
+### Englisch (352 Zeichen)
 ```
-Version 3.13 – New: one-shot five-line “Zitat” quotes in the text field (fallback: latest reply). New: HTML signature editor, load AI models, Hindi/Arabic, verified contacts and signature badges. Improved: settings keyboard, alphabetical AI languages. Fixed: OpenPGP Keystore passphrase; if needed, export, delete and re-import the private key with its passphrase.
+Version 3.13 – New: S/MIME business encryption with PKCS#12/X.509 import; text and attachments are signed and encrypted together. New: OpenPGP attachments are encrypted for all recipients by default. Also includes quotes, HTML signature editor, AI model loading, Hindi/Arabic, verified contacts and signature badges. Fixed: OpenPGP Keystore passphrase.
 ```
 
-### Deutsch (402 Zeichen)
+### Deutsch (368 Zeichen)
 ```
-Version 3.13 – Neu: „Zitat“ als einmalige Fünferzeilen-Aktion im Textfeld (ohne Auswahl: letzte Antwort). Neu: HTML-Signatur-Editor, KI-Modell laden, Hindi/Arabisch, verifizierte Kontakte und Signatur-Badges. Verbessert: Tastatur in den Einstellungen, alphabetische KI-Sprachen. Behoben: OpenPGP-Keystore-Passwort; bei Fehler privaten Schlüssel exportieren, löschen und mit Passwort erneut importieren.
+Version 3.13 – Neu: S/MIME-Business-Verschlüsselung mit PKCS#12-/X.509-Import; Text und Anhänge werden signiert und gemeinsam verschlüsselt. Neu: OpenPGP-Anhänge standardmäßig für alle Empfänger verschlüsselt. Enthält außerdem Zitate, HTML-Signatur-Editor, KI-Modell laden, Hindi/Arabisch, verifizierte Kontakte und Signatur-Badges. Behoben: OpenPGP-Keystore-Passwort.
 ```
 
 > Hinweis: In der Play Console unter **Release → What's new** wird der Text **ohne** die `<de-DE>`/`<en-GB>`-Tags eingetragen (die Tags sind nur für `version.md` im Repo). Pro Sprache ein eigener Eintrag, jeweils ≤ 500 Zeichen.
@@ -55,7 +55,7 @@ E-Mails als private, verschlüsselte Chats. KI direkt auf dem Gerät.
 ```
 JAEC – Just Another Email Client – but it's a chat client.
 
-JAEC turns your inbox into private, chat-style conversations — with OpenPGP encryption and AI that runs entirely on your device.
+JAEC turns your inbox into private, chat-style conversations — with OpenPGP and S/MIME encryption and AI that runs entirely on your device.
 
 🔒 PRIVACY FIRST
 • Local storage and direct IMAP/SMTP sync (TLS). No ads, tracking, analytics or crash reporters.
@@ -79,6 +79,7 @@ JAEC turns your inbox into private, chat-style conversations — with OpenPGP en
 
 🛡️ SECURITY
 • OpenPGP key management, optional keyserver lookup and verified contacts.
+• S/MIME business encryption: PKCS#12/X.509 import; text and attachments are signed and encrypted together.
 • TLS hostname verification for mail and AI endpoints.
 • AES-256-GCM backups, device lock and screenshot/screen-recording blocking.
 
@@ -97,7 +98,7 @@ Source code: https://github.com/Okertaler/JAEC/
 ```
 JAEC – Just Another Email Client – but it's a chat client.
 
-JAEC verwandelt dein Postfach in private, chatartige Gespräche — mit OpenPGP-Verschlüsselung und KI, die komplett auf deinem Gerät läuft.
+JAEC verwandelt dein Postfach in private, chatartige Gespräche — mit OpenPGP- und S/MIME-Verschlüsselung sowie KI, die komplett auf deinem Gerät läuft.
 
 🔒 PRIVATHEIT VOR ALLEM
 • Lokale Speicherung und direkte IMAP/SMTP-Synchronisation (TLS). Keine Werbung, kein Tracking, keine Analyse, keine Crash-Reporter.
@@ -121,6 +122,7 @@ JAEC verwandelt dein Postfach in private, chatartige Gespräche — mit OpenPGP-
 
 🛡️ SICHERHEIT
 • OpenPGP-Schlüsselverwaltung, optionaler Key-Server-Lookup und verifizierte Kontakte.
+• S/MIME-Business-Verschlüsselung: PKCS#12-/X.509-Import; Text und Anhänge werden gemeinsam signiert und verschlüsselt.
 • TLS-Hostnamenprüfung für Mail- und KI-Endpunkte.
 • AES-256-GCM-Backups, Gerätesperre und Screenshot-/Bildschirmaufnahme-Sperre.
 
@@ -165,7 +167,7 @@ In der Console unter **App Information → Data safety**. Wichtige Punkte für J
 - **Zweck der Datenverarbeitung:** App-Funktionalität (Sync, Versand, KI).
 - **Art der Daten:** Wie oben.
 - **Geteilt mit:** E-Mail-Provider, keys.openpgp.org (optional), open-meteo.com (optional), tile.openstreetmap.org (optional), eigener OpenAI-Endpunkt (optional).
-- **Verschlüsselung:** In Transit (TLS) + lokal (OpenPGP / Android Keystore).
+- **Verschlüsselung:** In Transit (TLS) + lokal (OpenPGP / S/MIME / Android Keystore).
 - **Löschung:** „You can delete data by uninstalling the app" (Daten sind nur lokal).
 - **Kinder:** App ist **nicht** an Kinder gerichtet (E-Mail-App, Altersfreigabe 12+/16+ je nach KI/Standort).
 

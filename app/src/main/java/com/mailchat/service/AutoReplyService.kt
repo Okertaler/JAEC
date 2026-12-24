@@ -192,7 +192,7 @@ class AutoReplyService @Inject constructor(
                 extraHeaders["References"] = message.messageId
             }
 
-            // --- Encryption: OpenPGP only for new auto-replies. The local copy is always stored
+            // --- Encryption: selected method for new auto-replies. The local copy is always stored
             // in plaintext; the lock icon in
             // the chat comes from the isEncrypted flag. ---
             var finalBody = plainBody
@@ -202,7 +202,39 @@ class AutoReplyService @Inject constructor(
             // sent WITHOUT the map (privacy: never send a plaintext location map in an
             // otherwise encrypted reply).
             var finalMapFile = mapFile
-            if (com.mailchat.crypto.OpenPgpKeyService.hasIdentity(appContext)) {
+            val encryptionMethod = SettingsUtils.getEncryptionMethod(appContext)
+            val signOnly = SettingsUtils.isSignOnlyEnabled(appContext)
+            if (signOnly && !com.mailchat.crypto.OpenPgpKeyService.hasIdentity(appContext)) {
+                com.mailchat.ai.AppLogger.log(appContext, "Auto-reply skipped: sign-only requires an OpenPGP identity")
+                return false
+            }
+            if (signOnly) {
+                finalBody = com.mailchat.crypto.OpenPgpKeyService.signCleartext(
+                    appContext, plainBody, account.emailAddress
+                )
+                extraHeaders["X-MailChat-Encryption"] = "OpenPGP-Signature"
+                // Sign-only explicitly leaves the map attachment unencrypted as well.
+                finalMapFile = mapFile
+            } else if (encryptionMethod == SettingsUtils.ENCRYPTION_SMIME) {
+                try {
+                    finalBody = com.mailchat.crypto.SmimeService.encryptForRecipients(
+                        context = appContext,
+                        account = account,
+                        to = sender,
+                        subject = subject,
+                        body = plainBody,
+                        attachments = mapFile?.let { listOf(it) } ?: emptyList(),
+                        extraHeaders = extraHeaders,
+                        bodyFormat = com.mailchat.network.BodyFormat.PLAIN
+                    )
+                    // The map is already inside the encrypted MIME entity.
+                    finalMapFile = null
+                    isEncryptedMsg = true
+                    extraHeaders["X-MailChat-Encryption"] = "S/MIME"
+                } catch (e: Exception) {
+                    com.mailchat.ai.AppLogger.log(appContext, "Auto-reply: S/MIME encryption failed: ${e.message}")
+                }
+            } else if (com.mailchat.crypto.OpenPgpKeyService.hasIdentity(appContext)) {
                 withContext(Dispatchers.IO) {
                     try {
                         val pubKey = com.mailchat.crypto.OpenPgpKeyService.currentPeerKey(appContext, sender)
@@ -217,10 +249,9 @@ class AutoReplyService @Inject constructor(
                             com.mailchat.ai.AppLogger.log(appContext, "Auto-reply: signed+encrypted with OpenPGP")
                             if (mapFile != null) {
                                 try {
-                                    val encDir = java.io.File(appContext.cacheDir, "enc_attachments").apply { mkdirs() }
-                                    val encFile = java.io.File(encDir, "${mapFile.name}.gpg")
-                                    com.mailchat.crypto.OpenPgpKeyService.encryptFile(mapFile, encFile, pubKey)
-                                    finalMapFile = encFile
+                                    finalMapFile = com.mailchat.crypto.OpenPgpKeyService
+                                        .encryptAttachmentsForRecipients(appContext, listOf(mapFile), listOf(pubKey))
+                                        .firstOrNull()
                                 } catch (e: Exception) {
                                     com.mailchat.ai.AppLogger.log(appContext, "Auto-reply: map attachment encryption failed, sending without map: ${e.message}")
                                     finalMapFile = null
@@ -236,7 +267,7 @@ class AutoReplyService @Inject constructor(
             }
             // Legacy MAILCHAT_ENC is decrypt-only and is never used for new auto-replies.
 
-            if (!isEncryptedMsg) {
+            if (!isEncryptedMsg && !signOnly) {
                 com.mailchat.ai.AppLogger.log(appContext, "Auto-reply skipped: refusing unencrypted location")
                 return false
             }
@@ -357,10 +388,37 @@ class AutoReplyService @Inject constructor(
                 extraHeaders["References"] = message.messageId
             }
 
-            // Encryption: OpenPGP only; unencrypted auto-replies are refused.
+            // Encryption or explicit sign-only; other unencrypted auto-replies are refused.
             var finalBody = replyText
             var isEncryptedMsg = false
-            if (com.mailchat.crypto.OpenPgpKeyService.hasIdentity(appContext)) {
+            val encryptionMethod = SettingsUtils.getEncryptionMethod(appContext)
+            val signOnly = SettingsUtils.isSignOnlyEnabled(appContext)
+            if (signOnly && !com.mailchat.crypto.OpenPgpKeyService.hasIdentity(appContext)) {
+                com.mailchat.ai.AppLogger.log(appContext, "Away auto-reply skipped: sign-only requires an OpenPGP identity")
+                return false
+            }
+            if (signOnly) {
+                finalBody = com.mailchat.crypto.OpenPgpKeyService.signCleartext(
+                    appContext, replyText, account.emailAddress
+                )
+                extraHeaders["X-MailChat-Encryption"] = "OpenPGP-Signature"
+            } else if (encryptionMethod == SettingsUtils.ENCRYPTION_SMIME) {
+                try {
+                    finalBody = com.mailchat.crypto.SmimeService.encryptForRecipients(
+                        context = appContext,
+                        account = account,
+                        to = sender,
+                        subject = subject,
+                        body = replyText,
+                        extraHeaders = extraHeaders,
+                        bodyFormat = com.mailchat.network.BodyFormat.PLAIN
+                    )
+                    isEncryptedMsg = true
+                    extraHeaders["X-MailChat-Encryption"] = "S/MIME"
+                } catch (e: Exception) {
+                    com.mailchat.ai.AppLogger.log(appContext, "Away auto-reply: S/MIME encryption failed: ${e.message}")
+                }
+            } else if (com.mailchat.crypto.OpenPgpKeyService.hasIdentity(appContext)) {
                 withContext(Dispatchers.IO) {
                     try {
                         val pubKey = com.mailchat.crypto.OpenPgpKeyService.currentPeerKey(appContext, sender)
@@ -377,7 +435,7 @@ class AutoReplyService @Inject constructor(
                     }
                 }
             }
-            if (!isEncryptedMsg) {
+            if (!isEncryptedMsg && !signOnly) {
                 com.mailchat.ai.AppLogger.log(appContext, "Away auto-reply skipped: refusing unencrypted message")
                 return false
             }
@@ -389,7 +447,7 @@ class AutoReplyService @Inject constructor(
                 body = finalBody,
                 attachments = emptyList(),
                 extraHeaders = extraHeaders,
-                bodyFormat = if (isEncryptedMsg) com.mailchat.network.BodyFormat.PLAIN
+                bodyFormat = if (isEncryptedMsg || signOnly) com.mailchat.network.BodyFormat.PLAIN
                     else com.mailchat.network.BodyFormat.PLAIN_AS_HTML
             )
             if (message.messageId.isNotBlank()) {

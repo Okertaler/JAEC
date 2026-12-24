@@ -619,7 +619,7 @@ class PollProcessor @Inject constructor(
             val recipients = recipient.split(",").map { it.trim().lowercase() }.filter { it.isNotBlank() }
             val isGroupChat = EmailGrouping.isGroupKey(chat.participantEmail)
             val enc = com.mailchat.crypto.EncryptionHelper.encryptForRecipients(
-                context, bodyWithMarker, recipients, isGroupChat, chat.isEncrypted, subject = subject, accountEmail = account.emailAddress
+                context, bodyWithMarker, recipients, isGroupChat, chat.isEncrypted, subject = subject, accountEmail = account.emailAddress, account = account
             )
             val extraHeaders = mutableMapOf("X-MailChat-Poll-Result" to poll.id)
             extraHeaders.putAll(enc.headers)
@@ -675,7 +675,7 @@ class PollProcessor @Inject constructor(
             try {
                 val isGroupChat = EmailGrouping.isGroupKey(chat.participantEmail)
                 val enc = com.mailchat.crypto.EncryptionHelper.encryptForRecipients(
-                    context, bodyWithMarker, listOf(recipient), isGroupChat, chat.isEncrypted, subject = subject, accountEmail = account.emailAddress
+                    context, bodyWithMarker, listOf(recipient), isGroupChat, chat.isEncrypted, subject = subject, accountEmail = account.emailAddress, account = account
                 )
                 val extraHeaders = mutableMapOf("X-MailChat-Poll-Result" to poll.id)
                 extraHeaders.putAll(enc.headers)

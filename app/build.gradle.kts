@@ -67,6 +67,8 @@ android {
 
     packaging {
         resources {
+            // JavaMail and bcmail both ship mailcap; one copy is sufficient for Android.
+            pickFirsts += "META-INF/mailcap"
             excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
             excludes += "META-INF/versions/9/module-info.class"
             excludes += "META-INF/versions/11/module-info.class"
@@ -144,6 +146,7 @@ dependencies {
     implementation("net.lingala.zip4j:zip4j:2.11.5")
     implementation("org.bouncycastle:bcpg-jdk18on:1.87")
     implementation("org.bouncycastle:bcprov-jdk18on:1.87")
+    implementation("org.bouncycastle:bcmail-jdk18on:1.87")
     implementation("com.google.zxing:core:3.5.2")
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     // OpenPDF 1.3.45: PDF-Erzeugung/Verschlüsselung für den "Als PDF speichern"-Export.
