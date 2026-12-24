@@ -1,6 +1,8 @@
 package com.mailchat.crypto
 
 import android.content.Context
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
 import android.util.Base64
 import org.bouncycastle.bcpg.ArmoredOutputStream
 import org.bouncycastle.jce.provider.BouncyCastleProvider
@@ -462,8 +464,9 @@ object OpenPgpKeyService {
                 val pass = entry.optString("pass", "")
                 if (pass.startsWith("plain:")) {
                     val plaintext = decodePlaintextPassphrase(pass)
-                    val encrypted = runCatching { encryptPassphrase(plaintext) }.getOrNull().orEmpty()
-                    if (encrypted.isBlank()) entry.remove("pass") else entry.put("pass", encrypted)
+                    val encrypted = runCatching { encryptPassphrase(plaintext) }.getOrNull()
+                    // Keep the imported legacy value if Keystore encryption fails.
+                    if (!encrypted.isNullOrBlank()) entry.put("pass", encrypted)
                 }
             }
             saveIdentitiesJson(context, imported)
@@ -1840,9 +1843,21 @@ object OpenPgpKeyService {
     private fun getOrCreateAesKey(): SecretKey {
         val ks = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
         (ks.getEntry(KEYSTORE_ALIAS, null) as? KeyStore.SecretKeyEntry)?.let { return it.secretKey }
-        val kg = KeyGenerator.getInstance("AES", ANDROID_KEYSTORE)
-        kg.init(256)
-        return kg.generateKey()
+        // AndroidKeyStore requires a KeyGenParameterSpec. Besides selecting the alias, this
+        // stores the generated key in the Keystore so later calls can retrieve it again.
+        // The legacy kg.init(256) overload throws UnsupportedOperationException on Android.
+        val spec = KeyGenParameterSpec.Builder(
+            KEYSTORE_ALIAS,
+            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+        )
+            .setKeySize(256)
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setRandomizedEncryptionRequired(true)
+            .build()
+        return KeyGenerator.getInstance("AES", ANDROID_KEYSTORE)
+            .apply { init(spec) }
+            .generateKey()
     }
 
     /** Keystore encryption deliberately has no plaintext fallback. */
@@ -1868,8 +1883,11 @@ object OpenPgpKeyService {
         if (global.startsWith("plain:")) {
             val migrated = runCatching {
                 encryptPassphrase(decodePlaintextPassphrase(global))
-            }.getOrNull().orEmpty()
-            preferences.edit().putString(KEY_PASSPHRASE, migrated).apply()
+            }.getOrNull()
+            // Never overwrite a legacy passphrase with an empty value if migration fails.
+            if (!migrated.isNullOrBlank()) {
+                preferences.edit().putString(KEY_PASSPHRASE, migrated).apply()
+            }
         }
 
         val json = identitiesJson(context)
@@ -1883,15 +1901,25 @@ object OpenPgpKeyService {
             if (!pass.startsWith("plain:")) continue
             val migrated = runCatching {
                 encryptPassphrase(decodePlaintextPassphrase(pass))
-            }.getOrNull().orEmpty()
-            if (migrated.isBlank()) entry.remove("pass") else entry.put("pass", migrated)
-            changed = true
+            }.getOrNull()
+            // Keep the original value if Keystore encryption is unavailable. Removing it here
+            // would make the stored OpenPGP secret key undecryptable.
+            if (!migrated.isNullOrBlank()) {
+                entry.put("pass", migrated)
+                changed = true
+            }
         }
         if (changed) saveIdentitiesJson(context, json)
     }
 
     private fun decryptPassphrase(encrypted: String): String {
-        if (encrypted.isBlank() || encrypted.startsWith("plain:")) return ""
+        if (encrypted.isBlank()) return ""
+        // Existing identities may still contain the legacy obfuscated plaintext value from
+        // versions before Keystore migration. Keep reading it so a failed migration cannot
+        // lock out the OpenPGP secret key. New passphrases are always Keystore-encrypted.
+        if (encrypted.startsWith("plain:")) {
+            return runCatching { decodePlaintextPassphrase(encrypted) }.getOrNull().orEmpty()
+        }
         return try {
             val raw = if (encrypted.startsWith("ks:")) encrypted.removePrefix("ks:") else encrypted
             val combined = Base64.decode(raw, Base64.NO_WRAP)
