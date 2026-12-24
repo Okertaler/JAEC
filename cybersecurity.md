@@ -6,7 +6,7 @@
 **App-Version:** 3.13 (`versionCode 106`, Google Play 106)
 **Room-Datenbank:** Version 37  
 **Lizenz:** GPL v3  
-**Git-Ausgangsstand:** HEAD `b698c72`; diese Dokumentation ist für den nächsten Commit vorgesehen.
+**Git-Ausgangsstand:** HEAD `061ac58`; diese Dokumentation ist für den nächsten Commit vorgesehen.
 
 > Diese Datei dokumentiert Code-Prüfungen, Umsetzungen und Build-/Testberichte. Sie ersetzt keine Penetrationstests oder Geräteabnahme.
 
@@ -23,6 +23,7 @@ Aktueller Stand:
 - Neue Nachrichten werden mit dem ausgewählten OpenPGP- oder S/MIME-Verfahren und Schlüsseln/Zertifikaten **für alle Empfänger** versendet. OpenPGP-Anhänge werden standardmäßig ebenfalls verschlüsselt. Fehlende Schlüssel oder Fehler führen zum Abbruch beziehungsweise zum ausdrücklich bestätigten Unencrypted-Retry.
 - Versand, Antworten, Weiterleitungen, QuickReply und Auto-Reply verwenden gemeinsam `OutgoingMessage` und `EncryptionHelper.prepare`; Betreff, Anhänge, Header und SMTP-Format werden als eine vorbereitete Nachricht geführt. Die Einstellungen kapseln Methodenauswahl, S/MIME-Zertifikate und Verhalten in `EncryptionSettings.kt`.
 - Einstellungen → Verschlüsselung bietet zwei unabhängig aufklappbare Menüs für OpenPGP und S/MIME. Beide Schlüsselbestände bleiben erhalten; nur das aktive Versandverfahren ist mit ✓ markiert.
+- Allgemein → Eigene Wörter: Die lange Wortliste ist standardmäßig einklappbar; Titel, Wortanzahl und Pfeil schalten sie um, das Hinzufügen bleibt direkt verfügbar.
 - Backup mit versioniertem AES-256-GCM-Format und PBKDF2-HMAC-SHA256 mit **600.000 Iterationen**; alte Formate bleiben lesbar.
 - IMAP/SMTP mit JavaMail-Hostname-Prüfung, TLS-1.2-Mindestversion und deaktiviertem Socket-Fallback.
 - PDF mit AES-256/R6; ZIP-Archive mit obligatorischem AES-256-Passwort.
@@ -107,9 +108,9 @@ Historischer Release-Stand: Release 3.11 (`versionCode 104`, Commit `e6e20f7`) w
 ### Aktuelle Artefakt-Prüfsummen
 
 ```text
-c695cb4eec22d1344d6bcab63bd3c0114324ccd7b49cabb11cd4c4e1ece5619c  /media/homemarc/app-debug-3.13.apk
-b9fa5f182602d3895b40481ff2b753029ae9d07668f622c0eae862b147910b7e  /media/homemarc/app-release-3.13.apk
-a5e82cd404088bee5673dd3c77d3a6705e92a28e489071243330a6c6acf211c5  /media/homemarc/app-release-3.13.aab
+eba820fcce65cec60cba54e83ee75144b42ffff22e2a5715056cf3137d4e3e0e  /media/homemarc/app-debug-3.13.apk
+040f4fff14827f78d22be48ead6d2c5a4745969ec36a50a43241287452c01d06  /media/homemarc/app-release-3.13.apk
+cb941bdd2cc70cffb958d6411befb650c587b43ec8cc4432d30e07f0ddff514a  /media/homemarc/app-release-3.13.aab
 ```
 
 ## 6. Aktuelle Verifikation
@@ -293,7 +294,7 @@ Aktueller Report: **52 Tests, 0 Fehler, 0 Errors, 0 Skips**.
 **App version:** 3.13 (`versionCode 106`, Google Play 106)
 **Room database:** version 37  
 **License:** GPL v3  
-**Git baseline:** HEAD `b698c72`; this document is prepared for the next commit.
+**Git baseline:** HEAD `061ac58`; this document is prepared for the next commit.
 
 > This document records code reviews, implementations and build/test reports. It does not replace penetration testing or on-device acceptance testing.
 
@@ -310,6 +311,7 @@ Current state:
 - New messages use the selected OpenPGP or S/MIME method and keys/certificates **for every recipient**. OpenPGP attachments are encrypted by default. Missing keys or failures abort the send or require an explicitly confirmed unencrypted retry.
 - Send, reply, forward, QuickReply and auto-reply flows share `OutgoingMessage` and `EncryptionHelper.prepare`; subject, attachments, headers and SMTP format are handled as one prepared message. Settings are encapsulated in `EncryptionSettings.kt` for method selection, S/MIME certificates and behavior.
 - Settings → Encryption provides two independently expandable menus for OpenPGP and S/MIME. Both key stores remain available; only the active sending method is marked with ✓.
+- General → Custom words: The long word list is collapsed by default; the title, word count and arrow toggle it, while adding words remains directly available.
 - Versioned AES-256-GCM backups using PBKDF2-HMAC-SHA256 with **600,000 iterations**; legacy formats remain readable.
 - IMAP/SMTP with JavaMail hostname verification, TLS 1.2 minimum and socket fallback disabled.
 - PDF with AES-256/R6; ZIP archives require an AES-256 password.
@@ -394,9 +396,9 @@ Historical release: release 3.11 (`versionCode 104`, commit `e6e20f7`) was alrea
 ### Current artifact checksums
 
 ```text
-c695cb4eec22d1344d6bcab63bd3c0114324ccd7b49cabb11cd4c4e1ece5619c  /media/homemarc/app-debug-3.13.apk
-b9fa5f182602d3895b40481ff2b753029ae9d07668f622c0eae862b147910b7e  /media/homemarc/app-release-3.13.apk
-a5e82cd404088bee5673dd3c77d3a6705e92a28e489071243330a6c6acf211c5  /media/homemarc/app-release-3.13.aab
+eba820fcce65cec60cba54e83ee75144b42ffff22e2a5715056cf3137d4e3e0e  /media/homemarc/app-debug-3.13.apk
+040f4fff14827f78d22be48ead6d2c5a4745969ec36a50a43241287452c01d06  /media/homemarc/app-release-3.13.apk
+cb941bdd2cc70cffb958d6411befb650c587b43ec8cc4432d30e07f0ddff514a  /media/homemarc/app-release-3.13.aab
 ```
 
 ## 6. Current verification

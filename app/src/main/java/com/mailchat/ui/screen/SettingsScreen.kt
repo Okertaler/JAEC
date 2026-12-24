@@ -2955,10 +2955,29 @@ fun SettingsScreen(
                     SettingsUtils.getCustomWords(context).map { it.lowercase() }.sorted()
                 )
             }
+            var customWordsExpanded by remember { mutableStateOf(false) }
             var newCustomWord by remember { mutableStateOf("") }
             ListItem(
                 headlineContent = { Text("📖 " + stringResource(R.string.custom_words_title)) },
-                supportingContent = { Text(stringResource(R.string.custom_words_desc)) }
+                supportingContent = { Text(stringResource(R.string.custom_words_desc)) },
+                trailingContent = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "${customWords.size}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Icon(
+                            imageVector = if (customWordsExpanded) Icons.Default.ExpandLess
+                            else Icons.Default.ExpandMore,
+                            contentDescription = null,
+                            modifier = Modifier.padding(start = 4.dp)
+                        )
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { customWordsExpanded = !customWordsExpanded }
             )
             Row(
                 modifier = Modifier
@@ -2989,26 +3008,28 @@ fun SettingsScreen(
                     Icon(Icons.Default.Add, contentDescription = null)
                 }
             }
-            if (customWords.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.custom_words_empty),
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else {
-                customWords.forEach { w ->
-                    ListItem(
-                        headlineContent = { Text(w) },
-                        trailingContent = {
-                            IconButton(onClick = {
-                                com.mailchat.util.SpellCheckEngine.removeCustomWord(context, w)
-                                customWords = SettingsUtils.getCustomWords(context).map { it.lowercase() }.sorted()
-                            }) {
-                                Icon(Icons.Default.Delete, contentDescription = null)
-                            }
-                        }
+            if (customWordsExpanded) {
+                if (customWords.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.custom_words_empty),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                } else {
+                    customWords.forEach { w ->
+                        ListItem(
+                            headlineContent = { Text(w) },
+                            trailingContent = {
+                                IconButton(onClick = {
+                                    com.mailchat.util.SpellCheckEngine.removeCustomWord(context, w)
+                                    customWords = SettingsUtils.getCustomWords(context).map { it.lowercase() }.sorted()
+                                }) {
+                                    Icon(Icons.Default.Delete, contentDescription = null)
+                                }
+                            }
+                        )
+                    }
                 }
             }
 
