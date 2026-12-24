@@ -6,7 +6,7 @@
 **App-Version:** 3.13 (`versionCode 106`, Google Play 106)
 **Room-Datenbank:** Version 37  
 **Lizenz:** GPL v3  
-**Git-Ausgangsstand:** HEAD `a476e00`; diese Dokumentation ist für den nächsten Commit vorgesehen.
+**Git-Ausgangsstand:** HEAD `11b5300`; diese Dokumentation ist für den nächsten Commit vorgesehen.
 
 > Diese Datei dokumentiert Code-Prüfungen, Umsetzungen und Build-/Testberichte. Sie ersetzt keine Penetrationstests oder Geräteabnahme.
 
@@ -254,6 +254,27 @@ Seit dem letzten GitHub-Commit `0ac8f43` wurden folgende sicherheitsrelevante Ä
 
 Verifikation: 50/50 Unit-Tests, Debug-APK, Release-APK und signiertes AAB erfolgreich; Room DB bleibt Version 37; App/Google Play 3.13/106. Gerätetest auf SM-S948B ausstehend.
 
+## 11. Testinventar (50 Tests)
+
+Aktueller Report: **50 Tests, 0 Fehler, 0 Errors, 0 Skips**.
+
+- `com.mailchat.AppLoggerTest` (2): `sensitive values are redacted without losing log lines`; `control characters are removed from a log line`
+- `com.mailchat.AssistantQueryTest` (7): `no intent for normal content question`; `default window is about 90 days`; `yesterday window is one day back`; `time window with explicit number`; `extract keywords removes stopwords and keeps content words`; `time window last week is about 7 days back`; `spam intent detected in german question`
+- `com.mailchat.CidImageParsingTest` (1): `parse email and verify cid image extraction plus replacement`
+- `com.mailchat.EmailAuthTest` (3): `legacy compact results are not treated as verified`; `message supplied authentication headers are not trusted`; `only explicit server status can be verified`
+- `com.mailchat.HttpTransportTest` (6): `invalid content length is rejected`; `duplicate content length is rejected`; `local http transport reads content length response`; `public http is rejected before opening a connection`; `local http transport accepts repeated non framing headers`; `local http transport decodes chunked response`
+- `com.mailchat.NetworkSecurityTest` (4): `unsafe url components are rejected`; `local http requires the explicit switch`; `endpoint validation rejects insecure stored values`; `https is allowed and public http is never allowed`
+- `com.mailchat.OpenPgpCryptoTest` (1): `openpgp round trip generate encrypt decrypt`
+- `com.mailchat.OpenPgpKeyServiceTest` (6): `encrypt and decrypt file round trip preserves content and name`; `attachments are encrypted by default with unique names`; `wrong passphrase fails to decrypt`; `new identity signs and verifies round trip`; `generate encrypt decrypt round trip via service`; `fetch key by email from openpgp org`
+- `com.mailchat.OpenPgpPoCTest` (1): `fetch key by email from openpgp org, parse and verify fingerprint`
+- `com.mailchat.OpenPgpX25519Test` (1): `encrypt to x25519 key and decrypt round trip`
+- `com.mailchat.SecurityHardeningTest` (3): `fingerprint is calculated from public key`; `editor sanitizer keeps basic formatting only`; `email sanitizer removes active content`
+- `com.mailchat.SmimeServiceTest` (4): `outerSmtpMessageIsPkcs7MimeAndCanBeDecrypted`; `roundTripEncryptsTextAndAttachmentAndVerifiesSignature`; `signerEmailMismatchIsInvalid`; `signatureIsVerifiedButNotTrustedWithoutStoredCertificate`
+- `com.mailchat.SmimeTrustServiceTest` (4): `validCaChainIsAccepted`; `unknownCaIsRejected`; `unpinnedSelfSignedCertificateIsNotTrusted`; `selfSignedPinCanBeTrustedWithoutRevocationEndpoints`
+- `com.mailchat.ZipSecurityTest` (3): `backup entries are allowlisted`; `archive filenames cannot contain paths`; `zip slip and prefix siblings are rejected`
+- `com.mailchat.network.TlsSecurityTest` (1): `protocolsAreModernAndNeverEmpty`
+- `com.mailchat.util.BackupCryptoTest` (3): `legacyFormatRemainsReadable`; `truncatedHeaderIsRejected`; `currentFormatRoundTripAndWrongPassword`
+
 </de-DE>
 <en-GB>
 # Cybersecurity – JAEC-Mail-App
@@ -263,7 +284,7 @@ Verifikation: 50/50 Unit-Tests, Debug-APK, Release-APK und signiertes AAB erfolg
 **App version:** 3.13 (`versionCode 106`, Google Play 106)
 **Room database:** version 37  
 **License:** GPL v3  
-**Git baseline:** HEAD `a476e00`; this document is prepared for the next commit.
+**Git baseline:** HEAD `11b5300`; this document is prepared for the next commit.
 
 > This document records code reviews, implementations and build/test reports. It does not replace penetration testing or on-device acceptance testing.
 
@@ -510,5 +531,26 @@ Since the last GitHub commit `0ac8f43`, the following security-relevant changes 
 - **Other changes:** Settings keyboard focus, load AI models, Hindi/Arabic, one-shot five-line “Zitat” quotes, HTML signature editor and alphabetically sorted AI languages.
 
 Verification: 50/50 unit tests, debug APK, release APK and signed AAB successful; Room DB remains version 37; app/Google Play 3.13/106. Device test on SM-S948B pending.
+
+## 11. Test inventory (50 tests)
+
+Current report: **50 tests, 0 failures, 0 errors, 0 skipped**.
+
+- `com.mailchat.AppLoggerTest` (2): `sensitive values are redacted without losing log lines`; `control characters are removed from a log line`
+- `com.mailchat.AssistantQueryTest` (7): `no intent for normal content question`; `default window is about 90 days`; `yesterday window is one day back`; `time window with explicit number`; `extract keywords removes stopwords and keeps content words`; `time window last week is about 7 days back`; `spam intent detected in german question`
+- `com.mailchat.CidImageParsingTest` (1): `parse email and verify cid image extraction plus replacement`
+- `com.mailchat.EmailAuthTest` (3): `legacy compact results are not treated as verified`; `message supplied authentication headers are not trusted`; `only explicit server status can be verified`
+- `com.mailchat.HttpTransportTest` (6): `invalid content length is rejected`; `duplicate content length is rejected`; `local http transport reads content length response`; `public http is rejected before opening a connection`; `local http transport accepts repeated non framing headers`; `local http transport decodes chunked response`
+- `com.mailchat.NetworkSecurityTest` (4): `unsafe url components are rejected`; `local http requires the explicit switch`; `endpoint validation rejects insecure stored values`; `https is allowed and public http is never allowed`
+- `com.mailchat.OpenPgpCryptoTest` (1): `openpgp round trip generate encrypt decrypt`
+- `com.mailchat.OpenPgpKeyServiceTest` (6): `encrypt and decrypt file round trip preserves content and name`; `attachments are encrypted by default with unique names`; `wrong passphrase fails to decrypt`; `new identity signs and verifies round trip`; `generate encrypt decrypt round trip via service`; `fetch key by email from openpgp org`
+- `com.mailchat.OpenPgpPoCTest` (1): `fetch key by email from openpgp org, parse and verify fingerprint`
+- `com.mailchat.OpenPgpX25519Test` (1): `encrypt to x25519 key and decrypt round trip`
+- `com.mailchat.SecurityHardeningTest` (3): `fingerprint is calculated from public key`; `editor sanitizer keeps basic formatting only`; `email sanitizer removes active content`
+- `com.mailchat.SmimeServiceTest` (4): `outerSmtpMessageIsPkcs7MimeAndCanBeDecrypted`; `roundTripEncryptsTextAndAttachmentAndVerifiesSignature`; `signerEmailMismatchIsInvalid`; `signatureIsVerifiedButNotTrustedWithoutStoredCertificate`
+- `com.mailchat.SmimeTrustServiceTest` (4): `validCaChainIsAccepted`; `unknownCaIsRejected`; `unpinnedSelfSignedCertificateIsNotTrusted`; `selfSignedPinCanBeTrustedWithoutRevocationEndpoints`
+- `com.mailchat.ZipSecurityTest` (3): `backup entries are allowlisted`; `archive filenames cannot contain paths`; `zip slip and prefix siblings are rejected`
+- `com.mailchat.network.TlsSecurityTest` (1): `protocolsAreModernAndNeverEmpty`
+- `com.mailchat.util.BackupCryptoTest` (3): `legacyFormatRemainsReadable`; `truncatedHeaderIsRejected`; `currentFormatRoundTripAndWrongPassword`
 
 </en-GB>
