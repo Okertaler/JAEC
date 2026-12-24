@@ -1149,17 +1149,20 @@ class ChatDetailViewModel @Inject constructor(
     }
 
     /**
-     * "Zitat" action for the chat view: builds a five-line summary quote from the selected
-     * chat bubbles and places it at the bottom of the message field (compose field), where it
-     * stays editable and can be toggled off (quoteEnabled). When nothing is selected, the quote
-     * falls back to the last message of the chat (the latest reply). With several messages
-     * selected, each one contributes its own five-line block (date + sender header), joined by
-     * blank lines, so the sender/date context of every selected bubble is preserved.
+     * "Zitat" one-shot action for the chat view: builds a five-line summary quote from the
+     * selected chat bubbles and places it directly at the bottom of the editable compose field.
+     * When nothing is selected, the latest incoming reply is used (falling back to the latest
+     * message if the chat has no incoming messages). With several messages selected, each one
+     * contributes its own five-line block (date + sender header), joined by blank lines.
+     *
+     * This is intentionally NOT a quote toggle: no hidden replyQuote/quoteEnabled state is set,
+     * so the text is simply part of the editable message and is sent as-is.
      */
     fun quoteSelected(messages: List<Message>) {
-        // Fallback: nothing selected -> quote the latest message of the chat (last reply).
+        val fallback = _uiState.value.messages.lastOrNull { it.isIncoming }
+            ?: _uiState.value.messages.lastOrNull()
         val targets = if (messages.isEmpty()) {
-            _uiState.value.messages.lastOrNull()?.let { listOf(it) } ?: emptyList()
+            fallback?.let { listOf(it) } ?: emptyList()
         } else {
             messages
         }
@@ -1182,11 +1185,12 @@ class ChatDetailViewModel @Inject constructor(
             it.copy(
                 composeText = appendQuoteBlock(it.composeText, quoteBlock),
                 selectedRecipient = newRecipient,
-                replyQuote = quoteBlock,
-                quoteEnabled = true
+                replyQuote = null,
+                quoteEnabled = false
             )
         }
         persistSelectedRecipient(newRecipient)
+        scheduleDraftSave()
     }
 
     fun onComposeTextChange(text: String) {

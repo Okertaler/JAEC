@@ -1841,8 +1841,15 @@ fun ChatDetailScreen(
                     },
                     showAttachLog = (uiState.chat?.participantEmail == "florescu@web.de"),
                     onCompress = { showCompressDialog = true },
-                    onQuoteToggle = { viewModel.toggleQuote() },
-                    quoteEnabled = uiState.quoteEnabled
+                    onQuote = {
+                        val selected = uiState.messages.filter { it.id in selectedMessageIds }
+                        viewModel.quoteSelected(selected)
+                        // Leave selection mode so the quote is immediately visible and editable
+                        // in the compose field. With no selection, quoteSelected uses the latest
+                        // incoming reply as a one-shot fallback.
+                        messageSelectionMode = false
+                        selectedMessageIds = emptySet()
+                    }
                 )
                 }
             }
@@ -8769,8 +8776,7 @@ private fun ComposeBar(
     onAttachLog: () -> Unit = {},
     showAttachLog: Boolean = false,
     onCompress: () -> Unit = {},
-    onQuoteToggle: () -> Unit = {},
-    quoteEnabled: Boolean = false
+    onQuote: () -> Unit = {}
 ) {
     val context = LocalContext.current
     var showAddMenuExpanded by remember { mutableStateOf(false) }
@@ -9108,16 +9114,19 @@ private fun ComposeBar(
                             text = { Text(stringResource(R.string.compress)) },
                             onClick = { showAddMenuExpanded = false; onCompress() }
                         )
+                        // One-shot "Zitat" action: inserts the selected messages' five-line
+                        // quotes (or the latest incoming reply when nothing is selected) directly
+                        // into the editable compose field. No checkmark/toggle state.
                         androidx.compose.material3.DropdownMenuItem(
                             leadingIcon = {
-                                if (quoteEnabled) {
-                                    Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                } else {
-                                    Spacer(modifier = Modifier.size(24.dp))
-                                }
+                                Icon(
+                                    Icons.Default.FormatQuote,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
                             },
-                            text = { Text(stringResource(R.string.quote_toggle)) },
-                            onClick = { showAddMenuExpanded = false; onQuoteToggle() }
+                            text = { Text(stringResource(R.string.quote_action)) },
+                            onClick = { showAddMenuExpanded = false; onQuote() }
                         )
                     }
                     CircleIconButton(
