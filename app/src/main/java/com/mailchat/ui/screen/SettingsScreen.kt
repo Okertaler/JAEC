@@ -33,21 +33,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.CloudUpload
 
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.FormatQuote
-import androidx.compose.material.icons.filled.Upload
-import androidx.compose.material.icons.outlined.Help
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -78,6 +64,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -89,6 +76,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mailchat.BuildConfig
 import com.mailchat.R
 import com.mailchat.data.model.EmailAccount
+import com.mailchat.ui.component.LucideIcon
+import com.mailchat.ui.component.LucideIcons
+import com.mailchat.ui.component.LucideTitle
 import com.mailchat.ui.viewmodel.ChatListViewModel
 import com.mailchat.util.LanguageUtils
 import com.mailchat.util.SettingsUtils
@@ -147,7 +137,8 @@ private fun Modifier.keepVisibleOnIme(): Modifier {
 internal fun SecureGroupHeader(
     title: String,
     helpTitle: String? = null,
-    helpText: String? = null
+    helpText: String? = null,
+    vectorIcon: ImageVector? = null
 ) {
     var showGroupHelp by remember { mutableStateOf(false) }
     Row(
@@ -156,6 +147,13 @@ internal fun SecureGroupHeader(
             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        if (vectorIcon != null) {
+            LucideIcon(
+                icon = vectorIcon,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+        }
         Text(
             text = title,
             style = MaterialTheme.typography.labelLarge,
@@ -164,7 +162,7 @@ internal fun SecureGroupHeader(
         )
         if (helpText != null) {
             IconButton(onClick = { showGroupHelp = true }, modifier = Modifier.size(24.dp)) {
-                Icon(Icons.Outlined.Help, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                Icon(LucideIcons.HelpCircle, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
             }
         }
     }
@@ -250,6 +248,7 @@ private fun CollapsibleSectionHeader(
     helpTitle: String? = null,
     helpText: String? = null,
     icon: Painter? = null,
+    vectorIcon: ImageVector? = null,
     tileColor: SectionTileColor? = null
 ) {
     Row(
@@ -262,6 +261,14 @@ private fun CollapsibleSectionHeader(
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        if (vectorIcon != null) {
+            LucideIcon(
+                icon = vectorIcon,
+                modifier = Modifier.size(24.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+        }
         if (icon != null) {
             // Custom icon (e.g. the assistant's speech-bubble-with-robot) rendered without a
             // tint so its own two-tone colors are preserved.
@@ -286,7 +293,7 @@ private fun CollapsibleSectionHeader(
             Spacer(modifier = Modifier.width(8.dp))
         }
         Icon(
-            imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+            imageVector = if (expanded) LucideIcons.ChevronUp else LucideIcons.ChevronDown,
             contentDescription = null,
             tint = tileColor?.content ?: MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -554,7 +561,7 @@ fun SettingsScreen(
                 title = { Text(stringResource(R.string.settings)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                        Icon(LucideIcons.ArrowLeft, contentDescription = stringResource(R.string.back))
                     }
                 }
             )
@@ -571,7 +578,8 @@ fun SettingsScreen(
                 .verticalScroll(rememberScrollState())
         ) {
             CollapsibleSectionHeader(
-                title = "📧 " + stringResource(R.string.accounts),
+                title = stringResource(R.string.accounts),
+                vectorIcon = LucideIcons.Mail,
                 tileColor = SectionTileColor.YELLOW,
                 expanded = accountsExpanded,
                 onToggle = { accountsExpanded = !accountsExpanded },
@@ -586,7 +594,7 @@ fun SettingsScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
-                Icon(Icons.Default.Add, contentDescription = null)
+                Icon(LucideIcons.Plus, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(stringResource(R.string.add_account_button))
             }
@@ -616,7 +624,7 @@ fun SettingsScreen(
                     trailingContent = {
                         IconButton(onClick = { accountToDelete = account }) {
                             Icon(
-                                Icons.Default.Delete,
+                                LucideIcons.Trash2,
                                 contentDescription = stringResource(R.string.delete_account),
                                 tint = MaterialTheme.colorScheme.error
                             )
@@ -632,7 +640,8 @@ fun SettingsScreen(
             SectionDivider()
 
             CollapsibleSectionHeader(
-                title = "⚙️ " + stringResource(R.string.mail_settings),
+                title = stringResource(R.string.mail_settings),
+                vectorIcon = LucideIcons.Settings,
                 tileColor = SectionTileColor.YELLOW,
                 expanded = mailSettingsExpanded,
                 onToggle = { mailSettingsExpanded = !mailSettingsExpanded },
@@ -976,7 +985,8 @@ fun SettingsScreen(
             SectionDivider()
 
             CollapsibleSectionHeader(
-                title = "✉️ " + stringResource(R.string.auto_reply_settings_title),
+                title = stringResource(R.string.auto_reply_settings_title),
+                vectorIcon = LucideIcons.MailOpen,
                 tileColor = SectionTileColor.YELLOW,
                 expanded = awayAutoReplyExpanded,
                 onToggle = { awayAutoReplyExpanded = !awayAutoReplyExpanded },
@@ -1042,7 +1052,8 @@ fun SettingsScreen(
             SectionDivider()
 
             CollapsibleSectionHeader(
-                title = "✍️ " + stringResource(R.string.signature),
+                title = stringResource(R.string.signature),
+                vectorIcon = LucideIcons.PenLine,
                 tileColor = SectionTileColor.YELLOW,
                 expanded = signatureExpanded,
                 onToggle = { signatureExpanded = !signatureExpanded },
@@ -1083,7 +1094,7 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(
-                        imageVector = Icons.Default.FormatQuote,
+                        imageVector = LucideIcons.MessageCircle,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
@@ -1162,7 +1173,7 @@ fun SettingsScreen(
                         templateDeleteIndex = index
                         showTemplateDeleteDialog = true
                     }) {
-                        Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                        Icon(LucideIcons.Trash2, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                     }
                     IconButton(onClick = {
                         templateEditIndex = index
@@ -1170,7 +1181,7 @@ fun SettingsScreen(
                         templateEditBody = TextFieldValue(template.body)
                         showTemplateEditDialog = true
                     }) {
-                        Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.edit))
+                        Icon(LucideIcons.Pencil, contentDescription = stringResource(R.string.edit))
                     }
                 }
             }
@@ -1185,7 +1196,7 @@ fun SettingsScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
-                Icon(Icons.Default.Add, contentDescription = null)
+                Icon(LucideIcons.Plus, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(stringResource(R.string.add_template))
             }
@@ -1194,7 +1205,8 @@ fun SettingsScreen(
             SectionDivider()
 
             CollapsibleSectionHeader(
-                title = "🤖 " + stringResource(R.string.ai_settings),
+                title = stringResource(R.string.ai_settings),
+                vectorIcon = LucideIcons.Bot,
                 tileColor = SectionTileColor.GREEN,
                 expanded = aiSettingsExpanded,
                 onToggle = { aiSettingsExpanded = !aiSettingsExpanded },
@@ -1633,7 +1645,7 @@ fun SettingsScreen(
                         promptDeleteIndex = index
                         showPromptDeleteDialog = true
                     }) {
-                        Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                        Icon(LucideIcons.Trash2, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                     }
                     IconButton(onClick = {
                         promptEditIndex = index
@@ -1641,7 +1653,7 @@ fun SettingsScreen(
                         promptEditText = p.prompt
                         showPromptEditDialog = true
                     }) {
-                        Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.edit))
+                        Icon(LucideIcons.Pencil, contentDescription = stringResource(R.string.edit))
                     }
                 }
             }
@@ -1656,7 +1668,7 @@ fun SettingsScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
-                Icon(Icons.Default.Add, contentDescription = null)
+                Icon(LucideIcons.Plus, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(stringResource(R.string.add_prompt))
             }
@@ -1667,7 +1679,8 @@ fun SettingsScreen(
             // Custom tags (Eigene Tags): own section placed directly below the assistant
             // ("Chat with your data") section — not nested as a sub-block.
             CollapsibleSectionHeader(
-                title = "🏷️ " + stringResource(R.string.ai_custom_tags),
+                title = stringResource(R.string.ai_custom_tags),
+                vectorIcon = LucideIcons.Tag,
                 tileColor = SectionTileColor.GREEN,
                 expanded = customTagsExpanded,
                 onToggle = { customTagsExpanded = !customTagsExpanded },
@@ -1698,7 +1711,7 @@ fun SettingsScreen(
                         tagDeleteIndex = index
                         showTagDeleteDialog = true
                     }) {
-                        Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                        Icon(LucideIcons.Trash2, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                     }
                     IconButton(onClick = {
                         tagEditIndex = index
@@ -1706,7 +1719,7 @@ fun SettingsScreen(
                         tagEditDesc = tag.description
                         showTagEditDialog = true
                     }) {
-                        Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.edit))
+                        Icon(LucideIcons.Pencil, contentDescription = stringResource(R.string.edit))
                     }
                 }
             }
@@ -1721,7 +1734,7 @@ fun SettingsScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
-                Icon(Icons.Default.Add, contentDescription = null)
+                Icon(LucideIcons.Plus, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(stringResource(R.string.add_tag))
             }
@@ -1754,7 +1767,8 @@ fun SettingsScreen(
             )
 
             CollapsibleSectionHeader(
-                title = "🔐 S/MIME" + (if (encryptionMethod == SettingsUtils.ENCRYPTION_SMIME) " ✓" else ""),
+                title = "S/MIME" + (if (encryptionMethod == SettingsUtils.ENCRYPTION_SMIME) " ✓" else ""),
+                vectorIcon = LucideIcons.ShieldCheck,
                 expanded = smimeEncryptionExpanded,
                 onToggle = { smimeEncryptionExpanded = !smimeEncryptionExpanded },
                 helpTitle = stringResource(R.string.smime_help_title),
@@ -1765,7 +1779,8 @@ fun SettingsScreen(
             }
 
             CollapsibleSectionHeader(
-                title = "🔑 OpenPGP" + (if (encryptionMethod == SettingsUtils.ENCRYPTION_OPENPGP) " ✓" else ""),
+                title = "OpenPGP" + (if (encryptionMethod == SettingsUtils.ENCRYPTION_OPENPGP) " ✓" else ""),
+                vectorIcon = LucideIcons.KeyRound,
                 expanded = openPgpEncryptionExpanded,
                 onToggle = { openPgpEncryptionExpanded = !openPgpEncryptionExpanded },
                 helpTitle = stringResource(R.string.secure_group_key),
@@ -1774,7 +1789,8 @@ fun SettingsScreen(
             if (openPgpEncryptionExpanded) {
             val hasPgpKey = remember(pgpKeyVersion) { com.mailchat.crypto.OpenPgpKeyService.hasIdentity(context) }
             SecureGroupHeader(
-                title = "🔑 " + stringResource(R.string.secure_group_key),
+                title = stringResource(R.string.secure_group_key),
+                vectorIcon = LucideIcons.KeyRound,
                 helpTitle = stringResource(R.string.help_secure_title),
                 helpText = stringResource(R.string.help_secure_key_text)
             )
@@ -1788,7 +1804,7 @@ fun SettingsScreen(
                     com.mailchat.crypto.OpenPgpKeyService.hasIdentityForAccount(context, account.emailAddress)
                 }
                 ListItem(
-                    headlineContent = { Text("🔑 " + account.emailAddress) },
+                    headlineContent = { LucideTitle(icon = LucideIcons.KeyRound, text = account.emailAddress) },
                     supportingContent = {
                         Text(
                             if (hasAccountKey) stringResource(R.string.secure_key_generated)
@@ -1803,9 +1819,9 @@ fun SettingsScreen(
                                 importKeyLauncher.launch(arrayOf("application/pgp-keys", "application/octet-stream", "text/plain"))
                             }) {
                                 Icon(
-                                    Icons.Default.Download,
+                                    LucideIcons.Download,
                                     contentDescription = stringResource(R.string.key_import_title),
-                                    tint = Color(0xFF1976D2)
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             if (hasAccountKey) {
@@ -1818,22 +1834,22 @@ fun SettingsScreen(
                                     showExportPassphraseDialog = true
                                 }) {
                                     Icon(
-                                        Icons.Default.Upload,
+                                        LucideIcons.Upload,
                                         contentDescription = stringResource(R.string.key_export_title),
-                                        tint = Color(0xFF1976D2)
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                                 IconButton(onClick = { deleteKeyAccountEmail = account.emailAddress }) {
                                     Icon(
-                                        Icons.Default.Delete,
+                                        LucideIcons.Trash2,
                                         contentDescription = stringResource(R.string.secure_delete_key),
-                                        tint = Color(0xFFD32F2F)
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                                 Icon(
-                                    Icons.Default.CheckCircle,
+                                    LucideIcons.CircleCheck,
                                     contentDescription = null,
-                                    tint = Color(0xFF4CAF50)
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
@@ -2035,13 +2051,14 @@ fun SettingsScreen(
             }
 
             SecureGroupHeader(
-                title = "🌐 " + stringResource(R.string.secure_group_directory),
+                title = stringResource(R.string.secure_group_directory),
+                vectorIcon = LucideIcons.Globe,
                 helpTitle = stringResource(R.string.help_secure_title),
                 helpText = stringResource(R.string.help_secure_directory_text)
             )
 
             ListItem(
-                headlineContent = { Text("🌐 " + stringResource(R.string.secure_auto_lookup)) },
+                headlineContent = { LucideTitle(icon = LucideIcons.Globe, text = stringResource(R.string.secure_auto_lookup)) },
                 supportingContent = { Text(stringResource(R.string.secure_auto_lookup_hint)) },
                 trailingContent = {
                     Switch(
@@ -2153,7 +2170,7 @@ fun SettingsScreen(
                 }
                 if (hasAccountKey) {
                     ListItem(
-                        headlineContent = { Text("🌐 " + account.emailAddress) },
+                        headlineContent = { LucideTitle(icon = LucideIcons.Globe, text = account.emailAddress) },
                         supportingContent = { Text(stringResource(R.string.secure_directory_account_hint)) },
                         trailingContent = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -2162,9 +2179,9 @@ fun SettingsScreen(
                                     showPublishKeyDialog = true
                                 }) {
                                     Icon(
-                                        Icons.Default.CloudUpload,
+                                        LucideIcons.CloudUpload,
                                         contentDescription = stringResource(R.string.secure_publish_key),
-                                        tint = Color(0xFF1976D2)
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                                 IconButton(onClick = {
@@ -2172,9 +2189,9 @@ fun SettingsScreen(
                                     showDeleteDirKeyDialog = true
                                 }) {
                                     Icon(
-                                        Icons.Default.Delete,
+                                        LucideIcons.Trash2,
                                         contentDescription = stringResource(R.string.key_delete_title),
-                                        tint = Color(0xFFD32F2F)
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
@@ -2184,7 +2201,8 @@ fun SettingsScreen(
             }
 
             SecureGroupHeader(
-                title = "⚙️ " + stringResource(R.string.secure_group_behavior),
+                title = stringResource(R.string.secure_group_behavior),
+                vectorIcon = LucideIcons.Settings,
                 helpTitle = stringResource(R.string.help_secure_title),
                 helpText = stringResource(R.string.help_secure_behavior_text)
             )
@@ -2247,7 +2265,8 @@ fun SettingsScreen(
             }
 
             SecureGroupHeader(
-                title = "👥 " + stringResource(R.string.secure_group_contacts),
+                title = stringResource(R.string.secure_group_contacts),
+                vectorIcon = LucideIcons.Users,
                 helpTitle = stringResource(R.string.help_secure_title),
                 helpText = stringResource(R.string.help_secure_contacts_text)
             )
@@ -2255,7 +2274,7 @@ fun SettingsScreen(
             var showPeersDialog by remember { mutableStateOf(false) }
             val peersCount = com.mailchat.crypto.OpenPgpKeyService.getPeers(context).size
             ListItem(
-                headlineContent = { Text("👥 " + stringResource(R.string.secure_peers_title)) },
+                headlineContent = { LucideTitle(icon = LucideIcons.Users, text = stringResource(R.string.secure_peers_title)) },
                 supportingContent = {
                     if (peersCount > 0) Text("$peersCount")
                     else Text("")
@@ -2278,7 +2297,7 @@ fun SettingsScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(stringResource(R.string.secure_peers_title), modifier = Modifier.weight(1f))
                             IconButton(onClick = { showPeersHelp = true }, modifier = Modifier.size(24.dp)) {
-                                Icon(Icons.Outlined.Help, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                                Icon(LucideIcons.HelpCircle, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                             }
                         }
                     },
@@ -2370,16 +2389,15 @@ fun SettingsScreen(
                                         ) {
                                             Text(stringResource(R.string.secure_verify))
                                         }
-                                        Text(
-                                            text = "✕",
-                                            color = MaterialTheme.colorScheme.error,
-                                            style = MaterialTheme.typography.titleMedium,
+                                        LucideIcon(
+                                            icon = LucideIcons.X,
                                             modifier = Modifier
                                                 .clickable {
                                                     com.mailchat.crypto.OpenPgpKeyService.removePeer(context, peer.email)
                                                     showPeersDialog = false
                                                 }
                                                 .padding(4.dp)
+                                                .size(20.dp)
                                         )
                                     }
                                 }
@@ -2408,7 +2426,7 @@ fun SettingsScreen(
             }
 
             ListItem(
-                headlineContent = { Text("🔄 " + stringResource(R.string.secure_exchange_setting)) },
+                headlineContent = { LucideTitle(icon = LucideIcons.RefreshCw, text = stringResource(R.string.secure_exchange_setting)) },
                 supportingContent = { Text(stringResource(R.string.secure_exchange_hint)) },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -2423,7 +2441,8 @@ fun SettingsScreen(
             SectionDivider()
 
             CollapsibleSectionHeader(
-                title = "🛡️ " + stringResource(R.string.security_settings_title),
+                title = stringResource(R.string.security_settings_title),
+                vectorIcon = LucideIcons.Shield,
                 tileColor = SectionTileColor.RED,
                 expanded = securityExpanded,
                 onToggle = { securityExpanded = !securityExpanded },
@@ -2452,7 +2471,7 @@ fun SettingsScreen(
                 }
             )
             ListItem(
-                headlineContent = { Text("🔐 " + stringResource(R.string.security_lock_settings)) },
+                headlineContent = { LucideTitle(icon = LucideIcons.Lock, text = stringResource(R.string.security_lock_settings)) },
                 supportingContent = { Text(stringResource(R.string.security_lock_settings_hint)) },
                 trailingContent = {
                     Switch(
@@ -2491,7 +2510,7 @@ fun SettingsScreen(
                 }
             )
             ListItem(
-                headlineContent = { Text("🌐 " + stringResource(R.string.security_allow_local_http)) },
+                headlineContent = { LucideTitle(icon = LucideIcons.Globe, text = stringResource(R.string.security_allow_local_http)) },
                 supportingContent = { Text(stringResource(R.string.security_allow_local_http_hint)) },
                 trailingContent = {
                     Switch(
@@ -2508,7 +2527,8 @@ fun SettingsScreen(
             SectionDivider()
 
             CollapsibleSectionHeader(
-                title = "💾 " + stringResource(R.string.backup_restore),
+                title = stringResource(R.string.backup_restore),
+                vectorIcon = LucideIcons.DatabaseBackup,
                 tileColor = SectionTileColor.RED,
                 expanded = backupExpanded,
                 onToggle = { backupExpanded = !backupExpanded },
@@ -2523,7 +2543,7 @@ fun SettingsScreen(
             var backupMessage by remember { mutableStateOf<String?>(null) }
 
             ListItem(
-                headlineContent = { Text("📤 " + stringResource(R.string.backup_export)) },
+                headlineContent = { LucideTitle(icon = LucideIcons.Upload, text = stringResource(R.string.backup_export)) },
                 supportingContent = { Text(stringResource(R.string.backup_export_desc)) },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -2531,7 +2551,7 @@ fun SettingsScreen(
             )
             SectionDivider()
             ListItem(
-                headlineContent = { Text("📥 " + stringResource(R.string.backup_import)) },
+                headlineContent = { LucideTitle(icon = LucideIcons.Download, text = stringResource(R.string.backup_import)) },
                 supportingContent = { Text(stringResource(R.string.backup_import_desc)) },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -2914,7 +2934,8 @@ fun SettingsScreen(
             SectionDivider()
 
             CollapsibleSectionHeader(
-                title = "📋 " + stringResource(R.string.general),
+                title = stringResource(R.string.general),
+                vectorIcon = LucideIcons.ListChecks,
                 tileColor = SectionTileColor.PINK,
                 expanded = generalExpanded,
                 onToggle = { generalExpanded = !generalExpanded },
@@ -2927,7 +2948,7 @@ fun SettingsScreen(
             ListItem(
                 headlineContent = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("📝 " + stringResource(R.string.spell_check_title))
+                        LucideTitle(icon = LucideIcons.FileText, text = stringResource(R.string.spell_check_title))
                         Spacer(modifier = Modifier.width(4.dp))
                         com.mailchat.ui.component.HelpIcon(
                             title = stringResource(R.string.help_spell_check_title),
@@ -2958,7 +2979,7 @@ fun SettingsScreen(
             var customWordsExpanded by remember { mutableStateOf(false) }
             var newCustomWord by remember { mutableStateOf("") }
             ListItem(
-                headlineContent = { Text("📖 " + stringResource(R.string.custom_words_title)) },
+                headlineContent = { LucideTitle(icon = LucideIcons.BookOpen, text = stringResource(R.string.custom_words_title)) },
                 supportingContent = { Text(stringResource(R.string.custom_words_desc)) },
                 trailingContent = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -2968,8 +2989,8 @@ fun SettingsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Icon(
-                            imageVector = if (customWordsExpanded) Icons.Default.ExpandLess
-                            else Icons.Default.ExpandMore,
+                            imageVector = if (customWordsExpanded) LucideIcons.ChevronUp
+                            else LucideIcons.ChevronDown,
                             contentDescription = null,
                             modifier = Modifier.padding(start = 4.dp)
                         )
@@ -3005,7 +3026,7 @@ fun SettingsScreen(
                         }
                     }
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = null)
+                    Icon(LucideIcons.Plus, contentDescription = null)
                 }
             }
             if (customWordsExpanded) {
@@ -3025,7 +3046,7 @@ fun SettingsScreen(
                                     com.mailchat.util.SpellCheckEngine.removeCustomWord(context, w)
                                     customWords = SettingsUtils.getCustomWords(context).map { it.lowercase() }.sorted()
                                 }) {
-                                    Icon(Icons.Default.Delete, contentDescription = null)
+                                    Icon(LucideIcons.Trash2, contentDescription = null)
                                 }
                             }
                         )
@@ -3034,7 +3055,7 @@ fun SettingsScreen(
             }
 
             ListItem(
-                headlineContent = { Text("👤 " + stringResource(R.string.manage_contacts)) },
+                headlineContent = { LucideTitle(icon = LucideIcons.User, text = stringResource(R.string.manage_contacts)) },
                 supportingContent = { Text(stringResource(R.string.manage_contacts_desc)) },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -3063,7 +3084,7 @@ fun SettingsScreen(
             val currentLangLabel = langOptions.firstOrNull { it.first == selectedLanguage }?.second
                 ?: stringResource(R.string.language_system)
             ListItem(
-                headlineContent = { Text("🌐 " + stringResource(R.string.language)) },
+                headlineContent = { LucideTitle(icon = LucideIcons.Globe, text = stringResource(R.string.language)) },
                 supportingContent = { Text(currentLangLabel) },
                 trailingContent = {
                     androidx.compose.material3.DropdownMenu(
@@ -3155,7 +3176,7 @@ fun SettingsScreen(
             val currentDisplayLabel = displayOptions.firstOrNull { it.first == selectedDarkMode }?.second
                 ?: stringResource(R.string.dark_mode_system)
             ListItem(
-                headlineContent = { Text("🌙 " + stringResource(R.string.display)) },
+                headlineContent = { LucideTitle(icon = LucideIcons.Moon, text = stringResource(R.string.display)) },
                 supportingContent = { Text(currentDisplayLabel) },
                 trailingContent = {
                     androidx.compose.material3.DropdownMenu(
@@ -3185,7 +3206,8 @@ fun SettingsScreen(
             SectionDivider()
 
             CollapsibleSectionHeader(
-                title = "ℹ️ " + stringResource(R.string.info),
+                title = stringResource(R.string.info),
+                vectorIcon = LucideIcons.Info,
                 tileColor = SectionTileColor.ORANGE,
                 expanded = infoExpanded,
                 onToggle = { infoExpanded = !infoExpanded }
@@ -3194,7 +3216,7 @@ fun SettingsScreen(
             if (infoExpanded) {
 
             ListItem(
-                headlineContent = { Text("📝 " + stringResource(R.string.app_log)) },
+                headlineContent = { LucideTitle(icon = LucideIcons.ScrollText, text = stringResource(R.string.app_log)) },
                 supportingContent = { Text(stringResource(R.string.app_log_desc)) },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -3219,7 +3241,7 @@ fun SettingsScreen(
             )
             SectionDivider()
             ListItem(
-                headlineContent = { Text("✉️ " + stringResource(R.string.contact_developer)) },
+                headlineContent = { LucideTitle(icon = LucideIcons.Mail, text = stringResource(R.string.contact_developer)) },
                 supportingContent = { Text("florescu@web.de") },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -3245,21 +3267,21 @@ fun SettingsScreen(
             )
             SectionDivider()
             ListItem(
-                headlineContent = { Text("⚠️ " + stringResource(R.string.legal_disclaimer)) },
+                headlineContent = { LucideTitle(icon = LucideIcons.AlertTriangle, text = stringResource(R.string.legal_disclaimer)) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { onLegal("disclaimer") }
             )
             SectionDivider()
             ListItem(
-                headlineContent = { Text("📋 " + stringResource(R.string.legal_imprint)) },
+                headlineContent = { LucideTitle(icon = LucideIcons.FileText, text = stringResource(R.string.legal_imprint)) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { onLegal("imprint") }
             )
             SectionDivider()
             ListItem(
-                headlineContent = { Text("⚖️ " + stringResource(R.string.legal_licenses)) },
+                headlineContent = { LucideTitle(icon = LucideIcons.FileText, text = stringResource(R.string.legal_licenses)) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { onLegal("licenses") }
@@ -4016,7 +4038,7 @@ private fun AccountColorDialog(
                                 ) {
                                     if (account.avatarColor == color) {
                                         Icon(
-                                            Icons.Default.Check,
+                                            LucideIcons.Check,
                                             contentDescription = null,
                                             tint = Color.White,
                                             modifier = Modifier.size(20.dp)

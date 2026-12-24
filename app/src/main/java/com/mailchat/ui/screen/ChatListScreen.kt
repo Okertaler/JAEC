@@ -29,42 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.filled.Badge
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.CloudOff
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Deselect
-import androidx.compose.material.icons.filled.Flag
-import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Label
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Merge
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Report
-import androidx.compose.material.icons.filled.SelectAll
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.MarkEmailRead
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Splitscreen
-import androidx.compose.material.icons.filled.StickyNote2
-import androidx.compose.material.icons.automirrored.filled.StarHalf
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
@@ -144,7 +109,7 @@ import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.core.content.ContextCompat
-import androidx.compose.material.icons.filled.BusinessCenter
+import com.mailchat.ui.component.LucideIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -525,7 +490,7 @@ fun ChatListScreen(
                         showNewChatDialog = true
                     }
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.new_chat))
+                    Icon(LucideIcons.Plus, contentDescription = stringResource(R.string.new_chat))
                 }
             }
         },
@@ -560,11 +525,11 @@ fun ChatListScreen(
                             if (onToggleSplit != null) {
                                 IconButton(onClick = { onToggleSplit() }) {
                                     Icon(
-                                        Icons.Default.Splitscreen,
+                                        LucideIcons.Columns,
                                         contentDescription = stringResource(
                                             if (splitActive) R.string.split_view_off else R.string.split_view_on
                                         ),
-                                        tint = if (splitActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                        tint = if (splitActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
                             }
@@ -575,7 +540,7 @@ fun ChatListScreen(
                     if (uiState.selectionMode) {
                         IconButton(onClick = { viewModel.exitSelectionMode() }) {
                             Icon(
-                                Icons.AutoMirrored.Filled.ArrowBack,
+                                LucideIcons.ArrowLeft,
                                 contentDescription = stringResource(R.string.cancel)
                             )
                         }
@@ -597,7 +562,7 @@ fun ChatListScreen(
                                             style = MaterialTheme.typography.labelLarge
                                         )
                                         Icon(
-                                            Icons.Default.ArrowDropDown,
+                                            LucideIcons.ChevronDown,
                                             contentDescription = null,
                                             modifier = Modifier.size(16.dp)
                                         )
@@ -613,29 +578,29 @@ fun ChatListScreen(
                                 ) {
                                     DropdownMenuItem(
                                         text = { Text(stringResource(if (allSelected) R.string.deselect_all else R.string.select_all)) },
-                                        leadingIcon = { Icon(if (allSelected) Icons.Default.Deselect else Icons.Default.SelectAll, contentDescription = null) },
+                                        leadingIcon = { Icon(if (allSelected) LucideIcons.Square else LucideIcons.CheckCheck, contentDescription = null) },
                                         onClick = { viewModel.toggleSelectAllChats(selectionSourceChats) }
                                     )
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.reverse_selection)) },
-                                        leadingIcon = { Icon(Icons.Default.SwapHoriz, contentDescription = null) },
+                                        leadingIcon = { Icon(LucideIcons.ArrowLeftRight, contentDescription = null) },
                                         onClick = { viewModel.reverseChatSelection(selectionSourceChats) }
                                     )
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.select_last_chat)) },
-                                        leadingIcon = { Icon(Icons.Default.History, contentDescription = null) },
+                                        leadingIcon = { Icon(LucideIcons.Clock, contentDescription = null) },
                                         onClick = { viewModel.selectLastChat(selectionSourceChats) }
                                     )
                                     androidx.compose.material3.HorizontalDivider()
                                     if (aiEnabled) {
                                         DropdownMenuItem(
                                             text = { Text(stringResource(R.string.real_names)) },
-                                            leadingIcon = { Icon(Icons.Default.Badge, contentDescription = null) },
+                                            leadingIcon = { Icon(LucideIcons.Tag, contentDescription = null) },
                                             onClick = { viewModel.extractRealNamesForSelected() }
                                         )
                                         DropdownMenuItem(
                                             text = { Text(stringResource(R.string.ai_summarize)) },
-                                            leadingIcon = { Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                                            leadingIcon = { Icon(LucideIcons.Sparkles, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
                                             onClick = {
                                                 aiWarningRunAll = false
                                                 showAiWarningDialog = true
@@ -644,57 +609,57 @@ fun ChatListScreen(
                                     }
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.merge)) },
-                                        leadingIcon = { Icon(Icons.Default.Merge, contentDescription = null) },
+                                        leadingIcon = { Icon(LucideIcons.GitMerge, contentDescription = null) },
                                         onClick = { showMergeDialog = true }
                                     )
                                     DropdownMenuItem(
                                         text = { Text(stringResource(if (allNoReply) R.string.no_reply_allow else R.string.no_reply_prohibit)) },
-                                        leadingIcon = { Icon(Icons.Default.Block, contentDescription = null) },
+                                        leadingIcon = { Icon(LucideIcons.ShieldAlert, contentDescription = null) },
                                         onClick = { viewModel.toggleNoReplyOnSelected() }
                                     )
                                     if (showHiddenOnly) {
                                         DropdownMenuItem(
                                             text = { Text(stringResource(R.string.show)) },
-                                            leadingIcon = { Icon(Icons.Default.Visibility, contentDescription = null) },
+                                            leadingIcon = { Icon(LucideIcons.Eye, contentDescription = null) },
                                             onClick = { viewModel.showSelectedChats() }
                                         )
                                     } else {
                                         DropdownMenuItem(
                                             text = { Text(stringResource(R.string.hide)) },
-                                            leadingIcon = { Icon(Icons.Default.VisibilityOff, contentDescription = null) },
+                                            leadingIcon = { Icon(LucideIcons.EyeOff, contentDescription = null) },
                                             onClick = { viewModel.hideSelectedChats() }
                                         )
                                     }
                                     androidx.compose.material3.HorizontalDivider()
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.mark_read)) },
-                                        leadingIcon = { Icon(Icons.Default.MarkEmailRead, contentDescription = null) },
+                                        leadingIcon = { Icon(LucideIcons.MailOpen, contentDescription = null) },
                                         onClick = { viewModel.markSelectedAsRead() }
                                     )
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.favorite)) },
-                                        leadingIcon = { Icon(Icons.Default.Star, contentDescription = null) },
+                                        leadingIcon = { Icon(LucideIcons.Star, contentDescription = null) },
                                         onClick = { viewModel.favoriteSelectedChats() }
                                     )
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.important)) },
-                                        leadingIcon = { Icon(Icons.AutoMirrored.Filled.StarHalf, contentDescription = null) },
+                                        leadingIcon = { Icon(LucideIcons.StarHalf, contentDescription = null) },
                                         onClick = { viewModel.importantSelectedChats() }
                                     )
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.spam_category)) },
-                                        leadingIcon = { Icon(Icons.Default.Report, contentDescription = null) },
+                                        leadingIcon = { Icon(LucideIcons.Flag, contentDescription = null) },
                                         onClick = { showSpamDialog = true }
                                     )
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.set_custom_tag)) },
-                                        leadingIcon = { Icon(Icons.Default.Label, contentDescription = null) },
+                                        leadingIcon = { Icon(LucideIcons.Tag, contentDescription = null) },
                                         onClick = { showCustomTagDialog = true }
                                     )
                                     androidx.compose.material3.HorizontalDivider()
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.delete_chats)) },
-                                        leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                                        leadingIcon = { Icon(LucideIcons.Trash2, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                                         onClick = { showDeleteDialog = true }
                                     )
                                 }
@@ -734,7 +699,7 @@ fun ChatListScreen(
                             showSearch = !showSearch
                             if (!showSearch) searchQuery = ""
                         }) {
-                            Icon(Icons.Default.Search, contentDescription = stringResource(R.string.search))
+                            Icon(LucideIcons.Search, contentDescription = stringResource(R.string.search))
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                         Box {
@@ -746,7 +711,7 @@ fun ChatListScreen(
                             ).count { it } + filterStickyNoteColors.size + filterCustomTags.size
                                 Box(contentAlignment = Alignment.TopEnd) {
                                     Icon(
-                                        Icons.Default.FilterList,
+                                        LucideIcons.Filter,
                                         contentDescription = stringResource(R.string.filter_title),
                                         tint = if (activeFilterCount > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                                     )
@@ -780,7 +745,7 @@ fun ChatListScreen(
                                     text = { Text(stringResource(R.string.filter_clear)) },
                                     leadingIcon = {
                                         Icon(
-                                            Icons.Default.Close,
+                                            LucideIcons.X,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.error
                                         )
@@ -804,13 +769,13 @@ fun ChatListScreen(
                                     text = { Text(stringResource(R.string.filter_favorites)) },
                                     leadingIcon = {
                                         Icon(
-                                            Icons.Default.Star,
+                                            LucideIcons.Star,
                                             contentDescription = null,
-                                            tint = if (showFavoritesOnly) Color(0xFFFFC107) else MaterialTheme.colorScheme.onSurfaceVariant
+                                            tint = if (showFavoritesOnly) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     },
                                     trailingIcon = {
-                                        if (showFavoritesOnly) Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                        if (showFavoritesOnly) Icon(LucideIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     },
                                     onClick = { showFavoritesOnly = !showFavoritesOnly }
                                 )
@@ -818,13 +783,13 @@ fun ChatListScreen(
                                     text = { Text(stringResource(R.string.filter_unread)) },
                                     leadingIcon = {
                                         Icon(
-                                            Icons.Default.Email,
+                                            LucideIcons.Mail,
                                             contentDescription = null,
-                                            tint = if (showUnreadOnly) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                            tint = if (showUnreadOnly) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     },
                                     trailingIcon = {
-                                        if (showUnreadOnly) Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                        if (showUnreadOnly) Icon(LucideIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     },
                                     onClick = { showUnreadOnly = !showUnreadOnly }
                                 )
@@ -832,13 +797,13 @@ fun ChatListScreen(
                                     text = { Text(stringResource(R.string.filter_group)) },
                                     leadingIcon = {
                                         Icon(
-                                            Icons.Default.Group,
+                                            LucideIcons.Users,
                                             contentDescription = null,
-                                            tint = if (showGroupOnly) Color(0xFF1565C0) else MaterialTheme.colorScheme.onSurfaceVariant
+                                            tint = if (showGroupOnly) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     },
                                     trailingIcon = {
-                                        if (showGroupOnly) Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                        if (showGroupOnly) Icon(LucideIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     },
                                     onClick = { showGroupOnly = !showGroupOnly }
                                 )
@@ -846,13 +811,13 @@ fun ChatListScreen(
                                     text = { Text(stringResource(R.string.filter_processed)) },
                                     leadingIcon = {
                                         Icon(
-                                            Icons.Default.CheckCircle,
+                                            LucideIcons.CircleCheck,
                                             contentDescription = null,
-                                            tint = if (showProcessedOnly) Color(0xFF4CAF50) else MaterialTheme.colorScheme.onSurfaceVariant
+                                            tint = if (showProcessedOnly) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     },
                                     trailingIcon = {
-                                        if (showProcessedOnly) Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                        if (showProcessedOnly) Icon(LucideIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     },
                                     onClick = { showProcessedOnly = !showProcessedOnly }
                                 )
@@ -860,13 +825,13 @@ fun ChatListScreen(
                                     text = { Text(stringResource(R.string.filter_todo)) },
                                     leadingIcon = {
                                         Icon(
-                                            Icons.Default.Flag,
+                                            LucideIcons.Flag,
                                             contentDescription = null,
-                                            tint = if (showTodoOnly) Color(0xFFF44336) else MaterialTheme.colorScheme.onSurfaceVariant
+                                            tint = if (showTodoOnly) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     },
                                     trailingIcon = {
-                                        if (showTodoOnly) Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                        if (showTodoOnly) Icon(LucideIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     },
                                     onClick = { showTodoOnly = !showTodoOnly }
                                 )
@@ -874,13 +839,13 @@ fun ChatListScreen(
                                     text = { Text(stringResource(R.string.filter_hidden)) },
                                     leadingIcon = {
                                         Icon(
-                                            Icons.Default.VisibilityOff,
+                                            LucideIcons.EyeOff,
                                             contentDescription = null,
-                                            tint = if (showHiddenOnly) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                            tint = if (showHiddenOnly) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     },
                                     trailingIcon = {
-                                        if (showHiddenOnly) Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                        if (showHiddenOnly) Icon(LucideIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     },
                                     onClick = { showHiddenOnly = !showHiddenOnly }
                                 )
@@ -898,13 +863,13 @@ fun ChatListScreen(
                                         text = { Text(stringResource(colorLabelRes)) },
                                         leadingIcon = {
                                             Icon(
-                                                Icons.Default.StickyNote2,
+                                                LucideIcons.FileText,
                                                 contentDescription = null,
-                                                tint = if (colorSelected) color.accent else MaterialTheme.colorScheme.onSurfaceVariant
+                                                tint = if (colorSelected) color.accent else MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
                                         },
                                         trailingIcon = {
-                                            if (colorSelected) Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                            if (colorSelected) Icon(LucideIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                         },
                                         onClick = {
                                             filterStickyNoteColors = if (colorSelected) {
@@ -921,13 +886,13 @@ fun ChatListScreen(
                                     text = { Text(stringResource(R.string.spam_phishing)) },
                                     leadingIcon = {
                                         Icon(
-                                            Icons.Default.Report,
+                                            LucideIcons.Flag,
                                             contentDescription = null,
-                                            tint = if (filterPhishing) Color(0xFFD32F2F) else MaterialTheme.colorScheme.onSurfaceVariant
+                                            tint = if (filterPhishing) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     },
                                     trailingIcon = {
-                                        if (filterPhishing) Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                        if (filterPhishing) Icon(LucideIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     },
                                     onClick = { filterPhishing = !filterPhishing }
                                 )
@@ -935,13 +900,13 @@ fun ChatListScreen(
                                     text = { Text(stringResource(R.string.spam_unwanted)) },
                                     leadingIcon = {
                                         Icon(
-                                            Icons.Default.Report,
+                                            LucideIcons.Flag,
                                             contentDescription = null,
-                                            tint = if (filterUnwanted) Color(0xFFF9A825) else MaterialTheme.colorScheme.onSurfaceVariant
+                                            tint = if (filterUnwanted) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     },
                                     trailingIcon = {
-                                        if (filterUnwanted) Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                        if (filterUnwanted) Icon(LucideIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     },
                                     onClick = { filterUnwanted = !filterUnwanted }
                                 )
@@ -949,13 +914,13 @@ fun ChatListScreen(
                                     text = { Text(stringResource(R.string.spam_newsletter)) },
                                     leadingIcon = {
                                         Icon(
-                                            Icons.Default.Report,
+                                            LucideIcons.Flag,
                                             contentDescription = null,
-                                            tint = if (filterNewsletter) Color(0xFF388E3C) else MaterialTheme.colorScheme.onSurfaceVariant
+                                            tint = if (filterNewsletter) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     },
                                     trailingIcon = {
-                                        if (filterNewsletter) Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                        if (filterNewsletter) Icon(LucideIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     },
                                     onClick = { filterNewsletter = !filterNewsletter }
                                 )
@@ -967,13 +932,13 @@ fun ChatListScreen(
                                             text = { Text(tag.name) },
                                             leadingIcon = {
                                                 Icon(
-                                                    Icons.Default.Flag,
+                                                    LucideIcons.Flag,
                                                     contentDescription = null,
-                                                    tint = if (tag.name in filterCustomTags) Color(0xFF1565C0) else MaterialTheme.colorScheme.onSurfaceVariant
+                                                    tint = if (tag.name in filterCustomTags) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                                                 )
                                             },
                                             trailingIcon = {
-                                                if (tag.name in filterCustomTags) Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                                if (tag.name in filterCustomTags) Icon(LucideIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                             },
                                             onClick = {
                                                 filterCustomTags = if (tag.name in filterCustomTags) {
@@ -995,7 +960,7 @@ fun ChatListScreen(
                         Box {
                             IconButton(onClick = { showAiMenu = true }) {
                                 Icon(
-                                    Icons.Outlined.AutoAwesome,
+                                    LucideIcons.Sparkles,
                                     contentDescription = stringResource(R.string.ai_menu_title),
                                     tint = MaterialTheme.colorScheme.primary
                                 )
@@ -1006,7 +971,7 @@ fun ChatListScreen(
                             ) {
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.assistant_title)) },
-                                    leadingIcon = { Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                                    leadingIcon = { Icon(LucideIcons.Sparkles, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
                                     onClick = {
                                         showAiMenu = false
                                         onAssistant()
@@ -1016,7 +981,7 @@ fun ChatListScreen(
                                     androidx.compose.material3.HorizontalDivider()
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.ai_merge_suggestions)) },
-                                        leadingIcon = { Icon(Icons.Default.Merge, contentDescription = null) },
+                                        leadingIcon = { Icon(LucideIcons.GitMerge, contentDescription = null) },
                                         onClick = {
                                             showAiMenu = false
                                             mergeSuggestions = viewModel.computeMergeSuggestions()
@@ -1025,7 +990,7 @@ fun ChatListScreen(
                                     )
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.real_names)) },
-                                        leadingIcon = { Icon(Icons.Default.Badge, contentDescription = null) },
+                                        leadingIcon = { Icon(LucideIcons.Tag, contentDescription = null) },
                                         onClick = {
                                             showAiMenu = false
                                             viewModel.extractRealNamesForAll()
@@ -1033,7 +998,7 @@ fun ChatListScreen(
                                     )
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.business_card_scan)) },
-                                        leadingIcon = { Icon(Icons.Default.BusinessCenter, contentDescription = null) },
+                                        leadingIcon = { Icon(LucideIcons.Briefcase, contentDescription = null) },
                                         onClick = {
                                             showAiMenu = false
                                             showBusinessCardSourceDialog = true
@@ -1041,7 +1006,7 @@ fun ChatListScreen(
                                     )
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.ai_summarize)) },
-                                        leadingIcon = { Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                                        leadingIcon = { Icon(LucideIcons.Sparkles, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
                                         onClick = {
                                             showAiMenu = false
                                             aiWarningRunAll = true
@@ -1053,7 +1018,7 @@ fun ChatListScreen(
                         }
                         IconButton(onClick = onSettings) {
                             // Gear icon: opens the settings screen.
-                            Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings))
+                            Icon(LucideIcons.Settings, contentDescription = stringResource(R.string.settings))
                         }
                     }
                 }
@@ -1073,11 +1038,11 @@ fun ChatListScreen(
                     onValueChange = { searchQuery = it },
                     placeholder = { Text(stringResource(R.string.search_chats)) },
                     singleLine = true,
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    leadingIcon = { Icon(LucideIcons.Search, contentDescription = null) },
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) {
                             IconButton(onClick = { searchQuery = "" }) {
-                                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.clear_search))
+                                Icon(LucideIcons.X, contentDescription = stringResource(R.string.clear_search))
                             }
                         }
                     },
@@ -1133,7 +1098,7 @@ fun ChatListScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        Icons.Default.CloudOff,
+                        LucideIcons.CloudOff,
                         contentDescription = null,
                         tint = if (offline) {
                             MaterialTheme.colorScheme.onErrorContainer
@@ -1278,15 +1243,15 @@ fun ChatListScreen(
                                         ) {
                                             if (uiState.selectionMode) {
                                                 Icon(
-                                                    imageVector = if (isRightSwipe) Icons.Default.Check else Icons.Default.Close,
+                                                    imageVector = if (isRightSwipe) LucideIcons.Check else LucideIcons.X,
                                                     contentDescription = null,
-                                                    tint = if (isRightSwipe) Color(0xFF4CAF50) else Color(0xFF9E9E9E)
+                                                    tint = if (isRightSwipe) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                                                 )
                                             } else {
                                                 Icon(
-                                                    imageVector = if (isRightSwipe) Icons.Default.Star else Icons.Default.Delete,
+                                                    imageVector = if (isRightSwipe) LucideIcons.Star else LucideIcons.Trash2,
                                                     contentDescription = null,
-                                                    tint = if (isRightSwipe) Color(0xFFFFC107) else MaterialTheme.colorScheme.error
+                                                    tint = if (isRightSwipe) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                                                 )
                                             }
                                         }
@@ -1828,7 +1793,7 @@ fun ChatListScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                Icons.Default.Report,
+                                LucideIcons.Flag,
                                 contentDescription = null,
                                 tint = color,
                                 modifier = Modifier.size(18.dp)
@@ -2030,7 +1995,7 @@ private fun NewChatDialog(
                                 modifier = Modifier.size(24.dp)
                             ) {
                                 Icon(
-                                    Icons.Default.Close,
+                                    LucideIcons.X,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                     modifier = Modifier.size(16.dp)
@@ -2106,7 +2071,7 @@ private fun NewChatDialog(
                                     emailInput = ""
                                 }
                             }) {
-                                Icon(Icons.Default.Add, contentDescription = null)
+                                Icon(LucideIcons.Plus, contentDescription = null)
                             }
                         }
                     },
@@ -2151,7 +2116,7 @@ private fun NewChatDialog(
                                 )
                             } else {
                                 Icon(
-                                    Icons.Default.Person,
+                                    LucideIcons.User,
                                     contentDescription = null,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -2169,7 +2134,7 @@ private fun NewChatDialog(
                                 )
                             }
                             Icon(
-                                imageVector = Icons.Default.CheckCircle,
+                                imageVector = LucideIcons.CircleCheck,
                                 contentDescription = null,
                                 tint = if (isSelected) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
@@ -2218,7 +2183,7 @@ private fun NewChatDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                Icons.Default.Email,
+                                LucideIcons.Mail,
                                 contentDescription = null,
                                 modifier = Modifier.size(20.dp)
                             )
@@ -2340,7 +2305,7 @@ private fun NewEmailDialog(
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Icon(
-                                    Icons.Default.Close,
+                                    LucideIcons.X,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                     modifier = Modifier.size(14.dp)
@@ -2366,7 +2331,7 @@ private fun NewEmailDialog(
                                 }
                                 inputText = ""
                             }) {
-                                Icon(Icons.Default.Add, contentDescription = null)
+                                Icon(LucideIcons.Plus, contentDescription = null)
                             }
                         }
                     },
@@ -2442,7 +2407,7 @@ private fun NewEmailDialog(
                                 )
                             } else {
                                 Icon(
-                                    Icons.Default.Person,
+                                    LucideIcons.User,
                                     contentDescription = null,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -2501,7 +2466,7 @@ private fun NewEmailDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                if (account.id == selectedAccountId) Icons.Default.Check else Icons.Default.Email,
+                                if (account.id == selectedAccountId) LucideIcons.Check else LucideIcons.Mail,
                                 contentDescription = null,
                                 tint = if (account.id == selectedAccountId) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp)

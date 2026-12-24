@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Description
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -43,6 +41,7 @@ import net.lingala.zip4j.ZipFile
 import net.lingala.zip4j.model.FileHeader
 import java.io.File
 import java.util.UUID
+import com.mailchat.ui.component.LucideIcons
 
 @Composable
 fun ArchiveViewerDialog(
@@ -133,7 +132,7 @@ fun ArchiveViewerDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                imageVector = if (header.isEncrypted) Icons.Default.Description else Icons.Default.Description,
+                                imageVector = if (header.isEncrypted) LucideIcons.FileText else LucideIcons.FileText,
                                 contentDescription = null,
                                 modifier = Modifier.size(20.dp),
                                 tint = MaterialTheme.colorScheme.primary

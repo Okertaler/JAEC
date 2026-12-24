@@ -13,26 +13,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Chat
-import androidx.compose.material.icons.outlined.Cloud
-import androidx.compose.material.icons.outlined.Email
-import androidx.compose.material.icons.outlined.Event
-import androidx.compose.material.icons.outlined.Fingerprint
-import androidx.compose.material.icons.outlined.Key
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Public
-import androidx.compose.material.icons.outlined.Save
-import androidx.compose.material.icons.outlined.Send
-import androidx.compose.material.icons.outlined.SmartToy
-import androidx.compose.material.icons.outlined.Star
-import androidx.compose.material.icons.outlined.VerifiedUser
-import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -64,6 +47,7 @@ import com.mailchat.ui.screen.HiddenChatsScreen
 import com.mailchat.ui.screen.ComposeEmailScreen
 import com.mailchat.ui.screen.SettingsScreen
 import com.mailchat.ui.screen.VersionHistoryScreen
+import com.mailchat.ui.component.LucideIcons
 
 object Routes {
     const val CHAT_LIST = "chat_list"
@@ -365,40 +349,40 @@ private fun DetailPlaceholder() {
                 .padding(start = 20.dp, top = 20.dp)
                 .alpha(0.06f)
         )
-        Icon(Icons.Outlined.Notifications, null, tint = bgTint,
+        Icon(LucideIcons.Bell, null, tint = bgTint,
             modifier = Modifier.size(90.dp).align(Alignment.TopCenter).padding(top = 24.dp))
-        Icon(Icons.Outlined.SmartToy, null, tint = bgTint,
+        Icon(LucideIcons.Bot, null, tint = bgTint,
             modifier = Modifier.size(120.dp).align(Alignment.TopEnd).padding(end = 24.dp, top = 48.dp))
-        Icon(Icons.Outlined.Lock, null, tint = bgTint,
+        Icon(LucideIcons.Lock, null, tint = bgTint,
             modifier = Modifier.size(110.dp).align(Alignment.CenterStart).padding(start = 36.dp))
-        Icon(Icons.Outlined.VerifiedUser, null, tint = bgTint,
+        Icon(LucideIcons.ShieldCheck, null, tint = bgTint,
             modifier = Modifier.size(100.dp).align(Alignment.Center))
-        Icon(Icons.Outlined.Key, null, tint = bgTint,
+        Icon(LucideIcons.KeyRound, null, tint = bgTint,
             modifier = Modifier.size(110.dp).align(Alignment.CenterEnd).padding(end = 36.dp))
-        Icon(Icons.Outlined.Public, null, tint = bgTint,
+        Icon(LucideIcons.Globe, null, tint = bgTint,
             modifier = Modifier.size(120.dp).align(Alignment.BottomStart).padding(start = 24.dp, bottom = 48.dp))
-        Icon(Icons.Outlined.Cloud, null, tint = bgTint,
+        Icon(LucideIcons.Cloud, null, tint = bgTint,
             modifier = Modifier.size(90.dp).align(Alignment.BottomCenter).padding(bottom = 24.dp))
-        Icon(Icons.Outlined.Save, null, tint = bgTint,
+        Icon(LucideIcons.Save, null, tint = bgTint,
             modifier = Modifier.size(110.dp).align(Alignment.BottomEnd).padding(end = 24.dp, bottom = 20.dp))
-        Icon(Icons.Outlined.Email, null, tint = bgTint,
+        Icon(LucideIcons.Mail, null, tint = bgTint,
             modifier = Modifier.size(80.dp).align(Alignment.TopCenter).offset(x = (-90).dp, y = 90.dp))
-        Icon(Icons.Outlined.Event, null, tint = bgTint,
+        Icon(LucideIcons.Calendar, null, tint = bgTint,
             modifier = Modifier.size(70.dp).align(Alignment.TopCenter).offset(x = 90.dp, y = 90.dp))
-        Icon(Icons.Outlined.Fingerprint, null, tint = bgTint,
+        Icon(LucideIcons.Fingerprint, null, tint = bgTint,
             modifier = Modifier.size(80.dp).align(Alignment.Center).offset(x = 90.dp, y = 90.dp))
-        Icon(Icons.Outlined.Star, null, tint = bgTint,
+        Icon(LucideIcons.Star, null, tint = bgTint,
             modifier = Modifier.size(70.dp).align(Alignment.Center).offset(x = (-90).dp, y = (-90).dp))
-        Icon(Icons.Outlined.Send, null, tint = bgTint,
+        Icon(LucideIcons.Send, null, tint = bgTint,
             modifier = Modifier.size(80.dp).align(Alignment.BottomCenter).offset(x = (-90).dp, y = (-90).dp))
-        Icon(Icons.Outlined.Wifi, null, tint = bgTint,
+        Icon(LucideIcons.Wifi, null, tint = bgTint,
             modifier = Modifier.size(70.dp).align(Alignment.Center).offset(y = 130.dp))
         Column(
             modifier = Modifier.align(Alignment.Center),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Icon(
-                imageVector = Icons.AutoMirrored.Outlined.Chat,
+                imageVector = LucideIcons.MessageCircle,
                 contentDescription = null,
                 modifier = Modifier
                     .width(64.dp)

@@ -24,17 +24,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FormatAlignCenter
-import androidx.compose.material.icons.filled.FormatAlignLeft
-import androidx.compose.material.icons.filled.FormatAlignRight
-import androidx.compose.material.icons.filled.FormatBold
-import androidx.compose.material.icons.filled.FormatColorFill
-import androidx.compose.material.icons.filled.FormatColorText
-import androidx.compose.material.icons.filled.FormatItalic
-import androidx.compose.material.icons.filled.FormatListBulleted
-import androidx.compose.material.icons.filled.FormatListNumbered
-import androidx.compose.material.icons.filled.FormatUnderlined
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -290,13 +279,13 @@ fun RichTextToolbar(
             .padding(horizontal = 2.dp, vertical = 2.dp)
     ) {
         leadingContent()
-        ToolButton(Icons.Default.FormatBold, stringResource(R.string.format_bold)) { exec("bold") }
-        ToolButton(Icons.Default.FormatItalic, stringResource(R.string.format_italic)) { exec("italic") }
-        ToolButton(Icons.Default.FormatUnderlined, stringResource(R.string.format_underline)) { exec("underline") }
+        ToolButton(LucideIcons.Bold, stringResource(R.string.format_bold)) { exec("bold") }
+        ToolButton(LucideIcons.Italic, stringResource(R.string.format_italic)) { exec("italic") }
+        ToolButton(LucideIcons.Underline, stringResource(R.string.format_underline)) { exec("underline") }
         // Text color.
         Box {
             IconButton(onClick = { showTextColorMenu = true }, modifier = Modifier.padding(horizontal = 1.dp)) {
-                Icon(Icons.Default.FormatColorText, contentDescription = stringResource(R.string.format_text_color), modifier = Modifier.size(20.dp))
+                Icon(LucideIcons.Type, contentDescription = stringResource(R.string.format_text_color), modifier = Modifier.size(20.dp))
             }
             DropdownMenu(expanded = showTextColorMenu, onDismissRequest = { showTextColorMenu = false }) {
                 Box(modifier = Modifier.padding(8.dp)) {
@@ -310,7 +299,7 @@ fun RichTextToolbar(
         // Highlight (background) color.
         Box {
             IconButton(onClick = { showBgColorMenu = true }, modifier = Modifier.padding(horizontal = 1.dp)) {
-                Icon(Icons.Default.FormatColorFill, contentDescription = stringResource(R.string.format_bg_color), modifier = Modifier.size(20.dp))
+                Icon(LucideIcons.PaintBucket, contentDescription = stringResource(R.string.format_bg_color), modifier = Modifier.size(20.dp))
             }
             DropdownMenu(expanded = showBgColorMenu, onDismissRequest = { showBgColorMenu = false }) {
                 Box(modifier = Modifier.padding(8.dp)) {
@@ -322,9 +311,9 @@ fun RichTextToolbar(
             }
         }
         ToolDivider()
-        ToolButton(Icons.Default.FormatAlignLeft, stringResource(R.string.format_align_left)) { exec("justifyLeft") }
-        ToolButton(Icons.Default.FormatAlignCenter, stringResource(R.string.format_align_center)) { exec("justifyCenter") }
-        ToolButton(Icons.Default.FormatAlignRight, stringResource(R.string.format_align_right)) { exec("justifyRight") }
+        ToolButton(LucideIcons.AlignLeft, stringResource(R.string.format_align_left)) { exec("justifyLeft") }
+        ToolButton(LucideIcons.AlignCenter, stringResource(R.string.format_align_center)) { exec("justifyCenter") }
+        ToolButton(LucideIcons.AlignRight, stringResource(R.string.format_align_right)) { exec("justifyRight") }
         ToolDivider()
         // Font size: step the selection's font size down/up (2=small … 5=extra large).
         TextButton(onClick = {
@@ -356,8 +345,8 @@ fun RichTextToolbar(
             }
         }
         ToolDivider()
-        ToolButton(Icons.Default.FormatListBulleted, stringResource(R.string.format_bullet_list)) { exec("insertUnorderedList") }
-        ToolButton(Icons.Default.FormatListNumbered, stringResource(R.string.format_number_list)) { exec("insertOrderedList") }
+        ToolButton(LucideIcons.List, stringResource(R.string.format_bullet_list)) { exec("insertUnorderedList") }
+        ToolButton(LucideIcons.ListOrdered, stringResource(R.string.format_number_list)) { exec("insertOrderedList") }
     }
 }
 

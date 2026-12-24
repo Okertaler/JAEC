@@ -27,18 +27,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentPaste
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Nfc
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.QrCode
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -172,9 +160,9 @@ fun SecureConnectionDialog(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    Icons.Default.Lock,
+                    LucideIcons.Lock,
                     contentDescription = null,
-                    tint = if (isVerified) Color(0xFF4CAF50) else MaterialTheme.colorScheme.primary,
+                    tint = if (isVerified) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
@@ -205,9 +193,9 @@ fun SecureConnectionDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            Icons.Default.CheckCircle,
+                            LucideIcons.CircleCheck,
                             contentDescription = null,
-                            tint = Color(0xFF4CAF50),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -271,7 +259,7 @@ fun SecureConnectionDialog(
                                         modifier = Modifier.weight(1f)
                                     )
                                     Icon(
-                                        Icons.Default.ArrowDropDown,
+                                        LucideIcons.ChevronDown,
                                         contentDescription = null,
                                         modifier = Modifier.size(20.dp)
                                     )
@@ -308,28 +296,28 @@ fun SecureConnectionDialog(
                             selected = selectedTab == 0,
                             onClick = { selectedTab = 0 }
                         ) {
-                            Icon(Icons.Default.QrCode, null, modifier = Modifier.size(16.dp))
+                            Icon(LucideIcons.QrCode, null, modifier = Modifier.size(16.dp))
                         }
                         SecureTabButton(
                             label = stringResource(R.string.secure_tab_scan),
                             selected = selectedTab == 1,
                             onClick = { selectedTab = 1 }
                         ) {
-                            Icon(Icons.Default.CameraAlt, null, modifier = Modifier.size(16.dp))
+                            Icon(LucideIcons.Camera, null, modifier = Modifier.size(16.dp))
                         }
                         SecureTabButton(
                             label = stringResource(R.string.secure_tab_nfc),
                             selected = selectedTab == 2,
                             onClick = { selectedTab = 2 }
                         ) {
-                            Icon(Icons.Default.Nfc, null, modifier = Modifier.size(16.dp))
+                            Icon(LucideIcons.Nfc, null, modifier = Modifier.size(16.dp))
                         }
                         SecureTabButton(
                             label = stringResource(R.string.secure_tab_email),
                             selected = selectedTab == 3,
                             onClick = { selectedTab = 3 }
                         ) {
-                            Icon(Icons.Default.Email, null, modifier = Modifier.size(16.dp))
+                            Icon(LucideIcons.Mail, null, modifier = Modifier.size(16.dp))
                         }
                     }
 
@@ -418,7 +406,7 @@ fun SecureConnectionDialog(
                                         }
                                     }
                                 ) {
-                                    Icon(Icons.Default.CameraAlt, null, modifier = Modifier.size(18.dp))
+                                    Icon(LucideIcons.Camera, null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(stringResource(R.string.secure_scan_button))
                                 }
@@ -454,7 +442,7 @@ fun SecureConnectionDialog(
                                         },
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Icon(androidx.compose.material.icons.Icons.Default.Nfc, null)
+                                        Icon(LucideIcons.Nfc, null)
                                         Spacer(modifier = Modifier.size(8.dp))
                                         Text(stringResource(R.string.nfc_phone_to_phone))
                                     }
@@ -505,11 +493,11 @@ fun SecureConnectionDialog(
                                                     emailInput = ""
                                                     targetEmail = ""
                                                 }) {
-                                                    Icon(Icons.Default.Close, contentDescription = null)
+                                                    Icon(LucideIcons.X, contentDescription = null)
                                                 }
                                             }
                                             androidx.compose.material3.IconButton(onClick = { showContactPicker = true }) {
-                                                Icon(Icons.Default.Person, contentDescription = null)
+                                                Icon(LucideIcons.User, contentDescription = null)
                                             }
                                         }
                                     },
@@ -527,7 +515,7 @@ fun SecureConnectionDialog(
                                         }
                                     }
                                 ) {
-                                    Icon(Icons.Default.Email, null, modifier = Modifier.size(18.dp))
+                                    Icon(LucideIcons.Mail, null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(stringResource(R.string.secure_email_send))
                                 }
@@ -585,7 +573,7 @@ fun SecureConnectionDialog(
                                     },
                                     enabled = pasteKeyInput.isNotBlank()
                                 ) {
-                                    Icon(Icons.Default.ContentPaste, null, modifier = Modifier.size(18.dp))
+                                    Icon(LucideIcons.Copy, null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(stringResource(R.string.secure_email_import))
                                 }
@@ -731,9 +719,9 @@ fun SecureConnectionDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                Icons.Default.CheckCircle,
+                                LucideIcons.CircleCheck,
                                 contentDescription = null,
-                                tint = Color(0xFF4CAF50),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))

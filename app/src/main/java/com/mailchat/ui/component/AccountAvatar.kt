@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Group
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -135,7 +133,7 @@ fun GroupAvatar(
         contentAlignment = Alignment.Center
     ) {
         Icon(
-            imageVector = Icons.Default.Group,
+            imageVector = LucideIcons.Users,
             contentDescription = null,
             tint = Color.White,
             modifier = Modifier.size((size * 0.55f).dp)

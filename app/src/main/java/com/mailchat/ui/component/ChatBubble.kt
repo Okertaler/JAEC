@@ -18,16 +18,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Flag
-import androidx.compose.material.icons.filled.Key
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.StickyNote2
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -240,10 +230,10 @@ fun ChatBubble(
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
-                                    imageVector = Icons.Default.StickyNote2,
+                                    imageVector = LucideIcons.FileText,
                                     contentDescription = null,
                                     modifier = Modifier.size(10.dp),
-                                    tint = Color(0xFF5D4037)
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Spacer(modifier = Modifier.width(3.dp))
                                 Text(
@@ -264,7 +254,7 @@ fun ChatBubble(
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Lock,
+                                imageVector = LucideIcons.Lock,
                                 contentDescription = null,
                                 modifier = Modifier.size(10.dp),
                                 tint = Color.White
@@ -290,9 +280,9 @@ fun ChatBubble(
                             else -> Color(0xFFF9A825) // VERIFIED/UNVERIFIED/NOT_SIGNED/NO_KEY
                         }
                         val sigIcon = when (sigStatus) {
-                            "TRUSTED" -> Icons.Default.CheckCircle
-                            "INVALID" -> Icons.Default.Close
-                            else -> Icons.Default.Warning
+                            "TRUSTED" -> LucideIcons.CircleCheck
+                            "INVALID" -> LucideIcons.X
+                            else -> LucideIcons.AlertTriangle
                         }
                         val sigLabel = when (sigStatus) {
                             "TRUSTED" -> stringResource(R.string.sig_verified)
@@ -336,7 +326,7 @@ fun ChatBubble(
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
-                                    imageVector = Icons.Default.CheckCircle,
+                                    imageVector = LucideIcons.CircleCheck,
                                     contentDescription = null,
                                     modifier = Modifier.size(10.dp),
                                     tint = Color.White
@@ -541,7 +531,7 @@ fun ChatBubble(
                             )
                         ) {
                             Icon(
-                                Icons.Default.Key,
+                                LucideIcons.KeyRound,
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp)
                             )
@@ -582,18 +572,18 @@ fun ChatBubble(
                         // below the bubble carries the rating (and re-opens the dialog on tap).
                         if (message.isProcessed) {
                             Icon(
-                                imageVector = Icons.Default.CheckCircle,
+                                imageVector = LucideIcons.CircleCheck,
                                 contentDescription = null,
-                                tint = Color(0xFF4CAF50),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                         }
                         if (message.isTodo) {
                             Icon(
-                                imageVector = Icons.Default.Flag,
+                                imageVector = LucideIcons.Flag,
                                 contentDescription = null,
-                                tint = Color(0xFFF44336),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
@@ -621,7 +611,7 @@ fun ChatBubble(
                             modifier = Modifier.padding(top = 2.dp)
                         ) {
                             Icon(
-                                Icons.Default.AccessTime,
+                                LucideIcons.Clock,
                                 contentDescription = null,
                                 modifier = Modifier.size(12.dp),
                                 tint = if (darkTheme) WhatsAppDarkTextSecondary else WhatsAppTextSecondary
@@ -717,9 +707,9 @@ private fun SendCountdown(scheduledTime: Long, onStop: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            imageVector = Icons.Default.AccessTime,
+            imageVector = LucideIcons.Clock,
             contentDescription = null,
-            tint = Color(0xFF1565C0),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(14.dp)
         )
         Spacer(modifier = Modifier.width(4.dp))

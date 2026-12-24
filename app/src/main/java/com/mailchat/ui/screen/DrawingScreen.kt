@@ -31,18 +31,6 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Help
-import androidx.compose.material.icons.filled.HorizontalRule
-import androidx.compose.material.icons.filled.Image as ImageIcon
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
-import androidx.compose.material.icons.filled.Redo
-import androidx.compose.material.icons.filled.RotateRight
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Undo
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -80,6 +68,7 @@ import com.mailchat.util.AiEngine
 import com.mailchat.util.ImageSaver
 import kotlinx.coroutines.launch
 import java.io.File
+import com.mailchat.ui.component.LucideIcons
 
 /** The shape drawn by a long-press + drag gesture (a quick touch/drag is freehand). */
 private enum class DrawShape { Line, Circle }
@@ -370,21 +359,21 @@ fun DrawingScreen(
                 title = { Text(stringResource(R.string.drawing_title)) },
                 navigationIcon = {
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.cancel))
+                        Icon(LucideIcons.X, contentDescription = stringResource(R.string.cancel))
                     }
                 },
                 actions = {
                     IconButton(onClick = { showHelp = true }) {
-                        Icon(Icons.Default.Help, contentDescription = stringResource(R.string.drawing_help))
+                        Icon(LucideIcons.HelpCircle, contentDescription = stringResource(R.string.drawing_help))
                     }
                     IconButton(onClick = { performAiAnalysis() }, enabled = !isAnalyzing) {
-                        Icon(Icons.Default.AutoAwesome, contentDescription = stringResource(R.string.drawing_ai_analyze))
+                        Icon(LucideIcons.Bot, contentDescription = stringResource(R.string.drawing_ai_analyze))
                     }
                     IconButton(onClick = { undo() }, enabled = canUndo) {
-                        Icon(Icons.Default.Undo, contentDescription = stringResource(R.string.drawing_undo))
+                        Icon(LucideIcons.Undo2, contentDescription = stringResource(R.string.drawing_undo))
                     }
                     IconButton(onClick = { redo() }, enabled = canRedo) {
-                        Icon(Icons.Default.Redo, contentDescription = stringResource(R.string.drawing_redo))
+                        Icon(LucideIcons.Redo2, contentDescription = stringResource(R.string.drawing_redo))
                     }
                     IconButton(
                         onClick = {
@@ -402,10 +391,10 @@ fun DrawingScreen(
                         },
                         enabled = drawingLayer != null
                     ) {
-                        Icon(Icons.Filled.Save, contentDescription = stringResource(R.string.save))
+                        Icon(LucideIcons.Save, contentDescription = stringResource(R.string.save))
                     }
                     IconButton(onClick = { rotateBaseImage90() }, enabled = baseImageSource != null) {
-                        Icon(Icons.Filled.RotateRight, contentDescription = stringResource(R.string.drawing_rotate))
+                        Icon(LucideIcons.RotateCw, contentDescription = stringResource(R.string.drawing_rotate))
                     }
                 }
             )
@@ -477,14 +466,14 @@ fun DrawingScreen(
                     }
                 ) {
                     Icon(
-                        if (selectedShape == DrawShape.Line) Icons.Default.HorizontalRule else Icons.Default.RadioButtonUnchecked,
+                        if (selectedShape == DrawShape.Line) LucideIcons.Minus else LucideIcons.Circle,
                         contentDescription = stringResource(
                             if (selectedShape == DrawShape.Line) R.string.drawing_shape_line else R.string.drawing_shape_circle
                         )
                     )
                 }
                 IconButton(onClick = { imagePicker.launch("image/*") }) {
-                    Icon(Icons.Default.ImageIcon, contentDescription = stringResource(R.string.drawing_load_image))
+                    Icon(LucideIcons.Image, contentDescription = stringResource(R.string.drawing_load_image))
                 }
                 IconButton(onClick = {
                     drawingLayer?.let { layer ->
@@ -496,7 +485,7 @@ fun DrawingScreen(
                         version++
                     }
                 }) {
-                    Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.drawing_clear))
+                    Icon(LucideIcons.Trash2, contentDescription = stringResource(R.string.drawing_clear))
                 }
             }
             // The drawing canvas.

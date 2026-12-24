@@ -18,13 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.DirectionsCar
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -162,10 +155,10 @@ fun ChatListItem(
             }
             if (encryptionType != "") {
                 Icon(
-                    Icons.Default.Lock,
+                    LucideIcons.Lock,
                     contentDescription = null,
                     // green = OpenPGP key, blue = legacy MailChat key
-                    tint = if (encryptionType == "openpgp") Color(0xFF4CAF50) else Color(0xFF2196F3),
+                    tint = if (encryptionType == "openpgp") MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
                         .size(15.dp)
                         .align(Alignment.TopEnd)
@@ -211,9 +204,9 @@ fun ChatListItem(
                 val autoReplyActive = com.mailchat.util.SettingsUtils.isAutoReplyActive(context, mainParticipant)
                 if (autoLocationEnabled) {
                     Icon(
-                        Icons.Default.LocationOn,
+                        LucideIcons.MapPin,
                         contentDescription = null,
-                        tint = Color(0xFF4CAF50),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
                             .size(15.dp)
                             .align(Alignment.BottomStart)
@@ -225,9 +218,9 @@ fun ChatListItem(
                     // Cloud icon: transparent background, drawn after (in the foreground on
                     // top of) the location icon at the same bottom-left position.
                     Icon(
-                        Icons.Outlined.Cloud,
+                        LucideIcons.Cloud,
                         contentDescription = null,
-                        tint = Color(0xFF2196F3),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
                             .size(15.dp)
                             .align(Alignment.BottomStart)
@@ -238,7 +231,7 @@ fun ChatListItem(
                     // Auto-reply car (black): bottom-right, pushed just outside the circular
                     // photo (offset 5dp) so it reads as a separate indicator, not part of the image.
                     Icon(
-                        Icons.Default.DirectionsCar,
+                        LucideIcons.Car,
                         contentDescription = null,
                         tint = Color.Black,
                         modifier = Modifier
@@ -271,7 +264,7 @@ fun ChatListItem(
                         modifier = Modifier.padding(start = 4.dp)
                     ) {
                         Icon(
-                            Icons.Default.Group,
+                            LucideIcons.Users,
                             contentDescription = null,
                             tint = secondaryTextColor,
                             modifier = Modifier.size(13.dp)
@@ -286,7 +279,7 @@ fun ChatListItem(
                 }
                 if (chat.favorite) {
                     Icon(
-                        Icons.Default.Star,
+                        LucideIcons.Star,
                         contentDescription = null,
                         tint = Color.Red,
                         modifier = Modifier.size(14.dp)
@@ -295,9 +288,9 @@ fun ChatListItem(
                 }
                 if (chat.important) {
                     Icon(
-                        Icons.Default.Star,
+                        LucideIcons.Star,
                         contentDescription = null,
-                        tint = Color(0xFFFFC107),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))

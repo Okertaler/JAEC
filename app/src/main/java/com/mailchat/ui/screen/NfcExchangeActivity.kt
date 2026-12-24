@@ -12,10 +12,6 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -28,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.mailchat.R
 import com.mailchat.crypto.OpenPgpKeyService
 import com.mailchat.ui.theme.MailchatTheme
+import com.mailchat.ui.component.LucideIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 class NfcExchangeActivity : ComponentActivity() {
@@ -168,7 +165,7 @@ fun NfcExchangeContent(
                 title = { Text(stringResource(R.string.nfc_exchange_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, null)
+                        Icon(LucideIcons.ArrowLeft, null)
                     }
                 }
             )
@@ -184,7 +181,7 @@ fun NfcExchangeContent(
         ) {
             if (!nfcAvailable) {
                 Icon(
-                    Icons.Default.Nfc,
+                    LucideIcons.Nfc,
                     null,
                     modifier = Modifier.size(64.dp),
                     tint = MaterialTheme.colorScheme.error
@@ -199,7 +196,7 @@ fun NfcExchangeContent(
             }
 
             Icon(
-                Icons.Default.Nfc,
+                LucideIcons.Nfc,
                 null,
                 modifier = Modifier.size(64.dp),
                 tint = MaterialTheme.colorScheme.primary
@@ -251,9 +248,9 @@ fun NfcExchangeContent(
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
-                                Icons.Default.CheckCircle,
+                                LucideIcons.CircleCheck,
                                 null,
-                                tint = Color(0xFF4CAF50),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.size(8.dp))

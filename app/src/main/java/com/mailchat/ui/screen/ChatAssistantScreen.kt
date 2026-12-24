@@ -19,10 +19,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -55,6 +51,7 @@ import com.mailchat.ui.theme.WhatsAppBubbleIn
 import com.mailchat.ui.theme.WhatsAppBubbleOut
 import com.mailchat.ui.viewmodel.AssistantViewModel
 import com.mailchat.util.SettingsUtils
+import com.mailchat.ui.component.LucideIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -100,7 +97,7 @@ fun ChatAssistantScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                        Icon(LucideIcons.ArrowLeft, contentDescription = stringResource(R.string.back))
                     }
                 }
             )
@@ -119,7 +116,7 @@ fun ChatAssistantScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Icon(
-                        Icons.Outlined.AutoAwesome,
+                        LucideIcons.Sparkles,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(48.dp)
@@ -150,7 +147,7 @@ fun ChatAssistantScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            Icons.Outlined.AutoAwesome,
+                            LucideIcons.Sparkles,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.size(36.dp)
@@ -211,7 +208,7 @@ fun ChatAssistantScreen(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
-                                        Icons.Outlined.AutoAwesome,
+                                        LucideIcons.Sparkles,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                         modifier = Modifier.size(16.dp)
@@ -270,7 +267,7 @@ fun ChatAssistantScreen(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
-                                        Icons.Outlined.AutoAwesome,
+                                        LucideIcons.Sparkles,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                         modifier = Modifier.size(16.dp)
@@ -320,7 +317,7 @@ fun ChatAssistantScreen(
                     },
                     enabled = input.isNotBlank() && !uiState.isProcessing
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.send))
+                    Icon(LucideIcons.Send, contentDescription = stringResource(R.string.send))
                 }
             }
         }

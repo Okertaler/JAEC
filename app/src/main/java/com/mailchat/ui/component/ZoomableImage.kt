@@ -9,8 +9,6 @@ import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -201,7 +199,7 @@ fun ZoomableImage(
                     .padding(top = 56.dp, end = 8.dp)
             ) {
                 Icon(
-                    Icons.Default.Draw,
+                    LucideIcons.PenTool,
                     contentDescription = stringResource(R.string.edit_image_drawing),
                     tint = Color.White
                 )

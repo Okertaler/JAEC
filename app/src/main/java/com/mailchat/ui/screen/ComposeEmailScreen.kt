@@ -23,15 +23,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AttachFile
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -66,6 +57,7 @@ import com.mailchat.R
 import com.mailchat.ui.viewmodel.ChatListViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.mailchat.ui.component.LucideIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -141,7 +133,7 @@ fun ComposeEmailScreen(
                 title = { Text(stringResource(R.string.compose_new_email)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                        Icon(LucideIcons.ArrowLeft, contentDescription = null)
                     }
                 }
             )
@@ -218,7 +210,7 @@ fun ComposeEmailScreen(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Icon(
-                                Icons.Default.Close,
+                                LucideIcons.X,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                 modifier = Modifier.size(14.dp)
@@ -243,14 +235,14 @@ fun ComposeEmailScreen(
                                 }
                                 toInput = ""
                             }) {
-                                Icon(Icons.Default.Add, contentDescription = null)
+                                Icon(LucideIcons.Plus, contentDescription = null)
                             }
                         }
                         // Contact picker: select recipients from the contact list
                         // (add several to create a group chat).
                         IconButton(onClick = { contactPickerOpen = true }) {
                             Icon(
-                                Icons.Default.Person,
+                                LucideIcons.User,
                                 contentDescription = stringResource(R.string.select_contact),
                                 tint = MaterialTheme.colorScheme.primary
                             )
@@ -321,7 +313,7 @@ fun ComposeEmailScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        Icons.Default.AttachFile,
+                        LucideIcons.Paperclip,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -341,7 +333,7 @@ fun ComposeEmailScreen(
             ) {
                 IconButton(onClick = { filePicker.launch(arrayOf("*/*")) }) {
                     Icon(
-                        Icons.Default.AttachFile,
+                        LucideIcons.Paperclip,
                         contentDescription = stringResource(R.string.attachment),
                         tint = MaterialTheme.colorScheme.primary
                     )
@@ -363,7 +355,7 @@ fun ComposeEmailScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            Icons.Default.AttachFile,
+                            LucideIcons.Paperclip,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -376,7 +368,7 @@ fun ComposeEmailScreen(
                         )
                         IconButton(onClick = { pickedFiles = pickedFiles.filter { it != file } }) {
                             Icon(
-                                Icons.Default.Close,
+                                LucideIcons.X,
                                 contentDescription = stringResource(R.string.remove),
                                 modifier = Modifier.size(16.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -436,7 +428,7 @@ fun ComposeEmailScreen(
                         modifier = Modifier.size(18.dp)
                     )
                 } else {
-                    Icon(Icons.Default.Send, contentDescription = null)
+                    Icon(LucideIcons.Send, contentDescription = null)
                     Text(" " + stringResource(R.string.compose_send))
                 }
             }
@@ -461,7 +453,7 @@ fun ComposeEmailScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                if (account.id == (selectedAccount?.id ?: 0L)) Icons.Default.Check else Icons.Default.Email,
+                                if (account.id == (selectedAccount?.id ?: 0L)) LucideIcons.Check else LucideIcons.Mail,
                                 contentDescription = null,
                                 tint = if (account.id == (selectedAccount?.id ?: 0L)) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp)

@@ -4,8 +4,6 @@ import android.annotation.SuppressLint
 import android.webkit.WebView
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -19,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import com.mailchat.R
 import java.util.Locale
+import com.mailchat.ui.component.LucideIcons
 
 /**
  * Displays a legal document (privacy policy, disclaimer, imprint) in a WebView.
@@ -60,7 +59,7 @@ fun LegalScreen(
                 title = { Text(title) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                        Icon(LucideIcons.ArrowLeft, contentDescription = stringResource(R.string.back))
                     }
                 }
             )

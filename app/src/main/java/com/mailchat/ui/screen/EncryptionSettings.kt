@@ -9,9 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Download
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -39,6 +36,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.mailchat.R
 import com.mailchat.data.model.EmailAccount
+import com.mailchat.ui.component.LucideIcon
+import com.mailchat.ui.component.LucideIcons
+import com.mailchat.ui.component.LucideTitle
 import com.mailchat.util.SettingsUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -99,7 +99,7 @@ fun EncryptionBehaviorSettings() {
         mutableStateOf(com.mailchat.crypto.OpenPgpKeyService.isEncryptSubjectEnabled(context))
     }
     ListItem(
-        headlineContent = { Text("🔏 " + stringResource(R.string.secure_encrypt_subject_title)) },
+        headlineContent = { LucideTitle(icon = LucideIcons.LockKeyhole, text = stringResource(R.string.secure_encrypt_subject_title)) },
         supportingContent = { Text(stringResource(R.string.secure_encrypt_subject_hint)) },
         trailingContent = {
             Switch(
@@ -115,7 +115,7 @@ fun EncryptionBehaviorSettings() {
     if (remember { com.mailchat.crypto.OpenPgpKeyService.hasIdentity(context) }) {
         var signOnlyEnabled by remember { mutableStateOf(SettingsUtils.isSignOnlyEnabled(context)) }
         ListItem(
-            headlineContent = { Text("✍️ " + stringResource(R.string.secure_sign_only_title)) },
+            headlineContent = { LucideTitle(icon = LucideIcons.PenLine, text = stringResource(R.string.secure_sign_only_title)) },
             supportingContent = { Text(stringResource(R.string.secure_sign_only_hint)) },
             trailingContent = {
                 Switch(
@@ -250,7 +250,7 @@ fun SmimeCertificateSettings(accounts: List<EmailAccount>) {
             com.mailchat.crypto.SmimeKeyService.hasIdentityForAccount(context, account.emailAddress)
         }
         ListItem(
-            headlineContent = { Text("🔐 " + account.emailAddress) },
+            headlineContent = { LucideTitle(icon = LucideIcons.ShieldCheck, text = account.emailAddress) },
             supportingContent = {
                 Text(
                     if (hasSmimeIdentity) stringResource(R.string.smime_own_certificate)
@@ -269,9 +269,9 @@ fun SmimeCertificateSettings(accounts: List<EmailAccount>) {
                         )
                     }) {
                         Icon(
-                            Icons.Default.Download,
+                            LucideIcons.Download,
                             contentDescription = stringResource(R.string.smime_certificate_import),
-                            tint = Color(0xFF1976D2)
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     if (hasSmimeIdentity) {
@@ -282,9 +282,9 @@ fun SmimeCertificateSettings(accounts: List<EmailAccount>) {
                             smimeKeyVersion++
                         }) {
                             Icon(
-                                Icons.Default.Delete,
+                                LucideIcons.Trash2,
                                 contentDescription = stringResource(R.string.smime_certificate_delete),
-                                tint = Color(0xFFD32F2F)
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -300,7 +300,7 @@ fun SmimeCertificateSettings(accounts: List<EmailAccount>) {
             )
         )
     }) {
-        Icon(Icons.Default.Download, contentDescription = null)
+        Icon(LucideIcons.Download, contentDescription = null)
         Spacer(modifier = Modifier.width(8.dp))
         Text(stringResource(R.string.smime_recipient_import))
     }
@@ -328,9 +328,9 @@ fun SmimeCertificateSettings(accounts: List<EmailAccount>) {
                         smimeKeyVersion++
                     }) {
                         Icon(
-                            Icons.Default.Delete,
+                            LucideIcons.Trash2,
                             contentDescription = stringResource(R.string.smime_certificate_delete),
-                            tint = Color(0xFFD32F2F)
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -351,7 +351,7 @@ fun SmimeCertificateSettings(accounts: List<EmailAccount>) {
             )
         )
     }) {
-        Icon(Icons.Default.Download, contentDescription = null)
+        Icon(LucideIcons.Download, contentDescription = null)
         Spacer(modifier = Modifier.width(8.dp))
         Text(stringResource(R.string.smime_ca_import))
     }
@@ -376,9 +376,9 @@ fun SmimeCertificateSettings(accounts: List<EmailAccount>) {
                         smimeKeyVersion++
                     }) {
                         Icon(
-                            Icons.Default.Delete,
+                            LucideIcons.Trash2,
                             contentDescription = stringResource(R.string.smime_certificate_delete),
-                            tint = Color(0xFFD32F2F)
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }

@@ -19,12 +19,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -58,6 +52,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mailchat.R
 import com.mailchat.ui.viewmodel.AccountSetupViewModel
+import com.mailchat.ui.component.LucideIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -90,7 +85,7 @@ fun AccountSetupScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                        Icon(LucideIcons.ArrowLeft, contentDescription = stringResource(R.string.back))
                     }
                 }
             )
@@ -136,7 +131,7 @@ fun AccountSetupScreen(
                     )
                     Spacer(modifier = Modifier.weight(1f))
                     Icon(
-                        Icons.Default.ArrowDropDown,
+                        LucideIcons.ChevronDown,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -262,7 +257,7 @@ fun AccountSetupScreen(
                 trailingIcon = {
                     IconButton(onClick = { passwordVisible = !passwordVisible }) {
                         Icon(
-                            imageVector = if (passwordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                            imageVector = if (passwordVisible) LucideIcons.EyeOff else LucideIcons.Eye,
                             contentDescription = stringResource(
                                 if (passwordVisible) R.string.password_hide else R.string.password_show
                             )
@@ -282,7 +277,7 @@ fun AccountSetupScreen(
                 enabled = !uiState.isLoadingFolders,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Icon(Icons.Default.Folder, contentDescription = null)
+                Icon(LucideIcons.Folder, contentDescription = null)
                 androidx.compose.foundation.layout.Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     if (uiState.selectedFolders.isEmpty()) {

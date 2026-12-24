@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Help
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -33,7 +31,7 @@ fun HelpIcon(
 ) {
     var showHelp by remember { mutableStateOf(false) }
     Icon(
-        imageVector = androidx.compose.material.icons.Icons.Default.Help,
+        imageVector = LucideIcons.HelpCircle,
         contentDescription = title,
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier
