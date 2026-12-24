@@ -81,6 +81,8 @@ fun ChatBubble(
     isGroup: Boolean = false,
     isSummarizing: Boolean = false,
     isEncrypted: Boolean = false,
+    /** Creation time of the currently verified contact key; enables trusted signature display. */
+    verifiedContactKeyCreated: Long? = null,
     onImportKey: (() -> Unit)? = null,
     /** When set, this message is a scheduled (delayed) send: show a countdown + stop button. */
     pendingSend: com.mailchat.util.PendingSend? = null,
@@ -271,7 +273,17 @@ fun ChatBubble(
                     }
                     // Signature status badge (incoming messages that were signed + encrypted).
                     // Only set for incoming mail, so this naturally limits the badge to those.
-                    val sigStatus = message.signatureStatus
+                    // If the contact's current key is explicitly verified, an already valid
+                    // signature becomes TRUSTED as well — but only for messages created with
+                    // that key (not with an older, replaced key).
+                    val sigStatus = if (message.isIncoming && verifiedContactKeyCreated != null &&
+                        (message.signatureStatus == "UNVERIFIED" || message.signatureStatus == "VERIFIED") &&
+                        message.timestamp >= verifiedContactKeyCreated
+                    ) {
+                        "TRUSTED"
+                    } else {
+                        message.signatureStatus
+                    }
                     if (sigStatus.isNotBlank()) {
                         val sigColor = when (sigStatus) {
                             "TRUSTED" -> Color(0xFF4CAF50)

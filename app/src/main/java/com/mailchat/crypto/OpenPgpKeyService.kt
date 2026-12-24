@@ -90,6 +90,9 @@ object OpenPgpKeyService {
     private const val KEY_PEERS = "openpgp_peers"
     /** Email -> fingerprint of the key explicitly confirmed by the user. */
     private const val KEY_VERIFIED_PEERS = "openpgp_verified_peers"
+    /** Incremented whenever verified-peer state changes, so Compose can recompute badges. */
+    @Volatile private var verifiedPeersVersionCounter = 0
+    val verifiedPeersVersion: Int get() = verifiedPeersVersionCounter
     private const val KEY_AUTO_LOOKUP = "openpgp_auto_lookup"
     private const val KEY_AUTO_WRITEBACK = "openpgp_auto_writeback"
     private const val KEY_AUTO_WRITEBACK_INBOX = "openpgp_auto_writeback_inbox"
@@ -1707,6 +1710,7 @@ object OpenPgpKeyService {
 
     private fun saveVerifiedPeersJson(context: Context, json: JSONObject) {
         prefs(context).edit().putString(KEY_VERIFIED_PEERS, json.toString()).apply()
+        verifiedPeersVersionCounter++
     }
 
     private fun clearVerifiedPeer(context: Context, email: String) {
@@ -1721,6 +1725,21 @@ object OpenPgpKeyService {
         if (normalizeFingerprint(peer.fingerprint) != actual) return false
         val confirmed = verifiedPeersJson(context).optString(email.trim().lowercase(), "")
         return normalizeFingerprint(confirmed) == actual
+    }
+
+    /**
+     * Creation time of the currently verified peer key, or null when the contact is not verified.
+     * The timestamp lets the chat upgrade an already valid signature to TRUSTED without
+     * mistakenly trusting messages created with an older, replaced key.
+     */
+    fun verifiedPeerKeyCreationTime(context: Context, email: String): Long? {
+        if (!isPeerVerified(context, email)) return null
+        val peer = getPeer(context, email) ?: return null
+        return try {
+            parsePublicKeyRing(peer.publicKeyArmored).publicKey.creationTime.time
+        } catch (_: Exception) {
+            null
+        }
     }
 
     /**

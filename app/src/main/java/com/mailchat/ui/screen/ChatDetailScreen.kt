@@ -341,6 +341,15 @@ fun ChatDetailScreen(
     // incoming phishing email ("blocked" contact): replies and attachments are not possible there.
     val isNoReply = uiState.chat?.let { EmailGrouping.isNoReply(it) } ?: false
     val hasPhishing = uiState.messages.any { it.isIncoming && it.spamCategory == "phishing" }
+    // Non-null only when the current contact key is explicitly verified. Bubbles use this to
+    // upgrade an already valid signature from UNVERIFIED/VERIFIED to TRUSTED, but never for
+    // messages created before the current key existed.
+    val verifiedPeersVersion = com.mailchat.crypto.OpenPgpKeyService.verifiedPeersVersion
+    val verifiedContactKeyCreated = remember(uiState.chat?.participantEmail, verifiedPeersVersion) {
+        com.mailchat.crypto.OpenPgpKeyService.verifiedPeerKeyCreationTime(
+            context, uiState.chat?.participantEmail ?: ""
+        )
+    }
 
     var selectedSubject by remember { mutableStateOf("") }
     var showSubjectDropdown by remember { mutableStateOf(false) }
@@ -680,10 +689,7 @@ fun ChatDetailScreen(
                         val selectedRecipient = uiState.selectedRecipient
                         // A contact is shown as verified only when the user confirmed the exact
                         // current OpenPGP key fingerprint through a trusted channel.
-                        val isVerifiedContact = !isGroup &&
-                            com.mailchat.crypto.OpenPgpKeyService.isPeerVerified(
-                                context, uiState.chat?.participantEmail ?: ""
-                            )
+                        val isVerifiedContact = !isGroup && verifiedContactKeyCreated != null
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
@@ -2139,6 +2145,7 @@ fun ChatDetailScreen(
                                         isGroup = isGroupChat,
                                         isSummarizing = uiState.currentSummarizingMessageId == message.id,
                                         isEncrypted = message.isEncrypted,
+                                        verifiedContactKeyCreated = verifiedContactKeyCreated,
                                         pendingSend = uiState.pendingSends[message.id],
                                         onStopSend = { viewModel.stopDelayedSend(message.id) },
                                         queued = message.id in uiState.queuedMessageIds,
@@ -2669,9 +2676,17 @@ fun ChatDetailScreen(
             tags.add("${stringResource(R.string.rate_email)}: ${msg.rating}")
         }
         if (msg.isEncrypted) tags.add(stringResource(R.string.secure_encrypted))
-        if (msg.signatureStatus.isNotBlank()) {
+        val effectiveSignatureStatus = if (msg.isIncoming && verifiedContactKeyCreated != null &&
+            (msg.signatureStatus == "UNVERIFIED" || msg.signatureStatus == "VERIFIED") &&
+            msg.timestamp >= verifiedContactKeyCreated
+        ) {
+            "TRUSTED"
+        } else {
+            msg.signatureStatus
+        }
+        if (effectiveSignatureStatus.isNotBlank()) {
             tags.add(
-                when (msg.signatureStatus) {
+                when (effectiveSignatureStatus) {
                     "TRUSTED" -> stringResource(R.string.sig_verified)
                     "VERIFIED", "UNVERIFIED" -> stringResource(R.string.sig_unverified)
                     "INVALID" -> stringResource(R.string.sig_invalid)
