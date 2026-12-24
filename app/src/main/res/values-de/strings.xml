@@ -64,6 +64,8 @@
     <string name="language_swedish">Schwedisch</string>
     <string name="language_norwegian">Norwegisch</string>
     <string name="language_danish">Dänisch</string>
+    <string name="language_hindi">Hindi</string>
+    <string name="language_arabic">Arabisch</string>
     <string name="ai_translation_language">Sprache für KI-Übersetzung</string>
     <string name="ai_translation_language_desc">Zielsprache für KI-Funktionen: Übersetzen, Zusammenfassung, Antwort, Betreff und Schnellantworten</string>
     <string name="display_name">Anzeigename (optional)</string>
@@ -216,6 +218,7 @@
     <string name="mark_spam">Als Spam markieren</string>
     <string name="not_spam">Kein Spam</string>
     <string name="reply_quote_5">Antwort mit Zitat (5 Zeilen)</string>
+    <string name="quote_action">Zitat</string>
     <string name="to_processed">Zu bearbeiten</string>
     <string name="spam_ham">Kein Spam</string>
     <string name="select_all">Alle auswählen</string>
@@ -568,8 +571,10 @@
     <string name="important_chats">Wichtige Chats</string>
     <string name="no_important_chats">Keine wichtigen Chats</string>
     <string name="signature">Signatur</string>
-    <string name="signature_desc">Wird an ausgehende E-Mails angehängt</string>
+    <string name="signature_desc">Wird an ausgehende E-Mails angehängt; mit dem Format-Editor (HTML) gestaltbar</string>
     <string name="text_signature">Text-Signatur</string>
+    <string name="signature_edit">Signatur bearbeiten</string>
+    <string name="signature_edit_title">Signatur bearbeiten</string>
     <string name="key_signature">Key-Signatur</string>
     <string name="key_signature_desc">Wird verschlüsselten Emails angehängt, damit der Empfänger verschlüsselt antworten kann</string>
     <string name="key_sig_heading_key">Mein öffentlicher Schlüssel zur Verschlüsselung:</string>
@@ -747,6 +752,10 @@
     <string name="ai_api_key">API-Schlüssel</string>
     <string name="ai_api_endpoint">API-Endpunkt</string>
     <string name="ai_api_model">Modell</string>
+    <string name="ai_load_models">Modelle laden</string>
+    <string name="ai_models_title">Verfügbare Modelle</string>
+    <string name="ai_models_empty">Der Endpunkt hat keine Modelle geliefert</string>
+    <string name="ai_models_load_failed">Modelle konnten nicht geladen werden. Endpunkt und API-Schlüssel prüfen.</string>
 
     <string-array name="version_1_10_changes">
         <item>„Kaffee einladen" verlinkt jetzt direkt auf das PayPal-Konto (florescu@web.de)</item>

@@ -64,6 +64,8 @@
     <string name="language_swedish">Swedish</string>
     <string name="language_norwegian">Norwegian</string>
     <string name="language_danish">Danish</string>
+    <string name="language_hindi">Hindi</string>
+    <string name="language_arabic">Arabic</string>
     <string name="ai_translation_language">AI translation language</string>
     <string name="ai_translation_language_desc">Target language for AI features: translate, summarize, reply, subject and quick replies</string>
     <string name="display_name">Display name (optional)</string>
@@ -216,6 +218,7 @@
     <string name="mark_spam">Als Spam markieren</string>
     <string name="not_spam">Kein Spam</string>
     <string name="reply_quote_5">Antwort mit Zitat (5 Zeilen)</string>
+    <string name="quote_action">Quote</string>
     <string name="to_processed">Zu bearbeiten</string>
     <string name="spam_ham">Kein Spam</string>
     <string name="select_all">Alle auswählen</string>
@@ -568,8 +571,10 @@
     <string name="important_chats">Important chats</string>
     <string name="no_important_chats">No important chats</string>
     <string name="signature">Signature</string>
-    <string name="signature_desc">Appended to outgoing emails</string>
+    <string name="signature_desc">Appended to outgoing emails; format it with the HTML editor</string>
     <string name="text_signature">Text signature</string>
+    <string name="signature_edit">Edit signature</string>
+    <string name="signature_edit_title">Edit signature</string>
     <string name="key_signature">Key signature</string>
     <string name="key_signature_desc">Appended to encrypted emails so the recipient can reply encrypted</string>
     <string name="key_sig_heading_key">My public key for encryption:</string>
@@ -747,6 +752,10 @@
     <string name="ai_api_key">API Key</string>
     <string name="ai_api_endpoint">API Endpoint</string>
     <string name="ai_api_model">Model</string>
+    <string name="ai_load_models">Load models</string>
+    <string name="ai_models_title">Available models</string>
+    <string name="ai_models_empty">No models returned by the endpoint</string>
+    <string name="ai_models_load_failed">Could not load models. Check endpoint and API key.</string>
 
     <string-array name="version_1_10_changes">
         <item>Buy me a coffee now links directly to the PayPal account (florescu@web.de)</item>

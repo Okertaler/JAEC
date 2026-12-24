@@ -1,5 +1,6 @@
 package com.mailchat.ui.screen
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -9,6 +10,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.focus.onFocusEvent
 import androidx.compose.ui.text.TextRange
@@ -19,9 +23,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,6 +45,7 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.outlined.Help
 import androidx.compose.material3.AlertDialog
@@ -71,6 +79,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -97,6 +106,36 @@ fun SectionDivider(modifier: Modifier = Modifier) {
             .height(1.dp)
             .background(MaterialTheme.colorScheme.outlineVariant)
     )
+}
+
+/**
+ * Keeps a focusable field visible when the soft keyboard is shown.
+ *
+ * When the field gains focus and the IME becomes visible (or while the IME is
+ * animating), the field is scrolled into the visible viewport of its nearest
+ * scrollable ancestor, so the keyboard never covers the field the user is typing
+ * into. This is a no-op while the keyboard is hidden. Requires the enclosing
+ * scrollable container to apply [imePadding] so the viewport shrinks with the
+ * keyboard.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun Modifier.keepVisibleOnIme(): Modifier {
+    val bringIntoViewRequester = remember { BringIntoViewRequester() }
+    var isFocused by remember { mutableStateOf(false) }
+    val density = LocalDensity.current
+    // Reading the IME insets inside the composition subscribes this field to
+    // keyboard show/hide changes (and, on API 30+, to the keyboard animation), so
+    // the field is re-scrolled into view continuously while the keyboard animates.
+    val imeBottom = WindowInsets.ime.getBottom(density)
+    LaunchedEffect(imeBottom, isFocused) {
+        if (isFocused && imeBottom > 0) {
+            bringIntoViewRequester.bringIntoView()
+        }
+    }
+    return this
+        .bringIntoViewRequester(bringIntoViewRequester)
+        .onFocusEvent { isFocused = it.isFocused }
 }
 
 /**
@@ -282,6 +321,10 @@ fun SettingsScreen(
     var selectedSyncInterval by remember { mutableStateOf(SettingsUtils.getSyncIntervalMinutes(context)) }
     var selectedImapFallback by remember { mutableStateOf(SettingsUtils.getImapFallbackIntervalMinutes(context)) }
     var signatureText by remember { mutableStateOf(SettingsUtils.getSignature(context)) }
+    // Signature formatting editor (HTML): opened from the signature setting, edits a copy of
+    // the current signature and persists it on "save".
+    var showSignatureEditor by remember { mutableStateOf(false) }
+    var editedSignature by remember { mutableStateOf("") }
     var aiEnabled by remember { mutableStateOf(SettingsUtils.getAiEnabled(context)) }
     var spellCheckEnabled by remember { mutableStateOf(SettingsUtils.getSpellCheckEnabled(context)) }
     var aiAutoProcess by remember { mutableStateOf(SettingsUtils.getAiAutoProcess(context)) }
@@ -514,6 +557,10 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                // imePadding BEFORE verticalScroll: when the soft keyboard opens, the
+                // scrollable viewport shrinks instead of being covered, so focused fields
+                // stay above the keyboard (combined with keepVisibleOnIme() below).
+                .imePadding()
                 .verticalScroll(rememberScrollState())
         ) {
             CollapsibleSectionHeader(
@@ -961,6 +1008,7 @@ fun SettingsScreen(
                         minLines = 3,
                         modifier = Modifier
                             .fillMaxWidth()
+                            .keepVisibleOnIme()
                             .padding(horizontal = 16.dp, vertical = 4.dp)
                     )
                     AutoReplyContactsRow(
@@ -1001,19 +1049,41 @@ fun SettingsScreen(
                 supportingContent = { Text(stringResource(R.string.signature_desc)) },
                 modifier = Modifier.fillMaxWidth()
             )
-            OutlinedTextField(
-                value = signatureText,
-                onValueChange = {
-                    signatureText = it
-                    SettingsUtils.setSignature(context, it)
-                },
-                label = { Text(stringResource(R.string.text_signature)) },
-                minLines = 1,
-                maxLines = 5,
+            // Read-only preview of the current signature. The signature is edited with the
+            // formatting (HTML) editor that opens via the button below, so bold/italic/lists/
+            // colors can be used; the result is stored as HTML and inserted HTML-aware into
+            // outgoing mails (see SettingsUtils.appendSignatureToBody).
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp)
-            )
+            ) {
+                OutlinedTextField(
+                    value = signatureText,
+                    onValueChange = { },
+                    label = { Text(stringResource(R.string.text_signature)) },
+                    readOnly = true,
+                    minLines = 1,
+                    maxLines = 5,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Button(
+                    onClick = {
+                        editedSignature = signatureText
+                        showSignatureEditor = true
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.FormatQuote,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.signature_edit))
+                }
+            }
 
             val keySigOptions = listOf(
                 SettingsUtils.KEY_SIG_OFF to stringResource(R.string.key_sig_off),
@@ -1382,6 +1452,7 @@ fun SettingsScreen(
 
                     modifier = Modifier
                         .fillMaxWidth()
+                        .keepVisibleOnIme()
                         .padding(horizontal = 16.dp, vertical = 4.dp)
                 )
                 OutlinedTextField(
@@ -1403,6 +1474,7 @@ fun SettingsScreen(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
+                        .keepVisibleOnIme()
                         .padding(horizontal = 16.dp, vertical = 4.dp)
                 )
                 OutlinedTextField(
@@ -1415,8 +1487,92 @@ fun SettingsScreen(
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .keepVisibleOnIme()
                         .padding(horizontal = 16.dp, vertical = 4.dp)
                 )
+                // "Load models": fetches the available models from the OpenAI-compatible
+                // endpoint (GET /models) so the user can pick one instead of typing the ID.
+                var isLoadingModels by remember { mutableStateOf(false) }
+                var availableModels by remember { mutableStateOf<List<String>>(emptyList()) }
+                var showModelPicker by remember { mutableStateOf(false) }
+                var modelLoadError by remember { mutableStateOf<String?>(null) }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Button(
+                        onClick = {
+                            modelLoadError = null
+                            isLoadingModels = true
+                            MainScope().launch {
+                                try {
+                                    val models = com.mailchat.ai.OpenAiService.listModels(
+                                        endpoint, apiKey, allowLocalHttp
+                                    )
+                                    availableModels = models
+                                    isLoadingModels = false
+                                    if (models.isEmpty()) {
+                                        modelLoadError = context.getString(R.string.ai_models_empty)
+                                    } else {
+                                        showModelPicker = true
+                                    }
+                                } catch (e: Exception) {
+                                    isLoadingModels = false
+                                    modelLoadError = context.getString(R.string.ai_models_load_failed)
+                                }
+                            }
+                        },
+                        enabled = !isLoadingModels && endpointValid
+                    ) {
+                        if (isLoadingModels) {
+                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                            Spacer(modifier = Modifier.width(8.dp))
+                        }
+                        Text(stringResource(R.string.ai_load_models))
+                    }
+                }
+                if (modelLoadError != null) {
+                    Text(
+                        text = modelLoadError!!,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                    )
+                }
+                if (showModelPicker) {
+                    AlertDialog(
+                        onDismissRequest = { showModelPicker = false },
+                        title = { Text(stringResource(R.string.ai_models_title)) },
+                        text = {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(max = 400.dp)
+                                    .verticalScroll(rememberScrollState())
+                            ) {
+                                availableModels.forEach { model ->
+                                    ListItem(
+                                        headlineContent = { Text(model) },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                apiModel = model
+                                                SettingsUtils.setOpenAiModel(context, model)
+                                                showModelPicker = false
+                                            }
+                                    )
+                                }
+                            }
+                        },
+                        confirmButton = {
+                            TextButton(onClick = { showModelPicker = false }) {
+                                Text(stringResource(R.string.cancel))
+                            }
+                        }
+                    )
+                }
                 var contextSize by remember { mutableStateOf(SettingsUtils.getOpenAiContextSize(context).toString()) }
                 OutlinedTextField(
                     value = contextSize,
@@ -1429,6 +1585,7 @@ fun SettingsScreen(
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .keepVisibleOnIme()
                         .padding(horizontal = 16.dp, vertical = 4.dp)
                 )
             }
@@ -2804,7 +2961,9 @@ fun SettingsScreen(
                     onValueChange = { newCustomWord = it },
                     label = { Text(stringResource(R.string.custom_words_add_hint)) },
                     singleLine = true,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .keepVisibleOnIme()
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 IconButton(
@@ -2914,7 +3073,9 @@ fun SettingsScreen(
                 SettingsUtils.TRANSLATION_LANG_ZH to stringResource(R.string.language_chinese),
                 SettingsUtils.TRANSLATION_LANG_SV to stringResource(R.string.language_swedish),
                 SettingsUtils.TRANSLATION_LANG_NO to stringResource(R.string.language_norwegian),
-                SettingsUtils.TRANSLATION_LANG_DA to stringResource(R.string.language_danish)
+                SettingsUtils.TRANSLATION_LANG_DA to stringResource(R.string.language_danish),
+                SettingsUtils.TRANSLATION_LANG_HI to stringResource(R.string.language_hindi),
+                SettingsUtils.TRANSLATION_LANG_AR to stringResource(R.string.language_arabic)
             )
             // firstOrNull + fallback: a stored value that is not in the list must not crash the screen.
             val currentTransLangLabel = transLangOptions.firstOrNull { it.first == selectedTranslationLang }?.second
@@ -3449,6 +3610,43 @@ fun SettingsScreen(
                 autoWeatherContacts = selected
                 SettingsUtils.setAutoWeatherReplyContacts(context, selected)
                 showWeatherContactsDialog = false
+            }
+        )
+    }
+
+    // Signature formatting editor: a rich-text (HTML) editor with a formatting toolbar
+    // (bold, italic, underline, colors, lists, ...). The edited copy is only persisted on
+    // "Save"; the result is inserted HTML-aware into outgoing mails.
+    if (showSignatureEditor) {
+        AlertDialog(
+            onDismissRequest = { showSignatureEditor = false },
+            title = { Text(stringResource(R.string.signature_edit_title)) },
+            text = {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    com.mailchat.ui.component.RichTextEditor(
+                        initialHtml = editedSignature,
+                        onHtmlChange = { editedSignature = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = stringResource(R.string.text_signature),
+                        spellCheck = false
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        SettingsUtils.setSignature(context, editedSignature)
+                        signatureText = editedSignature
+                        showSignatureEditor = false
+                    }
+                ) {
+                    Text(stringResource(R.string.save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSignatureEditor = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
             }
         )
     }

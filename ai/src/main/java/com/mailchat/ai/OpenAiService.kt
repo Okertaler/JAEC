@@ -61,6 +61,62 @@ object OpenAiService {
         }
     }
 
+    /**
+     * Loads the list of available models from an OpenAI-compatible endpoint
+     * (GET /models). Returns the model IDs sorted alphabetically. Used by the
+     * "Load models" button in the settings so the user can pick a model instead
+     * of typing the ID manually.
+     */
+    suspend fun listModels(
+        endpoint: String,
+        apiKey: String,
+        allowLocalHttp: Boolean = false
+    ): List<String> = withContext(Dispatchers.IO) {
+        try {
+            val trimmedEndpoint = endpoint.trim().trimEnd('/')
+            val trimmedKey = apiKey.trim()
+            if (trimmedKey.any { it == '\r' || it == '\n' }) {
+                throw IllegalArgumentException("Invalid API key")
+            }
+            val requestUri = NetworkSecurity.validateHttpUrl(
+                "$trimmedEndpoint/models",
+                allowLocalHttp
+            ) ?: throw IllegalArgumentException("Invalid or insecure AI endpoint")
+
+            val headers = mutableMapOf("Accept" to "application/json")
+            if (trimmedKey.isNotBlank()) headers["Authorization"] = "Bearer $trimmedKey"
+
+            log("Request: ${NetworkSecurity.logSafeUrl(requestUri)}")
+            val response = HttpTransport.execute(
+                uri = requestUri,
+                method = "GET",
+                headers = headers,
+                body = null,
+                allowLocalHttp = allowLocalHttp,
+                connectTimeoutMs = 30000,
+                readTimeoutMs = 60000,
+                maxResponseBytes = 5 * 1024 * 1024
+            )
+            log("Response code: ${response.statusCode}")
+            if (response.statusCode != 200) throw Exception("HTTP ${response.statusCode}")
+
+            val json = JSONObject(String(response.body, Charsets.UTF_8))
+            val data = json.optJSONArray("data") ?: JSONArray()
+            val models = mutableListOf<String>()
+            for (i in 0 until data.length()) {
+                val id = data.optJSONObject(i)?.optString("id").orEmpty()
+                if (id.isNotBlank()) models.add(id)
+            }
+            models.sort()
+            log("Loaded ${models.size} models")
+            models
+        } catch (e: Exception) {
+            // Do not log response bodies or exception messages that may contain server data.
+            log("FAILED: ${e.javaClass.simpleName}")
+            throw e
+        }
+    }
+
     private fun executeChat(
         endpoint: String,
         apiKey: String,

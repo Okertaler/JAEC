@@ -78,6 +78,7 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.Help
 import androidx.compose.material.icons.automirrored.filled.Forward
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -983,6 +984,22 @@ fun ChatDetailScreen(
                                         enabled = canReply,
                                         onClick = {
                                             singleMsg?.let { viewModel.replyWithFiveLinesQuote(it) }
+                                        }
+                                    )
+                                    // "Zitat": inserts a five-line summary quote of the selected
+                                    // chat bubbles at the bottom of the message field. Works with
+                                    // any number of selections; when nothing is selected it falls
+                                    // back to the last message of the chat (the latest reply).
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.quote_action)) },
+                                        leadingIcon = { Icon(Icons.Default.FormatQuote, null) },
+                                        enabled = true,
+                                        onClick = {
+                                            viewModel.quoteSelected(selectedMsgs)
+                                            // Leave selection mode so the quote is immediately
+                                            // visible and editable in the message field.
+                                            messageSelectionMode = false
+                                            selectedMessageIds = emptySet()
                                         }
                                     )
                                     DropdownMenuItem(

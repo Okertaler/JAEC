@@ -1148,6 +1148,47 @@ class ChatDetailViewModel @Inject constructor(
         persistSelectedRecipient(newRecipient)
     }
 
+    /**
+     * "Zitat" action for the chat view: builds a five-line summary quote from the selected
+     * chat bubbles and places it at the bottom of the message field (compose field), where it
+     * stays editable and can be toggled off (quoteEnabled). When nothing is selected, the quote
+     * falls back to the last message of the chat (the latest reply). With several messages
+     * selected, each one contributes its own five-line block (date + sender header), joined by
+     * blank lines, so the sender/date context of every selected bubble is preserved.
+     */
+    fun quoteSelected(messages: List<Message>) {
+        // Fallback: nothing selected -> quote the latest message of the chat (last reply).
+        val targets = if (messages.isEmpty()) {
+            _uiState.value.messages.lastOrNull()?.let { listOf(it) } ?: emptyList()
+        } else {
+            messages
+        }
+        if (targets.isEmpty()) return
+        val dateFmt = java.text.SimpleDateFormat(
+            "dd.MM.yyyy HH:mm",
+            java.util.Locale.getDefault()
+        )
+        // One five-line quote block per selected message, joined by blank lines.
+        val quoteBlock = targets.joinToString("\n\n") { msg ->
+            val fiveLines = getFiveLines(msg)
+            val dateStr = dateFmt.format(java.util.Date(msg.timestamp))
+            val quoted = fiveLines.lineSequence().joinToString("\n") { "> $it" }
+            "— $dateStr, ${msg.from}:\n$quoted"
+        }
+        // Recipient: the latest target when it is an incoming message (reply context).
+        val lastTarget = targets.last()
+        val newRecipient = if (lastTarget.isIncoming) lastTarget.from else null
+        _uiState.update {
+            it.copy(
+                composeText = appendQuoteBlock(it.composeText, quoteBlock),
+                selectedRecipient = newRecipient,
+                replyQuote = quoteBlock,
+                quoteEnabled = true
+            )
+        }
+        persistSelectedRecipient(newRecipient)
+    }
+
     fun onComposeTextChange(text: String) {
         _uiState.update { it.copy(composeText = text, sendError = null) }
         scheduleDraftSave()
@@ -2402,10 +2443,8 @@ class ChatDetailViewModel @Inject constructor(
                 }
             }
             val signature = com.mailchat.util.SettingsUtils.getSignature(appContext)
-            val body = if (signature.isNotBlank()) {
-                if (customTextIsHtml) "$forwardBody<p>${plainToHtmlBlock(signature)}</p>"
-                else "$forwardBody\n\n$signature"
-            } else forwardBody
+            // HTML-aware: the signature may be plain text or HTML (formatting editor).
+            val body = com.mailchat.util.SettingsUtils.appendSignatureToBody(forwardBody, signature, customTextIsHtml)
             _uiState.update { it.copy(isSending = true, sendError = null) }
             try {
                 val originalAttachments = messageRepository.getAttachmentsByMessageSync(message.id)
@@ -2708,19 +2747,16 @@ class ChatDetailViewModel @Inject constructor(
             // Group chats get an additional notice so recipients know to reply to all.
             val groupNoticeText = if (isGroupChat) appContext.getString(com.mailchat.R.string.group_chat_notice) else ""
             // Clean structure: message body → group notice (clearly marked) → signature (last,
-            // separated by a blank line). The blank lines become paragraph breaks when the body
-            // is rendered as HTML, so the sections stay visually distinct.
-            val body = buildString {
+            // separated by a blank line). The signature is appended HTML-aware (it may be plain
+            // text or HTML from the formatting editor), so the sections stay visually distinct.
+            val bodyWithNotice = buildString {
                 append(bodyWithQuote)
                 if (groupNoticeText.isNotBlank()) {
                     if (rawBodyIsHtml) append("<p>💬 $groupNoticeText</p>")
                     else append("\n\n💬 $groupNoticeText")
                 }
-                if (signature.isNotBlank()) {
-                    if (rawBodyIsHtml) append("<p>${plainToHtmlBlock(signature)}</p>")
-                    else append("\n\n$signature")
-                }
             }
+            val body = com.mailchat.util.SettingsUtils.appendSignatureToBody(bodyWithNotice, signature, rawBodyIsHtml)
             if (recipient.isBlank() || (rawBody.isBlank() && state.composeAttachments.isEmpty())) {
                 return@launch
             }

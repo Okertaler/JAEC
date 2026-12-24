@@ -532,6 +532,8 @@ object GeminiService {
             "sv" -> "Swedish (Svenska)"
             "no" -> "Norwegian (Norsk)"
             "da" -> "Danish (Dansk)"
+            "hi" -> "Hindi (हिन्दी)"
+            "ar" -> "Arabic (العربية)"
             else -> "German (Deutsch)"
         }
         val prompt = "Describe this image in $lang in 2 to 4 sentences. Say what is shown: " +
@@ -629,6 +631,8 @@ PHOTOBOX: <x1,y1,x2,y2 — the bounding box around the person's photo or the com
             "sv" -> "Swedish (Svenska)"
             "no" -> "Norwegian (Norsk)"
             "da" -> "Danish (Dansk)"
+            "hi" -> "Hindi (हिन्दी)"
+            "ar" -> "Arabic (العربية)"
             else -> "German (Deutsch)"
         }
         val truncated = text.stripHtml().take(10000)
@@ -865,6 +869,8 @@ Regeln:
             "sv" -> "Respond in Swedish."
             "no" -> "Respond in Norwegian."
             "da" -> "Respond in Danish."
+            "hi" -> "Respond in Hindi."
+            "ar" -> "Respond in Arabic."
             else -> "Respond in the same language as the conversation."
         }
         val wordsPrompt = if (previousWords.isNotEmpty()) {
@@ -917,6 +923,8 @@ Regeln:
             "sv" -> "Write in Swedish. Use the subject prefix \"Re:\" for the reply subject."
             "no" -> "Write in Norwegian. Use the subject prefix \"Re:\" for the reply subject."
             "da" -> "Write in Danish. Use the subject prefix \"Re:\" for the reply subject."
+            "hi" -> "Write in Hindi. Use the subject prefix \"Re:\" for the reply subject."
+            "ar" -> "Write in Arabic. Use the subject prefix \"Re:\" for the reply subject."
             else -> "Write in the same language as the email. Use \"Re:\" as subject prefix."
         }
         val toneInstruction = if (tone == "formal") {
@@ -958,6 +966,8 @@ Regeln:
             "sv" -> "Swedish (Svenska)"
             "no" -> "Norwegian (Norsk)"
             "da" -> "Danish (Dansk)"
+            "hi" -> "Hindi (हिन्दी)"
+            "ar" -> "Arabic (العربية)"
             else -> "the same language as the input"
         }
         // Preserve the paragraph structure of the original email (blank lines between
@@ -1010,6 +1020,8 @@ Regeln:
             "sv" -> "Swedish"
             "no" -> "Norwegian"
             "da" -> "Danish"
+            "hi" -> "Hindi"
+            "ar" -> "Arabic"
             else -> "the same language as the text"
         }
         val truncated = body.stripHtml().take(3000)
@@ -1043,6 +1055,8 @@ Regeln:
             "sv" -> "Swedish"
             "no" -> "Norwegian"
             "da" -> "Danish"
+            "hi" -> "Hindi"
+            "ar" -> "Arabic"
             else -> "the same language as the message"
         }
         val truncated = context.stripHtml().take(3000)

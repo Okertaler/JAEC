@@ -199,6 +199,32 @@ object SettingsUtils {
             .apply()
     }
 
+    /**
+     * Appends [signature] to the message [body], HTML-aware. The signature may be plain text
+     * or HTML (produced by the signature's formatting editor), and the body may be plain or
+     * HTML, so all four combinations are handled:
+     * - HTML signature + HTML body: inserted as a raw block (a <div> safely nests any content),
+     *   preceded by a blank-line separator so it stays visually distinct.
+     * - HTML signature + plain body: tags are stripped and the plain text is appended.
+     * - Plain signature: escaped into a paragraph for an HTML body, or appended as-is for a
+     *   plain body.
+     * A blank signature leaves [body] unchanged.
+     */
+    fun appendSignatureToBody(body: String, signature: String, bodyIsHtml: Boolean): String {
+        if (signature.isBlank()) return body
+        val signatureIsHtml = com.mailchat.network.SmtpService.looksLikeHtml(signature)
+        return if (bodyIsHtml) {
+            if (signatureIsHtml) {
+                body + "<p></p><div>" + signature + "</div>"
+            } else {
+                body + "<p>" + com.mailchat.network.SmtpService.escapeHtml(signature).replace("\n", "<br>") + "</p>"
+            }
+        } else {
+            val plainSignature = if (signatureIsHtml) signature.stripHtml() else signature
+            body + "\n\n" + plainSignature
+        }
+    }
+
     // Values for the key signature (second signature on encrypted emails).
     const val KEY_SIG_OFF = "off"
     const val KEY_SIG_KEY = "key"
@@ -1206,6 +1232,8 @@ object SettingsUtils {
     const val TRANSLATION_LANG_SV = "sv"
     const val TRANSLATION_LANG_NO = "no"
     const val TRANSLATION_LANG_DA = "da"
+    const val TRANSLATION_LANG_HI = "hi"
+    const val TRANSLATION_LANG_AR = "ar"
 
     /**
      * Default target language for the AI translation (the "Translate" action in the chat

@@ -619,7 +619,10 @@ class ChatListViewModel @Inject constructor(
                     .distinct()
                 if (recipients.isEmpty()) return@launch
                 val signature = SettingsUtils.getSignature(appContext)
-                val fullBody = if (signature.isNotBlank()) "$body\n\n$signature" else body
+                // HTML-aware signature append: the signature may be plain text or HTML (from the
+                // signature formatting editor), and the body may be plain or HTML.
+                val bodyIsHtml = com.mailchat.network.SmtpService.looksLikeHtml(body)
+                val fullBody = SettingsUtils.appendSignatureToBody(body, signature, bodyIsHtml)
                 // Keep the original (unencrypted) files for the local message copy.
                 val originalAttachments = attachments
                 // Mutable copy (the parameter itself cannot be reassigned inside the
