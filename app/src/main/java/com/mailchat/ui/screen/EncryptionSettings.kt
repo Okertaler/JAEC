@@ -46,10 +46,11 @@ import kotlinx.coroutines.withContext
 
 /** Method selection for all newly composed outgoing messages. */
 @Composable
-fun EncryptionMethodSelector(modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    var encryptionMethod by remember { mutableStateOf(SettingsUtils.getEncryptionMethod(context)) }
-
+fun EncryptionMethodSelector(
+    selectedMethod: String,
+    onMethodSelected: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
     Column(modifier.fillMaxWidth()) {
         Text(
             text = stringResource(R.string.encryption_method_title),
@@ -63,30 +64,24 @@ fun EncryptionMethodSelector(modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             TextButton(
-                onClick = {
-                    encryptionMethod = SettingsUtils.ENCRYPTION_OPENPGP
-                    SettingsUtils.setEncryptionMethod(context, encryptionMethod)
-                },
+                onClick = { onMethodSelected(SettingsUtils.ENCRYPTION_OPENPGP) },
                 modifier = Modifier.weight(1f)
             ) {
-                Text(if (encryptionMethod == SettingsUtils.ENCRYPTION_OPENPGP) "✓ OpenPGP" else "OpenPGP")
+                Text(if (selectedMethod == SettingsUtils.ENCRYPTION_OPENPGP) "✓ OpenPGP" else "OpenPGP")
             }
             TextButton(
-                onClick = {
-                    encryptionMethod = SettingsUtils.ENCRYPTION_SMIME
-                    SettingsUtils.setEncryptionMethod(context, encryptionMethod)
-                },
+                onClick = { onMethodSelected(SettingsUtils.ENCRYPTION_SMIME) },
                 modifier = Modifier.weight(1f)
             ) {
                 Text(
-                    if (encryptionMethod == SettingsUtils.ENCRYPTION_SMIME) "✓ S/MIME"
+                    if (selectedMethod == SettingsUtils.ENCRYPTION_SMIME) "✓ S/MIME"
                     else "S/MIME (Business)"
                 )
             }
         }
         Text(
             text = stringResource(
-                if (encryptionMethod == SettingsUtils.ENCRYPTION_SMIME)
+                if (selectedMethod == SettingsUtils.ENCRYPTION_SMIME)
                     R.string.encryption_method_smime_hint else R.string.encryption_method_openpgp_hint
             ),
             style = MaterialTheme.typography.bodySmall,
@@ -250,11 +245,6 @@ fun SmimeCertificateSettings(accounts: List<EmailAccount>) {
         }
     }
 
-    SecureGroupHeader(
-        title = "🔐 " + stringResource(R.string.smime_group_title),
-        helpTitle = stringResource(R.string.smime_help_title),
-        helpText = stringResource(R.string.smime_help_text)
-    )
     accounts.forEach { account ->
         val hasSmimeIdentity = remember(smimeKeyVersion, account.emailAddress) {
             com.mailchat.crypto.SmimeKeyService.hasIdentityForAccount(context, account.emailAddress)

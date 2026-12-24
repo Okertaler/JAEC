@@ -341,6 +341,13 @@ fun SettingsScreen(
     var showSecureConnectionDialog by remember { mutableStateOf(false) }
     var secureConnectionTargetEmail by remember { mutableStateOf("") }
     var pgpKeyVersion by remember { mutableStateOf(0) }
+    var encryptionMethod by remember { mutableStateOf(SettingsUtils.getEncryptionMethod(context)) }
+    var openPgpEncryptionExpanded by remember {
+        mutableStateOf(encryptionMethod == SettingsUtils.ENCRYPTION_OPENPGP)
+    }
+    var smimeEncryptionExpanded by remember {
+        mutableStateOf(encryptionMethod == SettingsUtils.ENCRYPTION_SMIME)
+    }
     var autoLookupEnabled by remember { mutableStateOf(com.mailchat.crypto.OpenPgpKeyService.isAutoLookupEnabled(context)) }
     var isScanningContacts by remember { mutableStateOf(false) }
 
@@ -1733,10 +1740,38 @@ fun SettingsScreen(
 
             if (secureSettingsExpanded) {
 
-            EncryptionMethodSelector()
+            EncryptionMethodSelector(
+                selectedMethod = encryptionMethod,
+                onMethodSelected = { method ->
+                    encryptionMethod = method
+                    SettingsUtils.setEncryptionMethod(context, method)
+                    if (method == SettingsUtils.ENCRYPTION_OPENPGP) {
+                        openPgpEncryptionExpanded = true
+                    } else {
+                        smimeEncryptionExpanded = true
+                    }
+                }
+            )
 
-            SmimeCertificateSettings(accounts = uiState.accounts)
+            CollapsibleSectionHeader(
+                title = "🔐 S/MIME" + (if (encryptionMethod == SettingsUtils.ENCRYPTION_SMIME) " ✓" else ""),
+                expanded = smimeEncryptionExpanded,
+                onToggle = { smimeEncryptionExpanded = !smimeEncryptionExpanded },
+                helpTitle = stringResource(R.string.smime_help_title),
+                helpText = stringResource(R.string.smime_help_text)
+            )
+            if (smimeEncryptionExpanded) {
+                SmimeCertificateSettings(accounts = uiState.accounts)
+            }
 
+            CollapsibleSectionHeader(
+                title = "🔑 OpenPGP" + (if (encryptionMethod == SettingsUtils.ENCRYPTION_OPENPGP) " ✓" else ""),
+                expanded = openPgpEncryptionExpanded,
+                onToggle = { openPgpEncryptionExpanded = !openPgpEncryptionExpanded },
+                helpTitle = stringResource(R.string.secure_group_key),
+                helpText = stringResource(R.string.help_secure_key_text)
+            )
+            if (openPgpEncryptionExpanded) {
             val hasPgpKey = remember(pgpKeyVersion) { com.mailchat.crypto.OpenPgpKeyService.hasIdentity(context) }
             SecureGroupHeader(
                 title = "🔑 " + stringResource(R.string.secure_group_key),
@@ -2382,6 +2417,7 @@ fun SettingsScreen(
                         showSecureConnectionDialog = true
                     }
             )
+            }
             }
 
             SectionDivider()
