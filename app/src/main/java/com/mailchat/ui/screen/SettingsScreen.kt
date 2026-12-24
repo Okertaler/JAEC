@@ -3061,6 +3061,7 @@ fun SettingsScreen(
             SectionDivider()
 
             var showTransLangDropdown by remember { mutableStateOf(false) }
+            val transLangCollator = remember { java.text.Collator.getInstance() }
             val transLangOptions = listOf(
                 SettingsUtils.TRANSLATION_LANG_EN to stringResource(R.string.language_english),
                 SettingsUtils.TRANSLATION_LANG_DE to stringResource(R.string.language_german),
@@ -3076,7 +3077,11 @@ fun SettingsScreen(
                 SettingsUtils.TRANSLATION_LANG_DA to stringResource(R.string.language_danish),
                 SettingsUtils.TRANSLATION_LANG_HI to stringResource(R.string.language_hindi),
                 SettingsUtils.TRANSLATION_LANG_AR to stringResource(R.string.language_arabic)
-            )
+            ).sortedWith { a, b ->
+                // Locale-aware alphabetical order of the visible labels (e.g. "Dänisch"
+                // is sorted correctly among the D entries in the German UI).
+                transLangCollator.compare(a.second, b.second)
+            }
             // firstOrNull + fallback: a stored value that is not in the list must not crash the screen.
             val currentTransLangLabel = transLangOptions.firstOrNull { it.first == selectedTranslationLang }?.second
                 ?: stringResource(R.string.language_english)
