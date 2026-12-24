@@ -2458,83 +2458,52 @@ class ChatDetailViewModel @Inject constructor(
                 var finalBody = body
                 var finalSubject = fwdSubject
                 var isEncryptedMsg = false
+                var smimeEncrypted = false
                 val extraHeaders = mutableMapOf<String, String>()
                 val recipients = to.split(",").map { it.trim().lowercase() }.filter { it.isNotBlank() }
-                val firstRecipient = recipients.firstOrNull() ?: ""
-                val hasId = com.mailchat.crypto.OpenPgpKeyService.hasIdentity(appContext)
-                val encryptionMethod = com.mailchat.util.SettingsUtils.getEncryptionMethod(appContext)
-                com.mailchat.ai.AppLogger.log(appContext, "forwardTo: to=$firstRecipient hasIdentity=$hasId forceUnencrypted=$forceUnencrypted method=$encryptionMethod")
                 val signOnly = com.mailchat.util.SettingsUtils.isSignOnlyEnabled(appContext)
-                if (signOnly && !forceUnencrypted) {
-                    try {
-                        val result = com.mailchat.crypto.EncryptionHelper.signOnlyIfRequested(
-                            appContext, body, account.emailAddress
-                        ) ?: throw IllegalStateException("Sign-only was not prepared")
-                        finalBody = result.body
-                        extraHeaders.putAll(result.headers)
-                    } catch (e: Exception) {
-                        _uiState.update { it.copy(isSending = false, sendError = "Sign-only failed; nothing was sent") }
-                        return@launch
-                    }
+                val plainBodyFormat = if (com.mailchat.network.SmtpService.looksLikeHtml(body)) {
+                    com.mailchat.network.BodyFormat.HTML
+                } else {
+                    com.mailchat.network.BodyFormat.PLAIN_AS_HTML
                 }
-                var smimeEncrypted = false
-                if (!forceUnencrypted && !signOnly && encryptionMethod == com.mailchat.util.SettingsUtils.ENCRYPTION_SMIME) {
-                    try {
-                        val plainBodyFormat = if (com.mailchat.network.SmtpService.looksLikeHtml(body)) {
-                            com.mailchat.network.BodyFormat.HTML
-                        } else {
-                            com.mailchat.network.BodyFormat.PLAIN_AS_HTML
-                        }
-                        finalBody = com.mailchat.crypto.SmimeService.encryptForRecipients(
-                            context = appContext,
+
+                try {
+                    val prepared = com.mailchat.crypto.EncryptionHelper.prepare(
+                        appContext,
+                        com.mailchat.crypto.OutgoingMessage(
                             account = account,
-                            to = to,
+                            recipients = recipients,
                             subject = fwdSubject,
                             body = body,
                             attachments = forwardAttachments,
                             extraHeaders = extraHeaders,
-                            bodyFormat = plainBodyFormat
+                            bodyFormat = plainBodyFormat,
+                            mimeBodyFormat = plainBodyFormat,
+                            forceUnencrypted = forceUnencrypted
                         )
-                        forwardAttachments = emptyList()
-                        isEncryptedMsg = true
-                        smimeEncrypted = true
-                        extraHeaders["X-MailChat-Encryption"] = "S/MIME"
-                    } catch (e: Exception) {
-                        encryptionErrorRetry = { forwardToUnencryptedRetry() }
-                        _uiState.update {
-                            it.copy(isSending = false, encryptionErrorDialog = "S/MIME: ${e.message}")
-                        }
-                        return@launch
-                    }
-                }
-
-                // --- OpenPGP: shared preparation with the normal send flow ---
-                if (!forceUnencrypted && !smimeEncrypted && !signOnly &&
-                    encryptionMethod != com.mailchat.util.SettingsUtils.ENCRYPTION_SMIME
-                ) {
-                    try {
-                        val prepared = com.mailchat.crypto.EncryptionHelper.encryptOpenPgp(
-                            context = appContext,
-                            body = body,
-                            recipients = recipients,
-                            subject = fwdSubject,
-                            accountEmail = account.emailAddress,
-                            attachments = forwardAttachments
-                        )
-                        finalBody = prepared.body
-                        finalSubject = prepared.subject ?: fwdSubject
-                        forwardAttachments = prepared.attachments
-                        isEncryptedMsg = true
-                        extraHeaders.putAll(prepared.headers)
-                    } catch (e: Exception) {
-                        encryptionErrorRetry = { forwardToUnencryptedRetry() }
+                    )
+                    finalBody = prepared.body
+                    finalSubject = prepared.subject ?: fwdSubject
+                    forwardAttachments = prepared.attachments
+                    isEncryptedMsg = prepared.isEncrypted
+                    smimeEncrypted = prepared.isSmime
+                    extraHeaders.putAll(prepared.headers)
+                    com.mailchat.ai.AppLogger.log(
+                        appContext,
+                        "forwardTo: final encryption=${prepared.method}"
+                    )
+                } catch (e: com.mailchat.crypto.EncryptionHelper.EncryptionFailed) {
+                    encryptionErrorRetry = { forwardToUnencryptedRetry() }
+                    if (e.operation == com.mailchat.crypto.EncryptionHelper.Operation.SIGN_ONLY) {
+                        _uiState.update { it.copy(isSending = false, sendError = "Sign-only failed; nothing was sent") }
+                    } else {
                         _uiState.update { it.copy(isSending = false, encryptionErrorDialog = e.message) }
-                        return@launch
                     }
+                    return@launch
                 }
 
                 // Legacy MAILCHAT_ENC is decrypt-only and is never used for new sends.
-                com.mailchat.ai.AppLogger.log(appContext, "forwardTo: final isEncrypted=$isEncryptedMsg")
                 val sentMessageId = smtpService.sendEmail(
                     account = account,
                     to = to,
@@ -2777,112 +2746,67 @@ class ChatDetailViewModel @Inject constructor(
             _uiState.update { it.copy(isSending = true, sendError = null) }
             try {
                 val recipients = recipient.split(",").map { it.trim().lowercase() }.filter { it.isNotBlank() }
-                val firstRecipient = recipients.firstOrNull() ?: ""
                 var finalBody = body
                 var finalSubject = replySubject
                 var isEncryptedMsg = false
                 var finalAttachments = state.composeAttachments
-                val hasId = com.mailchat.crypto.OpenPgpKeyService.hasIdentity(appContext)
-                val bcOk = com.mailchat.crypto.OpenPgpKeyService.ensureProviderRegistered()
-                com.mailchat.ai.AppLogger.log(appContext, "sendEmail: to=$firstRecipient hasIdentity=$hasId bcProvider=$bcOk forceUnencrypted=$forceUnencrypted")
-
-                // --- Sign-only mode: OpenPGP cleartext signature, never encryption. This
-                // mode also leaves attachments unencrypted by explicit user request. If the
-                // signature cannot be created, abort instead of falling back to encryption. ---
-                val encryptionMethod = com.mailchat.util.SettingsUtils.getEncryptionMethod(appContext)
-                val signOnly = com.mailchat.util.SettingsUtils.isSignOnlyEnabled(appContext)
                 var signedOnly = false
-                if (signOnly && !forceUnencrypted) {
-                    try {
-                        val result = com.mailchat.crypto.EncryptionHelper.signOnlyIfRequested(
-                            appContext, body, account.emailAddress
-                        ) ?: throw IllegalStateException("Sign-only was not prepared")
-                        finalBody = result.body
-                        extraHeaders.putAll(result.headers)
-                        signedOnly = true
-                        com.mailchat.ai.AppLogger.log(appContext, "sendEmail: signed with cleartext signature (not encrypted, attachments unencrypted)")
-                    } catch (e: Exception) {
-                        com.mailchat.ai.AppLogger.log(appContext, "sendEmail: cleartext signing failed: ${e.message}")
-                        _uiState.update {
-                            it.copy(isSending = false, sendError = "Sign-only failed; nothing was sent")
-                        }
-                        return@launch
-                    }
-                }
-
-                // --- OpenPGP (primary): current peer key; when auto-lookup is enabled the
-                // key freshness is checked on keys.openpgp.org before every send ---
-                // Group chats are only encrypted when they were created as encrypted; 1:1 chats
-                // keep the automatic behavior (encrypt when the recipient has a key).
-                val shouldEncrypt = if (isGroupChat) chat.isEncrypted else true
                 var smimeEncrypted = false
-                if (!forceUnencrypted && shouldEncrypt && !signOnly &&
-                    encryptionMethod == com.mailchat.util.SettingsUtils.ENCRYPTION_SMIME
-                ) {
-                    try {
-                        val plainBodyFormat = if (com.mailchat.network.SmtpService.looksLikeHtml(body)) {
-                            com.mailchat.network.BodyFormat.HTML
-                        } else {
-                            com.mailchat.network.BodyFormat.PLAIN_AS_HTML
-                        }
-                        finalBody = com.mailchat.crypto.SmimeService.encryptForRecipients(
-                            context = appContext,
+                val plainBodyFormat = if (com.mailchat.network.SmtpService.looksLikeHtml(body)) {
+                    com.mailchat.network.BodyFormat.HTML
+                } else {
+                    com.mailchat.network.BodyFormat.PLAIN_AS_HTML
+                }
+                var bodyFormat = plainBodyFormat
+                // Group chats are only encrypted when they were created as encrypted; 1:1 chats
+                // keep the automatic behavior. Sign-only is still applied before this check.
+                val shouldEncrypt = if (isGroupChat) chat.isEncrypted else true
+
+                try {
+                    val prepared = com.mailchat.crypto.EncryptionHelper.prepare(
+                        appContext,
+                        com.mailchat.crypto.OutgoingMessage(
                             account = account,
-                            to = recipient,
+                            recipients = recipients,
                             subject = replySubject,
                             body = body,
                             attachments = state.composeAttachments,
-                            extraHeaders = extraHeaders,
                             cc = state.composeCc,
                             bcc = state.composeBcc,
-                            bodyFormat = plainBodyFormat
+                            extraHeaders = extraHeaders,
+                            bodyFormat = plainBodyFormat,
+                            mimeBodyFormat = plainBodyFormat,
+                            shouldEncrypt = shouldEncrypt,
+                            forceUnencrypted = forceUnencrypted
                         )
-                        // The encrypted MIME entity already contains every attachment.
-                        finalAttachments = emptyList()
-                        isEncryptedMsg = true
-                        smimeEncrypted = true
-                        extraHeaders["X-MailChat-Encryption"] = "S/MIME"
-                        com.mailchat.ai.AppLogger.log(appContext, "sendEmail: signed+encrypted with S/MIME")
-                    } catch (e: Exception) {
-                        com.mailchat.ai.AppLogger.log(appContext, "sendEmail: S/MIME encryption failed: ${e.message}")
-                        encryptionErrorRetry = { send(forceUnencrypted = true) }
+                    )
+                    finalBody = prepared.body
+                    finalSubject = prepared.subject ?: replySubject
+                    finalAttachments = prepared.attachments
+                    isEncryptedMsg = prepared.isEncrypted
+                    signedOnly = prepared.isSignOnly
+                    smimeEncrypted = prepared.isSmime
+                    bodyFormat = prepared.bodyFormat
+                    extraHeaders.putAll(prepared.headers)
+                    com.mailchat.ai.AppLogger.log(
+                        appContext,
+                        "sendEmail: final encryption=${prepared.method}"
+                    )
+                } catch (e: com.mailchat.crypto.EncryptionHelper.EncryptionFailed) {
+                    com.mailchat.ai.AppLogger.log(appContext, "sendEmail: encryption failed: ${e.message}")
+                    encryptionErrorRetry = { send(forceUnencrypted = true) }
+                    if (e.operation == com.mailchat.crypto.EncryptionHelper.Operation.SIGN_ONLY) {
                         _uiState.update {
-                            it.copy(isSending = false, encryptionErrorDialog = "S/MIME: ${e.message}")
+                            it.copy(isSending = false, sendError = "Sign-only failed; nothing was sent")
                         }
-                        return@launch
-                    }
-                }
-                if (!forceUnencrypted && shouldEncrypt && !signedOnly && !smimeEncrypted && !signOnly &&
-                    encryptionMethod != com.mailchat.util.SettingsUtils.ENCRYPTION_SMIME
-                ) {
-                    try {
-                        val prepared = com.mailchat.crypto.EncryptionHelper.encryptOpenPgp(
-                            context = appContext,
-                            body = body,
-                            recipients = recipients,
-                            subject = replySubject,
-                            accountEmail = account.emailAddress,
-                            attachments = state.composeAttachments
-                        )
-                        finalBody = prepared.body
-                        finalSubject = prepared.subject ?: replySubject
-                        finalAttachments = prepared.attachments
-                        isEncryptedMsg = true
-                        extraHeaders.putAll(prepared.headers)
-                        com.mailchat.ai.AppLogger.log(appContext, "sendEmail: signed+encrypted with OpenPGP")
-                    } catch (e: Exception) {
-                        com.mailchat.ai.AppLogger.log(appContext, "sendEmail: OpenPGP encryption failed: ${e.message}")
-                        encryptionErrorRetry = { send(forceUnencrypted = true) }
+                    } else {
                         _uiState.update { it.copy(isSending = false, encryptionErrorDialog = e.message) }
-                        return@launch
                     }
+                    return@launch
                 }
 
                 // Legacy MAILCHAT_ENC is decrypt-only and is never used for new sends.
                 com.mailchat.ai.AppLogger.log(appContext, "sendEmail: final isEncrypted=$isEncryptedMsg signedOnly=$signedOnly")
-                val bodyFormat = if (isEncryptedMsg || signedOnly) com.mailchat.network.BodyFormat.PLAIN
-                    else if (com.mailchat.network.SmtpService.looksLikeHtml(body)) com.mailchat.network.BodyFormat.HTML
-                    else com.mailchat.network.BodyFormat.PLAIN_AS_HTML
                 
                 if (delayMs > 0) {
                     // Delayed send: insert the local chat copy now (Message-ID is still empty)

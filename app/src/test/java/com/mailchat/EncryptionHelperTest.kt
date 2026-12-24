@@ -1,0 +1,64 @@
+package com.mailchat
+
+import android.content.Context
+import com.mailchat.crypto.EncryptionHelper
+import com.mailchat.crypto.OutgoingEncryptionMethod
+import com.mailchat.crypto.OutgoingMessage
+import com.mailchat.network.BodyFormat
+import java.io.File
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.mockito.Mockito.mock
+
+class EncryptionHelperTest {
+
+    @Test
+    fun forceUnencryptedPreservesCompleteMessage() = runBlocking {
+        val attachment = File("original.txt")
+        val headers = mapOf("In-Reply-To" to "message-id")
+        val prepared = EncryptionHelper.prepare(
+            mock(Context::class.java),
+            OutgoingMessage(
+                recipients = listOf("recipient@example.org"),
+                subject = "Subject",
+                body = "Body",
+                attachments = listOf(attachment),
+                extraHeaders = headers,
+                bodyFormat = BodyFormat.HTML,
+                forceUnencrypted = true
+            )
+        )
+
+        assertEquals("Body", prepared.body)
+        assertEquals("Subject", prepared.subject)
+        assertEquals(listOf(attachment), prepared.attachments)
+        assertEquals(headers, prepared.headers)
+        assertEquals(BodyFormat.HTML, prepared.bodyFormat)
+        assertEquals(OutgoingEncryptionMethod.PLAIN, prepared.method)
+        assertFalse(prepared.isEncrypted)
+        assertFalse(prepared.isSignOnly)
+    }
+
+    @Test
+    fun legacyWrapperDoesNotReportPlaintextSubjectAsEncrypted() = runBlocking {
+        val result = EncryptionHelper.encryptForRecipients(
+            context = mock(Context::class.java),
+            body = "Body",
+            recipients = listOf("recipient@example.org"),
+            isGroupChat = false,
+            chatEncrypted = true,
+            forceUnencrypted = true,
+            subject = "Subject"
+        )
+
+        assertEquals("Body", result.body)
+        assertFalse(result.isEncrypted)
+        assertTrue(result.headers.isEmpty())
+        assertNull(result.subject)
+        assertTrue(result.attachments.isEmpty())
+    }
+}

@@ -5,6 +5,7 @@ import com.mailchat.ai.AppLogger
 import com.mailchat.data.model.EmailAccount
 import com.mailchat.network.BodyFormat
 import com.mailchat.util.SettingsUtils
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -12,8 +13,18 @@ import java.io.File
 /** Applies the app's encryption and sign-only rules before sending. */
 object EncryptionHelper {
 
-    class EncryptionFailed(message: String) : Exception(message)
+    enum class Operation {
+        SIGN_ONLY,
+        SMIME,
+        OPENPGP
+    }
 
+    class EncryptionFailed(
+        message: String,
+        val operation: Operation = Operation.OPENPGP
+    ) : Exception(message)
+
+    /** Legacy result used by poll, appointment and other small background senders. */
     data class Result(
         val body: String,
         val isEncrypted: Boolean,
@@ -39,15 +50,23 @@ object EncryptionHelper {
     ): Result? {
         if (!SettingsUtils.isSignOnlyEnabled(context)) return null
         if (accountEmail.isNullOrBlank() || !OpenPgpKeyService.hasIdentity(context)) {
-            throw EncryptionFailed("Sign-only requires an OpenPGP identity; nothing was sent")
+            throw EncryptionFailed(
+                "Sign-only requires an OpenPGP identity; nothing was sent",
+                Operation.SIGN_ONLY
+            )
         }
         return try {
             val signed = withContext(Dispatchers.IO) {
                 OpenPgpKeyService.signCleartext(context, body, accountEmail)
             }
             Result(signed, false, mapOf("X-MailChat-Encryption" to "OpenPGP-Signature"))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            throw EncryptionFailed("Sign-only failed; nothing was sent: ${e.message}")
+            throw EncryptionFailed(
+                "Sign-only failed; nothing was sent: ${e.message}",
+                Operation.SIGN_ONLY
+            )
         }
     }
 
@@ -58,7 +77,10 @@ object EncryptionHelper {
         recipients: List<String>,
         subject: String?,
         accountEmail: String?,
-        attachments: List<File> = emptyList()
+        attachments: List<File> = emptyList(),
+        encryptSubject: Boolean = true,
+        appendKeySignature: Boolean = true,
+        dropAttachmentsOnEncryptionFailure: Boolean = false
     ): PreparedOpenPgp {
         if (!OpenPgpKeyService.hasIdentity(context)) {
             throw EncryptionFailed("No OpenPGP identity is available; refusing plaintext send")
@@ -67,6 +89,8 @@ object EncryptionHelper {
             withContext(Dispatchers.IO) {
                 recipients.mapNotNull { OpenPgpKeyService.currentPeerKey(context, it) }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             throw EncryptionFailed("OpenPGP: ${e.message}")
         }
@@ -76,7 +100,11 @@ object EncryptionHelper {
         }
 
         return try {
-            val keySig = SettingsUtils.getEncryptedKeySignatureText(context, accountEmail)
+            val keySig = if (appendKeySignature) {
+                SettingsUtils.getEncryptedKeySignatureText(context, accountEmail)
+            } else {
+                ""
+            }
             val bodyToEncrypt = if (keySig.isNotBlank()) "$body\n\n$keySig" else body
             val encrypted = withContext(Dispatchers.IO) {
                 if (pubKeys.size > 1) {
@@ -90,16 +118,31 @@ object EncryptionHelper {
                 }
             }
             val encryptedSubject = withContext(Dispatchers.IO) {
-                if (subject.isNullOrBlank() || !OpenPgpKeyService.isEncryptSubjectEnabled(context)) {
+                if (!encryptSubject || subject.isNullOrBlank() ||
+                    !OpenPgpKeyService.isEncryptSubjectEnabled(context)
+                ) {
                     null
                 } else {
                     OpenPgpKeyService.encryptSubject(context, subject, pubKeys)
                         ?: throw IllegalStateException("Subject encryption failed")
                 }
             }
-            val encryptedAttachments = withContext(Dispatchers.IO) {
-                if (attachments.isEmpty()) emptyList()
-                else OpenPgpKeyService.encryptAttachmentsForRecipients(context, attachments, pubKeys)
+            val encryptedAttachments = try {
+                withContext(Dispatchers.IO) {
+                    if (attachments.isEmpty()) emptyList()
+                    else OpenPgpKeyService.encryptAttachmentsForRecipients(context, attachments, pubKeys)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (!dropAttachmentsOnEncryptionFailure) throw e
+                // Location auto-replies treat the map as optional. Never send it in plaintext
+                // when its encryption fails; the already encrypted body can still be sent.
+                AppLogger.log(
+                    context,
+                    "EncryptionHelper: optional OpenPGP attachment encryption failed: ${e.message}"
+                )
+                emptyList()
             }
             PreparedOpenPgp(
                 encrypted,
@@ -107,12 +150,126 @@ object EncryptionHelper {
                 mapOf("X-MailChat-Encryption" to "OpenPGP"),
                 encryptedAttachments
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             AppLogger.log(context, "EncryptionHelper: OpenPGP encryption failed: ${e.message}")
             throw EncryptionFailed("OpenPGP: ${e.message}")
         }
     }
 
+    /**
+     * Prepares one complete outgoing message. This is the single entry point for normal sends,
+     * replies, forwards and background replies. No plaintext fallback is possible after an
+     * encryption failure; [OutgoingMessage.forceUnencrypted] is an explicit user decision.
+     */
+    suspend fun prepare(
+        context: Context,
+        message: OutgoingMessage
+    ): PreparedOutgoingMessage {
+        if (message.forceUnencrypted) return plain(message)
+
+        signOnlyIfRequested(context, message.body, message.senderEmail)?.let { signed ->
+            return PreparedOutgoingMessage(
+                body = signed.body,
+                subject = message.subject,
+                attachments = message.attachments,
+                headers = message.extraHeaders + signed.headers,
+                bodyFormat = BodyFormat.PLAIN,
+                method = OutgoingEncryptionMethod.OPENPGP_SIGN_ONLY
+            )
+        }
+        if (!message.shouldEncrypt) return plain(message)
+
+        return if (SettingsUtils.getEncryptionMethod(context) == SettingsUtils.ENCRYPTION_SMIME) {
+            prepareSmime(context, message)
+        } else {
+            prepareOpenPgp(context, message)
+        }
+    }
+
+    private fun plain(message: OutgoingMessage): PreparedOutgoingMessage =
+        PreparedOutgoingMessage(
+            body = message.body,
+            subject = message.subject,
+            attachments = message.attachments,
+            headers = message.extraHeaders,
+            bodyFormat = message.bodyFormat,
+            method = OutgoingEncryptionMethod.PLAIN
+        )
+
+    private suspend fun prepareSmime(
+        context: Context,
+        message: OutgoingMessage
+    ): PreparedOutgoingMessage {
+        val account = message.account
+            ?: throw EncryptionFailed("S/MIME requires the sending account", Operation.SMIME)
+        try {
+            val encrypted = SmimeService.encryptForRecipients(
+                context = context,
+                account = account,
+                to = message.recipients.joinToString(","),
+                subject = message.subject.orEmpty(),
+                body = message.body,
+                attachments = message.attachments,
+                extraHeaders = message.extraHeaders,
+                cc = message.cc,
+                bcc = message.bcc,
+                bodyFormat = message.mimeBodyFormat
+            )
+            return PreparedOutgoingMessage(
+                body = encrypted,
+                subject = message.subject,
+                attachments = emptyList(),
+                headers = message.extraHeaders + mapOf("X-MailChat-Encryption" to "S/MIME"),
+                bodyFormat = BodyFormat.PLAIN,
+                method = OutgoingEncryptionMethod.SMIME
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw EncryptionFailed("S/MIME: ${e.message}", Operation.SMIME)
+        }
+    }
+
+    private suspend fun prepareOpenPgp(
+        context: Context,
+        message: OutgoingMessage
+    ): PreparedOutgoingMessage {
+        try {
+            val prepared = encryptOpenPgp(
+                context = context,
+                body = message.body,
+                recipients = message.recipients,
+                subject = message.subject,
+                accountEmail = message.senderEmail,
+                attachments = message.attachments,
+                encryptSubject = message.encryptSubject,
+                appendKeySignature = message.appendKeySignature,
+                dropAttachmentsOnEncryptionFailure = message.dropAttachmentsOnEncryptionFailure
+            )
+            return PreparedOutgoingMessage(
+                body = prepared.body,
+                subject = prepared.subject ?: message.subject,
+                encryptedSubject = prepared.subject,
+                attachments = prepared.attachments,
+                headers = message.extraHeaders + prepared.headers,
+                bodyFormat = BodyFormat.PLAIN,
+                method = OutgoingEncryptionMethod.OPENPGP
+            )
+        } catch (e: EncryptionFailed) {
+            throw e
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw EncryptionFailed("OpenPGP: ${e.message}", Operation.OPENPGP)
+        }
+    }
+
+    /**
+     * Compatibility wrapper for the older background senders. New UI send paths should use
+     * [prepare] with [OutgoingMessage], which also carries attachments and SMTP metadata.
+     */
     suspend fun encryptForRecipients(
         context: Context,
         body: String,
@@ -124,48 +281,26 @@ object EncryptionHelper {
         accountEmail: String? = null,
         account: EmailAccount? = null
     ): Result {
-        if (forceUnencrypted) return Result(body, false, emptyMap())
-        signOnlyIfRequested(context, body, account?.emailAddress ?: accountEmail)?.let { return it }
-
-        val shouldEncrypt = if (isGroupChat) chatEncrypted else true
-        if (!shouldEncrypt) return Result(body, false, emptyMap())
-        if (SettingsUtils.getEncryptionMethod(context) == SettingsUtils.ENCRYPTION_SMIME) {
-            val smimeAccount = account
-                ?: throw EncryptionFailed("S/MIME requires the sending account")
-            try {
-                val encrypted = SmimeService.encryptForRecipients(
-                    context = context,
-                    account = smimeAccount,
-                    to = recipients.joinToString(","),
-                    subject = subject.orEmpty(),
-                    body = body,
-                    bodyFormat = BodyFormat.PLAIN
-                )
-                return Result(
-                    encrypted,
-                    true,
-                    mapOf("X-MailChat-Encryption" to "S/MIME"),
-                    null
-                )
-            } catch (e: Exception) {
-                throw EncryptionFailed("S/MIME: ${e.message}")
-            }
-        }
-
-        val prepared = encryptOpenPgp(
-            context = context,
-            body = body,
-            recipients = recipients,
-            subject = subject,
-            accountEmail = accountEmail,
-            attachments = emptyList()
+        val prepared = prepare(
+            context,
+            OutgoingMessage(
+                account = account,
+                accountEmail = accountEmail,
+                recipients = recipients,
+                subject = subject,
+                body = body,
+                bodyFormat = BodyFormat.PLAIN,
+                mimeBodyFormat = BodyFormat.PLAIN,
+                shouldEncrypt = if (isGroupChat) chatEncrypted else true,
+                forceUnencrypted = forceUnencrypted
+            )
         )
         return Result(
-            prepared.body,
-            true,
-            prepared.headers,
-            prepared.subject,
-            prepared.attachments
+            body = prepared.body,
+            isEncrypted = prepared.isEncrypted,
+            headers = prepared.headers,
+            subject = prepared.encryptedSubject,
+            attachments = prepared.attachments
         )
     }
 }

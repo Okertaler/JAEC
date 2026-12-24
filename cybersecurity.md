@@ -6,7 +6,7 @@
 **App-Version:** 3.13 (`versionCode 106`, Google Play 106)
 **Room-Datenbank:** Version 37  
 **Lizenz:** GPL v3  
-**Git-Ausgangsstand:** HEAD `11b5300`; diese Dokumentation ist für den nächsten Commit vorgesehen.
+**Git-Ausgangsstand:** HEAD `cee2e43`; diese Dokumentation ist für den nächsten Commit vorgesehen.
 
 > Diese Datei dokumentiert Code-Prüfungen, Umsetzungen und Build-/Testberichte. Sie ersetzt keine Penetrationstests oder Geräteabnahme.
 
@@ -21,6 +21,7 @@ Aktueller Stand:
 - S/MIME mit BouncyCastle 1.87: PKCS#12-/X.509-Import, Signatur und AES-256-CMS für das komplette MIME-Paket; PKIX-Kettenprüfung, Signing Time/RFC 3161 sowie HTTPS-CRL/OCSP für `TRUSTED`.
 - Legacy-`MAILCHAT_ENC`-Versand entfernt; Legacy-Entschlüsselung bleibt für Bestandsnachrichten erhalten.
 - Neue Nachrichten werden mit dem ausgewählten OpenPGP- oder S/MIME-Verfahren und Schlüsseln/Zertifikaten **für alle Empfänger** versendet. OpenPGP-Anhänge werden standardmäßig ebenfalls verschlüsselt. Fehlende Schlüssel oder Fehler führen zum Abbruch beziehungsweise zum ausdrücklich bestätigten Unencrypted-Retry.
+- Versand, Antworten, Weiterleitungen, QuickReply und Auto-Reply verwenden gemeinsam `OutgoingMessage` und `EncryptionHelper.prepare`; Betreff, Anhänge, Header und SMTP-Format werden als eine vorbereitete Nachricht geführt. Die Einstellungen kapseln Methodenauswahl, S/MIME-Zertifikate und Verhalten in `EncryptionSettings.kt`.
 - Backup mit versioniertem AES-256-GCM-Format und PBKDF2-HMAC-SHA256 mit **600.000 Iterationen**; alte Formate bleiben lesbar.
 - IMAP/SMTP mit JavaMail-Hostname-Prüfung, TLS-1.2-Mindestversion und deaktiviertem Socket-Fallback.
 - PDF mit AES-256/R6; ZIP-Archive mit obligatorischem AES-256-Passwort.
@@ -29,7 +30,7 @@ Aktueller Stand:
 - Visitenkarten-Scan mit Kontaktimport; Umfrage-/Termin-Weiterleitung auch in der Detail-E-Mail-Ansicht und an neue Adressen ohne Foreign-Key-Fehler.
 - OpenAI-HTTP-Antworten mit wiederholten nicht-framing-relevanten Headern werden akzeptiert; doppelte Framing-Header bleiben abgelehnt.
 - Pro bekanntem OpenPGP-Schlüssel gibt es in den Einstellungen einen **„Verifizieren“-Button**; der Abschnitt heißt **„Verschlüsselungsfähige Adressen & Verifizieren“**.
-- Aktuelle Verifikation: **50/50 Unit-Tests erfolgreich**, Debug-APK, Release-APK und signiertes Release-AAB erfolgreich erstellt.
+- Aktuelle Verifikation: **52/52 Unit-Tests erfolgreich**, Debug-APK, Release-APK und signiertes Release-AAB erfolgreich erstellt.
 
 ## 2. Prüffelder und Sicherheitsprinzipien
 
@@ -98,16 +99,16 @@ Aktueller Stand:
 | SQLCipher | 34/34 Tests; Debug und Release erfolgreich; damalige APK mit arm64-v8a/armeabi-v7a | `/media/homemarc/app-debug-sqlcipher.apk`; `/media/homemarc/sqlcipher-report.txt` | Migration, Neustart und Backup auf SM-S948B ausstehend |
 | Aktuelle Kryptographie-Härtung | **41/41 Tests**; Debug und Release mit R8 erfolgreich | `/media/homemarc/app-debug-security-hardening.apk`; `/media/homemarc/security-hardening-report.txt` | SM-S948B ausstehend |
 | LiteRT-LM/ABI und Release | LiteRT-LM 0.21.0; **41/41 Tests**; Debug, Release/R8 und signiertes AAB erfolgreich | `/media/homemarc/app-debug-security-hardening.apk`; `/media/homemarc/app-release-security-hardening.apk`; `/media/homemarc/app-release-security-hardening.aab` | SM-S948B: LiteRT-Laufzeit und Modell-Inference noch zu testen |
-| Version 3.13 | **50/50 Tests**; Debug, Release/R8 und signiertes AAB erfolgreich | `/media/homemarc/app-debug-3.13.apk`; `/media/homemarc/app-release-3.13.apk`; `/media/homemarc/app-release-3.13.aab` | SM-S948B: S/MIME-Import/Versand/Empfang, OpenPGP-Anhänge und „Nur signieren“ zu testen |
+| Version 3.13 | **52/52 Tests**; Debug, Release/R8 und signiertes AAB erfolgreich | `/media/homemarc/app-debug-3.13.apk`; `/media/homemarc/app-release-3.13.apk`; `/media/homemarc/app-release-3.13.aab` | SM-S948B: S/MIME-Import/Versand/Empfang, OpenPGP-Anhänge und „Nur signieren“ zu testen |
 
 Historischer Release-Stand: Release 3.11 (`versionCode 104`, Commit `e6e20f7`) wurde bereits abgeschlossen und gepusht. Die seit diesem Commit hinzugekommenen Security-/KI-/UI-Änderungen sind in diesem Commit vorbereitet.
 
 ### Aktuelle Artefakt-Prüfsummen
 
 ```text
-735f1ed5db6e774b8925ae7c8d4eabecab636a453023bca55ccb74593d2e44d7  /media/homemarc/app-debug-3.13.apk
-3b54a92965f8115eb35a746ff95741df3b604ccbaba060fdb0c5d955958ab7e4  /media/homemarc/app-release-3.13.apk
-62a0465e7adbf1528e3d4c87e0ae5fe86a5e18aeecc9606dd71418bd1c0a13ba  /media/homemarc/app-release-3.13.aab
+fbb61f9667c8bab00527d2bba432a8b38a895ae10e006ff88756dc210128c979  /media/homemarc/app-debug-3.13.apk
+6301e08e65cd8e12a43b0e1fdaed7dba34b03f638d60f12aabbbaf0ec1613da5  /media/homemarc/app-release-3.13.apk
+f86d10742da80f88039a2a617ef19be427b215fe0dbf2699edb7b2b9e80644a7  /media/homemarc/app-release-3.13.aab
 ```
 
 ## 6. Aktuelle Verifikation
@@ -139,6 +140,7 @@ Wichtige neue Testdateien:
 - `app/src/test/java/com/mailchat/network/TlsSecurityTest.kt`
 - `app/src/test/java/com/mailchat/OpenPgpKeyServiceTest.kt`
 - `app/src/test/java/com/mailchat/SmimeServiceTest.kt`
+- `app/src/test/java/com/mailchat/EncryptionHelperTest.kt`
 - `app/src/test/java/com/mailchat/SmimeTrustServiceTest.kt`
 - `app/src/test/java/com/mailchat/HttpTransportTest.kt`
 
@@ -174,7 +176,7 @@ Wichtige neue Testdateien:
 ## 9. Commit-Checkliste
 
 - [x] `git diff --check` ohne Fehler
-- [x] Vollständige Unit-Test-Suite: 50/50 erfolgreich
+- [x] Vollständige Unit-Test-Suite: 52/52 erfolgreich
 - [x] `HttpTransportTest`: 6/6 erfolgreich, inklusive HTTP-Header-Regressionstests
 - [x] „Verifizieren“-Button pro gespeichertem OpenPGP-Schlüssel und umbenannter Einstellungsabschnitt umgesetzt
 - [x] `assembleDebug` erfolgreich
@@ -188,6 +190,7 @@ Wichtige neue Testdateien:
 - [x] PKIX-Kettenprüfung, CA-/Pin-Handling sowie Signing-Time-/RFC-3161-/CRL-/OCSP-Logik ergänzt; 4 Trust-Tests erfolgreich
 - [x] Secret-Speicher auf direkte Android-Keystore-AES-GCM umgestellt; Migration und Backup-Ausschlüsse ergänzt
 - [x] OpenPGP- und Sign-only-Vorbereitung in `EncryptionHelper` refaktorisiert
+- [x] Gemeinsame `OutgoingMessage`-/`prepare`-Pipeline für alle Versandpfade; Einstellungen in `EncryptionSettings.kt` kapselt; 2 Regressionstests erfolgreich
 - [x] OpenPGP-Anhangsverschlüsselung zentralisiert; Kollision gleicher Dateinamen behoben
 - [x] „Nur signieren“ ohne Verschlüsselungs-Fallback und mit unverschlüsselten Anhängen fail-closed umgesetzt
 - [x] `ComposeEmailScreen` und Route `COMPOSE` unverändert
@@ -215,6 +218,7 @@ Wichtige neue Testdateien:
 - `app/src/main/java/com/mailchat/network/ImapService.kt`
 - `app/src/main/java/com/mailchat/network/SmtpService.kt`
 - `app/src/main/java/com/mailchat/crypto/EncryptionHelper.kt`
+- `app/src/main/java/com/mailchat/crypto/OutgoingMessage.kt`
 - `app/src/main/java/com/mailchat/crypto/OpenPgpKeyService.kt`
 - `app/src/main/java/com/mailchat/crypto/SmimeKeyService.kt`
 - `app/src/main/java/com/mailchat/crypto/SmimeService.kt`
@@ -225,6 +229,7 @@ Wichtige neue Testdateien:
 - `app/src/main/java/com/mailchat/crypto/MailChatX25519Provider.kt`
 - `app/src/main/java/com/mailchat/ui/screen/HelpScreen.kt`
 - `app/src/main/java/com/mailchat/ui/screen/SettingsScreen.kt`
+- `app/src/main/java/com/mailchat/ui/screen/EncryptionSettings.kt`
 - `app/src/main/java/com/mailchat/ui/component/SecureConnectionDialog.kt`
 - `ai/src/main/java/com/mailchat/ai/AiLogger.kt`
 - `ai/src/main/java/com/mailchat/ai/NetworkSecurity.kt`
@@ -241,6 +246,8 @@ Wichtige neue Testdateien:
 - `/media/homemarc/smime-final-build-3.13.log`
 - `/media/homemarc/smime-tests-3.13.xml`
 - `/media/homemarc/smime-trust-tests-3.13.xml`
+- `/media/homemarc/encryption-helper-tests-3.13.xml`
+- `/media/homemarc/refactor-final-build-3.13.log`
 ## 8. Version 3.13 (24.12.2026)
 
 Seit dem letzten GitHub-Commit `0ac8f43` wurden folgende sicherheitsrelevante Änderungen umgesetzt:
@@ -252,16 +259,17 @@ Seit dem letzten GitHub-Commit `0ac8f43` wurden folgende sicherheitsrelevante Ä
 - **OpenPGP-Anhänge:** Zentralisiert für alle Empfänger und mit Kollisionsschutz bei gleichen Dateinamen. **„Nur signieren“ bleibt ausdrücklich unverschlüsselt**, einschließlich Anhängen; Signaturfehler oder fehlender Schlüssel brechen den Versand ab.
 - **Weitere Änderungen:** Tastatur-Fokus in den Einstellungen, KI-Modell laden, Hindi/Arabisch, „Zitat“ als einmalige Fünferzeilen-Aktion, HTML-Signatur-Editor und alphabetische KI-Sprachen.
 
-Verifikation: 50/50 Unit-Tests, Debug-APK, Release-APK und signiertes AAB erfolgreich; Room DB bleibt Version 37; App/Google Play 3.13/106. Gerätetest auf SM-S948B ausstehend.
+Verifikation: 52/52 Unit-Tests, Debug-APK, Release-APK und signiertes AAB erfolgreich; Room DB bleibt Version 37; App/Google Play 3.13/106. Gerätetest auf SM-S948B ausstehend.
 
-## 11. Testinventar (50 Tests)
+## 11. Testinventar (52 Tests)
 
-Aktueller Report: **50 Tests, 0 Fehler, 0 Errors, 0 Skips**.
+Aktueller Report: **52 Tests, 0 Fehler, 0 Errors, 0 Skips**.
 
 - `com.mailchat.AppLoggerTest` (2): `sensitive values are redacted without losing log lines`; `control characters are removed from a log line`
 - `com.mailchat.AssistantQueryTest` (7): `no intent for normal content question`; `default window is about 90 days`; `yesterday window is one day back`; `time window with explicit number`; `extract keywords removes stopwords and keeps content words`; `time window last week is about 7 days back`; `spam intent detected in german question`
 - `com.mailchat.CidImageParsingTest` (1): `parse email and verify cid image extraction plus replacement`
 - `com.mailchat.EmailAuthTest` (3): `legacy compact results are not treated as verified`; `message supplied authentication headers are not trusted`; `only explicit server status can be verified`
+- `com.mailchat.EncryptionHelperTest` (2): `forceUnencryptedPreservesCompleteMessage`; `legacyWrapperDoesNotReportPlaintextSubjectAsEncrypted`
 - `com.mailchat.HttpTransportTest` (6): `invalid content length is rejected`; `duplicate content length is rejected`; `local http transport reads content length response`; `public http is rejected before opening a connection`; `local http transport accepts repeated non framing headers`; `local http transport decodes chunked response`
 - `com.mailchat.NetworkSecurityTest` (4): `unsafe url components are rejected`; `local http requires the explicit switch`; `endpoint validation rejects insecure stored values`; `https is allowed and public http is never allowed`
 - `com.mailchat.OpenPgpCryptoTest` (1): `openpgp round trip generate encrypt decrypt`
@@ -284,7 +292,7 @@ Aktueller Report: **50 Tests, 0 Fehler, 0 Errors, 0 Skips**.
 **App version:** 3.13 (`versionCode 106`, Google Play 106)
 **Room database:** version 37  
 **License:** GPL v3  
-**Git baseline:** HEAD `11b5300`; this document is prepared for the next commit.
+**Git baseline:** HEAD `cee2e43`; this document is prepared for the next commit.
 
 > This document records code reviews, implementations and build/test reports. It does not replace penetration testing or on-device acceptance testing.
 
@@ -299,6 +307,7 @@ Current state:
 - S/MIME with BouncyCastle 1.87: PKCS#12/X.509 import, signatures and AES-256-CMS for the complete MIME entity; PKIX chain validation, signing time/RFC 3161 and HTTPS CRL/OCSP for `TRUSTED`.
 - Legacy `MAILCHAT_ENC` sending removed; legacy decryption remains available for existing messages.
 - New messages use the selected OpenPGP or S/MIME method and keys/certificates **for every recipient**. OpenPGP attachments are encrypted by default. Missing keys or failures abort the send or require an explicitly confirmed unencrypted retry.
+- Send, reply, forward, QuickReply and auto-reply flows share `OutgoingMessage` and `EncryptionHelper.prepare`; subject, attachments, headers and SMTP format are handled as one prepared message. Settings are encapsulated in `EncryptionSettings.kt` for method selection, S/MIME certificates and behavior.
 - Versioned AES-256-GCM backups using PBKDF2-HMAC-SHA256 with **600,000 iterations**; legacy formats remain readable.
 - IMAP/SMTP with JavaMail hostname verification, TLS 1.2 minimum and socket fallback disabled.
 - PDF with AES-256/R6; ZIP archives require an AES-256 password.
@@ -307,7 +316,7 @@ Current state:
 - Business-card scanning with contact import; poll/appointment forwarding also in the detail email view and to new addresses without a foreign-key error.
 - OpenAI HTTP responses with repeated non-framing headers are accepted; duplicate framing headers remain rejected.
 - Every known OpenPGP key has a **Verify** button in Settings; the section is named **“Encryption-capable addresses & Verify”**.
-- Current verification: **50/50 unit tests passed**; debug APK, release APK and signed release AAB built successfully.
+- Current verification: **52/52 unit tests passed**; debug APK, release APK and signed release AAB built successfully.
 
 ## 2. Review areas and security principles
 
@@ -376,16 +385,16 @@ Current state:
 | SQLCipher | 34/34 tests; debug and release successful; then APK with arm64-v8a/armeabi-v7a | `/media/homemarc/app-debug-sqlcipher.apk`; `/media/homemarc/sqlcipher-report.txt` | Migration, restart and backup on SM-S948B pending |
 | Current cryptography hardening | **41/41 tests**; debug and release with R8 successful | `/media/homemarc/app-debug-security-hardening.apk`; `/media/homemarc/security-hardening-report.txt` | SM-S948B pending |
 | LiteRT-LM/ABI and release | LiteRT-LM 0.21.0; **41/41 tests**; debug, release/R8 and signed AAB successful | `/media/homemarc/app-debug-security-hardening.apk`; `/media/homemarc/app-release-security-hardening.apk`; `/media/homemarc/app-release-security-hardening.aab` | SM-S948B: LiteRT runtime and model inference still to test |
-| Version 3.13 | **50/50 tests**; debug, release/R8 and signed AAB successful | `/media/homemarc/app-debug-3.13.apk`; `/media/homemarc/app-release-3.13.apk`; `/media/homemarc/app-release-3.13.aab` | SM-S948B: S/MIME import/send/receive, OpenPGP attachments and “sign only” to test |
+| Version 3.13 | **52/52 tests**; debug, release/R8 and signed AAB successful | `/media/homemarc/app-debug-3.13.apk`; `/media/homemarc/app-release-3.13.apk`; `/media/homemarc/app-release-3.13.aab` | SM-S948B: S/MIME import/send/receive, OpenPGP attachments and “sign only” to test |
 
 Historical release: release 3.11 (`versionCode 104`, commit `e6e20f7`) was already completed and pushed. The Security/KI/UI changes made since that commit are prepared for this commit.
 
 ### Current artifact checksums
 
 ```text
-735f1ed5db6e774b8925ae7c8d4eabecab636a453023bca55ccb74593d2e44d7  /media/homemarc/app-debug-3.13.apk
-3b54a92965f8115eb35a746ff95741df3b604ccbaba060fdb0c5d955958ab7e4  /media/homemarc/app-release-3.13.apk
-62a0465e7adbf1528e3d4c87e0ae5fe86a5e18aeecc9606dd71418bd1c0a13ba  /media/homemarc/app-release-3.13.aab
+fbb61f9667c8bab00527d2bba432a8b38a895ae10e006ff88756dc210128c979  /media/homemarc/app-debug-3.13.apk
+6301e08e65cd8e12a43b0e1fdaed7dba34b03f638d60f12aabbbaf0ec1613da5  /media/homemarc/app-release-3.13.apk
+f86d10742da80f88039a2a617ef19be427b215fe0dbf2699edb7b2b9e80644a7  /media/homemarc/app-release-3.13.aab
 ```
 
 ## 6. Current verification
@@ -417,6 +426,7 @@ Important new test files:
 - `app/src/test/java/com/mailchat/network/TlsSecurityTest.kt`
 - `app/src/test/java/com/mailchat/OpenPgpKeyServiceTest.kt`
 - `app/src/test/java/com/mailchat/SmimeServiceTest.kt`
+- `app/src/test/java/com/mailchat/EncryptionHelperTest.kt`
 - `app/src/test/java/com/mailchat/SmimeTrustServiceTest.kt`
 - `app/src/test/java/com/mailchat/HttpTransportTest.kt`
 
@@ -452,7 +462,7 @@ Important new test files:
 ## 9. Commit checklist
 
 - [x] `git diff --check` without errors
-- [x] Full unit-test suite: 50/50 passed
+- [x] Full unit-test suite: 52/52 passed
 - [x] `HttpTransportTest`: 6/6 passed, including HTTP header regression tests
 - [x] Verify button per stored OpenPGP key and renamed Settings section implemented
 - [x] `assembleDebug` successful
@@ -466,6 +476,7 @@ Important new test files:
 - [x] PKIX chain validation, CA/pin handling and signing-time/RFC 3161/CRL/OCSP logic added; 4 trust tests passed
 - [x] Secret storage migrated to direct Android Keystore AES-GCM; migration and backup exclusions added
 - [x] OpenPGP and sign-only preparation refactored into `EncryptionHelper`
+- [x] Shared `OutgoingMessage`/`prepare` pipeline for all send paths; settings encapsulated in `EncryptionSettings.kt`; 2 regression tests passed
 - [x] OpenPGP attachment encryption centralized; same-name collision fixed
 - [x] “Sign only” implemented fail-closed without encryption fallback and with unencrypted attachments
 - [x] `ComposeEmailScreen` and route `COMPOSE` unchanged
@@ -493,6 +504,7 @@ Important new test files:
 - `app/src/main/java/com/mailchat/network/ImapService.kt`
 - `app/src/main/java/com/mailchat/network/SmtpService.kt`
 - `app/src/main/java/com/mailchat/crypto/EncryptionHelper.kt`
+- `app/src/main/java/com/mailchat/crypto/OutgoingMessage.kt`
 - `app/src/main/java/com/mailchat/crypto/OpenPgpKeyService.kt`
 - `app/src/main/java/com/mailchat/crypto/SmimeKeyService.kt`
 - `app/src/main/java/com/mailchat/crypto/SmimeService.kt`
@@ -503,6 +515,7 @@ Important new test files:
 - `app/src/main/java/com/mailchat/crypto/MailChatX25519Provider.kt`
 - `app/src/main/java/com/mailchat/ui/screen/HelpScreen.kt`
 - `app/src/main/java/com/mailchat/ui/screen/SettingsScreen.kt`
+- `app/src/main/java/com/mailchat/ui/screen/EncryptionSettings.kt`
 - `app/src/main/java/com/mailchat/ui/component/SecureConnectionDialog.kt`
 - `ai/src/main/java/com/mailchat/ai/AiLogger.kt`
 - `ai/src/main/java/com/mailchat/ai/NetworkSecurity.kt`
@@ -519,6 +532,8 @@ Important new test files:
 - `/media/homemarc/smime-final-build-3.13.log`
 - `/media/homemarc/smime-tests-3.13.xml`
 - `/media/homemarc/smime-trust-tests-3.13.xml`
+- `/media/homemarc/encryption-helper-tests-3.13.xml`
+- `/media/homemarc/refactor-final-build-3.13.log`
 ## 8. Version 3.13 (24 December 2026)
 
 Since the last GitHub commit `0ac8f43`, the following security-relevant changes were implemented:
@@ -530,16 +545,17 @@ Since the last GitHub commit `0ac8f43`, the following security-relevant changes 
 - **OpenPGP attachments:** Centralized for all recipients with collision protection for identical filenames. **“Sign only” remains explicitly unencrypted**, including attachments; signing errors or a missing key abort the send.
 - **Other changes:** Settings keyboard focus, load AI models, Hindi/Arabic, one-shot five-line “Zitat” quotes, HTML signature editor and alphabetically sorted AI languages.
 
-Verification: 50/50 unit tests, debug APK, release APK and signed AAB successful; Room DB remains version 37; app/Google Play 3.13/106. Device test on SM-S948B pending.
+Verification: 52/52 unit tests, debug APK, release APK and signed AAB successful; Room DB remains version 37; app/Google Play 3.13/106. Device test on SM-S948B pending.
 
-## 11. Test inventory (50 tests)
+## 11. Test inventory (52 tests)
 
-Current report: **50 tests, 0 failures, 0 errors, 0 skipped**.
+Current report: **52 tests, 0 failures, 0 errors, 0 skipped**.
 
 - `com.mailchat.AppLoggerTest` (2): `sensitive values are redacted without losing log lines`; `control characters are removed from a log line`
 - `com.mailchat.AssistantQueryTest` (7): `no intent for normal content question`; `default window is about 90 days`; `yesterday window is one day back`; `time window with explicit number`; `extract keywords removes stopwords and keeps content words`; `time window last week is about 7 days back`; `spam intent detected in german question`
 - `com.mailchat.CidImageParsingTest` (1): `parse email and verify cid image extraction plus replacement`
 - `com.mailchat.EmailAuthTest` (3): `legacy compact results are not treated as verified`; `message supplied authentication headers are not trusted`; `only explicit server status can be verified`
+- `com.mailchat.EncryptionHelperTest` (2): `forceUnencryptedPreservesCompleteMessage`; `legacyWrapperDoesNotReportPlaintextSubjectAsEncrypted`
 - `com.mailchat.HttpTransportTest` (6): `invalid content length is rejected`; `duplicate content length is rejected`; `local http transport reads content length response`; `public http is rejected before opening a connection`; `local http transport accepts repeated non framing headers`; `local http transport decodes chunked response`
 - `com.mailchat.NetworkSecurityTest` (4): `unsafe url components are rejected`; `local http requires the explicit switch`; `endpoint validation rejects insecure stored values`; `https is allowed and public http is never allowed`
 - `com.mailchat.OpenPgpCryptoTest` (1): `openpgp round trip generate encrypt decrypt`

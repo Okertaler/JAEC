@@ -624,95 +624,61 @@ class ChatListViewModel @Inject constructor(
                 // signature formatting editor), and the body may be plain or HTML.
                 val bodyIsHtml = com.mailchat.network.SmtpService.looksLikeHtml(body)
                 val fullBody = SettingsUtils.appendSignatureToBody(body, signature, bodyIsHtml)
-                // Keep the original (unencrypted) files for the local message copy.
+                // Keep the original (unencrypted) files for the local message copy. The prepared
+                // message contains only the files that may actually be sent through SMTP.
                 val originalAttachments = attachments
-                // Mutable copy (the parameter itself cannot be reassigned inside the
-                // encryption lambdas below).
                 var sendAttachments = attachments
-
-                // --- Encryption: selected method, for every recipient. Legacy formats are decrypt-only. ---
-                val firstRecipient = recipients.firstOrNull()?.lowercase() ?: ""
                 var finalBody = fullBody
                 var finalSubject = subject
                 var isEncryptedMsg = false
-                val extraHeaders = mutableMapOf<String, String>()
-                val hasId = com.mailchat.crypto.OpenPgpKeyService.hasIdentity(appContext)
-                val bcOk = com.mailchat.crypto.OpenPgpKeyService.ensureProviderRegistered()
-                val encryptionMethod = com.mailchat.util.SettingsUtils.getEncryptionMethod(appContext)
-                com.mailchat.ai.AppLogger.log(appContext, "sendNewEmail: to=$firstRecipient hasIdentity=$hasId bcProvider=$bcOk forceUnencrypted=$forceUnencrypted method=$encryptionMethod")
-                val signOnly = com.mailchat.util.SettingsUtils.isSignOnlyEnabled(appContext)
-                if (signOnly && !forceUnencrypted) {
-                    try {
-                        val result = com.mailchat.crypto.EncryptionHelper.signOnlyIfRequested(
-                            appContext, fullBody, account.emailAddress
-                        ) ?: throw IllegalStateException("Sign-only was not prepared")
-                        finalBody = result.body
-                        extraHeaders.putAll(result.headers)
-                    } catch (e: Exception) {
-                        _uiState.update {
-                            it.copy(isSendingNewEmail = false, newEmailError = "Sign-only failed; nothing was sent")
-                        }
-                        return@launch
-                    }
-                }
                 var smimeEncrypted = false
-                if (!forceUnencrypted && !signOnly && encryptionMethod == com.mailchat.util.SettingsUtils.ENCRYPTION_SMIME) {
-                    try {
-                        val plainBodyFormat = if (com.mailchat.network.SmtpService.looksLikeHtml(fullBody)) {
-                            com.mailchat.network.BodyFormat.HTML
-                        } else {
-                            com.mailchat.network.BodyFormat.PLAIN
-                        }
-                        finalBody = com.mailchat.crypto.SmimeService.encryptForRecipients(
-                            context = appContext,
+                val extraHeaders = mutableMapOf<String, String>()
+
+                try {
+                    val prepared = com.mailchat.crypto.EncryptionHelper.prepare(
+                        appContext,
+                        com.mailchat.crypto.OutgoingMessage(
                             account = account,
-                            to = recipients.joinToString(","),
+                            recipients = recipients,
                             subject = subject,
                             body = fullBody,
                             attachments = sendAttachments,
-                            extraHeaders = extraHeaders,
                             cc = cc,
                             bcc = bcc,
-                            bodyFormat = plainBodyFormat
+                            // The existing new-email SMTP path sends plain text by default. S/MIME
+                            // still receives HTML when the compose body is HTML.
+                            bodyFormat = com.mailchat.network.BodyFormat.PLAIN,
+                            mimeBodyFormat = if (com.mailchat.network.SmtpService.looksLikeHtml(fullBody)) {
+                                com.mailchat.network.BodyFormat.HTML
+                            } else {
+                                com.mailchat.network.BodyFormat.PLAIN
+                            },
+                            forceUnencrypted = forceUnencrypted
                         )
-                        sendAttachments = emptyList()
-                        isEncryptedMsg = true
-                        smimeEncrypted = true
-                        extraHeaders["X-MailChat-Encryption"] = "S/MIME"
-                        com.mailchat.ai.AppLogger.log(appContext, "sendNewEmail: signed+encrypted with S/MIME")
-                    } catch (e: Exception) {
-                        com.mailchat.ai.AppLogger.log(appContext, "sendNewEmail: S/MIME encryption failed: ${e.message}")
+                    )
+                    finalBody = prepared.body
+                    finalSubject = prepared.subject ?: subject
+                    sendAttachments = prepared.attachments
+                    isEncryptedMsg = prepared.isEncrypted
+                    smimeEncrypted = prepared.isSmime
+                    extraHeaders.putAll(prepared.headers)
+                    com.mailchat.ai.AppLogger.log(
+                        appContext,
+                        "sendNewEmail: final encryption=${prepared.method}"
+                    )
+                } catch (e: com.mailchat.crypto.EncryptionHelper.EncryptionFailed) {
+                    if (e.operation == com.mailchat.crypto.EncryptionHelper.Operation.SIGN_ONLY) {
                         _uiState.update {
-                            it.copy(isSendingNewEmail = false, encryptionErrorDialog = "S/MIME: ${e.message}")
+                            it.copy(isSendingNewEmail = false, newEmailError = "Sign-only failed; nothing was sent")
                         }
-                        return@launch
+                    } else {
+                        _uiState.update {
+                            it.copy(isSendingNewEmail = false, encryptionErrorDialog = e.message)
+                        }
                     }
-                }
-                // Shared OpenPGP preparation, including key freshness and attachments.
-                if (!forceUnencrypted && !smimeEncrypted && !signOnly &&
-                    encryptionMethod != com.mailchat.util.SettingsUtils.ENCRYPTION_SMIME
-                ) {
-                    try {
-                        val prepared = com.mailchat.crypto.EncryptionHelper.encryptOpenPgp(
-                            context = appContext,
-                            body = fullBody,
-                            recipients = recipients,
-                            subject = subject,
-                            accountEmail = account.emailAddress,
-                            attachments = sendAttachments
-                        )
-                        finalBody = prepared.body
-                        finalSubject = prepared.subject ?: subject
-                        sendAttachments = prepared.attachments
-                        isEncryptedMsg = true
-                        extraHeaders.putAll(prepared.headers)
-                    } catch (e: Exception) {
-                        _uiState.update { it.copy(isSendingNewEmail = false, encryptionErrorDialog = e.message) }
-                        return@launch
-                    }
+                    return@launch
                 }
                 // Legacy MAILCHAT_ENC is decrypt-only and is never used for new sends.
-                com.mailchat.ai.AppLogger.log(appContext, "sendNewEmail: final isEncrypted=$isEncryptedMsg")
 
                 // Offline mode: when there is no connection, queue the email instead of
                 // failing — it is sent automatically once the device is back online.
