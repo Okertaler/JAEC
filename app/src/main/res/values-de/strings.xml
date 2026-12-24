@@ -1765,6 +1765,7 @@
     <string name="auth_failed">Authentifizierung fehlgeschlagen</string>
     <string name="auth_unverified">Nicht verifiziert</string>
     <string name="auth_verified">Authentifiziert</string>
+    <string name="verified_contact">Verifizierter Kontakt</string>
     <string name="auth_unknown">Unbekannt</string>
     <string name="message_details">Details</string>
     <string name="details_from">Von</string>

@@ -678,6 +678,12 @@ fun ChatDetailScreen(
                         val members = uiState.chat?.participantEmail
                             ?.split(";")?.filter { it.isNotBlank() } ?: emptyList()
                         val selectedRecipient = uiState.selectedRecipient
+                        // A contact is shown as verified only when the user confirmed the exact
+                        // current OpenPGP key fingerprint through a trusted channel.
+                        val isVerifiedContact = !isGroup &&
+                            com.mailchat.crypto.OpenPgpKeyService.isPeerVerified(
+                                context, uiState.chat?.participantEmail ?: ""
+                            )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
@@ -792,6 +798,24 @@ fun ChatDetailScreen(
                             }
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
+                                if (isVerifiedContact) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            Icons.Default.CheckCircle,
+                                            contentDescription = null,
+                                            tint = Color(0xFF4CAF50),
+                                            modifier = Modifier.size(12.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(
+                                            text = stringResource(R.string.verified_contact),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = Color(0xFF4CAF50),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
                                 // Contact name hidden to save space — only the contact image is shown.
                                 // (The name is still available in the "Empfänger auswählen" dialog.)
                                 if (isGroup) {
