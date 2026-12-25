@@ -440,6 +440,7 @@ fun SettingsScreen(
     var backupExpanded by remember { mutableStateOf(false) }
     var customTagsExpanded by remember { mutableStateOf(false) }
     var infoExpanded by remember { mutableStateOf(true) }
+    var showCybersecurityDialog by remember { mutableStateOf(false) }
     var widgetExpanded by remember { mutableStateOf(false) }
     var widgetOpenMode by remember { mutableStateOf(SettingsUtils.getWidgetOpenMode(context)) }
     var showWidgetModeDropdown by remember { mutableStateOf(false) }
@@ -3243,7 +3244,12 @@ fun SettingsScreen(
             ListItem(
                 headlineContent = { LucideTitle(icon = LucideIcons.Shield, text = stringResource(R.string.cybersecurity_title)) },
                 supportingContent = { Text(stringResource(R.string.cybersecurity_desc)) },
-                modifier = Modifier.fillMaxWidth()
+                trailingContent = {
+                    Icon(LucideIcons.ArrowRight, contentDescription = null)
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { showCybersecurityDialog = true }
             )
             SectionDivider()
             ListItem(
@@ -3329,6 +3335,19 @@ fun SettingsScreen(
             )
             }
         }
+    }
+
+    if (showCybersecurityDialog) {
+        AlertDialog(
+            onDismissRequest = { showCybersecurityDialog = false },
+            title = { Text(stringResource(R.string.cybersecurity_title)) },
+            text = { Text(stringResource(R.string.cybersecurity_details)) },
+            confirmButton = {
+                TextButton(onClick = { showCybersecurityDialog = false }) {
+                    Text(stringResource(R.string.close))
+                }
+            }
+        )
     }
 
     accountToDelete?.let { account ->

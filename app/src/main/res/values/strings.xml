@@ -205,6 +205,7 @@
     <string name="app_log_desc">View app log</string>
     <string name="cybersecurity_title">Cybersecurity</string>
     <string name="cybersecurity_desc">Encryption, secure storage and protection for your emails and data.</string>
+    <string name="cybersecurity_details">JAEC-Mail protects your data with OpenPGP and S/MIME encryption, Android Keystore-backed key storage, SQLCipher for the local database, and TLS for IMAP/SMTP and HTTPS for network access. Verified contact keys and signature checks help verify senders and message integrity. No system offers absolute security; keep your operating system and the app up to date.</string>
     <string name="attach_log">Attach Log</string>
     <string name="spam_phishing">Phishing</string>
     <string name="spam_unwanted">Ungewollt</string>

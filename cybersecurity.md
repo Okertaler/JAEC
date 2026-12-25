@@ -6,7 +6,7 @@
 **App-Version:** 3.13 (`versionCode 106`, Google Play 106)
 **Room-Datenbank:** Version 37  
 **Lizenz:** GPL v3  
-**Git-Ausgangsstand:** HEAD `c02962b`; diese Dokumentation ist für den nächsten Commit vorgesehen.
+**Git-Ausgangsstand:** HEAD `5003cb7`; diese Dokumentation ist für den nächsten Commit vorgesehen.
 
 > Diese Datei dokumentiert Code-Prüfungen, Umsetzungen und Build-/Testberichte. Sie ersetzt keine Penetrationstests oder Geräteabnahme.
 
@@ -28,6 +28,7 @@ Aktueller Stand:
 - Verifizierung: Gespeicherte öffentliche Schlüssel werden direkt verwendet; verifizierte Adressen sind in der Übersicht markiert. Signatur-Badges sind kurz als „Signatur“/„Verify“ mit Warnschild dargestellt.
 - Einstellungen → Allgemein: unabhängige Sortierung für Übersicht und Chats, separate Incoming-/Outgoing-Blasenfarben, Chat-Schriftart und app-private Hintergrundfoto-Auswahl.
 - Einstellungen → Startbildschirm-Widget: Farbauswahl für Hintergrund und lesbare Textfarben, inklusive aller Transparenzstufen; alle Widget-Instanzen werden aktualisiert.
+- Info → Cybersicherheit: Kurzbeschreibung und anklickbarer Detaildialog mit ausführlichem Text zu Verschlüsselung, Speicherung und Transportschutz.
 - Backup mit versioniertem AES-256-GCM-Format und PBKDF2-HMAC-SHA256 mit **600.000 Iterationen**; alte Formate bleiben lesbar.
 - IMAP/SMTP mit JavaMail-Hostname-Prüfung, TLS-1.2-Mindestversion und deaktiviertem Socket-Fallback.
 - PDF mit AES-256/R6; ZIP-Archive mit obligatorischem AES-256-Passwort.
@@ -112,9 +113,9 @@ Historischer Release-Stand: Release 3.11 (`versionCode 104`, Commit `e6e20f7`) w
 ### Aktuelle Artefakt-Prüfsummen
 
 ```text
-24a135a9c950f8efffb99fe7d10617afada8141662e90cb68aff9206fb5f3b52  /media/homemarc/app-debug-3.13.apk
-e36ca097b8034f075af6138f5d0cdd1f69ceca14fba8c3ffcbd5e6a3ea6774b4  /media/homemarc/app-release-3.13.apk
-279d12818dbb250124cf9e20130d132c6e41ffd25f99b733b3c46e4fc9e13bd8  /media/homemarc/app-release-3.13.aab
+cb7a6bdc49ce8920f749b2ecb9192b9d100a3f0a1321b8f0af071c9e112bb1d2  /media/homemarc/app-debug-3.13.apk
+8b4197161f272ab8e35249149f578f198579215b2846e3ea759009622828053a  /media/homemarc/app-release-3.13.apk
+adc9fd9a1f56fe536b9e7fc2fb2b7c7af84f575c0de72961278aa46f1825f5a6  /media/homemarc/app-release-3.13.aab
 ```
 
 ## 6. Aktuelle Verifikation
@@ -320,7 +321,7 @@ Aktueller Report: **56 Tests, 0 Fehler, 0 Errors, 0 Skips**.
 **App version:** 3.13 (`versionCode 106`, Google Play 106)
 **Room database:** version 37  
 **License:** GPL v3  
-**Git baseline:** HEAD `c02962b`; this document is prepared for the next commit.
+**Git baseline:** HEAD `5003cb7`; this document is prepared for the next commit.
 
 > This document records code reviews, implementations and build/test reports. It does not replace penetration testing or on-device acceptance testing.
 
@@ -342,6 +343,7 @@ Current state:
 - Verification: Stored public keys are used directly; verified addresses are marked in the overview. Signature badges are shortened to “Signature”/“Verify” with a warning shield.
 - Settings → General: independent overview/chat sorting, separate incoming/outgoing bubble colors, chat font and app-private background photo selection.
 - Settings → Home-screen widget: color selection for the background and readable text colors, including every transparency step; all widget instances are refreshed.
+- Info → Cybersecurity: short description and clickable detail dialog with full text about encryption, storage and transport protection.
 - Versioned AES-256-GCM backups using PBKDF2-HMAC-SHA256 with **600,000 iterations**; legacy formats remain readable.
 - IMAP/SMTP with JavaMail hostname verification, TLS 1.2 minimum and socket fallback disabled.
 - PDF with AES-256/R6; ZIP archives require an AES-256 password.
@@ -426,9 +428,9 @@ Historical release: release 3.11 (`versionCode 104`, commit `e6e20f7`) was alrea
 ### Current artifact checksums
 
 ```text
-24a135a9c950f8efffb99fe7d10617afada8141662e90cb68aff9206fb5f3b52  /media/homemarc/app-debug-3.13.apk
-e36ca097b8034f075af6138f5d0cdd1f69ceca14fba8c3ffcbd5e6a3ea6774b4  /media/homemarc/app-release-3.13.apk
-279d12818dbb250124cf9e20130d132c6e41ffd25f99b733b3c46e4fc9e13bd8  /media/homemarc/app-release-3.13.aab
+cb7a6bdc49ce8920f749b2ecb9192b9d100a3f0a1321b8f0af071c9e112bb1d2  /media/homemarc/app-debug-3.13.apk
+8b4197161f272ab8e35249149f578f198579215b2846e3ea759009622828053a  /media/homemarc/app-release-3.13.apk
+adc9fd9a1f56fe536b9e7fc2fb2b7c7af84f575c0de72961278aa46f1825f5a6  /media/homemarc/app-release-3.13.aab
 ```
 
 ## 6. Current verification
