@@ -121,23 +121,18 @@ class MailWidgetProvider : AppWidgetProvider() {
         ) {
             val views = RemoteViews(context.packageName, R.layout.widget_mail_list)
 
-            // Background transparency (user-configurable, in percent). The drawables are
-            // pre-generated in 10% steps (widget_bg_0 … widget_bg_100).
+            // Background color and transparency (user-configurable). Every color has drawables
+            // for all 10% steps, so RemoteViews can retain the rounded widget shape.
+            val colorKey = SettingsUtils.getWidgetColor(context)
             val transparency = SettingsUtils.getWidgetTransparency(context)
-            val bgRes = when (transparency / 10) {
-                0 -> R.drawable.widget_bg_0
-                1 -> R.drawable.widget_bg_10
-                2 -> R.drawable.widget_bg_20
-                3 -> R.drawable.widget_bg_30
-                4 -> R.drawable.widget_bg_40
-                5 -> R.drawable.widget_bg_50
-                6 -> R.drawable.widget_bg_60
-                7 -> R.drawable.widget_bg_70
-                8 -> R.drawable.widget_bg_80
-                9 -> R.drawable.widget_bg_90
-                else -> R.drawable.widget_bg_100
-            }
+            val bgRes = WidgetColorResources.backgroundResource(colorKey, transparency / 10)
             views.setInt(R.id.widget_root, "setBackgroundResource", bgRes)
+            val colorPreset = WidgetColors.preset(colorKey)
+            val textColor = colorPreset?.text ?: 0xFFFFFFFF.toInt()
+            val secondaryTextColor = colorPreset?.secondaryText
+                ?: 0xB3FFFFFF.toInt()
+            views.setTextColor(R.id.widget_title, textColor)
+            views.setTextColor(R.id.widget_empty, textColor)
 
             // User-configurable font size (small / normal / large) — a scale factor applied
             // onto the base sp sizes defined in widget_mail_list.xml.
@@ -235,6 +230,9 @@ class MailWidgetProvider : AppWidgetProvider() {
                     views.setTextViewTextSize(slotId(context, "widget_sender", i), android.util.TypedValue.COMPLEX_UNIT_SP, scaledSp(12))
                     views.setTextViewTextSize(slotId(context, "widget_subject", i), android.util.TypedValue.COMPLEX_UNIT_SP, scaledSp(11))
                     views.setTextViewTextSize(slotId(context, "widget_time", i), android.util.TypedValue.COMPLEX_UNIT_SP, scaledSp(10))
+                    views.setTextColor(slotId(context, "widget_sender", i), textColor)
+                    views.setTextColor(slotId(context, "widget_subject", i), secondaryTextColor)
+                    views.setTextColor(slotId(context, "widget_time", i), secondaryTextColor)
                     views.setViewVisibility(rootId, View.VISIBLE)
 
                     val intent = InternalIntents.protect(

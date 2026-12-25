@@ -1791,6 +1791,7 @@
     <string name="widget_no_emails">No emails yet</string>
     <string name="widget_description">Shows your latest emails. Tap one to open it in JAEC.</string>
     <string name="widget_title">Home-screen widget</string>
+    <string name="widget_color_title">Widget color</string>
     <string name="widget_open_mode">When tapping an email, open</string>
     <string name="widget_open_chat">The chat</string>
     <string name="widget_open_detail">The email detail</string>

@@ -1268,6 +1268,24 @@ object SettingsUtils {
     const val WIDGET_MODE_CHAT = "chat"
     const val WIDGET_MODE_DETAIL = "detail"
 
+    /** Observable version for widget appearance controls. */
+    val widgetAppearanceVersion = mutableStateOf(0)
+
+    fun getWidgetColor(context: Context): String =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString("widget_color", CHAT_COLOR_DEFAULT) ?: CHAT_COLOR_DEFAULT
+
+    fun setWidgetColor(context: Context, color: String) {
+        require(color in setOf(
+            CHAT_COLOR_DEFAULT, CHAT_COLOR_WHITE, CHAT_COLOR_GREEN, CHAT_COLOR_BLUE,
+            CHAT_COLOR_GREY, CHAT_COLOR_YELLOW, CHAT_COLOR_PINK
+        ))
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString("widget_color", color).apply()
+        widgetAppearanceVersion.value++
+        com.mailchat.widget.MailWidgetProvider.refreshAll(context)
+    }
+
     /** What the widget opens when an email is tapped: [WIDGET_MODE_CHAT] (default) or [WIDGET_MODE_DETAIL]. */
     fun getWidgetOpenMode(context: Context): String =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

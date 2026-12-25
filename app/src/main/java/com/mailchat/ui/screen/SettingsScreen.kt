@@ -2804,6 +2804,7 @@ fun SettingsScreen(
             )
 
             if (widgetExpanded) {
+                WidgetColorSettings()
                 ListItem(
                     headlineContent = { Text(stringResource(R.string.widget_open_mode)) },
                     trailingContent = {

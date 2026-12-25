@@ -1791,6 +1791,7 @@
     <string name="widget_no_emails">Noch keine E-Mails</string>
     <string name="widget_description">Zeigt deine letzten E-Mails. Tippe auf eine, um sie in JAEC zu öffnen.</string>
     <string name="widget_title">Startbildschirm-Widget</string>
+    <string name="widget_color_title">Widget-Farbe</string>
     <string name="widget_open_mode">Bei Auswahl einer E-Mail öffnen</string>
     <string name="widget_open_chat">den Chat</string>
     <string name="widget_open_detail">das E-Mail-Detail</string>

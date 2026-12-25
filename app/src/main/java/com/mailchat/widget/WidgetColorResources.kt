@@ -1,0 +1,103 @@
+package com.mailchat.widget
+
+import com.mailchat.R
+
+/** Background drawables for every widget color and transparency step. */
+object WidgetColorResources {
+    private val backgrounds = mapOf(
+        "default" to listOf(
+            R.drawable.widget_bg_0,
+            R.drawable.widget_bg_10,
+            R.drawable.widget_bg_20,
+            R.drawable.widget_bg_30,
+            R.drawable.widget_bg_40,
+            R.drawable.widget_bg_50,
+            R.drawable.widget_bg_60,
+            R.drawable.widget_bg_70,
+            R.drawable.widget_bg_80,
+            R.drawable.widget_bg_90,
+            R.drawable.widget_bg_100,
+        ),
+        "white" to listOf(
+            R.drawable.widget_bg_white_0,
+            R.drawable.widget_bg_white_10,
+            R.drawable.widget_bg_white_20,
+            R.drawable.widget_bg_white_30,
+            R.drawable.widget_bg_white_40,
+            R.drawable.widget_bg_white_50,
+            R.drawable.widget_bg_white_60,
+            R.drawable.widget_bg_white_70,
+            R.drawable.widget_bg_white_80,
+            R.drawable.widget_bg_white_90,
+            R.drawable.widget_bg_white_100,
+        ),
+        "green" to listOf(
+            R.drawable.widget_bg_green_0,
+            R.drawable.widget_bg_green_10,
+            R.drawable.widget_bg_green_20,
+            R.drawable.widget_bg_green_30,
+            R.drawable.widget_bg_green_40,
+            R.drawable.widget_bg_green_50,
+            R.drawable.widget_bg_green_60,
+            R.drawable.widget_bg_green_70,
+            R.drawable.widget_bg_green_80,
+            R.drawable.widget_bg_green_90,
+            R.drawable.widget_bg_green_100,
+        ),
+        "blue" to listOf(
+            R.drawable.widget_bg_blue_0,
+            R.drawable.widget_bg_blue_10,
+            R.drawable.widget_bg_blue_20,
+            R.drawable.widget_bg_blue_30,
+            R.drawable.widget_bg_blue_40,
+            R.drawable.widget_bg_blue_50,
+            R.drawable.widget_bg_blue_60,
+            R.drawable.widget_bg_blue_70,
+            R.drawable.widget_bg_blue_80,
+            R.drawable.widget_bg_blue_90,
+            R.drawable.widget_bg_blue_100,
+        ),
+        "grey" to listOf(
+            R.drawable.widget_bg_grey_0,
+            R.drawable.widget_bg_grey_10,
+            R.drawable.widget_bg_grey_20,
+            R.drawable.widget_bg_grey_30,
+            R.drawable.widget_bg_grey_40,
+            R.drawable.widget_bg_grey_50,
+            R.drawable.widget_bg_grey_60,
+            R.drawable.widget_bg_grey_70,
+            R.drawable.widget_bg_grey_80,
+            R.drawable.widget_bg_grey_90,
+            R.drawable.widget_bg_grey_100,
+        ),
+        "yellow" to listOf(
+            R.drawable.widget_bg_yellow_0,
+            R.drawable.widget_bg_yellow_10,
+            R.drawable.widget_bg_yellow_20,
+            R.drawable.widget_bg_yellow_30,
+            R.drawable.widget_bg_yellow_40,
+            R.drawable.widget_bg_yellow_50,
+            R.drawable.widget_bg_yellow_60,
+            R.drawable.widget_bg_yellow_70,
+            R.drawable.widget_bg_yellow_80,
+            R.drawable.widget_bg_yellow_90,
+            R.drawable.widget_bg_yellow_100,
+        ),
+        "pink" to listOf(
+            R.drawable.widget_bg_pink_0,
+            R.drawable.widget_bg_pink_10,
+            R.drawable.widget_bg_pink_20,
+            R.drawable.widget_bg_pink_30,
+            R.drawable.widget_bg_pink_40,
+            R.drawable.widget_bg_pink_50,
+            R.drawable.widget_bg_pink_60,
+            R.drawable.widget_bg_pink_70,
+            R.drawable.widget_bg_pink_80,
+            R.drawable.widget_bg_pink_90,
+            R.drawable.widget_bg_pink_100,
+        ),
+    )
+
+    fun backgroundResource(key: String, step: Int): Int =
+        backgrounds[key]?.get(step.coerceIn(0, 10)) ?: R.drawable.widget_bg_0
+}

@@ -6,7 +6,7 @@
 **App-Version:** 3.13 (`versionCode 106`, Google Play 106)
 **Room-Datenbank:** Version 37  
 **Lizenz:** GPL v3  
-**Git-Ausgangsstand:** HEAD `a652026`; diese Dokumentation ist für den nächsten Commit vorgesehen.
+**Git-Ausgangsstand:** HEAD `c02962b`; diese Dokumentation ist für den nächsten Commit vorgesehen.
 
 > Diese Datei dokumentiert Code-Prüfungen, Umsetzungen und Build-/Testberichte. Sie ersetzt keine Penetrationstests oder Geräteabnahme.
 
@@ -27,6 +27,7 @@ Aktueller Stand:
 - UI: Einheitliches monochromes Lucide-Icon-Set mit 115 Vektoren (v0.263.0) für Navigation, Einstellungen und Aktionen; Emoji-/Material-Icons und farbige Icon-Tints durch Theme-Farben ersetzt.
 - Verifizierung: Gespeicherte öffentliche Schlüssel werden direkt verwendet; verifizierte Adressen sind in der Übersicht markiert. Signatur-Badges sind kurz als „Signatur“/„Verify“ mit Warnschild dargestellt.
 - Einstellungen → Allgemein: unabhängige Sortierung für Übersicht und Chats, separate Incoming-/Outgoing-Blasenfarben, Chat-Schriftart und app-private Hintergrundfoto-Auswahl.
+- Einstellungen → Startbildschirm-Widget: Farbauswahl für Hintergrund und lesbare Textfarben, inklusive aller Transparenzstufen; alle Widget-Instanzen werden aktualisiert.
 - Backup mit versioniertem AES-256-GCM-Format und PBKDF2-HMAC-SHA256 mit **600.000 Iterationen**; alte Formate bleiben lesbar.
 - IMAP/SMTP mit JavaMail-Hostname-Prüfung, TLS-1.2-Mindestversion und deaktiviertem Socket-Fallback.
 - PDF mit AES-256/R6; ZIP-Archive mit obligatorischem AES-256-Passwort.
@@ -35,7 +36,7 @@ Aktueller Stand:
 - Visitenkarten-Scan mit Kontaktimport; Umfrage-/Termin-Weiterleitung auch in der Detail-E-Mail-Ansicht und an neue Adressen ohne Foreign-Key-Fehler.
 - OpenAI-HTTP-Antworten mit wiederholten nicht-framing-relevanten Headern werden akzeptiert; doppelte Framing-Header bleiben abgelehnt.
 - Pro bekanntem OpenPGP-Schlüssel gibt es in den Einstellungen einen **„Verifizieren“-Button**; der Abschnitt heißt **„Verschlüsselungsfähige Adressen & Verifizieren“**.
-- Aktuelle Verifikation: **55/55 Unit-Tests erfolgreich**, Debug-APK, Release-APK und signiertes Release-AAB erfolgreich erstellt.
+- Aktuelle Verifikation: **56/56 Unit-Tests erfolgreich**, Debug-APK, Release-APK und signiertes Release-AAB erfolgreich erstellt.
 
 ## 2. Prüffelder und Sicherheitsprinzipien
 
@@ -104,16 +105,16 @@ Aktueller Stand:
 | SQLCipher | 34/34 Tests; Debug und Release erfolgreich; damalige APK mit arm64-v8a/armeabi-v7a | `/media/homemarc/app-debug-sqlcipher.apk`; `/media/homemarc/sqlcipher-report.txt` | Migration, Neustart und Backup auf SM-S948B ausstehend |
 | Aktuelle Kryptographie-Härtung | **41/41 Tests**; Debug und Release mit R8 erfolgreich | `/media/homemarc/app-debug-security-hardening.apk`; `/media/homemarc/security-hardening-report.txt` | SM-S948B ausstehend |
 | LiteRT-LM/ABI und Release | LiteRT-LM 0.21.0; **41/41 Tests**; Debug, Release/R8 und signiertes AAB erfolgreich | `/media/homemarc/app-debug-security-hardening.apk`; `/media/homemarc/app-release-security-hardening.apk`; `/media/homemarc/app-release-security-hardening.aab` | SM-S948B: LiteRT-Laufzeit und Modell-Inference noch zu testen |
-| Version 3.13 | **55/55 Tests**; Debug, Release/R8 und signiertes AAB erfolgreich | `/media/homemarc/app-debug-3.13.apk`; `/media/homemarc/app-release-3.13.apk`; `/media/homemarc/app-release-3.13.aab` | SM-S948B: S/MIME-Import/Versand/Empfang, OpenPGP-Anhänge und „Nur signieren“ zu testen |
+| Version 3.13 | **56/56 Tests**; Debug, Release/R8 und signiertes AAB erfolgreich | `/media/homemarc/app-debug-3.13.apk`; `/media/homemarc/app-release-3.13.apk`; `/media/homemarc/app-release-3.13.aab` | SM-S948B: S/MIME-Import/Versand/Empfang, OpenPGP-Anhänge und „Nur signieren“ zu testen |
 
 Historischer Release-Stand: Release 3.11 (`versionCode 104`, Commit `e6e20f7`) wurde bereits abgeschlossen und gepusht. Die seit diesem Commit hinzugekommenen Security-/KI-/UI-Änderungen sind in diesem Commit vorbereitet.
 
 ### Aktuelle Artefakt-Prüfsummen
 
 ```text
-0eba8923f32f9e4880419f14dcf29c9b584ad12a28be4ef5af13f842007fd544  /media/homemarc/app-debug-3.13.apk
-b94c4fad608f49d94ec5e94665f714a9dcaecc8e26a503afbca62c50b4b4ac64  /media/homemarc/app-release-3.13.apk
-c8f2487b9c0d0c6c256d767d0aa7e56c2f3f24ec9336ee7a6acf60097519f992  /media/homemarc/app-release-3.13.aab
+24a135a9c950f8efffb99fe7d10617afada8141662e90cb68aff9206fb5f3b52  /media/homemarc/app-debug-3.13.apk
+e36ca097b8034f075af6138f5d0cdd1f69ceca14fba8c3ffcbd5e6a3ea6774b4  /media/homemarc/app-release-3.13.apk
+279d12818dbb250124cf9e20130d132c6e41ffd25f99b733b3c46e4fc9e13bd8  /media/homemarc/app-release-3.13.aab
 ```
 
 ## 6. Aktuelle Verifikation
@@ -149,6 +150,7 @@ Wichtige neue Testdateien:
 - `app/src/test/java/com/mailchat/LucideIconsTest.kt`
 - `app/src/test/java/com/mailchat/SignatureStatusTest.kt`
 - `app/src/test/java/com/mailchat/ChatBubbleColorsTest.kt`
+- `app/src/test/java/com/mailchat/WidgetColorsTest.kt`
 - `app/src/test/java/com/mailchat/SmimeTrustServiceTest.kt`
 - `app/src/test/java/com/mailchat/HttpTransportTest.kt`
 
@@ -184,7 +186,7 @@ Wichtige neue Testdateien:
 ## 9. Commit-Checkliste
 
 - [x] `git diff --check` ohne Fehler
-- [x] Vollständige Unit-Test-Suite: 55/55 erfolgreich
+- [x] Vollständige Unit-Test-Suite: 56/56 erfolgreich
 - [x] `HttpTransportTest`: 6/6 erfolgreich, inklusive HTTP-Header-Regressionstests
 - [x] „Verifizieren“-Button pro gespeichertem OpenPGP-Schlüssel und umbenannter Einstellungsabschnitt umgesetzt
 - [x] `assembleDebug` erfolgreich
@@ -244,6 +246,9 @@ Wichtige neue Testdateien:
 - `app/src/main/java/com/mailchat/ui/component/ChatTextStyle.kt`
 - `app/src/main/java/com/mailchat/ui/theme/ChatBubbleColors.kt`
 - `app/src/main/java/com/mailchat/ui/screen/ChatAppearanceSettings.kt`
+- `app/src/main/java/com/mailchat/ui/screen/WidgetColorSettings.kt`
+- `app/src/main/java/com/mailchat/widget/WidgetColors.kt`
+- `app/src/main/java/com/mailchat/widget/WidgetColorResources.kt`
 - `LICENSES/LUCIDE.txt`
 - `app/src/main/java/com/mailchat/ui/component/SecureConnectionDialog.kt`
 - `ai/src/main/java/com/mailchat/ai/AiLogger.kt`
@@ -265,6 +270,7 @@ Wichtige neue Testdateien:
 - `/media/homemarc/lucircle-tests-3.13.xml`
 - `/media/homemarc/signature-status-tests-3.13.xml`
 - `/media/homemarc/chat-bubble-colors-tests-3.13.xml`
+- `/media/homemarc/widget-color-tests-3.13.xml`
 - `/media/homemarc/refactor-final-build-3.13.log`
 ## 8. Version 3.13 (24.12.2026)
 
@@ -277,11 +283,11 @@ Seit dem letzten GitHub-Commit `0ac8f43` wurden folgende sicherheitsrelevante Ä
 - **OpenPGP-Anhänge:** Zentralisiert für alle Empfänger und mit Kollisionsschutz bei gleichen Dateinamen. **„Nur signieren“ bleibt ausdrücklich unverschlüsselt**, einschließlich Anhängen; Signaturfehler oder fehlender Schlüssel brechen den Versand ab.
 - **Weitere Änderungen:** Tastatur-Fokus in den Einstellungen, KI-Modell laden, Hindi/Arabisch, „Zitat“ als einmalige Fünferzeilen-Aktion, HTML-Signatur-Editor und alphabetische KI-Sprachen.
 
-Verifikation: 55/55 Unit-Tests, Debug-APK, Release-APK und signiertes AAB erfolgreich; Room DB bleibt Version 37; App/Google Play 3.13/106. Gerätetest auf SM-S948B ausstehend.
+Verifikation: 56/56 Unit-Tests, Debug-APK, Release-APK und signiertes AAB erfolgreich; Room DB bleibt Version 37; App/Google Play 3.13/106. Gerätetest auf SM-S948B ausstehend.
 
-## 11. Testinventar (55 Tests)
+## 11. Testinventar (56 Tests)
 
-Aktueller Report: **55 Tests, 0 Fehler, 0 Errors, 0 Skips**.
+Aktueller Report: **56 Tests, 0 Fehler, 0 Errors, 0 Skips**.
 
 - `com.mailchat.AppLoggerTest` (2): `sensitive values are redacted without losing log lines`; `control characters are removed from a log line`
 - `com.mailchat.AssistantQueryTest` (7): `no intent for normal content question`; `default window is about 90 days`; `yesterday window is one day back`; `time window with explicit number`; `extract keywords removes stopwords and keeps content words`; `time window last week is about 7 days back`; `spam intent detected in german question`
@@ -291,6 +297,7 @@ Aktueller Report: **55 Tests, 0 Fehler, 0 Errors, 0 Skips**.
 - `com.mailchat.LucideIconsTest` (1): `allLucideVectorsAreValidAndConsistent`
 - `com.mailchat.SignatureStatusTest` (1): `signatureUpgradeIsFailClosed`
 - `com.mailchat.ChatBubbleColorsTest` (1): `defaultKeepsThemeAndPresetsProvideBothModes`
+- `com.mailchat.WidgetColorsTest` (1): `everyWidgetColorHasAllTransparencyResources`
 - `com.mailchat.HttpTransportTest` (6): `invalid content length is rejected`; `duplicate content length is rejected`; `local http transport reads content length response`; `public http is rejected before opening a connection`; `local http transport accepts repeated non framing headers`; `local http transport decodes chunked response`
 - `com.mailchat.NetworkSecurityTest` (4): `unsafe url components are rejected`; `local http requires the explicit switch`; `endpoint validation rejects insecure stored values`; `https is allowed and public http is never allowed`
 - `com.mailchat.OpenPgpCryptoTest` (1): `openpgp round trip generate encrypt decrypt`
@@ -313,7 +320,7 @@ Aktueller Report: **55 Tests, 0 Fehler, 0 Errors, 0 Skips**.
 **App version:** 3.13 (`versionCode 106`, Google Play 106)
 **Room database:** version 37  
 **License:** GPL v3  
-**Git baseline:** HEAD `a652026`; this document is prepared for the next commit.
+**Git baseline:** HEAD `c02962b`; this document is prepared for the next commit.
 
 > This document records code reviews, implementations and build/test reports. It does not replace penetration testing or on-device acceptance testing.
 
@@ -334,6 +341,7 @@ Current state:
 - UI: A consistent monochrome Lucide icon set with 115 vectors (v0.263.0) for navigation, settings and actions; emoji/Material icons and colored icon tints replaced with theme colors.
 - Verification: Stored public keys are used directly; verified addresses are marked in the overview. Signature badges are shortened to “Signature”/“Verify” with a warning shield.
 - Settings → General: independent overview/chat sorting, separate incoming/outgoing bubble colors, chat font and app-private background photo selection.
+- Settings → Home-screen widget: color selection for the background and readable text colors, including every transparency step; all widget instances are refreshed.
 - Versioned AES-256-GCM backups using PBKDF2-HMAC-SHA256 with **600,000 iterations**; legacy formats remain readable.
 - IMAP/SMTP with JavaMail hostname verification, TLS 1.2 minimum and socket fallback disabled.
 - PDF with AES-256/R6; ZIP archives require an AES-256 password.
@@ -342,7 +350,7 @@ Current state:
 - Business-card scanning with contact import; poll/appointment forwarding also in the detail email view and to new addresses without a foreign-key error.
 - OpenAI HTTP responses with repeated non-framing headers are accepted; duplicate framing headers remain rejected.
 - Every known OpenPGP key has a **Verify** button in Settings; the section is named **“Encryption-capable addresses & Verify”**.
-- Current verification: **55/55 unit tests passed**; debug APK, release APK and signed release AAB built successfully.
+- Current verification: **56/56 unit tests passed**; debug APK, release APK and signed release AAB built successfully.
 
 ## 2. Review areas and security principles
 
@@ -411,16 +419,16 @@ Current state:
 | SQLCipher | 34/34 tests; debug and release successful; then APK with arm64-v8a/armeabi-v7a | `/media/homemarc/app-debug-sqlcipher.apk`; `/media/homemarc/sqlcipher-report.txt` | Migration, restart and backup on SM-S948B pending |
 | Current cryptography hardening | **41/41 tests**; debug and release with R8 successful | `/media/homemarc/app-debug-security-hardening.apk`; `/media/homemarc/security-hardening-report.txt` | SM-S948B pending |
 | LiteRT-LM/ABI and release | LiteRT-LM 0.21.0; **41/41 tests**; debug, release/R8 and signed AAB successful | `/media/homemarc/app-debug-security-hardening.apk`; `/media/homemarc/app-release-security-hardening.apk`; `/media/homemarc/app-release-security-hardening.aab` | SM-S948B: LiteRT runtime and model inference still to test |
-| Version 3.13 | **55/55 tests**; debug, release/R8 and signed AAB successful | `/media/homemarc/app-debug-3.13.apk`; `/media/homemarc/app-release-3.13.apk`; `/media/homemarc/app-release-3.13.aab` | SM-S948B: S/MIME import/send/receive, OpenPGP attachments and “sign only” to test |
+| Version 3.13 | **56/56 tests**; debug, release/R8 and signed AAB successful | `/media/homemarc/app-debug-3.13.apk`; `/media/homemarc/app-release-3.13.apk`; `/media/homemarc/app-release-3.13.aab` | SM-S948B: S/MIME import/send/receive, OpenPGP attachments and “sign only” to test |
 
 Historical release: release 3.11 (`versionCode 104`, commit `e6e20f7`) was already completed and pushed. The Security/KI/UI changes made since that commit are prepared for this commit.
 
 ### Current artifact checksums
 
 ```text
-0eba8923f32f9e4880419f14dcf29c9b584ad12a28be4ef5af13f842007fd544  /media/homemarc/app-debug-3.13.apk
-b94c4fad608f49d94ec5e94665f714a9dcaecc8e26a503afbca62c50b4b4ac64  /media/homemarc/app-release-3.13.apk
-c8f2487b9c0d0c6c256d767d0aa7e56c2f3f24ec9336ee7a6acf60097519f992  /media/homemarc/app-release-3.13.aab
+24a135a9c950f8efffb99fe7d10617afada8141662e90cb68aff9206fb5f3b52  /media/homemarc/app-debug-3.13.apk
+e36ca097b8034f075af6138f5d0cdd1f69ceca14fba8c3ffcbd5e6a3ea6774b4  /media/homemarc/app-release-3.13.apk
+279d12818dbb250124cf9e20130d132c6e41ffd25f99b733b3c46e4fc9e13bd8  /media/homemarc/app-release-3.13.aab
 ```
 
 ## 6. Current verification
@@ -456,6 +464,7 @@ Important new test files:
 - `app/src/test/java/com/mailchat/LucideIconsTest.kt`
 - `app/src/test/java/com/mailchat/SignatureStatusTest.kt`
 - `app/src/test/java/com/mailchat/ChatBubbleColorsTest.kt`
+- `app/src/test/java/com/mailchat/WidgetColorsTest.kt`
 - `app/src/test/java/com/mailchat/SmimeTrustServiceTest.kt`
 - `app/src/test/java/com/mailchat/HttpTransportTest.kt`
 
@@ -491,7 +500,7 @@ Important new test files:
 ## 9. Commit checklist
 
 - [x] `git diff --check` without errors
-- [x] Full unit-test suite: 55/55 passed
+- [x] Full unit-test suite: 56/56 passed
 - [x] `HttpTransportTest`: 6/6 passed, including HTTP header regression tests
 - [x] Verify button per stored OpenPGP key and renamed Settings section implemented
 - [x] `assembleDebug` successful
@@ -551,6 +560,9 @@ Important new test files:
 - `app/src/main/java/com/mailchat/ui/component/ChatTextStyle.kt`
 - `app/src/main/java/com/mailchat/ui/theme/ChatBubbleColors.kt`
 - `app/src/main/java/com/mailchat/ui/screen/ChatAppearanceSettings.kt`
+- `app/src/main/java/com/mailchat/ui/screen/WidgetColorSettings.kt`
+- `app/src/main/java/com/mailchat/widget/WidgetColors.kt`
+- `app/src/main/java/com/mailchat/widget/WidgetColorResources.kt`
 - `LICENSES/LUCIDE.txt`
 - `app/src/main/java/com/mailchat/ui/component/SecureConnectionDialog.kt`
 - `ai/src/main/java/com/mailchat/ai/AiLogger.kt`
@@ -572,6 +584,7 @@ Important new test files:
 - `/media/homemarc/lucircle-tests-3.13.xml`
 - `/media/homemarc/signature-status-tests-3.13.xml`
 - `/media/homemarc/chat-bubble-colors-tests-3.13.xml`
+- `/media/homemarc/widget-color-tests-3.13.xml`
 - `/media/homemarc/refactor-final-build-3.13.log`
 ## 8. Version 3.13 (24 December 2026)
 
@@ -584,11 +597,11 @@ Since the last GitHub commit `0ac8f43`, the following security-relevant changes 
 - **OpenPGP attachments:** Centralized for all recipients with collision protection for identical filenames. **“Sign only” remains explicitly unencrypted**, including attachments; signing errors or a missing key abort the send.
 - **Other changes:** Settings keyboard focus, load AI models, Hindi/Arabic, one-shot five-line “Zitat” quotes, HTML signature editor and alphabetically sorted AI languages.
 
-Verification: 55/55 unit tests, debug APK, release APK and signed AAB successful; Room DB remains version 37; app/Google Play 3.13/106. Device test on SM-S948B pending.
+Verification: 56/56 unit tests, debug APK, release APK and signed AAB successful; Room DB remains version 37; app/Google Play 3.13/106. Device test on SM-S948B pending.
 
-## 11. Test inventory (55 tests)
+## 11. Test inventory (56 tests)
 
-Current report: **55 tests, 0 failures, 0 errors, 0 skipped**.
+Current report: **56 tests, 0 failures, 0 errors, 0 skipped**.
 
 - `com.mailchat.AppLoggerTest` (2): `sensitive values are redacted without losing log lines`; `control characters are removed from a log line`
 - `com.mailchat.AssistantQueryTest` (7): `no intent for normal content question`; `default window is about 90 days`; `yesterday window is one day back`; `time window with explicit number`; `extract keywords removes stopwords and keeps content words`; `time window last week is about 7 days back`; `spam intent detected in german question`
@@ -598,6 +611,7 @@ Current report: **55 tests, 0 failures, 0 errors, 0 skipped**.
 - `com.mailchat.LucideIconsTest` (1): `allLucideVectorsAreValidAndConsistent`
 - `com.mailchat.SignatureStatusTest` (1): `signatureUpgradeIsFailClosed`
 - `com.mailchat.ChatBubbleColorsTest` (1): `defaultKeepsThemeAndPresetsProvideBothModes`
+- `com.mailchat.WidgetColorsTest` (1): `everyWidgetColorHasAllTransparencyResources`
 - `com.mailchat.HttpTransportTest` (6): `invalid content length is rejected`; `duplicate content length is rejected`; `local http transport reads content length response`; `public http is rejected before opening a connection`; `local http transport accepts repeated non framing headers`; `local http transport decodes chunked response`
 - `com.mailchat.NetworkSecurityTest` (4): `unsafe url components are rejected`; `local http requires the explicit switch`; `endpoint validation rejects insecure stored values`; `https is allowed and public http is never allowed`
 - `com.mailchat.OpenPgpCryptoTest` (1): `openpgp round trip generate encrypt decrypt`
