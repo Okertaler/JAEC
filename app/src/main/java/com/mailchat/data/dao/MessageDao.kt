@@ -149,4 +149,27 @@ interface MessageDao {
             "WHERE chatId = :oldChatId AND isIncoming = 1 AND LOWER(`from`) = LOWER(:from)"
     )
     suspend fun moveIncomingByFromToChat(oldChatId: Long, newChatId: Long, from: String): Int
+
+    data class UsageStatsRow(
+        val accountId: Long,
+        val incoming: Int,
+        val outgoing: Int,
+        val spam: Int,
+        val phishing: Int,
+        val unwantedAd: Int,
+        val newsletter: Int
+    )
+
+    /** Aggregated email and spam counts for the usage-statistics screen. */
+    @Query(
+        "SELECT accountId, " +
+            "SUM(CASE WHEN isIncoming = 1 THEN 1 ELSE 0 END) AS incoming, " +
+            "SUM(CASE WHEN isIncoming = 0 THEN 1 ELSE 0 END) AS outgoing, " +
+            "SUM(CASE WHEN isSpam = 1 THEN 1 ELSE 0 END) AS spam, " +
+            "SUM(CASE WHEN spamCategory = 'phishing' THEN 1 ELSE 0 END) AS phishing, " +
+            "SUM(CASE WHEN spamCategory = 'unwanted_ad' THEN 1 ELSE 0 END) AS unwantedAd, " +
+            "SUM(CASE WHEN spamCategory = 'newsletter' THEN 1 ELSE 0 END) AS newsletter " +
+            "FROM messages WHERE timestamp >= :since GROUP BY accountId"
+    )
+    suspend fun getUsageStats(since: Long): List<UsageStatsRow>
 }

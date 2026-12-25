@@ -441,6 +441,7 @@ fun SettingsScreen(
     var customTagsExpanded by remember { mutableStateOf(false) }
     var infoExpanded by remember { mutableStateOf(true) }
     var showCybersecurityDialog by remember { mutableStateOf(false) }
+    var showUsageStatsDialog by remember { mutableStateOf(false) }
     var widgetExpanded by remember { mutableStateOf(false) }
     var widgetOpenMode by remember { mutableStateOf(SettingsUtils.getWidgetOpenMode(context)) }
     var showWidgetModeDropdown by remember { mutableStateOf(false) }
@@ -3253,6 +3254,17 @@ fun SettingsScreen(
             )
             SectionDivider()
             ListItem(
+                headlineContent = { LucideTitle(icon = LucideIcons.Database, text = stringResource(R.string.usage_stats_title)) },
+                supportingContent = { Text(stringResource(R.string.usage_stats_desc)) },
+                trailingContent = {
+                    Icon(LucideIcons.ArrowRight, contentDescription = null)
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { showUsageStatsDialog = true }
+            )
+            SectionDivider()
+            ListItem(
                 headlineContent = { LucideTitle(icon = LucideIcons.ScrollText, text = stringResource(R.string.app_log)) },
                 supportingContent = { Text(stringResource(R.string.app_log_desc)) },
                 modifier = Modifier
@@ -3337,6 +3349,9 @@ fun SettingsScreen(
         }
     }
 
+    if (showUsageStatsDialog) {
+        UsageStatsDialog(onDismiss = { showUsageStatsDialog = false })
+    }
     if (showCybersecurityDialog) {
         CybersecurityDialog(onDismiss = { showCybersecurityDialog = false })
     }

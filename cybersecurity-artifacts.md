@@ -4,24 +4,24 @@ Diese Datei enthält dynamische Commit- und Prüfsummeninformationen. Sie wird n
 
 ## Deutsch
 
-**Git-Ausgangsstand:** HEAD `ef11294`
+**Git-Ausgangsstand:** HEAD `dc1a1ff`
 
 ### Aktuelle Artefakt-Prüfsummen
 
 ```text
-ffafbb27f0a1679da553d1f3250c26f5b93a87fae6cb35d400f39a79b9565d4d  /media/homemarc/app-debug-3.13.apk
-f4e25a8092e8b909b235fe6c2bcaff6aecfc1079ca8275807c4ca926b8871a4d  /media/homemarc/app-release-3.13.apk
-2a15ce0ac0872ee7855ab980e06fae495f42a0a29957924a4396e97f6ea1f573  /media/homemarc/app-release-3.13.aab
+20e3e47601a2404be0addf8e18ce1537cec9493764df8c4212b0d9134f4bad9e  /media/homemarc/app-debug-3.13.apk
+10aaed0cd8b862ffecbb3eebd1e3f039205f7513b15dd06d7c68eeebbf57b97d  /media/homemarc/app-release-3.13.apk
+a594efd0e5f923f0111bd960e02c9d17b7dbceda4503587712b9bf8efac85724  /media/homemarc/app-release-3.13.aab
 ```
 
 ## English
 
-**Git baseline:** HEAD `ef11294`
+**Git baseline:** HEAD `dc1a1ff`
 
 ### Current artifact checksums
 
 ```text
-ffafbb27f0a1679da553d1f3250c26f5b93a87fae6cb35d400f39a79b9565d4d  /media/homemarc/app-debug-3.13.apk
-f4e25a8092e8b909b235fe6c2bcaff6aecfc1079ca8275807c4ca926b8871a4d  /media/homemarc/app-release-3.13.apk
-2a15ce0ac0872ee7855ab980e06fae495f42a0a29957924a4396e97f6ea1f573  /media/homemarc/app-release-3.13.aab
+20e3e47601a2404be0addf8e18ce1537cec9493764df8c4212b0d9134f4bad9e  /media/homemarc/app-debug-3.13.apk
+10aaed0cd8b862ffecbb3eebd1e3f039205f7513b15dd06d7c68eeebbf57b97d  /media/homemarc/app-release-3.13.apk
+a594efd0e5f923f0111bd960e02c9d17b7dbceda4503587712b9bf8efac85724  /media/homemarc/app-release-3.13.aab
 ```

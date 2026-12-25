@@ -1921,4 +1921,18 @@
     <string name="chat_font_sans">Sans Serif</string>
     <string name="chat_font_serif">Serif</string>
     <string name="chat_font_monospace">Monospace</string>
+
+    <string name="usage_stats_title">Usage statistics</string>
+    <string name="usage_stats_desc">Account usage, storage and spam detection for the last 10 days</string>
+    <string name="usage_stats_period">Period: last 10 days</string>
+    <string name="usage_stats_accounts">Accounts: %1$d · active: %2$d</string>
+    <string name="usage_stats_storage">Database: %1$s · App files: %2$s</string>
+    <string name="usage_stats_account_usage">Received: %1$d · Sent: %2$d</string>
+    <string name="usage_stats_spam_rate">Spam rate: %1$d %%</string>
+    <string name="usage_stats_spam_details">Spam: %1$d · Phishing: %2$d · Ads: %3$d · Newsletters: %4$d</string>
+    <string name="usage_stats_last_sync">Last sync: %1$s</string>
+    <string name="usage_stats_never">never</string>
+    <string name="usage_stats_no_accounts">No accounts configured</string>
+    <string name="usage_stats_loading">Loading statistics …</string>
+    <string name="usage_stats_error">Could not load statistics</string>
 </resources>
