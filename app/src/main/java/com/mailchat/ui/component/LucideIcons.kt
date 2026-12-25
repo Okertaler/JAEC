@@ -676,6 +676,24 @@ object LucideIcons {
         "M 12,4 L 12,20",
     ))
 
+    val StickyNote: ImageVector = icon("StickyNote", listOf(
+        "M15.5 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z",
+        "M15 3v6h6",
+    ))
+
+    val Smartphone: ImageVector = icon("Smartphone", listOf(
+        "M 7,2 H 17 A 2,2 0 0 1 19,4 V 20 A 2,2 0 0 1 17,22 H 7 A 2,2 0 0 1 5,20 V 4 A 2,2 0 0 1 7,2 Z",
+        "M12 18h.01",
+    ))
+
+    val Coffee: ImageVector = icon("Coffee", listOf(
+        "M17 8h1a4 4 0 1 1 0 8h-1",
+        "M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z",
+        "M 6,2 L 6,4",
+        "M 10,2 L 10,4",
+        "M 14,2 L 14,4",
+    ))
+
     private fun icon(name: String, paths: List<String>): ImageVector =
         ImageVector.Builder(
             name = "Lucide.$name",

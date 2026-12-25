@@ -203,6 +203,8 @@
     <string name="select_messages_action">Nachrichten auswählen</string>
     <string name="app_log">Log</string>
     <string name="app_log_desc">App-Log anzeigen</string>
+    <string name="cybersecurity_title">Cybersicherheit</string>
+    <string name="cybersecurity_desc">Verschlüsselung, sichere Speicherung und Schutz deiner E-Mails und Daten.</string>
     <string name="attach_log">Log anhängen</string>
     <string name="spam_phishing">Phishing</string>
     <string name="spam_unwanted">Ungewollt</string>
@@ -1733,6 +1735,8 @@
     <string name="secure_select_contact">Aus Kontakten auswählen:</string>
     <string name="secure_key_gen_hint">Ein neues RSA-4096-Schlüsselpaar wird generiert. Teile deinen Fingerprint mit Kontakten über einen vertrauenswürdigen Kanal (Telefon, persönlich), um Man-in-the-Middle-Angriffe zu verhindern.</string>
     <string name="secure_verify">Verifizieren</string>
+    <string name="secure_peer_verified_short">Verifiziert</string>
+    <string name="secure_existing_key_hint">Der gespeicherte öffentliche Schlüssel wird verwendet; kein erneuter Import nötig. Bestätige den Fingerabdruck, um die Adresse zu verifizieren.</string>
     <string name="secure_verify_fingerprint">Fingerabdruck verifizieren</string>
     <string name="secure_contact_fingerprint_input">Kontakt-Fingerabdruck (vollständig)</string>
     <string name="secure_fingerprint_mismatch">Fingerprint stimmt nicht mit dem vom Kontakt geteilten überein</string>
@@ -1757,8 +1761,8 @@
     <string name="help_secure_scan">Scanne den QR-Code des Kontakts, um seinen Public-Key zu importieren.</string>
     <string name="help_secure_nfc">Halte dein Telefon an das des Kontakts, um Schlüssel per NFC auszutauschen.</string>
     <string name="help_secure_email">Sende deinen Public-Key per E-Mail an den Kontakt, oder füge seinen Schlüssel hier ein.</string>
-    <string name="sig_verified">Signiert &amp; verifiziert</string>
-    <string name="sig_unverified">Signatur gültig, Schlüssel nicht verifiziert</string>
+    <string name="sig_verified">Signatur</string>
+    <string name="sig_unverified">Verify</string>
     <string name="sig_invalid">Signatur ungültig</string>
     <string name="sig_not_signed">Nicht signiert</string>
     <string name="sig_no_key">Kein Absender-Key</string>

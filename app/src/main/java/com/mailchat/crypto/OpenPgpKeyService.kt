@@ -90,9 +90,9 @@ object OpenPgpKeyService {
     private const val KEY_PEERS = "openpgp_peers"
     /** Email -> fingerprint of the key explicitly confirmed by the user. */
     private const val KEY_VERIFIED_PEERS = "openpgp_verified_peers"
-    /** Incremented whenever verified-peer state changes, so Compose can recompute badges. */
-    @Volatile private var verifiedPeersVersionCounter = 0
-    val verifiedPeersVersion: Int get() = verifiedPeersVersionCounter
+    /** Observable version incremented whenever verified-peer state changes. */
+    private val verifiedPeersVersionState = androidx.compose.runtime.mutableIntStateOf(0)
+    val verifiedPeersVersion: Int get() = verifiedPeersVersionState.intValue
     private const val KEY_AUTO_LOOKUP = "openpgp_auto_lookup"
     private const val KEY_AUTO_WRITEBACK = "openpgp_auto_writeback"
     private const val KEY_AUTO_WRITEBACK_INBOX = "openpgp_auto_writeback_inbox"
@@ -1742,7 +1742,7 @@ object OpenPgpKeyService {
 
     private fun saveVerifiedPeersJson(context: Context, json: JSONObject) {
         prefs(context).edit().putString(KEY_VERIFIED_PEERS, json.toString()).apply()
-        verifiedPeersVersionCounter++
+        verifiedPeersVersionState.intValue++
     }
 
     private fun clearVerifiedPeer(context: Context, email: String) {

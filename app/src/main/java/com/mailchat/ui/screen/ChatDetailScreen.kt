@@ -161,6 +161,7 @@ import com.mailchat.util.cleanInvisible
 import com.mailchat.util.sanitizeFileName
 import java.io.File
 import com.mailchat.ui.component.LucideIcons
+import com.mailchat.ui.component.resolveSignatureStatus
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1046,7 +1047,7 @@ fun ChatDetailScreen(
                                         text = { Text(stringResource(R.string.sticky_note)) },
                                         leadingIcon = {
                                             Icon(
-                                                LucideIcons.FileText,
+                                                LucideIcons.StickyNote,
                                                 null,
                                                 tint = if (selectedMsgs.isEmpty()) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
@@ -1126,17 +1127,22 @@ fun ChatDetailScreen(
                             )
                         }
                         // Create a sticky note (Notizzettel) for this chat – back in the header row.
-                        IconButton(onClick = {
-                            stickyNoteText = ""
-                            stickyNoteColor = com.mailchat.util.StickyNoteColors.YELLOW
-                            editingStickyNote = null
-                            stickyNoteTargetMessages = emptyList()
-                            showStickyNoteDialog = true
-                        }) {
+                        IconButton(
+                            onClick = {
+                                stickyNoteText = ""
+                                stickyNoteColor = com.mailchat.util.StickyNoteColors.YELLOW
+                                editingStickyNote = null
+                                stickyNoteTargetMessages = emptyList()
+                                showStickyNoteDialog = true
+                            },
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xFFFFC107))
+                        ) {
                             Icon(
-                                LucideIcons.FileText,
+                                LucideIcons.StickyNote,
                                 contentDescription = stringResource(R.string.sticky_note),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                tint = Color(0xFF5D4037)
                             )
                         }
                         // The three-dot menu is dissolved: it only reappears (with the single
@@ -1485,7 +1491,7 @@ fun ChatDetailScreen(
                                                     verticalAlignment = Alignment.CenterVertically
                                                 ) {
                                                     Icon(
-                                                        LucideIcons.FileText,
+                                                        LucideIcons.StickyNote,
                                                         contentDescription = null,
                                                         tint = MaterialTheme.colorScheme.primary,
                                                         modifier = Modifier.size(16.dp)
@@ -2601,14 +2607,7 @@ fun ChatDetailScreen(
             tags.add("${stringResource(R.string.rate_email)}: ${msg.rating}")
         }
         if (msg.isEncrypted) tags.add(stringResource(R.string.secure_encrypted))
-        val effectiveSignatureStatus = if (msg.isIncoming && verifiedContactKeyCreated != null &&
-            msg.signatureStatus == "UNVERIFIED" &&
-            msg.timestamp >= verifiedContactKeyCreated
-        ) {
-            "TRUSTED"
-        } else {
-            msg.signatureStatus
-        }
+        val effectiveSignatureStatus = resolveSignatureStatus(msg, verifiedContactKeyCreated)
         if (effectiveSignatureStatus.isNotBlank()) {
             tags.add(
                 when (effectiveSignatureStatus) {
@@ -3685,10 +3684,14 @@ fun ChatDetailScreen(
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        LucideIcons.FileText,
+                        LucideIcons.StickyNote,
                         contentDescription = null,
-                        tint = noteColor.accent,
-                        modifier = Modifier.size(20.dp)
+                        tint = noteColor.textLight,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(noteColor.accent)
+                            .padding(4.dp)
+                            .size(20.dp)
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
@@ -5390,7 +5393,7 @@ private fun FullComposeOverlay(
                             Box {
                                 IconButton(onClick = { showTemplateMenu = true }) {
                                     Icon(
-                                        LucideIcons.FileText,
+                                        LucideIcons.StickyNote,
                                         contentDescription = stringResource(R.string.templates),
                                         tint = MaterialTheme.colorScheme.primary
                                     )

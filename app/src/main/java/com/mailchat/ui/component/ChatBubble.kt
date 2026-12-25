@@ -230,7 +230,7 @@ fun ChatBubble(
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
-                                    imageVector = LucideIcons.FileText,
+                                    imageVector = LucideIcons.StickyNote,
                                     contentDescription = null,
                                     modifier = Modifier.size(10.dp),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -265,14 +265,7 @@ fun ChatBubble(
                     // Only set for incoming mail, so this naturally limits the badge to those.
                     // Only OpenPGP's UNVERIFIED status may be upgraded after explicit contact
                     // verification. S/MIME VERIFIED requires the full trust/revocation checks.
-                    val sigStatus = if (message.isIncoming && verifiedContactKeyCreated != null &&
-                        message.signatureStatus == "UNVERIFIED" &&
-                        message.timestamp >= verifiedContactKeyCreated
-                    ) {
-                        "TRUSTED"
-                    } else {
-                        message.signatureStatus
-                    }
+                    val sigStatus = resolveSignatureStatus(message, verifiedContactKeyCreated)
                     if (sigStatus.isNotBlank()) {
                         val sigColor = when (sigStatus) {
                             "TRUSTED" -> Color(0xFF4CAF50)
@@ -282,6 +275,7 @@ fun ChatBubble(
                         val sigIcon = when (sigStatus) {
                             "TRUSTED" -> LucideIcons.CircleCheck
                             "INVALID" -> LucideIcons.X
+                            "VERIFIED", "UNVERIFIED" -> LucideIcons.ShieldAlert
                             else -> LucideIcons.AlertTriangle
                         }
                         val sigLabel = when (sigStatus) {

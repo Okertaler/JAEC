@@ -203,6 +203,8 @@
     <string name="select_messages_action">Select messages</string>
     <string name="app_log">Log</string>
     <string name="app_log_desc">View app log</string>
+    <string name="cybersecurity_title">Cybersecurity</string>
+    <string name="cybersecurity_desc">Encryption, secure storage and protection for your emails and data.</string>
     <string name="attach_log">Attach Log</string>
     <string name="spam_phishing">Phishing</string>
     <string name="spam_unwanted">Ungewollt</string>
@@ -1733,6 +1735,8 @@
     <string name="secure_select_contact">Select from contacts:</string>
     <string name="secure_key_gen_hint">A new RSA-4096 key pair will be generated. Share your fingerprint with contacts via a trusted channel (phone, in-person) to prevent man-in-the-middle attacks.</string>
     <string name="secure_verify">Verify</string>
+    <string name="secure_peer_verified_short">Verified</string>
+    <string name="secure_existing_key_hint">The stored public key is used; no re-import is needed. Confirm its fingerprint to verify the address.</string>
     <string name="secure_verify_fingerprint">Verify fingerprint</string>
     <string name="secure_contact_fingerprint_input">Contact fingerprint (full)</string>
     <string name="secure_fingerprint_mismatch">Fingerprint does not match the one shared by the contact</string>
@@ -1757,8 +1761,8 @@
     <string name="help_secure_scan">Scan the contact\'s QR code to import their public key.</string>
     <string name="help_secure_nfc">Tap your phone against the contact\'s phone to exchange keys via NFC.</string>
     <string name="help_secure_email">Send your public key to the contact via email, or paste their key here.</string>
-    <string name="sig_verified">Signed &amp; verified</string>
-    <string name="sig_unverified">Signature valid, key not verified</string>
+    <string name="sig_verified">Signature</string>
+    <string name="sig_unverified">Verify</string>
     <string name="sig_invalid">Invalid signature</string>
     <string name="sig_not_signed">Not signed</string>
     <string name="sig_no_key">No sender key</string>

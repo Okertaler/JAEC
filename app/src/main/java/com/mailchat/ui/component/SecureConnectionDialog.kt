@@ -76,7 +76,11 @@ fun SecureConnectionDialog(
     onSendKeyByEmail: (recipient: String, keyData: String) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
-    var selectedTab by remember { mutableStateOf(0) }
+    val verificationOnly = remember(context, initialTargetEmail) {
+        initialTargetEmail.isNotBlank() &&
+            OpenPgpKeyService.getPeer(context, initialTargetEmail) != null
+    }
+    var selectedTab by remember { mutableStateOf(if (verificationOnly) 4 else 0) }
     var showContactPicker by remember { mutableStateOf(false) }
     var selectedOwnEmail by remember { mutableStateOf(ownEmails.firstOrNull() ?: "") }
     var pinInput by remember { mutableStateOf("") }
@@ -287,6 +291,7 @@ fun SecureConnectionDialog(
                         }
                     }
 
+                    if (!verificationOnly) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -597,6 +602,16 @@ fun SecureConnectionDialog(
                         }
                     }
 
+                    }
+
+                    if (verificationOnly) {
+                        Text(
+                            stringResource(R.string.secure_existing_key_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.size(8.dp))
+                    }
                     val peerFingerprint = OpenPgpKeyService.getPeer(context, targetEmail)?.fingerprint ?: ""
                     if (peerFingerprint.isNotBlank()) {
                         Column(

@@ -1140,7 +1140,8 @@ fun SettingsScreen(
             SectionDivider()
 
             CollapsibleSectionHeader(
-                title = "📄 " + stringResource(R.string.templates),
+                title = stringResource(R.string.templates),
+                vectorIcon = LucideIcons.StickyNote,
                 tileColor = SectionTileColor.YELLOW,
                 expanded = templatesExpanded,
                 onToggle = { templatesExpanded = !templatesExpanded },
@@ -1743,7 +1744,8 @@ fun SettingsScreen(
             SectionDivider()
 
             CollapsibleSectionHeader(
-                title = "🔒 " + stringResource(R.string.secure_settings_title),
+                title = stringResource(R.string.secure_settings_title),
+                vectorIcon = LucideIcons.Lock,
                 tileColor = SectionTileColor.RED,
                 expanded = secureSettingsExpanded,
                 onToggle = { secureSettingsExpanded = !secureSettingsExpanded },
@@ -2213,7 +2215,7 @@ fun SettingsScreen(
             var writeBackInboxEnabled by remember { mutableStateOf(com.mailchat.crypto.OpenPgpKeyService.isAutoWriteBackInboxEnabled(context)) }
             var showWriteBackDialog by remember { mutableStateOf(false) }
             ListItem(
-                headlineContent = { Text("🔓 " + stringResource(R.string.secure_writeback_combined_title)) },
+                headlineContent = { LucideTitle(icon = LucideIcons.LockOpen, text = stringResource(R.string.secure_writeback_combined_title)) },
                 supportingContent = { Text(stringResource(R.string.secure_writeback_combined_hint)) },
                 trailingContent = {
                     Text(">", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -2272,6 +2274,7 @@ fun SettingsScreen(
             )
 
             var showPeersDialog by remember { mutableStateOf(false) }
+            val verifiedPeersVersion = com.mailchat.crypto.OpenPgpKeyService.verifiedPeersVersion
             val peersCount = com.mailchat.crypto.OpenPgpKeyService.getPeers(context).size
             ListItem(
                 headlineContent = { LucideTitle(icon = LucideIcons.Users, text = stringResource(R.string.secure_peers_title)) },
@@ -2289,7 +2292,9 @@ fun SettingsScreen(
 
             if (showPeersDialog) {
                 var peersVersion by remember { mutableIntStateOf(0) }
-                val peers = remember(peersVersion) { com.mailchat.crypto.OpenPgpKeyService.getPeers(context) }
+                val peers = remember(peersVersion, verifiedPeersVersion) {
+                    com.mailchat.crypto.OpenPgpKeyService.getPeers(context)
+                }
                 var showPeersHelp by remember { mutableStateOf(false) }
                 AlertDialog(
                     onDismissRequest = { showPeersDialog = false },
@@ -2353,6 +2358,9 @@ fun SettingsScreen(
                                 modifier = Modifier.verticalScroll(rememberScrollState())
                             ) {
                                 peers.forEach { peer ->
+                                    val isVerified = remember(peer.email, verifiedPeersVersion) {
+                                        com.mailchat.crypto.OpenPgpKeyService.isPeerVerified(context, peer.email)
+                                    }
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -2362,6 +2370,19 @@ fun SettingsScreen(
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(peer.email, style = MaterialTheme.typography.bodyMedium)
                                             Row(verticalAlignment = Alignment.CenterVertically) {
+                                                if (isVerified) {
+                                                    LucideIcon(
+                                                        icon = LucideIcons.CircleCheck,
+                                                        modifier = Modifier.size(14.dp)
+                                                    )
+                                                    Spacer(modifier = Modifier.width(4.dp))
+                                                    Text(
+                                                        text = stringResource(R.string.secure_peer_verified_short),
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurface
+                                                    )
+                                                    Spacer(modifier = Modifier.width(8.dp))
+                                                }
                                                 Text(
                                                     peer.fingerprint.take(4),
                                                     style = MaterialTheme.typography.bodySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
@@ -2453,7 +2474,7 @@ fun SettingsScreen(
             if (securityExpanded) {
 
             ListItem(
-                headlineContent = { Text("📷 " + stringResource(R.string.security_block_screenshots)) },
+                headlineContent = { LucideTitle(icon = LucideIcons.Camera, text = stringResource(R.string.security_block_screenshots)) },
                 supportingContent = { Text(stringResource(R.string.security_block_screenshots_hint)) },
                 trailingContent = {
                     Switch(
@@ -2484,7 +2505,7 @@ fun SettingsScreen(
                 }
             )
             ListItem(
-                headlineContent = { Text("🔒 " + stringResource(R.string.security_lock_app)) },
+                headlineContent = { LucideTitle(icon = LucideIcons.Lock, text = stringResource(R.string.security_lock_app)) },
                 supportingContent = { Text(stringResource(R.string.security_lock_app_hint)) },
                 trailingContent = {
                     Switch(
@@ -2497,7 +2518,7 @@ fun SettingsScreen(
                 }
             )
             ListItem(
-                headlineContent = { Text("🙈 " + stringResource(R.string.security_mask_notifications)) },
+                headlineContent = { LucideTitle(icon = LucideIcons.EyeOff, text = stringResource(R.string.security_mask_notifications)) },
                 supportingContent = { Text(stringResource(R.string.security_mask_notifications_hint)) },
                 trailingContent = {
                     Switch(
@@ -2773,7 +2794,8 @@ fun SettingsScreen(
             SectionDivider()
 
             CollapsibleSectionHeader(
-                title = "📱 " + stringResource(R.string.widget_title),
+                title = stringResource(R.string.widget_title),
+                vectorIcon = LucideIcons.Smartphone,
                 tileColor = SectionTileColor.BLUE,
                 expanded = widgetExpanded,
                 onToggle = { widgetExpanded = !widgetExpanded },
@@ -3138,7 +3160,7 @@ fun SettingsScreen(
             val currentTransLangLabel = transLangOptions.firstOrNull { it.first == selectedTranslationLang }?.second
                 ?: stringResource(R.string.language_english)
             ListItem(
-                headlineContent = { Text("🌍 " + stringResource(R.string.ai_translation_language)) },
+                headlineContent = { LucideTitle(icon = LucideIcons.Languages, text = stringResource(R.string.ai_translation_language)) },
                 supportingContent = { Text(stringResource(R.string.ai_translation_language_desc)) },
                 trailingContent = {
                     androidx.compose.material3.DropdownMenu(
@@ -3216,6 +3238,12 @@ fun SettingsScreen(
             if (infoExpanded) {
 
             ListItem(
+                headlineContent = { LucideTitle(icon = LucideIcons.Shield, text = stringResource(R.string.cybersecurity_title)) },
+                supportingContent = { Text(stringResource(R.string.cybersecurity_desc)) },
+                modifier = Modifier.fillMaxWidth()
+            )
+            SectionDivider()
+            ListItem(
                 headlineContent = { LucideTitle(icon = LucideIcons.ScrollText, text = stringResource(R.string.app_log)) },
                 supportingContent = { Text(stringResource(R.string.app_log_desc)) },
                 modifier = Modifier
@@ -3224,7 +3252,7 @@ fun SettingsScreen(
             )
             SectionDivider()
             ListItem(
-                headlineContent = { Text("☕ " + stringResource(R.string.buy_me_coffee)) },
+                headlineContent = { LucideTitle(icon = LucideIcons.Coffee, text = stringResource(R.string.buy_me_coffee)) },
                 supportingContent = { Text("PayPal · florescu@web.de") },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -3253,14 +3281,14 @@ fun SettingsScreen(
             )
             SectionDivider()
             ListItem(
-                headlineContent = { Text("❓ " + stringResource(R.string.help)) },
+                headlineContent = { LucideTitle(icon = LucideIcons.HelpCircle, text = stringResource(R.string.help)) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onHelp)
             )
             SectionDivider()
             ListItem(
-                headlineContent = { Text("🔒 " + stringResource(R.string.legal_privacy)) },
+                headlineContent = { LucideTitle(icon = LucideIcons.Lock, text = stringResource(R.string.legal_privacy)) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { onLegal("privacy") }
@@ -3288,7 +3316,7 @@ fun SettingsScreen(
             )
             SectionDivider()
             ListItem(
-                headlineContent = { Text("📱 " + stringResource(R.string.app_name)) },
+                headlineContent = { LucideTitle(icon = LucideIcons.Smartphone, text = stringResource(R.string.app_name)) },
                 supportingContent = {
                     Text("${BuildConfig.VERSION_NAME} · ${stringResource(R.string.app_description)}")
                 },
