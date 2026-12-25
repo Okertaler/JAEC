@@ -1894,4 +1894,30 @@
     <string name="smime_expired">abgelaufen oder ungültig</string>
     <string name="smime_help_title">S/MIME-Business-Verschlüsselung</string>
     <string name="smime_help_text">Importiere einen PKCS#12-Privatschlüssel für jedes sendende Konto und X.509-Zertifikate für Empfänger. S/MIME signiert und verschlüsselt Text und Anhänge gemeinsam. Der Betreff bleibt lesbar. Private Schlüssel liegen nur im verschlüsselten App-Speicher; das PKCS#12-Passwort wird nicht gespeichert.</string>
+
+    <string name="chat_appearance_group">Chat-Darstellung</string>
+    <string name="chat_list_sort_title">Sortierung Übersicht</string>
+    <string name="chat_messages_sort_title">Sortierung Chats</string>
+    <string name="sort_ascending">Aufsteigend</string>
+    <string name="sort_descending">Absteigend</string>
+    <string name="chat_incoming_color_title">Incoming-Blasenfarbe</string>
+    <string name="chat_outgoing_color_title">Outgoing-Blasenfarbe</string>
+    <string name="chat_font_title">Schriftart Chats</string>
+    <string name="chat_background_title">Hintergrundfoto Chats</string>
+    <string name="chat_background_pick">Foto wählen</string>
+    <string name="chat_background_selected">Foto ausgewählt</string>
+    <string name="chat_background_remove">Foto entfernen</string>
+    <string name="chat_background_saved">Hintergrundfoto gespeichert</string>
+    <string name="chat_background_failed">Hintergrundfoto konnte nicht gespeichert werden</string>
+    <string name="chat_color_default">Standard</string>
+    <string name="chat_color_white">Weiß</string>
+    <string name="chat_color_green">Grün</string>
+    <string name="chat_color_blue">Blau</string>
+    <string name="chat_color_grey">Grau</string>
+    <string name="chat_color_yellow">Gelb</string>
+    <string name="chat_color_pink">Pink</string>
+    <string name="chat_font_default">System</string>
+    <string name="chat_font_sans">Sans Serif</string>
+    <string name="chat_font_serif">Serif</string>
+    <string name="chat_font_monospace">Monospace</string>
 </resources>

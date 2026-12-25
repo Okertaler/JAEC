@@ -46,6 +46,7 @@ import coil.compose.AsyncImage
 import com.mailchat.R
 import com.mailchat.data.model.Attachment
 import com.mailchat.data.model.Message
+import com.mailchat.ui.theme.ChatBubbleColors
 import com.mailchat.ui.theme.WhatsAppBubbleIn
 import com.mailchat.ui.theme.WhatsAppBubbleOut
 import com.mailchat.ui.theme.WhatsAppDarkBubbleIn
@@ -54,6 +55,7 @@ import com.mailchat.ui.theme.WhatsAppDarkTextSecondary
 import com.mailchat.ui.theme.WhatsAppTextSecondary
 import com.mailchat.util.AttachmentUtils
 import com.mailchat.util.DateUtils
+import com.mailchat.util.SettingsUtils
 import com.mailchat.util.normalizeWhitespace
 import com.mailchat.util.stripHtml
 
@@ -122,12 +124,38 @@ fun ChatBubble(
     // Sticky notes (Notizzettel) use the selected color (yellow default, pink, orange, purple) —
     // they are local notes, never sent.
     val noteColor = com.mailchat.util.StickyNoteColors.byKey(message.stickyNoteColor)
+    SettingsUtils.chatAppearanceVersion.value
+    val incomingBubbleColorKey = SettingsUtils.getChatIncomingBubbleColor(context)
+    val outgoingBubbleColorKey = SettingsUtils.getChatOutgoingBubbleColor(context)
+    val activeBubbleColorKey = if (isOutgoing) outgoingBubbleColorKey else incomingBubbleColorKey
+    val activeBubblePreset = ChatBubbleColors.preset(activeBubbleColorKey)
     val bubbleColor = if (message.isStickyNote) {
         if (darkTheme) noteColor.bubbleDark else noteColor.bubbleLight
     } else if (isOutgoing) {
-        if (darkTheme) WhatsAppDarkBubbleOut else WhatsAppBubbleOut
+        ChatBubbleColors.background(outgoingBubbleColorKey, darkTheme)
+            ?: if (darkTheme) WhatsAppDarkBubbleOut else WhatsAppBubbleOut
     } else {
-        if (darkTheme) WhatsAppDarkBubbleIn else WhatsAppBubbleIn
+        ChatBubbleColors.background(incomingBubbleColorKey, darkTheme)
+            ?: if (darkTheme) WhatsAppDarkBubbleIn else WhatsAppBubbleIn
+    }
+    val bubbleTextColor = if (message.isStickyNote) {
+        if (darkTheme) noteColor.textDark else noteColor.textLight
+    } else {
+        ChatBubbleColors.text(activeBubbleColorKey, darkTheme, MaterialTheme.colorScheme.onSurface)
+    }
+    val bubbleSecondaryTextColor = if (message.isStickyNote) {
+        if (darkTheme) noteColor.textDark else noteColor.textLight
+    } else {
+        ChatBubbleColors.secondaryText(
+            activeBubbleColorKey,
+            darkTheme,
+            if (darkTheme) WhatsAppDarkTextSecondary else WhatsAppTextSecondary
+        )
+    }
+    val bubbleSubjectColor = if (activeBubblePreset != null) {
+        bubbleTextColor
+    } else {
+        MaterialTheme.colorScheme.primary
     }
     val shape = if (isOutgoing) {
         RoundedCornerShape(12.dp, 12.dp, 4.dp, 12.dp)
@@ -202,7 +230,7 @@ fun ChatBubble(
                         }
                         Text(
                             text = senderName,
-                            style = MaterialTheme.typography.labelSmall,
+                            style = chatTextStyle(MaterialTheme.typography.labelSmall),
                             color = MaterialTheme.colorScheme.primary
                         )
                     }
@@ -238,7 +266,7 @@ fun ChatBubble(
                                 Spacer(modifier = Modifier.width(3.dp))
                                 Text(
                                     text = stringResource(com.mailchat.R.string.sticky_note_not_sent),
-                                    style = MaterialTheme.typography.labelSmall,
+                                    style = chatTextStyle(MaterialTheme.typography.labelSmall),
                                     color = Color(0xFF5D4037)
                                 )
                             }
@@ -303,7 +331,7 @@ fun ChatBubble(
                                 Spacer(modifier = Modifier.width(3.dp))
                                 Text(
                                     text = sigLabel,
-                                    style = MaterialTheme.typography.labelSmall,
+                                    style = chatTextStyle(MaterialTheme.typography.labelSmall),
                                     color = Color.White
                                 )
                             }
@@ -328,7 +356,7 @@ fun ChatBubble(
                                 Spacer(modifier = Modifier.width(3.dp))
                                 Text(
                                     text = stringResource(R.string.auth_verified),
-                                    style = MaterialTheme.typography.labelSmall,
+                                    style = chatTextStyle(MaterialTheme.typography.labelSmall),
                                     color = Color.White
                                 )
                             }
@@ -364,7 +392,7 @@ fun ChatBubble(
                         ) {
                             Text(
                                 text = spamLabel,
-                                style = MaterialTheme.typography.labelSmall,
+                                style = chatTextStyle(MaterialTheme.typography.labelSmall),
                                 color = Color.White
                             )
                         }
@@ -381,7 +409,7 @@ fun ChatBubble(
                         ) {
                             Text(
                                 text = "AI",
-                                style = MaterialTheme.typography.labelSmall,
+                                style = chatTextStyle(MaterialTheme.typography.labelSmall),
                                 color = Color.White
                             )
                         }
@@ -397,7 +425,7 @@ fun ChatBubble(
                         ) {
                             Text(
                                 text = firstTag,
-                                style = MaterialTheme.typography.labelSmall,
+                                style = chatTextStyle(MaterialTheme.typography.labelSmall),
                                 color = Color.White
                             )
                         }
@@ -478,8 +506,8 @@ fun ChatBubble(
                 ) {
                     Text(
                         text = message.subject,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
+                        style = chatTextStyle(MaterialTheme.typography.labelSmall),
+                        color = bubbleSubjectColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -502,12 +530,8 @@ fun ChatBubble(
                     } else {
                         Text(
                             text = displayBody,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = if (message.isStickyNote) {
-                                if (darkTheme) noteColor.textDark else noteColor.textLight
-                            } else {
-                                MaterialTheme.colorScheme.onSurface
-                            },
+                            style = chatTextStyle(MaterialTheme.typography.bodyMedium),
+                            color = bubbleTextColor,
                             // AI summaries must be shown in full (they are short, ~5 lines);
                             // regular message bodies stay truncated to 6 lines.
                             maxLines = if (hasAiSummary) Int.MAX_VALUE else 6,
@@ -584,8 +608,8 @@ fun ChatBubble(
                         }
                         Text(
                             text = DateUtils.formatChatBubble(context, message.timestamp),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (darkTheme) WhatsAppDarkTextSecondary else WhatsAppTextSecondary
+                            style = chatTextStyle(MaterialTheme.typography.labelSmall),
+                            color = bubbleSecondaryTextColor
                         )
                     }
 
@@ -613,8 +637,8 @@ fun ChatBubble(
                             Spacer(modifier = Modifier.width(3.dp))
                             Text(
                                 text = stringResource(com.mailchat.R.string.queued_sending),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (darkTheme) WhatsAppDarkTextSecondary else WhatsAppTextSecondary
+                                style = chatTextStyle(MaterialTheme.typography.labelSmall),
+                                color = bubbleSecondaryTextColor
                             )
                         }
                     }
@@ -646,14 +670,14 @@ fun ChatBubble(
                             validRatings.isNotEmpty() -> validRatings.forEach { r ->
                                 Text(
                                     text = r.rating,
-                                    style = MaterialTheme.typography.titleMedium
+                                    style = chatTextStyle(MaterialTheme.typography.titleMedium)
                                 )
                             }
                             legacyRating != null -> Text(
                                 // Fallback for messages without per-rater rows (e.g. sticky notes,
                                 // which are rated locally only).
                                 text = legacyRating,
-                                style = MaterialTheme.typography.titleMedium
+                                style = chatTextStyle(MaterialTheme.typography.titleMedium)
                             )
                             else -> Icon(
                                 painter = androidx.compose.ui.res.painterResource(R.drawable.ic_rate_smiley),
@@ -709,7 +733,7 @@ private fun SendCountdown(scheduledTime: Long, onStop: () -> Unit) {
         Spacer(modifier = Modifier.width(4.dp))
         Text(
             text = stringResource(com.mailchat.R.string.send_countdown, label),
-            style = MaterialTheme.typography.labelSmall,
+            style = chatTextStyle(MaterialTheme.typography.labelSmall),
             color = Color(0xFF1565C0)
         )
         Spacer(modifier = Modifier.width(8.dp))

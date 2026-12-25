@@ -407,6 +407,15 @@ fun ChatDetailScreen(
         }
     }
 
+    val chatMessagesSortAscending = SettingsUtils.isChatMessagesSortAscending(context)
+    val chatAppearanceVersion = SettingsUtils.chatAppearanceVersion.value
+    val orderedMessages = remember(uiState.messages, chatMessagesSortAscending, chatAppearanceVersion) {
+        if (chatMessagesSortAscending) uiState.messages.sortedBy { it.timestamp }
+        else uiState.messages.sortedByDescending { it.timestamp }
+    }
+
+    val chatBackgroundImageUri = SettingsUtils.getChatBackgroundImageUri(context)
+
     // Scroll behaviour: on the initial open, jump directly to the newest unsent message —
     // either one queued in the offline outbox ("sending…") or a scheduled delayed send
     // (countdown) — so tapping the chat in the overview lands straight on it. Otherwise it
@@ -414,17 +423,24 @@ fun ChatDetailScreen(
     // smoothly to the bottom. The outbox ids and pending sends load from separate flows and
     // may arrive a moment after the message list; when that happens the initial jump falls
     // back to the newest message, which is the unsent one anyway.
-    LaunchedEffect(uiState.messages.size, uiState.queuedMessageIds, uiState.pendingSends) {
-        val currentCount = uiState.messages.size
+    LaunchedEffect(
+        orderedMessages.size,
+        uiState.queuedMessageIds,
+        uiState.pendingSends,
+        chatMessagesSortAscending,
+        chatAppearanceVersion
+    ) {
+        val currentCount = orderedMessages.size
         if (currentCount > 0 && currentCount > previousMessageCount) {
             if (previousMessageCount == 0) {
-                val unsentIndex = uiState.messages.indexOfLast {
+                val unsentIndex = orderedMessages.indexOfLast {
                     it.id in uiState.queuedMessageIds || it.id in uiState.pendingSends
                 }
-                val target = if (unsentIndex >= 0) unsentIndex else currentCount - 1
+                val target = if (unsentIndex >= 0) unsentIndex
+                else if (chatMessagesSortAscending) currentCount - 1 else 0
                 lazyListState.scrollToItem(target)
             } else {
-                lazyListState.animateScrollToItem(currentCount - 1)
+                lazyListState.animateScrollToItem(if (chatMessagesSortAscending) currentCount - 1 else 0)
             }
         }
         previousMessageCount = currentCount
@@ -460,10 +476,10 @@ fun ChatDetailScreen(
 
 
 
-    val filteredMessages = remember(uiState.messages, searchQuery) {
+    val filteredMessages = remember(orderedMessages, searchQuery) {
         // Poll answers and result emails are suppressed in the chat: the poll shows its own
         // result, so there is only ONE entry per poll.
-        var visible = uiState.messages.filter { msg ->
+        var visible = orderedMessages.filter { msg ->
             !msg.isPollAnswer &&
                 PollFormat.parseResultMarker(msg.bodyFull.ifBlank { msg.body }) == null &&
                 AppointmentFormat.parseApptResultMarker(msg.bodyFull.ifBlank { msg.body }) == null
@@ -1875,6 +1891,16 @@ fun ChatDetailScreen(
                     .fillMaxSize()
                     .background(MaterialTheme.colorScheme.surfaceVariant)
             ) {
+                if (chatBackgroundImageUri.isNotBlank()) {
+                    AsyncImage(
+                        model = chatBackgroundImageUri,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .alpha(0.35f)
+                    )
+                }
                 val bgTint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
                 Image(
                     painter = painterResource(R.drawable.ic_launcher_foreground),

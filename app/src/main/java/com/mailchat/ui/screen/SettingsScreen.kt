@@ -3076,6 +3076,8 @@ fun SettingsScreen(
                 }
             }
 
+            ChatAppearanceSettings()
+
             ListItem(
                 headlineContent = { LucideTitle(icon = LucideIcons.User, text = stringResource(R.string.manage_contacts)) },
                 supportingContent = { Text(stringResource(R.string.manage_contacts_desc)) },

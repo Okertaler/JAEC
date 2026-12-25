@@ -176,7 +176,7 @@ fun ChatListItem(
                 ) {
                     Text(
                         text = firstTag,
-                        style = MaterialTheme.typography.labelSmall,
+                        style = chatTextStyle(MaterialTheme.typography.labelSmall),
                         color = Color.White,
                         fontSize = androidx.compose.ui.unit.TextUnit(8f, androidx.compose.ui.unit.TextUnitType.Sp),
                         maxLines = 1
@@ -252,7 +252,7 @@ fun ChatListItem(
             ) {
                 Text(
                     text = shownName,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = chatTextStyle(MaterialTheme.typography.titleLarge),
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -271,7 +271,7 @@ fun ChatListItem(
                         )
                         Text(
                             text = "$memberCount",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = chatTextStyle(MaterialTheme.typography.labelSmall),
                             color = secondaryTextColor
                         )
                     }
@@ -316,7 +316,7 @@ fun ChatListItem(
                     ) {
                         Text(
                             text = spamLabel,
-                            style = MaterialTheme.typography.labelSmall,
+                            style = chatTextStyle(MaterialTheme.typography.labelSmall),
                             color = Color.White,
                             fontSize = androidx.compose.ui.unit.TextUnit(9f, androidx.compose.ui.unit.TextUnitType.Sp)
                         )
@@ -325,7 +325,7 @@ fun ChatListItem(
                 }
                 Text(
                     text = DateUtils.formatRelative(context, chat.lastMessageTimestamp),
-                    style = MaterialTheme.typography.labelSmall,
+                    style = chatTextStyle(MaterialTheme.typography.labelSmall),
                     color = if (chat.unreadCount > 0) WhatsAppUnreadBadge else secondaryTextColor
                 )
             }
@@ -334,7 +334,7 @@ fun ChatListItem(
 
             Text(
                 text = subjectPreview,
-                style = MaterialTheme.typography.bodyLarge,
+                style = chatTextStyle(MaterialTheme.typography.bodyLarge),
                 fontWeight = if (chat.unreadCount > 0) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Normal,
                 color = if (chat.unreadCount > 0) MaterialTheme.colorScheme.onSurface else secondaryTextColor,
                 maxLines = 3,
@@ -353,7 +353,7 @@ fun ChatListItem(
             ) {
                 Text(
                     text = if (chat.unreadCount > 99) "99+" else chat.unreadCount.toString(),
-                    style = MaterialTheme.typography.labelSmall,
+                    style = chatTextStyle(MaterialTheme.typography.labelSmall),
                     color = Color.White,
                     fontWeight = FontWeight.Bold
                 )

@@ -2,6 +2,7 @@ package com.mailchat.util
 
 import android.content.Context
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.text.font.FontFamily
 import com.mailchat.ai.NetworkSecurity
 
 object SettingsUtils {
@@ -75,6 +76,104 @@ object SettingsUtils {
             .edit()
             .putString(KEY_DARK_MODE, mode)
             .apply()
+    }
+
+    /** Bumped whenever chat appearance or ordering changes so Compose screens refresh immediately. */
+    val chatAppearanceVersion = mutableStateOf(0)
+
+    const val CHAT_COLOR_DEFAULT = "default"
+    const val CHAT_COLOR_WHITE = "white"
+    const val CHAT_COLOR_GREEN = "green"
+    const val CHAT_COLOR_BLUE = "blue"
+    const val CHAT_COLOR_GREY = "grey"
+    const val CHAT_COLOR_YELLOW = "yellow"
+    const val CHAT_COLOR_PINK = "pink"
+
+    const val CHAT_FONT_DEFAULT = "default"
+    const val CHAT_FONT_SANS = "sans"
+    const val CHAT_FONT_SERIF = "serif"
+    const val CHAT_FONT_MONOSPACE = "monospace"
+
+    private fun chatAppearanceChanged() {
+        chatAppearanceVersion.value++
+    }
+
+    fun isChatListSortAscending(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean("chat_list_sort_ascending", false)
+
+    fun setChatListSortAscending(context: Context, ascending: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putBoolean("chat_list_sort_ascending", ascending).apply()
+        chatAppearanceChanged()
+    }
+
+    fun isChatMessagesSortAscending(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean("chat_messages_sort_ascending", true)
+
+    fun setChatMessagesSortAscending(context: Context, ascending: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putBoolean("chat_messages_sort_ascending", ascending).apply()
+        chatAppearanceChanged()
+    }
+
+    fun getChatIncomingBubbleColor(context: Context): String =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString("chat_incoming_bubble_color", CHAT_COLOR_DEFAULT) ?: CHAT_COLOR_DEFAULT
+
+    fun setChatIncomingBubbleColor(context: Context, color: String) {
+        require(color in setOf(
+            CHAT_COLOR_DEFAULT, CHAT_COLOR_WHITE, CHAT_COLOR_GREEN, CHAT_COLOR_BLUE,
+            CHAT_COLOR_GREY, CHAT_COLOR_YELLOW, CHAT_COLOR_PINK
+        ))
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString("chat_incoming_bubble_color", color).apply()
+        chatAppearanceChanged()
+    }
+
+    fun getChatOutgoingBubbleColor(context: Context): String =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString("chat_outgoing_bubble_color", CHAT_COLOR_DEFAULT) ?: CHAT_COLOR_DEFAULT
+
+    fun setChatOutgoingBubbleColor(context: Context, color: String) {
+        require(color in setOf(
+            CHAT_COLOR_DEFAULT, CHAT_COLOR_WHITE, CHAT_COLOR_GREEN, CHAT_COLOR_BLUE,
+            CHAT_COLOR_GREY, CHAT_COLOR_YELLOW, CHAT_COLOR_PINK
+        ))
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString("chat_outgoing_bubble_color", color).apply()
+        chatAppearanceChanged()
+    }
+
+    fun getChatFontFamilyKey(context: Context): String =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString("chat_font_family", CHAT_FONT_DEFAULT) ?: CHAT_FONT_DEFAULT
+
+    fun setChatFontFamilyKey(context: Context, font: String) {
+        require(font in setOf(CHAT_FONT_DEFAULT, CHAT_FONT_SANS, CHAT_FONT_SERIF, CHAT_FONT_MONOSPACE))
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString("chat_font_family", font).apply()
+        chatAppearanceChanged()
+    }
+
+    fun getChatFontFamily(context: Context): FontFamily = when (getChatFontFamilyKey(context)) {
+        CHAT_FONT_SANS -> FontFamily.SansSerif
+        CHAT_FONT_SERIF -> FontFamily.Serif
+        CHAT_FONT_MONOSPACE -> FontFamily.Monospace
+        else -> FontFamily.Default
+    }
+
+    fun getChatBackgroundImageUri(context: Context): String =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString("chat_background_image_uri", "") ?: ""
+
+    fun setChatBackgroundImageUri(context: Context, uri: String?) {
+        val editor = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+        if (uri.isNullOrBlank()) editor.remove("chat_background_image_uri")
+        else editor.putString("chat_background_image_uri", uri)
+        editor.apply()
+        chatAppearanceChanged()
     }
 
     fun getMaxEmailSizeMb(context: Context): Int =

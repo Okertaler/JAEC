@@ -1894,4 +1894,30 @@
     <string name="smime_expired">expired or invalid</string>
     <string name="smime_help_title">S/MIME business encryption</string>
     <string name="smime_help_text">Import a PKCS#12 private key for each sending account and X.509 certificates for recipients. S/MIME signs and encrypts text and attachments together. The subject remains readable. Private keys are stored only in encrypted app storage; the PKCS#12 passphrase is not retained.</string>
+
+    <string name="chat_appearance_group">Chat appearance</string>
+    <string name="chat_list_sort_title">Overview sorting</string>
+    <string name="chat_messages_sort_title">Chat sorting</string>
+    <string name="sort_ascending">Ascending</string>
+    <string name="sort_descending">Descending</string>
+    <string name="chat_incoming_color_title">Incoming bubble color</string>
+    <string name="chat_outgoing_color_title">Outgoing bubble color</string>
+    <string name="chat_font_title">Chat font</string>
+    <string name="chat_background_title">Chat background photo</string>
+    <string name="chat_background_pick">Choose photo</string>
+    <string name="chat_background_selected">Photo selected</string>
+    <string name="chat_background_remove">Remove photo</string>
+    <string name="chat_background_saved">Chat background saved</string>
+    <string name="chat_background_failed">Could not save chat background</string>
+    <string name="chat_color_default">Default</string>
+    <string name="chat_color_white">White</string>
+    <string name="chat_color_green">Green</string>
+    <string name="chat_color_blue">Blue</string>
+    <string name="chat_color_grey">Grey</string>
+    <string name="chat_color_yellow">Yellow</string>
+    <string name="chat_color_pink">Pink</string>
+    <string name="chat_font_default">System</string>
+    <string name="chat_font_sans">Sans Serif</string>
+    <string name="chat_font_serif">Serif</string>
+    <string name="chat_font_monospace">Monospace</string>
 </resources>

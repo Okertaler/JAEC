@@ -98,6 +98,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.mailchat.R
+import com.mailchat.data.model.Chat
 import com.mailchat.ui.component.ChatListItem
 import com.mailchat.ui.component.HelpIcon
 import com.mailchat.ui.component.SpinningRefreshButton
@@ -355,8 +356,12 @@ fun ChatListScreen(
         }
     }
 
+    val chatListSortAscending = SettingsUtils.isChatListSortAscending(context)
+    val chatAppearanceVersion = SettingsUtils.chatAppearanceVersion.value
     val filteredChats = remember(
         uiState.chats,
+        chatListSortAscending,
+        chatAppearanceVersion,
         uiState.hiddenChats,
         searchQuery,
         showFavoritesOnly,
@@ -409,7 +414,10 @@ fun ChatListScreen(
                     (uiState.contactNames[chat.participantEmail.lowercase()] ?: "").contains(searchQuery, ignoreCase = true) ||
                     chat.lastMessageBody.contains(searchQuery, ignoreCase = true)
             }
-        }
+        }.sortedWith(
+            compareBy<Chat> { if (it.favorite || it.important) 0 else 1 }
+                .thenBy { if (chatListSortAscending) it.lastMessageTimestamp else -it.lastMessageTimestamp }
+        )
     }
 
     // Source list for selection actions: in the "Hidden" filter only the hidden
