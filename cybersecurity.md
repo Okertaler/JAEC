@@ -31,6 +31,7 @@ Aktueller Stand:
 - Info → Cybersicherheit: Kurzbeschreibung und anklickbarer Detaildialog mit ausführlichem Text zu Verschlüsselung, Speicherung und Transportschutz.
 - Info → Cybersicherheit: Der Dialog zeigt den tatsächlichen `cybersecurity.md`-Inhalt (sprachabhängig, scrollbar und markierbar); die Datei wird per Gradle in die App-Assets übernommen.
 - Info → Nutzungsstatistik: Auswertung der letzten 10 Tage pro Konto mit Kontenutzung, Speicher, SPAM-/Phishing-/Werbe-/Newsletter-Zählern sowie eingegangenen und gesendeten E-Mails.
+- Info → Nutzungsstatistik und Cybersicherheit: eigene Vollbildseiten; die Statistik enthält Balkendiagramme, Cybersicherheit ist wie Impressum/Datenschutzerklärung als scrollbare Seite aufgebaut.
 - Backup mit versioniertem AES-256-GCM-Format und PBKDF2-HMAC-SHA256 mit **600.000 Iterationen**; alte Formate bleiben lesbar.
 - IMAP/SMTP mit JavaMail-Hostname-Prüfung, TLS-1.2-Mindestversion und deaktiviertem Socket-Fallback.
 - PDF mit AES-256/R6; ZIP-Archive mit obligatorischem AES-256-Passwort.
@@ -238,9 +239,9 @@ Wichtige neue Testdateien:
 - `app/src/main/java/com/mailchat/crypto/MailChatX25519Provider.kt`
 - `app/src/main/java/com/mailchat/ui/screen/HelpScreen.kt`
 - `app/src/main/java/com/mailchat/ui/screen/SettingsScreen.kt`
-- `app/src/main/java/com/mailchat/ui/screen/CybersecurityDialog.kt`
+- `app/src/main/java/com/mailchat/ui/screen/CybersecurityScreen.kt`
 - `app/src/main/java/com/mailchat/data/repository/UsageStatsLoader.kt`
-- `app/src/main/java/com/mailchat/ui/screen/UsageStatsDialog.kt`
+- `app/src/main/java/com/mailchat/ui/screen/UsageStatsScreen.kt`
 - `app/src/main/java/com/mailchat/data/dao/MessageDao.kt`
 - `app/src/main/java/com/mailchat/ui/screen/EncryptionSettings.kt`
 - `app/src/main/java/com/mailchat/ui/component/LucideIcons.kt`
@@ -349,6 +350,7 @@ Current state:
 - Info → Cybersecurity: short description and clickable detail dialog with full text about encryption, storage and transport protection.
 - Info → Cybersecurity: the dialog displays the actual `cybersecurity.md` content (localized, scrollable and selectable); Gradle includes the file in app assets.
 - Info → Usage statistics: per-account analysis for the last 10 days with account usage, storage, spam/phishing/ads/newsletter counts and received/sent emails.
+- Info → Usage statistics and Cybersecurity: dedicated full-page screens; statistics include bar charts, and Cybersecurity follows the imprint/privacy-policy layout with a scrollable document.
 - Versioned AES-256-GCM backups using PBKDF2-HMAC-SHA256 with **600,000 iterations**; legacy formats remain readable.
 - IMAP/SMTP with JavaMail hostname verification, TLS 1.2 minimum and socket fallback disabled.
 - PDF with AES-256/R6; ZIP archives require an AES-256 password.
@@ -556,9 +558,9 @@ Important new test files:
 - `app/src/main/java/com/mailchat/crypto/MailChatX25519Provider.kt`
 - `app/src/main/java/com/mailchat/ui/screen/HelpScreen.kt`
 - `app/src/main/java/com/mailchat/ui/screen/SettingsScreen.kt`
-- `app/src/main/java/com/mailchat/ui/screen/CybersecurityDialog.kt`
+- `app/src/main/java/com/mailchat/ui/screen/CybersecurityScreen.kt`
 - `app/src/main/java/com/mailchat/data/repository/UsageStatsLoader.kt`
-- `app/src/main/java/com/mailchat/ui/screen/UsageStatsDialog.kt`
+- `app/src/main/java/com/mailchat/ui/screen/UsageStatsScreen.kt`
 - `app/src/main/java/com/mailchat/data/dao/MessageDao.kt`
 - `app/src/main/java/com/mailchat/ui/screen/EncryptionSettings.kt`
 - `app/src/main/java/com/mailchat/ui/component/LucideIcons.kt`

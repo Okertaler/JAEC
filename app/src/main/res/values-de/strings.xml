@@ -1935,4 +1935,11 @@
     <string name="usage_stats_no_accounts">Keine Konten konfiguriert</string>
     <string name="usage_stats_loading">Statistik wird geladen …</string>
     <string name="usage_stats_error">Statistik konnte nicht geladen werden</string>
+
+    <string name="usage_stats_storage_title">Speicher</string>
+    <string name="usage_stats_database">Datenbank</string>
+    <string name="usage_stats_app_files">App-Dateien</string>
+    <string name="usage_stats_received">Eingegangen</string>
+    <string name="usage_stats_sent">Gesendet</string>
+    <string name="usage_stats_spam">SPAM</string>
 </resources>

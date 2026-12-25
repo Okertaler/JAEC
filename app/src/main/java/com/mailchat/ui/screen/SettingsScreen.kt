@@ -440,8 +440,6 @@ fun SettingsScreen(
     var backupExpanded by remember { mutableStateOf(false) }
     var customTagsExpanded by remember { mutableStateOf(false) }
     var infoExpanded by remember { mutableStateOf(true) }
-    var showCybersecurityDialog by remember { mutableStateOf(false) }
-    var showUsageStatsDialog by remember { mutableStateOf(false) }
     var widgetExpanded by remember { mutableStateOf(false) }
     var widgetOpenMode by remember { mutableStateOf(SettingsUtils.getWidgetOpenMode(context)) }
     var showWidgetModeDropdown by remember { mutableStateOf(false) }
@@ -3250,7 +3248,7 @@ fun SettingsScreen(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { showCybersecurityDialog = true }
+                    .clickable { onLegal("cybersecurity") }
             )
             SectionDivider()
             ListItem(
@@ -3261,7 +3259,7 @@ fun SettingsScreen(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { showUsageStatsDialog = true }
+                    .clickable { onLegal("usage_stats") }
             )
             SectionDivider()
             ListItem(
@@ -3349,12 +3347,6 @@ fun SettingsScreen(
         }
     }
 
-    if (showUsageStatsDialog) {
-        UsageStatsDialog(onDismiss = { showUsageStatsDialog = false })
-    }
-    if (showCybersecurityDialog) {
-        CybersecurityDialog(onDismiss = { showCybersecurityDialog = false })
-    }
 
     accountToDelete?.let { account ->
         Dialog(

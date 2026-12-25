@@ -33,6 +33,14 @@ fun LegalScreen(
     doc: String,
     onBack: () -> Unit
 ) {
+    if (doc == "cybersecurity") {
+        CybersecurityScreen(onBack = onBack)
+        return
+    }
+    if (doc == "usage_stats") {
+        UsageStatsScreen(onBack = onBack)
+        return
+    }
     val context = LocalContext.current
     val title = when (doc) {
         "privacy" -> stringResource(R.string.legal_privacy)
