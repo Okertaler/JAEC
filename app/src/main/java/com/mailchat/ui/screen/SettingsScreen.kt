@@ -3338,16 +3338,7 @@ fun SettingsScreen(
     }
 
     if (showCybersecurityDialog) {
-        AlertDialog(
-            onDismissRequest = { showCybersecurityDialog = false },
-            title = { Text(stringResource(R.string.cybersecurity_title)) },
-            text = { Text(stringResource(R.string.cybersecurity_details)) },
-            confirmButton = {
-                TextButton(onClick = { showCybersecurityDialog = false }) {
-                    Text(stringResource(R.string.close))
-                }
-            }
-        )
+        CybersecurityDialog(onDismiss = { showCybersecurityDialog = false })
     }
 
     accountToDelete?.let { account ->

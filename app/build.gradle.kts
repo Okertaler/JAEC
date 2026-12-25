@@ -180,3 +180,14 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
+
+// Keep the cybersecurity document shown in Settings in sync with the repository file.
+// The generated asset directory is populated before Android merges app assets.
+val includeCybersecurityDoc by tasks.registering(Copy::class) {
+    from(rootProject.file("cybersecurity.md"))
+    into(layout.buildDirectory.dir("generated/assets"))
+}
+android.sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/assets"))
+tasks.named("preBuild") {
+    dependsOn(includeCybersecurityDoc)
+}

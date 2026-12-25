@@ -6,7 +6,7 @@
 **App-Version:** 3.13 (`versionCode 106`, Google Play 106)
 **Room-Datenbank:** Version 37  
 **Lizenz:** GPL v3  
-**Git-Ausgangsstand:** HEAD `5003cb7`; diese Dokumentation ist für den nächsten Commit vorgesehen.
+**Git-Ausgangsstand:** siehe `cybersecurity-artifacts.md`.
 
 > Diese Datei dokumentiert Code-Prüfungen, Umsetzungen und Build-/Testberichte. Sie ersetzt keine Penetrationstests oder Geräteabnahme.
 
@@ -29,6 +29,7 @@ Aktueller Stand:
 - Einstellungen → Allgemein: unabhängige Sortierung für Übersicht und Chats, separate Incoming-/Outgoing-Blasenfarben, Chat-Schriftart und app-private Hintergrundfoto-Auswahl.
 - Einstellungen → Startbildschirm-Widget: Farbauswahl für Hintergrund und lesbare Textfarben, inklusive aller Transparenzstufen; alle Widget-Instanzen werden aktualisiert.
 - Info → Cybersicherheit: Kurzbeschreibung und anklickbarer Detaildialog mit ausführlichem Text zu Verschlüsselung, Speicherung und Transportschutz.
+- Info → Cybersicherheit: Der Dialog zeigt den tatsächlichen `cybersecurity.md`-Inhalt (sprachabhängig, scrollbar und markierbar); die Datei wird per Gradle in die App-Assets übernommen.
 - Backup mit versioniertem AES-256-GCM-Format und PBKDF2-HMAC-SHA256 mit **600.000 Iterationen**; alte Formate bleiben lesbar.
 - IMAP/SMTP mit JavaMail-Hostname-Prüfung, TLS-1.2-Mindestversion und deaktiviertem Socket-Fallback.
 - PDF mit AES-256/R6; ZIP-Archive mit obligatorischem AES-256-Passwort.
@@ -112,11 +113,7 @@ Historischer Release-Stand: Release 3.11 (`versionCode 104`, Commit `e6e20f7`) w
 
 ### Aktuelle Artefakt-Prüfsummen
 
-```text
-cb7a6bdc49ce8920f749b2ecb9192b9d100a3f0a1321b8f0af071c9e112bb1d2  /media/homemarc/app-debug-3.13.apk
-8b4197161f272ab8e35249149f578f198579215b2846e3ea759009622828053a  /media/homemarc/app-release-3.13.apk
-adc9fd9a1f56fe536b9e7fc2fb2b7c7af84f575c0de72961278aa46f1825f5a6  /media/homemarc/app-release-3.13.aab
-```
+Die aktuellen Hashes stehen in `cybersecurity-artifacts.md`.
 
 ## 6. Aktuelle Verifikation
 
@@ -240,6 +237,7 @@ Wichtige neue Testdateien:
 - `app/src/main/java/com/mailchat/crypto/MailChatX25519Provider.kt`
 - `app/src/main/java/com/mailchat/ui/screen/HelpScreen.kt`
 - `app/src/main/java/com/mailchat/ui/screen/SettingsScreen.kt`
+- `app/src/main/java/com/mailchat/ui/screen/CybersecurityDialog.kt`
 - `app/src/main/java/com/mailchat/ui/screen/EncryptionSettings.kt`
 - `app/src/main/java/com/mailchat/ui/component/LucideIcons.kt`
 - `app/src/main/java/com/mailchat/ui/component/LucideIcon.kt`
@@ -251,6 +249,7 @@ Wichtige neue Testdateien:
 - `app/src/main/java/com/mailchat/widget/WidgetColors.kt`
 - `app/src/main/java/com/mailchat/widget/WidgetColorResources.kt`
 - `LICENSES/LUCIDE.txt`
+- `cybersecurity-artifacts.md`
 - `app/src/main/java/com/mailchat/ui/component/SecureConnectionDialog.kt`
 - `ai/src/main/java/com/mailchat/ai/AiLogger.kt`
 - `ai/src/main/java/com/mailchat/ai/NetworkSecurity.kt`
@@ -321,7 +320,7 @@ Aktueller Report: **56 Tests, 0 Fehler, 0 Errors, 0 Skips**.
 **App version:** 3.13 (`versionCode 106`, Google Play 106)
 **Room database:** version 37  
 **License:** GPL v3  
-**Git baseline:** HEAD `5003cb7`; this document is prepared for the next commit.
+**Git baseline:** see `cybersecurity-artifacts.md`.
 
 > This document records code reviews, implementations and build/test reports. It does not replace penetration testing or on-device acceptance testing.
 
@@ -344,6 +343,7 @@ Current state:
 - Settings → General: independent overview/chat sorting, separate incoming/outgoing bubble colors, chat font and app-private background photo selection.
 - Settings → Home-screen widget: color selection for the background and readable text colors, including every transparency step; all widget instances are refreshed.
 - Info → Cybersecurity: short description and clickable detail dialog with full text about encryption, storage and transport protection.
+- Info → Cybersecurity: the dialog displays the actual `cybersecurity.md` content (localized, scrollable and selectable); Gradle includes the file in app assets.
 - Versioned AES-256-GCM backups using PBKDF2-HMAC-SHA256 with **600,000 iterations**; legacy formats remain readable.
 - IMAP/SMTP with JavaMail hostname verification, TLS 1.2 minimum and socket fallback disabled.
 - PDF with AES-256/R6; ZIP archives require an AES-256 password.
@@ -427,11 +427,7 @@ Historical release: release 3.11 (`versionCode 104`, commit `e6e20f7`) was alrea
 
 ### Current artifact checksums
 
-```text
-cb7a6bdc49ce8920f749b2ecb9192b9d100a3f0a1321b8f0af071c9e112bb1d2  /media/homemarc/app-debug-3.13.apk
-8b4197161f272ab8e35249149f578f198579215b2846e3ea759009622828053a  /media/homemarc/app-release-3.13.apk
-adc9fd9a1f56fe536b9e7fc2fb2b7c7af84f575c0de72961278aa46f1825f5a6  /media/homemarc/app-release-3.13.aab
-```
+The current hashes are in `cybersecurity-artifacts.md`.
 
 ## 6. Current verification
 
@@ -555,6 +551,7 @@ Important new test files:
 - `app/src/main/java/com/mailchat/crypto/MailChatX25519Provider.kt`
 - `app/src/main/java/com/mailchat/ui/screen/HelpScreen.kt`
 - `app/src/main/java/com/mailchat/ui/screen/SettingsScreen.kt`
+- `app/src/main/java/com/mailchat/ui/screen/CybersecurityDialog.kt`
 - `app/src/main/java/com/mailchat/ui/screen/EncryptionSettings.kt`
 - `app/src/main/java/com/mailchat/ui/component/LucideIcons.kt`
 - `app/src/main/java/com/mailchat/ui/component/LucideIcon.kt`
@@ -566,6 +563,7 @@ Important new test files:
 - `app/src/main/java/com/mailchat/widget/WidgetColors.kt`
 - `app/src/main/java/com/mailchat/widget/WidgetColorResources.kt`
 - `LICENSES/LUCIDE.txt`
+- `cybersecurity-artifacts.md`
 - `app/src/main/java/com/mailchat/ui/component/SecureConnectionDialog.kt`
 - `ai/src/main/java/com/mailchat/ai/AiLogger.kt`
 - `ai/src/main/java/com/mailchat/ai/NetworkSecurity.kt`
