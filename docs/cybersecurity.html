@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cybersicherheit / Cybersecurity – JAEC</title>
+<style>
+  body { font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; line-height: 1.6; color: #222; max-width: 900px; margin: 0 auto; padding: 24px 16px; background: #fafafa; }
+  h1 { font-size: 1.8em; border-bottom: 2px solid #4CAF50; padding-bottom: 8px; color: #1b5e20; }
+  h2 { font-size: 1.35em; margin-top: 1.6em; color: #1b5e20; }
+  h3 { color: #2e7d32; }
+  a { color: #2e7d32; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .nav { margin-bottom: 20px; }
+  .languages { margin: 12px 0 24px; }
+  .languages a { display: inline-block; background: #e8f5e9; border-radius: 16px; padding: 6px 14px; margin-right: 8px; }
+  .note { background: #f1f8e9; border-left: 4px solid #4CAF50; padding: 10px 14px; border-radius: 4px; }
+  table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 0.92em; }
+  th, td { border: 1px solid #d7ded7; padding: 8px; text-align: left; vertical-align: top; }
+  th { background: #e8f5e9; }
+  code { background: #eef1ee; padding: 2px 4px; border-radius: 3px; overflow-wrap: anywhere; }
+  pre { background: #eef1ee; padding: 12px; overflow-x: auto; border-radius: 4px; }
+  pre code { padding: 0; }
+  section + section { border-top: 1px solid #d7ded7; margin-top: 32px; padding-top: 16px; }
+</style>
+</head>
+<body>
+<nav class="nav"><a href="index.html">← JAEC Startseite / Home</a></nav>
+
+<div class="languages"><a href="#de">Deutsch</a><a href="#en">English</a></div>
+<section id="de" lang="de">
+<h1>Cybersecurity – JAEC-Mail-App</h1>
+<p><strong>Stand:</strong> 26.12.2026
+<strong>Repository:</strong> <code>/home/marc/mailchat</code><br />
+<strong>App-Version:</strong> 3.13 (<code>versionCode 106</code>, Google Play 106)
+<strong>Room-Datenbank:</strong> Version 37<br />
+<strong>Lizenz:</strong> GPL v3<br />
+<strong>Git-Ausgangsstand:</strong> siehe <code>cybersecurity-artifacts.md</code>.</p>
+<blockquote>
+<p>Diese Datei dokumentiert Code-Prüfungen, Umsetzungen und Build-/Testberichte. Sie ersetzt keine Penetrationstests oder Geräteabnahme.</p>
+</blockquote>
+<h2>1. Management Summary</h2>
+<p>Die App wurde in mehreren Phasen auf Kryptographie, Transportschutz, Speicherschutz, Intent-/Dateisicherheit, Logging und Missbrauch durch externe Komponenten gehärtet.</p>
+<p>Aktueller Stand:</p>
+<ul>
+<li>Room-Datenbank mit <strong>SQLCipher 4.22.0</strong> verschlüsselt; Bestandsdaten werden per <code>sqlcipher_export</code> migriert.</li>
+<li>OpenPGP mit BouncyCastle 1.87; X25519/X448-Unterstützung und vollständiger BouncyCastle-Provider für <code>AESWrap</code>.</li>
+<li>S/MIME mit BouncyCastle 1.87: PKCS#12-/X.509-Import, Signatur und AES-256-CMS für das komplette MIME-Paket; PKIX-Kettenprüfung, Signing Time/RFC 3161 sowie HTTPS-CRL/OCSP für <code>TRUSTED</code>.</li>
+<li>Legacy-<code>MAILCHAT_ENC</code>-Versand entfernt; Legacy-Entschlüsselung bleibt für Bestandsnachrichten erhalten.</li>
+<li>Neue Nachrichten werden mit dem ausgewählten OpenPGP- oder S/MIME-Verfahren und Schlüsseln/Zertifikaten <strong>für alle Empfänger</strong> versendet. OpenPGP-Anhänge werden standardmäßig ebenfalls verschlüsselt. Fehlende Schlüssel oder Fehler führen zum Abbruch beziehungsweise zum ausdrücklich bestätigten Unencrypted-Retry.</li>
+<li>Versand, Antworten, Weiterleitungen, QuickReply und Auto-Reply verwenden gemeinsam <code>OutgoingMessage</code> und <code>EncryptionHelper.prepare</code>; Betreff, Anhänge, Header und SMTP-Format werden als eine vorbereitete Nachricht geführt. Die Einstellungen kapseln Methodenauswahl, S/MIME-Zertifikate und Verhalten in <code>EncryptionSettings.kt</code>.</li>
+<li>Einstellungen → Verschlüsselung bietet zwei unabhängig aufklappbare Menüs für OpenPGP und S/MIME. Beide Schlüsselbestände bleiben erhalten; nur das aktive Versandverfahren ist mit ✓ markiert.</li>
+<li>Allgemein → Eigene Wörter: Die lange Wortliste ist standardmäßig einklappbar; Titel, Wortanzahl und Pfeil schalten sie um, das Hinzufügen bleibt direkt verfügbar.</li>
+<li>UI: Einheitliches monochromes Lucide-Icon-Set mit 115 Vektoren (v0.263.0) für Navigation, Einstellungen und Aktionen; Emoji-/Material-Icons und farbige Icon-Tints durch Theme-Farben ersetzt.</li>
+<li>Verifizierung: Gespeicherte öffentliche Schlüssel werden direkt verwendet; verifizierte Adressen sind in der Übersicht markiert. Signatur-Badges sind kurz als „Signatur“/„Verify“ mit Warnschild dargestellt.</li>
+<li>Einstellungen → Allgemein: unabhängige Sortierung für Übersicht und Chats, separate Incoming-/Outgoing-Blasenfarben, Chat-Schriftart und app-private Hintergrundfoto-Auswahl.</li>
+<li>Einstellungen → Startbildschirm-Widget: Farbauswahl für Hintergrund und lesbare Textfarben, inklusive aller Transparenzstufen; alle Widget-Instanzen werden aktualisiert.</li>
+<li>Info → Cybersicherheit: eigene Vollbildseite mit dem tatsächlichen <code>cybersecurity.md</code>-Inhalt (sprachabhängig, scrollbar und markierbar); die Datei wird per Gradle in die App-Assets übernommen.</li>
+<li>Info → Nutzungsstatistik: Auswertung der letzten 10 Kalendertage pro Konto mit Kontenutzung, Speicher, SPAM-/Phishing-/Werbe-/Newsletter-Zählern sowie eingegangenen und gesendeten E-Mails.</li>
+<li>Info → Nutzungsstatistik: interaktives 10-Tage-XY-Diagramm mit einzeln ein-/ausblendbaren Parameter-Chips und gleichzeitiger Anzeige mehrerer Serien; Speicherwerte werden wegen Bytes versus Zähler separat als umschaltbare Balken gezeigt.</li>
+<li>Info → Nutzungsstatistik: ?-Icon in der App-Leiste öffnet einen kontextsensitiven, zweisprachigen Hilfetext zur Diagrammbedienung.</li>
+<li>Info → Nutzungsstatistik und Cybersicherheit: eigene Vollbildseiten; Cybersicherheit ist wie Impressum/Datenschutzerklärung als scrollbare Seite aufgebaut.</li>
+<li>Backup mit versioniertem AES-256-GCM-Format und PBKDF2-HMAC-SHA256 mit <strong>600.000 Iterationen</strong>; alte Formate bleiben lesbar.</li>
+<li>IMAP/SMTP mit JavaMail-Hostname-Prüfung, TLS-1.2-Mindestversion und deaktiviertem Socket-Fallback.</li>
+<li>PDF mit AES-256/R6; ZIP-Archive mit obligatorischem AES-256-Passwort.</li>
+<li>Legacy-PIN-Hash auf PBKDF2 mit 600.000 Iterationen migriert; API-26/27-App-Sperre über Device Credential ergänzt.</li>
+<li>LiteRT-LM <strong>0.21.0</strong> mit LiteRT-GPU/YNNPACK <strong>2.5.0</strong>; nur <strong>arm64-v8a</strong>, 32-Bit-ARM wurde entfernt.</li>
+<li>Visitenkarten-Scan mit Kontaktimport; Umfrage-/Termin-Weiterleitung auch in der Detail-E-Mail-Ansicht und an neue Adressen ohne Foreign-Key-Fehler.</li>
+<li>OpenAI-HTTP-Antworten mit wiederholten nicht-framing-relevanten Headern werden akzeptiert; doppelte Framing-Header bleiben abgelehnt.</li>
+<li>Pro bekanntem OpenPGP-Schlüssel gibt es in den Einstellungen einen <strong>„Verifizieren“-Button</strong>; der Abschnitt heißt <strong>„Verschlüsselungsfähige Adressen &amp; Verifizieren“</strong>.</li>
+<li>Aktuelle Verifikation: <strong>56/56 Unit-Tests erfolgreich</strong>, Debug-APK, Release-APK und signiertes Release-AAB erfolgreich erstellt.</li>
+</ul>
+<h2>2. Prüffelder und Sicherheitsprinzipien</h2>
+<table>
+<thead>
+<tr>
+<th>Bereich</th>
+<th>Geprüfte Angriffsfläche</th>
+<th>Grundprinzip</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Kryptographie</td>
+<td>Datenbanken, Backups, OpenPGP, S/MIME, Legacy-Mail, PDF, ZIP, PIN</td>
+<td>Moderne Algorithmen, authentifizierte Verschlüsselung, sichere Schlüsselablage, Altimporte ohne Plaintext-Fallback</td>
+</tr>
+<tr>
+<td>Transport</td>
+<td>IMAP, SMTP, Autoconfig, KI-Endpunkte</td>
+<td>TLS/HTTPS, Hostname-Verifikation, keine stillen Cleartext-Fallbacks</td>
+</tr>
+<tr>
+<td>Speicherung</td>
+<td>Room, Preferences, Keystore, Backups</td>
+<td>App-private Ablage, Keystore-Schutz, Backup-Ausschlüsse, kontrollierte Migration</td>
+</tr>
+<tr>
+<td>Intents und Dateien</td>
+<td>Externe Intents, Drafts, Shares, ZIP, FileProvider</td>
+<td>Installations-Token, Allowlists, kanonische Pfade, Größenlimits, keine Draft-Injection</td>
+</tr>
+<tr>
+<td>Logging und Automatisierung</td>
+<td>KI-, IMAP-, Backup-, Auto-Reply-Logs</td>
+<td>Redaction, keine Rohinhalte, No-Reply-/Phishing-Schutz, kein Plaintext-Standort</td>
+</tr>
+<tr>
+<td>Vertraulichkeit von Schlüsseln</td>
+<td>OpenPGP-/S/MIME-Identitäten, Passphrasen, PIN</td>
+<td>Keystore-gestützte Ablage, Fingerprint-/Zertifikatsprüfung, keine automatischen Keyserver-Ersetzungen</td>
+</tr>
+</tbody>
+</table>
+<h2>3. Audit- und Umsetzungsmatrix</h2>
+<table>
+<thead>
+<tr>
+<th>Phase / Bereich</th>
+<th>Prüfung oder Befund</th>
+<th>Umsetzung</th>
+<th>Verifikation / Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Visitenkarten und Kontaktimport</td>
+<td>Kontaktdaten und Foto mussten vollständig und sicher angelegt werden</td>
+<td>Kamera/Galerie-Scan, erkannte Felder prüfen, Kontakt inklusive Foto in der App oder System-Kontakt-App anlegen; Konto-Anlage-Fix</td>
+<td>Ältere Business-Card-APK getestet; aktuelle APK separat zu testen</td>
+</tr>
+<tr>
+<td>Security 1–3</td>
+<td>Keyserver- und HTML-/Schlüsselvertrauen</td>
+<td>Keine automatischen Keyserver-Schlüsselersetzungen; Fingerprint-Bestätigung; fail-closed HTML-Sanitizing; Keystore-/Backup-Schutz</td>
+<td>Implementiert und historisch getestet</td>
+</tr>
+<tr>
+<td>OpenPGP-Fingerprint-Verifizierung</td>
+<td>Gespeicherte Schlüssel besaßen keinen direkten Verifizierungs-Eintrag in den Einstellungen</td>
+<td>Abschnitt in „Verschlüsselungsfähige Adressen &amp; Verifizieren“ umbenannt; pro bekanntem Schlüssel ein „Verifizieren“-Button mit vorbelegter Kontaktadresse</td>
+<td>41/41 Tests; Debug/Release erfolgreich; manuelle Bestätigung des vollständigen Fingerprints weiterhin erforderlich</td>
+</tr>
+<tr>
+<td>Security 4 – Auth-Header</td>
+<td><code>Authentication-Results</code> und <code>Received-SPF</code> waren nicht als Vertrauensbeweis geeignet</td>
+<td>Header gelten als unverifiziert; alte kompakte DB-Werte ebenfalls; nur ausdrücklich serververifizierter Status erzeugt positive Badges</td>
+<td><code>EmailAuthTest</code> erfolgreich</td>
+</tr>
+<tr>
+<td>Security 5 – Netzwerk</td>
+<td>Cleartext und unsichere Endpunkte</td>
+<td>HTTPS Standard; öffentliches HTTP auch mit Schalter abgelehnt; lokale HTTP-Ausnahme nur nach ausdrücklichem Schalter und validiertem lokalem Transport; Redirects nicht verfolgt</td>
+<td><code>NetworkSecurityTest</code>, <code>HttpTransportTest</code> erfolgreich</td>
+</tr>
+<tr>
+<td>OpenAI/HTTP-Antwortheader</td>
+<td>Der lokale HTTP-Parser lehnte jeden doppelten Header ab, auch zulässige mehrfache <code>Set-Cookie</code>- oder andere nicht-framing-relevante Header</td>
+<td>Antwortheader als Listen speichern; wiederholte nicht-framing-relevante Header akzeptieren; doppelte <code>Content-Length</code>/<code>Transfer-Encoding</code> strikt ablehnen</td>
+<td><code>HttpTransportTest</code>: 6/6 erfolgreich; insgesamt 41/41 Tests</td>
+</tr>
+<tr>
+<td>Security 6 – Kontaktfotos</td>
+<td>E-Mail-Adressen und Pfade im Dateizugriff</td>
+<td>Strikte E-Mail-Validierung, SHA-256-Dateinamen, kanonische Pfadprüfung und Migration valide alter Namen</td>
+<td><code>SecurityHardeningTest</code> erfolgreich</td>
+</tr>
+<tr>
+<td>Security 7 – Intents/Drafts</td>
+<td>Externe Intents konnten chatspezifische Drafts/Navigation auslösen</td>
+<td>Zufälliges Token pro Installation; externe <code>ACTION_SEND</code>-Inhalte öffnen nur leeren Compose-Flow; <code>file://</code> und pfadähnliche Share-Namen abgelehnt; SMTP-CRLF-Schutz</td>
+<td><code>ZipSecurityTest</code>, Security-Tests erfolgreich</td>
+</tr>
+<tr>
+<td>Security 8 – ZIP/FileProvider</td>
+<td>Zip-Slip, Zip-Bombs, unbekannte Entries und globale FileProvider-Roots</td>
+<td>Relative Entries, kanonische Pfade, Allowlist, Entry-/Gesamtgrößenlimits; Backup-Restore nur <code>config.json</code>, <code>mailchat_database</code>, <code>attachments</code>, <code>compose_attachments</code>; konkrete FileProvider-Roots</td>
+<td><code>ZipSecurityTest</code> erfolgreich</td>
+</tr>
+<tr>
+<td>Security 9 – Logs/Auto-Reply</td>
+<td>Sensible Loginhalte und unsicherer Auto-Reply</td>
+<td>Redaction von Adressen, Secrets, Koordinaten, Pfaden/URIs, Dateinamen, Content-/Message-IDs; Steuerzeichen entfernt; alte Logs bereinigt; No-Reply-/Phishing-Schutz; Standort nur mit verifiziertem Schlüssel und ohne Plaintext-Fallback</td>
+<td><code>AppLoggerTest</code> erfolgreich</td>
+</tr>
+<tr>
+<td>X25519-Provider</td>
+<td><code>NoSuchAlgorithmException: AESWrap</code> beim OpenPGP-Roundtrip</td>
+<td><code>MailChatX25519Provider</code> kopiert den vollständigen BouncyCastle-Service-Satz einschließlich Aliase/Attributen und <code>Cipher.AESWrap</code>; ROM-Workaround bleibt</td>
+<td><code>OpenPgpX25519Test</code> erfolgreich; danach 34/34 Tests</td>
+</tr>
+<tr>
+<td>SQLCipher</td>
+<td>Room-Datenbank war nicht verschlüsselt</td>
+<td>SQLCipher 4.22.0 über <code>SupportOpenHelperFactory</code>; zufälliger 256-Bit-Schlüssel in keystore-gestützten Preferences; Bestandsmigration mit <code>sqlcipher_export</code>; WAL-Checkpoint und atomarer Austausch</td>
+<td>34/34 Tests, Debug-/Release-Build erfolgreich</td>
+</tr>
+<tr>
+<td>LiteRT-LM/ABI</td>
+<td>LiteRT-LM war auf 0.19.1 gepinnt; 32-Bit-ARM war weiterhin im ABI-Filter</td>
+<td>LiteRT-LM 0.21.0 mit LiteRT-GPU/YNNPACK 2.5.0; ABI-Filter nur <code>arm64-v8a</code>; ML Kit GenAI Prompt bleibt <code>1.0.0-beta5</code></td>
+<td>41/41 Tests; Debug/Release/R8 und erneute Builds erfolgreich; keine D8-/Kotlin-Metadatenwarnungen; APKs ohne <code>armeabi-v7a</code></td>
+</tr>
+<tr>
+<td>Umfrage-/Termin-Weiterleitung</td>
+<td>Neue Zieladressen verwendeten einen synthetischen Chat mit <code>id = 0</code>; <code>messages.chatId</code> verletzte dadurch den Foreign Key auf <code>chats.id</code> (SQLite 787). Die Detail-E-Mail-Ansicht bot die Umfrage-Weiterleitung noch nicht an.</td>
+<td>Zieladresse normalisieren, vorhandenen Chat/Alias wiederverwenden oder real in Room anlegen, bevor Poll/Message gespeichert werden; Fix in <code>createPoll</code> und <code>createAppointment</code>; gemeinsamer Weiterleitungsablauf auch im Bearbeiten-Menü der Detailansicht</td>
+<td>41/41 Tests; Debug/Release/AAB erfolgreich; Gerätetest auf SM-S948B ausstehend</td>
+</tr>
+<tr>
+<td>TLS-Härtung</td>
+<td>JavaMail prüft Hostnamen standardmäßig nicht; Socket-Fallback möglich</td>
+<td><code>checkserveridentity=true</code>; TLS 1.2 Minimum, TLS 1.3 nur bei unterstütztem <code>SSLContext</code>; IMAP/SMTP-Socket-Fallback deaktiviert</td>
+<td><code>TlsSecurityTest</code> erfolgreich; Geräteverbindungen noch zu testen</td>
+</tr>
+<tr>
+<td>Backup-KDF</td>
+<td>100.000 PBKDF2-Iterationen und kein Format-Header</td>
+<td><code>BackupCrypto</code>: versioniertes Magic-Header-Format, AES-256-GCM, 600.000 Iterationen; alte 100.000er-Formate bleiben importierbar; Streaming und GCM-Tag-Prüfung</td>
+<td><code>BackupCryptoTest</code>: aktuelles Format, Legacy, falsches Passwort, truncated Header</td>
+</tr>
+<tr>
+<td>PDF/ZIP</td>
+<td>PDF AES-128; ZIP optional unverschlüsselt</td>
+<td>PDF <code>ENCRYPTION_AES_256_V3</code>; ZIP AES-256 mit mindestens 12 Zeichen Passwort, Plaintext-Zweig entfernt</td>
+<td>Debug/Release/AAB erfolgreich; PDF-/ZIP-Gerätetest ausstehend</td>
+</tr>
+<tr>
+<td>OpenPGP/Senden</td>
+<td>Veraltete RSA-Tags, Legacy-Fallback, unvollständige Gruppenverschlüsselung, Betreff-Fallback</td>
+<td>Neue Identitäten mit <code>RSA_GENERAL</code>; Legacy-Versand entfernt; alle Empfänger benötigen Schlüssel; Betreff fail-closed; QuickReply/Auto-Reply/Standort ohne Plaintext-Fallback; Anhänge standardmäßig mitverschlüsselt</td>
+<td>OpenPGP-Verschlüsselungs-, X25519- und Signatur-Roundtrips erfolgreich; Anhangstest mit gleichen Dateinamen erfolgreich</td>
+</tr>
+<tr>
+<td>S/MIME/Business</td>
+<td>Bisher nur OpenPGP; Anhänge mussten im selben geschützten Paket bleiben</td>
+<td>PKCS#12-/X.509-Import, private Schlüssel nur in verschlüsselter App-Ablage; SHA-256-Signatur und AES-256-CMS für komplettes MIME-Paket; Empfänger-Zertifikate und Signaturvertrauen; „Nur signieren“ bleibt ausdrücklich unverschlüsselt und bricht bei Fehlern ab</td>
+<td><code>SmimeServiceTest</code>: 4/4 Roundtrip-, MIME-, SMTP- und Signaturtests; <code>SmimeTrustServiceTest</code>: 4/4 PKIX-/Pin-Tests erfolgreich</td>
+</tr>
+<tr>
+<td>PIN/App-Sperre</td>
+<td>Einmaliges SHA-256 für PIN; API 26/27 No-op</td>
+<td>PBKDF2-HMAC-SHA256 mit 600.000 Iterationen und Keystore-Rückgewinnung; API-26/27-Device-Credential-Dialog über <code>ActivityResultRegistry</code></td>
+<td>Kompilierung erfolgreich; API-26/27-Gerätetest ausstehend</td>
+</tr>
+</tbody>
+</table>
+<h2>4. Aktuelles kryptografisches Bestandsverzeichnis</h2>
+<table>
+<thead>
+<tr>
+<th>Verfahren</th>
+<th>Verwendung</th>
+<th>Aktueller Stand / Hinweis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SQLCipher 4.22.0</td>
+<td>Room-Datenbank</td>
+<td>AES-256-CFB/HMAC mit SQLCipher-4-Defaults; zufälliger 256-Bit-Schlüssel; Bestandsmigration und Schlüsselprüfung beim Restore</td>
+</tr>
+<tr>
+<td>OpenPGP / BouncyCastle 1.87</td>
+<td>Nachrichten, Anhänge, Signaturen</td>
+<td>Neue Identitäten RSA-3072 mit <code>RSA_GENERAL</code>; AES-256; SHA-256-Signaturen; X25519/X448-Empfang; bestehende Schlüssel bleiben lesbar; Anhänge standardmäßig verschlüsselt</td>
+</tr>
+<tr>
+<td>S/MIME / BouncyCastle 1.87</td>
+<td>Business-Nachrichten mit Anhängen</td>
+<td>PKCS#12-/X.509-Import; SHA-256-Signatur; AES-256-CMS <code>application/pkcs7-mime</code>; private Schlüssel nur über <code>Secrets</code>/Android Keystore; Betreff bleibt lesbar</td>
+</tr>
+<tr>
+<td>Legacy <code>MAILCHAT_ENC</code> / RSA-PEM</td>
+<td>Nur Bestandsnachrichten</td>
+<td><strong>Nur Entschlüsselung</strong>; keine neuen Sends mehr</td>
+</tr>
+<tr>
+<td>Backup <code>.enc</code></td>
+<td>Konfigurations-/Database-Backups</td>
+<td>AES-256-GCM, PBKDF2-HMAC-SHA256 600.000 Iterationen; Legacy-100.000er-Import; GCM-Authentifizierung</td>
+</tr>
+<tr>
+<td>App-Secrets</td>
+<td>Preferences, Passphrasen, Datenbank-Schlüssel</td>
+<td>Direkte Android-Keystore-AES-256-GCM-Speicherung mit frischem IV; alte EncryptedSharedPreferences-Werte nur über eine isolierte, nicht-destruktive Migrationsbrücke</td>
+</tr>
+<tr>
+<td>PDF</td>
+<td>Exportierte PDFs</td>
+<td>OpenPDF <code>ENCRYPTION_AES_256_V3</code> (AES-256/R6); unverschlüsselte Variante bleibt ausdrücklich wählbar</td>
+</tr>
+<tr>
+<td>ZIP</td>
+<td>Komprimierte Anhänge</td>
+<td>zip4j AES-256; Passwort mindestens 12 Zeichen; unverschlüsselte Archivvariante entfernt</td>
+</tr>
+<tr>
+<td>IMAP/SMTP</td>
+<td>Mailtransport</td>
+<td>JavaMail-Hostname-Prüfung, TLS 1.2 Minimum, TLS 1.3 bei Unterstützung, kein Socket-Fallback</td>
+</tr>
+<tr>
+<td>HTTPS KI/AutoConfig</td>
+<td>API- und Autoconfig-Endpunkte</td>
+<td><code>HttpsURLConnection</code>, System-Trust, Cleartext standardmäßig aus; lokale HTTP-Ausnahme nur validiert</td>
+</tr>
+<tr>
+<td>HTTP-Antwortparser</td>
+<td>Lokale HTTP-Schnittstellen</td>
+<td>Wiederholte nicht-framing-relevante Header erlaubt; doppelte <code>Content-Length</code>/<code>Transfer-Encoding</code> abgelehnt</td>
+</tr>
+<tr>
+<td>Legacy-PIN</td>
+<td>PIN-Verifikation</td>
+<td>PBKDF2-HMAC-SHA256 600.000 Iterationen; alte Hashes nur nach Keystore-Rückgewinnung migriert</td>
+</tr>
+<tr>
+<td>App-Sperre</td>
+<td>Biometrie/Device Credential</td>
+<td>BiometricPrompt ab API 28; API 26/27 Device-Credential-Activity</td>
+</tr>
+<tr>
+<td>Kontaktfoto-Dateinamen</td>
+<td>Lokaler Foto-Speicher</td>
+<td>SHA-256 statt E-Mail-Adresse im Dateinamen; kanonische Pfadprüfung</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Hinweis:</strong> Es ist keine Post-Quantum-Kryptographie implementiert. RSA-3072 bleibt aus OpenPGP-Interoperabilität erhalten; eine separate RFC-9580-Ed25519-Migration ist nicht Bestandteil dieses Stands.</p>
+<h2>5. Abschlussberichte und Artefakte</h2>
+<table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Unit-Tests / Build</th>
+<th>APK/AAB und Bericht</th>
+<th>Gerätetest</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Security 4–6</td>
+<td>29 Tests: 28 erfolgreich, 1 bekannter X25519-Fehler zu diesem Zeitpunkt; <code>assembleDebug</code> erfolgreich</td>
+<td><code>/media/homemarc/app-debug-security-4-5-6.apk</code>; <code>/media/homemarc/security-4-5-6-report.txt</code></td>
+<td>SM-S948B ausstehend</td>
+</tr>
+<tr>
+<td>Security 7–9</td>
+<td>Zunächst 33/34; nach Provider-Fix 34/34; <code>assembleDebug</code> erfolgreich</td>
+<td><code>/media/homemarc/app-debug-security-7-8-9.apk</code>; <code>/media/homemarc/security-7-8-9-report.txt</code></td>
+<td>SM-S948B ausstehend</td>
+</tr>
+<tr>
+<td>X25519-Fix</td>
+<td>34/34 Tests; <code>assembleDebug</code> erfolgreich</td>
+<td><code>/media/homemarc/app-debug-x25519-fix.apk</code>; <code>/media/homemarc/x25519-fix-report.txt</code></td>
+<td>Aktuelle APK auf SM-S948B ausstehend</td>
+</tr>
+<tr>
+<td>SQLCipher</td>
+<td>34/34 Tests; Debug und Release erfolgreich; damalige APK mit arm64-v8a/armeabi-v7a</td>
+<td><code>/media/homemarc/app-debug-sqlcipher.apk</code>; <code>/media/homemarc/sqlcipher-report.txt</code></td>
+<td>Migration, Neustart und Backup auf SM-S948B ausstehend</td>
+</tr>
+<tr>
+<td>Aktuelle Kryptographie-Härtung</td>
+<td><strong>41/41 Tests</strong>; Debug und Release mit R8 erfolgreich</td>
+<td><code>/media/homemarc/app-debug-security-hardening.apk</code>; <code>/media/homemarc/security-hardening-report.txt</code></td>
+<td>SM-S948B ausstehend</td>
+</tr>
+<tr>
+<td>LiteRT-LM/ABI und Release</td>
+<td>LiteRT-LM 0.21.0; <strong>41/41 Tests</strong>; Debug, Release/R8 und signiertes AAB erfolgreich</td>
+<td><code>/media/homemarc/app-debug-security-hardening.apk</code>; <code>/media/homemarc/app-release-security-hardening.apk</code>; <code>/media/homemarc/app-release-security-hardening.aab</code></td>
+<td>SM-S948B: LiteRT-Laufzeit und Modell-Inference noch zu testen</td>
+</tr>
+<tr>
+<td>Version 3.13</td>
+<td><strong>56/56 Tests</strong>; Debug, Release/R8 und signiertes AAB erfolgreich</td>
+<td><code>/media/homemarc/app-debug-3.13.apk</code>; <code>/media/homemarc/app-release-3.13.apk</code>; <code>/media/homemarc/app-release-3.13.aab</code></td>
+<td>SM-S948B: S/MIME-Import/Versand/Empfang, OpenPGP-Anhänge und „Nur signieren“ zu testen</td>
+</tr>
+</tbody>
+</table>
+<p>Historischer Release-Stand: Release 3.11 (<code>versionCode 104</code>, Commit <code>e6e20f7</code>) wurde bereits abgeschlossen und gepusht. Die seit diesem Commit hinzugekommenen Security-/KI-/UI-Änderungen sind in diesem Commit vorbereitet.</p>
+<h3>Aktuelle Artefakt-Prüfsummen</h3>
+<p>Die aktuellen Hashes stehen in <code>cybersecurity-artifacts.md</code>.</p>
+<h2>6. Aktuelle Verifikation</h2>
+<p>Folgende Befehle wurden erfolgreich ausgeführt:</p>
+<pre><code class="language-bash">./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:bundleRelease
+./gradlew :app:assembleDebug :app:assembleRelease --rerun-tasks
+./gradlew :ai:dependencies --configuration debugRuntimeClasspath
+git diff --check
+</code></pre>
+<p>Ergebnis:</p>
+<ul>
+<li><strong>56 Tests, 56 erfolgreich, 0 Fehler, 0 übersprungen.</strong></li>
+<li>LiteRT-LM <strong>0.21.0</strong>; Dependency-Tree bestätigt <code>litert-gpu</code> und <code>litert-ynnpack</code> <strong>2.5.0</strong>. ML Kit GenAI Prompt bleibt <code>1.0.0-beta5</code>.</li>
+<li>Debug- und Release-APK enthalten native Libraries nur unter <code>lib/arm64-v8a</code>; <strong>kein <code>armeabi-v7a</code></strong>.</li>
+<li>Der erneute Build mit <code>--rerun-tasks</code> war erfolgreich. Das Log <code>/media/homemarc/litert-abi-build.log</code> enthält keine D8-, <code>Should never be called</code>- oder Kotlin-Metadatenwarnungen.</li>
+<li>Debug-APK, Release-APK und signiertes Release-AAB wurden erstellt; Google Play ist auf <strong>versionCode 106</strong>.</li>
+<li>Neue Tests: <code>BackupCryptoTest</code>, <code>TlsSecurityTest</code>, <code>HttpTransportTest</code> (wiederholte nicht-framing-relevante Header und doppelte <code>Content-Length</code>); <code>OpenPgpKeyServiceTest</code> enthält zusätzlich einen Signatur-Roundtrip.</li>
+<li><code>ComposeEmailScreen</code> und Route <code>COMPOSE</code> sind unverändert.</li>
+<li>Room DB-Version bleibt <strong>37</strong>; App-Version ist <strong>3.13/106</strong>.</li>
+<li>Testdateien und Testergebnisse wurden nach <code>/media/homemarc</code> kopiert.</li>
+</ul>
+<p>Wichtige neue Testdateien:</p>
+<ul>
+<li><code>app/src/test/java/com/mailchat/util/BackupCryptoTest.kt</code></li>
+<li><code>app/src/test/java/com/mailchat/network/TlsSecurityTest.kt</code></li>
+<li><code>app/src/test/java/com/mailchat/OpenPgpKeyServiceTest.kt</code></li>
+<li><code>app/src/test/java/com/mailchat/SmimeServiceTest.kt</code></li>
+<li><code>app/src/test/java/com/mailchat/EncryptionHelperTest.kt</code></li>
+<li><code>app/src/test/java/com/mailchat/LucideIconsTest.kt</code></li>
+<li><code>app/src/test/java/com/mailchat/SignatureStatusTest.kt</code></li>
+<li><code>app/src/test/java/com/mailchat/ChatBubbleColorsTest.kt</code></li>
+<li><code>app/src/test/java/com/mailchat/WidgetColorsTest.kt</code></li>
+<li><code>app/src/test/java/com/mailchat/SmimeTrustServiceTest.kt</code></li>
+<li><code>app/src/test/java/com/mailchat/HttpTransportTest.kt</code></li>
+</ul>
+<h2>7. Offene Punkte und Restrisiken</h2>
+<ol>
+<li><strong>Gerätetest ausstehend:</strong> Die aktuelle APK und die SQLCipher-/Security-APKs müssen auf dem <strong>SM-S948B</strong> geprüft werden. Unit-Tests und Builds ersetzen diese Abnahme nicht.</li>
+<li><strong>OpenPGP-Interoperabilität:</strong> RSA-3072 bleibt bewusst erhalten. Ed25519/RFC 9580 und Post-Quantum-Verfahren sind nicht umgestellt.</li>
+<li><strong>Security-Crypto-API:</strong> <code>EncryptedSharedPreferences</code> und <code>MasterKey</code> sind in Version 1.1.0 als deprecated markiert. Die Nutzung bleibt aus Migrationskompatibilität erhalten; Deprecation-Warnungen bleiben bestehen.</li>
+<li><strong>SQLCipher-Backup-Portabilität:</strong> Verschlüsselte Backups benötigen denselben Gerätschlüssel. Ein fremder Schlüssel wird abgelehnt, ohne die aktuelle Datenbank zu ersetzen. Eine separate sichere Schlüsselexport-/Restore-Lösung für andere Geräte ist nicht implementiert.</li>
+<li><strong>HTTPS-Pinning:</strong> Certificate-Pinning ist nicht implementiert; System-Trust und Hostname-Prüfung bleiben die Basis.</li>
+<li><strong>ZIP-Format:</strong> Die WinZip-AES-Kompatibilität und das formatspezifische Passwort-KDF bleiben bestehen; das Passwort ist jetzt obligatorisch, das KDF wurde nicht durch das Backup-KDF ersetzt.</li>
+<li><strong>API-Kompatibilität:</strong> Der Device-Credential-Fallback für API 26/27 und die auf neueren APIs deprecated <code>createConfirmDeviceCredentialIntent</code>-Methode benötigen einen Gerätetest.</li>
+<li><strong>Keine Penetrationstests:</strong> Die Dokumentation beschreibt statische Code-Prüfungen, Unit-Tests und Builds, keine vollständige Penetrationstest-Abnahme.</li>
+<li><strong>64-bit-/LiteRT-Kompatibilität:</strong> 32-Bit-ARM wird nicht mehr unterstützt. LiteRT-LM 0.21.0 verwendet Java-25-Classfiles; der aktuelle AGP/D8-Build ist erfolgreich, die LiteRT-Laufzeit einschließlich GPU/NPU muss aber noch auf dem SM-S948B geprüft werden.</li>
+<li><strong>S/MIME-Vertragsmodell und Migration:</strong> PKIX-Kettenprüfung, Signing Time/RFC 3161 sowie HTTPS-CRL/OCSP werden umgesetzt. Plain-HTTP-Revocation-Endpunkte werden nicht unsicher abgerufen; bei fehlenden oder nicht erreichbaren Prüfungen bleibt der Status <code>VERIFIED</code>. Der alte EncryptedSharedPreferences-Leser bleibt ausschließlich für die einmalige Migration vorhanden. Geräte-/Interoperabilitätstests und Penetrationstests stehen noch aus.</li>
+</ol>
+<h2>8. Empfohlene Gerätetests auf SM-S948B</h2>
+<ul>
+<li>Bestehende Plaintext-Room-DB beim ersten Start mit der neuen APK migrieren; Konten, Chats, Nachrichten und Entwürfe nach Neustart prüfen.</li>
+<li>LiteRT-LM 0.21.0 auf dem SM-S948B: Modelldownload, CPU/GPU/NPU-Auswahl, Inference und Fallback bei nicht unterstütztem Accelerator prüfen; die APK enthält nur 64-bit-ARM-Native-Libraries.</li>
+<li>Visitenkarte per Kamera/Galerie scannen, erkannte Felder prüfen und Kontakt inklusive Foto importieren.</li>
+<li>Umfrage und Termin-Umfrage an eine neue, noch nicht im Chat vorhandene Adresse weiterleiten – sowohl aus dem Auswahlmenü als auch aus der Detail-E-Mail-Ansicht; danach Chat, lokale Nachricht und Poll-Eintrag prüfen und den Ablauf ohne SQLite-Foreign-Key-Fehler bestätigen.</li>
+<li>SQLCipher-Backup exportieren und auf demselben Gerät importieren; Backup mit fremdem Schlüssel muss abgelehnt werden.</li>
+<li>Altes Backup mit 100.000er-KDF und neues Backup mit 600.000er-KDF importieren.</li>
+<li>IMAP/SMTP-Verbindungen mit gültigem und ungültigem Zertifikat testen; Cleartext muss abgelehnt werden.</li>
+<li>PDF-AES-256-Export und ZIP mit Passwort erstellen/öffnen; ZIP ohne Passwort darf nicht mehr erzeugt werden.</li>
+<li>OpenPGP-Senden, Signaturverifizierung, Gruppen mit fehlendem Empfänger-Schlüssel, QuickReply und Auto-Reply testen; Anhänge einschließlich gleicher Dateinamen auf <code>.gpg</code>-Verschlüsselung prüfen.</li>
+<li>S/MIME: PKCS#12 für das sendende Konto und X.509 für den Empfänger importieren; S/MIME senden und auf einem zweiten Client/Text und Anhänge entschlüsselt sowie Signatur prüfen; eingehende S/MIME-Nachricht in JAEC öffnen.</li>
+<li>„Nur signieren“ mit und ohne Anhang testen: Text und Anhänge müssen unverschlüsselt bleiben; bei fehlendem Schlüssel oder Signaturfehler darf nichts versendet werden.</li>
+<li>In „Verschlüsselungsfähige Adressen &amp; Verifizieren“ für jeden bekannten Schlüssel den Button „Verifizieren“ und die Bestätigung des vollständigen Fingerprints prüfen.</li>
+<li>API-26/27-Gerät, falls verfügbar, für den Device-Credential-Fallback testen.</li>
+</ul>
+<h2>9. Commit-Checkliste</h2>
+<ul>
+<li>[x] <code>git diff --check</code> ohne Fehler</li>
+<li>[x] Interaktives 10-Tage-XY-Diagramm mit Parameter-Auswahl/Abwahl und gleichzeitiger Mehrfachanzeige umgesetzt</li>
+<li>[x] Vollständige Unit-Test-Suite: 56/56 erfolgreich</li>
+<li>[x] <code>HttpTransportTest</code>: 6/6 erfolgreich, inklusive HTTP-Header-Regressionstests</li>
+<li>[x] „Verifizieren“-Button pro gespeichertem OpenPGP-Schlüssel und umbenannter Einstellungsabschnitt umgesetzt</li>
+<li>[x] <code>assembleDebug</code> erfolgreich</li>
+<li>[x] <code>assembleRelease</code> mit R8 erfolgreich</li>
+<li>[x] <code>bundleRelease</code> und Signierung des Release-AAB erfolgreich</li>
+<li>[x] Erneute Debug-/Release-Builds mit <code>--rerun-tasks</code> erfolgreich; keine D8-/Kotlin-Metadatenwarnungen</li>
+<li>[x] LiteRT-LM 0.21.0 und LiteRT 2.5.0 im Dependency-Tree bestätigt</li>
+<li>[x] APK-Inspektion: nur <code>arm64-v8a</code>, kein <code>armeabi-v7a</code></li>
+<li>[x] DB-Version 37 unverändert; App-Version/Google Play auf 3.13/106 gesetzt</li>
+<li>[x] S/MIME-Roundtrip, MIME-Anhang, SMTP-Content-Type und Signaturvertrauen durch 4 neue Tests abgesichert</li>
+<li>[x] PKIX-Kettenprüfung, CA-/Pin-Handling sowie Signing-Time-/RFC-3161-/CRL-/OCSP-Logik ergänzt; 4 Trust-Tests erfolgreich</li>
+<li>[x] Secret-Speicher auf direkte Android-Keystore-AES-GCM umgestellt; Migration und Backup-Ausschlüsse ergänzt</li>
+<li>[x] OpenPGP- und Sign-only-Vorbereitung in <code>EncryptionHelper</code> refaktorisiert</li>
+<li>[x] Gemeinsame <code>OutgoingMessage</code>-/<code>prepare</code>-Pipeline für alle Versandpfade; Einstellungen in <code>EncryptionSettings.kt</code> kapselt; 2 Regressionstests erfolgreich</li>
+<li>[x] OpenPGP-Anhangsverschlüsselung zentralisiert; Kollision gleicher Dateinamen behoben</li>
+<li>[x] „Nur signieren“ ohne Verschlüsselungs-Fallback und mit unverschlüsselten Anhängen fail-closed umgesetzt</li>
+<li>[x] <code>ComposeEmailScreen</code> und Route <code>COMPOSE</code> unverändert</li>
+<li>[x] Versionshistorie, zweisprachige <code>cybersecurity.md</code>, <code>version.md</code>, <code>PLAY_STORE.md</code> und Help-Texte aktualisiert</li>
+<li>[x] Abschlussberichte und Testartefakte nach <code>/media/homemarc</code> kopiert</li>
+<li>[ ] Gerätetest auf SM-S948B durchführen</li>
+<li>[ ] Offene Restrisiken im Review bestätigen</li>
+</ul>
+<h2>10. Zentrale Quelldateien und Berichte</h2>
+<h3>Quelldateien</h3>
+<ul>
+<li><code>app/build.gradle.kts</code></li>
+<li><code>ai/build.gradle.kts</code></li>
+<li><code>app/src/main/java/com/mailchat/data/database/SqlCipherDatabase.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/data/database/MailchatDatabase.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/util/BackupCrypto.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/util/ConfigBackupUtils.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/util/Secrets.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/util/DeviceLock.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/util/PdfExportHelper.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/util/ZipSecurity.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/util/InternalIntents.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/network/TlsSecurity.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/network/ImapService.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/network/SmtpService.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/crypto/EncryptionHelper.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/crypto/OutgoingMessage.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/crypto/OpenPgpKeyService.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/crypto/SmimeKeyService.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/crypto/SmimeService.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/crypto/SmimeTrustService.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/util/LegacySecretsMigration.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/network/MimeMessageFactory.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/crypto/CryptoService.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/crypto/MailChatX25519Provider.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/ui/screen/HelpScreen.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/ui/screen/SettingsScreen.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/ui/screen/CybersecurityScreen.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/data/repository/UsageStatsLoader.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/ui/screen/UsageStatsScreen.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/ui/screen/UsageXyChart.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/data/dao/MessageDao.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/ui/screen/EncryptionSettings.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/ui/component/LucideIcons.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/ui/component/LucideIcon.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/ui/component/SignatureStatus.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/ui/component/ChatTextStyle.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/ui/theme/ChatBubbleColors.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/ui/screen/ChatAppearanceSettings.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/ui/screen/WidgetColorSettings.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/widget/WidgetColors.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/widget/WidgetColorResources.kt</code></li>
+<li><code>LICENSES/LUCIDE.txt</code></li>
+<li><code>cybersecurity-artifacts.md</code></li>
+<li><code>app/src/main/java/com/mailchat/ui/component/SecureConnectionDialog.kt</code></li>
+<li><code>ai/src/main/java/com/mailchat/ai/AiLogger.kt</code></li>
+<li><code>ai/src/main/java/com/mailchat/ai/NetworkSecurity.kt</code></li>
+<li><code>ai/src/main/java/com/mailchat/ai/HttpTransport.kt</code></li>
+</ul>
+<h3>Externe Abschlussberichte</h3>
+<ul>
+<li><code>/media/homemarc/security-4-5-6-report.txt</code></li>
+<li><code>/media/homemarc/security-7-8-9-report.txt</code></li>
+<li><code>/media/homemarc/x25519-fix-report.txt</code></li>
+<li><code>/media/homemarc/sqlcipher-report.txt</code></li>
+<li><code>/media/homemarc/security-hardening-report.txt</code></li>
+<li><code>/media/homemarc/litert-abi-build.log</code></li>
+<li><code>/media/homemarc/smime-final-build-3.13.log</code></li>
+<li><code>/media/homemarc/smime-tests-3.13.xml</code></li>
+<li><code>/media/homemarc/smime-trust-tests-3.13.xml</code></li>
+<li><code>/media/homemarc/encryption-helper-tests-3.13.xml</code></li>
+<li><code>/media/homemarc/lucircle-tests-3.13.xml</code></li>
+<li><code>/media/homemarc/signature-status-tests-3.13.xml</code></li>
+<li><code>/media/homemarc/chat-bubble-colors-tests-3.13.xml</code></li>
+<li><code>/media/homemarc/widget-color-tests-3.13.xml</code></li>
+<li><code>/media/homemarc/xy-chart-final-build-3.13.log</code></li>
+<li><code>/media/homemarc/test-results-3.13/</code></li>
+</ul>
+<h2>8. Version 3.13 (24.12.2026)</h2>
+<p>Seit dem letzten GitHub-Commit <code>0ac8f43</code> wurden folgende sicherheitsrelevante Änderungen umgesetzt:</p>
+<ul>
+<li><strong>OpenPGP-Keystore-Passwort:</strong> <code>AndroidKeyStore</code> erfordert <code>KeyGenParameterSpec</code>; das bisherige <code>kg.init(256)</code> warf eine Exception. Der AES-256/GCM-Schlüssel wird jetzt mit Alias erzeugt und persistiert. Die Passwort-Migration ist nicht-destruktiv; legacy <code>plain:</code>-Passwörter bleiben lesbar.</li>
+<li><strong>Recovery bei Passwortfehlern:</strong> Falls ein gespeichertes Passwort durch die alte Migration entfernt wurde, kann der private Schlüssel exportiert, gelöscht und mit dem ursprünglichen Passwort erneut importiert werden.</li>
+<li><strong>Verifizierte Kontakte:</strong> Der Chat-Header zeigt „Verifizierter Kontakt“. Gültige Signatur-Badges in eingehenden Blasen und der Detailansicht werden nach der Verifizierung auf <code>TRUSTED</code> hochgestuft, aber nur für Nachrichten der aktuellen Schlüsselgeneration.</li>
+<li><strong>S/MIME-Business-Verschlüsselung:</strong> PKCS#12-/X.509-Import pro Konto und für Empfänger; Signatur plus AES-256-CMS für das komplette MIME-Paket einschließlich Anhängen; Entschlüsselung und Signaturprüfung beim Empfang. Private Schlüssel werden nur über <code>Secrets</code>/Android Keystore gespeichert.</li>
+<li><strong>OpenPGP-Anhänge:</strong> Zentralisiert für alle Empfänger und mit Kollisionsschutz bei gleichen Dateinamen. <strong>„Nur signieren“ bleibt ausdrücklich unverschlüsselt</strong>, einschließlich Anhängen; Signaturfehler oder fehlender Schlüssel brechen den Versand ab.</li>
+<li><strong>Weitere Änderungen:</strong> Tastatur-Fokus in den Einstellungen, KI-Modell laden, Hindi/Arabisch, „Zitat“ als einmalige Fünferzeilen-Aktion, HTML-Signatur-Editor und alphabetische KI-Sprachen.</li>
+</ul>
+<p>Verifikation: 56/56 Unit-Tests, Debug-APK, Release-APK und signiertes AAB erfolgreich; Room DB bleibt Version 37; App/Google Play 3.13/106. Gerätetest auf SM-S948B ausstehend.</p>
+<h2>11. Testinventar (56 Tests)</h2>
+<p>Aktueller Report: <strong>56 Tests, 0 Fehler, 0 Errors, 0 Skips</strong>.</p>
+<ul>
+<li><code>com.mailchat.AppLoggerTest</code> (2): <code>sensitive values are redacted without losing log lines</code>; <code>control characters are removed from a log line</code></li>
+<li><code>com.mailchat.AssistantQueryTest</code> (7): <code>no intent for normal content question</code>; <code>default window is about 90 days</code>; <code>yesterday window is one day back</code>; <code>time window with explicit number</code>; <code>extract keywords removes stopwords and keeps content words</code>; <code>time window last week is about 7 days back</code>; <code>spam intent detected in german question</code></li>
+<li><code>com.mailchat.CidImageParsingTest</code> (1): <code>parse email and verify cid image extraction plus replacement</code></li>
+<li><code>com.mailchat.EmailAuthTest</code> (3): <code>legacy compact results are not treated as verified</code>; <code>message supplied authentication headers are not trusted</code>; <code>only explicit server status can be verified</code></li>
+<li><code>com.mailchat.EncryptionHelperTest</code> (2): <code>forceUnencryptedPreservesCompleteMessage</code>; <code>legacyWrapperDoesNotReportPlaintextSubjectAsEncrypted</code></li>
+<li><code>com.mailchat.LucideIconsTest</code> (1): <code>allLucideVectorsAreValidAndConsistent</code></li>
+<li><code>com.mailchat.SignatureStatusTest</code> (1): <code>signatureUpgradeIsFailClosed</code></li>
+<li><code>com.mailchat.ChatBubbleColorsTest</code> (1): <code>defaultKeepsThemeAndPresetsProvideBothModes</code></li>
+<li><code>com.mailchat.WidgetColorsTest</code> (1): <code>everyWidgetColorHasAllTransparencyResources</code></li>
+<li><code>com.mailchat.HttpTransportTest</code> (6): <code>invalid content length is rejected</code>; <code>duplicate content length is rejected</code>; <code>local http transport reads content length response</code>; <code>public http is rejected before opening a connection</code>; <code>local http transport accepts repeated non framing headers</code>; <code>local http transport decodes chunked response</code></li>
+<li><code>com.mailchat.NetworkSecurityTest</code> (4): <code>unsafe url components are rejected</code>; <code>local http requires the explicit switch</code>; <code>endpoint validation rejects insecure stored values</code>; <code>https is allowed and public http is never allowed</code></li>
+<li><code>com.mailchat.OpenPgpCryptoTest</code> (1): <code>openpgp round trip generate encrypt decrypt</code></li>
+<li><code>com.mailchat.OpenPgpKeyServiceTest</code> (6): <code>encrypt and decrypt file round trip preserves content and name</code>; <code>attachments are encrypted by default with unique names</code>; <code>wrong passphrase fails to decrypt</code>; <code>new identity signs and verifies round trip</code>; <code>generate encrypt decrypt round trip via service</code>; <code>fetch key by email from openpgp org</code></li>
+<li><code>com.mailchat.OpenPgpPoCTest</code> (1): <code>fetch key by email from openpgp org, parse and verify fingerprint</code></li>
+<li><code>com.mailchat.OpenPgpX25519Test</code> (1): <code>encrypt to x25519 key and decrypt round trip</code></li>
+<li><code>com.mailchat.SecurityHardeningTest</code> (3): <code>fingerprint is calculated from public key</code>; <code>editor sanitizer keeps basic formatting only</code>; <code>email sanitizer removes active content</code></li>
+<li><code>com.mailchat.SmimeServiceTest</code> (4): <code>outerSmtpMessageIsPkcs7MimeAndCanBeDecrypted</code>; <code>roundTripEncryptsTextAndAttachmentAndVerifiesSignature</code>; <code>signerEmailMismatchIsInvalid</code>; <code>signatureIsVerifiedButNotTrustedWithoutStoredCertificate</code></li>
+<li><code>com.mailchat.SmimeTrustServiceTest</code> (4): <code>validCaChainIsAccepted</code>; <code>unknownCaIsRejected</code>; <code>unpinnedSelfSignedCertificateIsNotTrusted</code>; <code>selfSignedPinCanBeTrustedWithoutRevocationEndpoints</code></li>
+<li><code>com.mailchat.ZipSecurityTest</code> (3): <code>backup entries are allowlisted</code>; <code>archive filenames cannot contain paths</code>; <code>zip slip and prefix siblings are rejected</code></li>
+<li><code>com.mailchat.network.TlsSecurityTest</code> (1): <code>protocolsAreModernAndNeverEmpty</code></li>
+<li><code>com.mailchat.util.BackupCryptoTest</code> (3): <code>legacyFormatRemainsReadable</code>; <code>truncatedHeaderIsRejected</code>; <code>currentFormatRoundTripAndWrongPassword</code></li>
+</ul>
+</section>
+<section id="en" lang="en">
+<h1>Cybersecurity – JAEC-Mail-App</h1>
+<p><strong>Date:</strong> 26 December 2026
+<strong>Repository:</strong> <code>/home/marc/mailchat</code><br />
+<strong>App version:</strong> 3.13 (<code>versionCode 106</code>, Google Play 106)
+<strong>Room database:</strong> version 37<br />
+<strong>License:</strong> GPL v3<br />
+<strong>Git baseline:</strong> see <code>cybersecurity-artifacts.md</code>.</p>
+<blockquote>
+<p>This document records code reviews, implementations and build/test reports. It does not replace penetration testing or on-device acceptance testing.</p>
+</blockquote>
+<h2>1. Management summary</h2>
+<p>The app has been hardened in several phases covering cryptography, transport security, storage protection, intent/file security, logging and abuse by external components.</p>
+<p>Current state:</p>
+<ul>
+<li>Room database encrypted with <strong>SQLCipher 4.22.0</strong>; existing data is migrated using <code>sqlcipher_export</code>.</li>
+<li>OpenPGP with BouncyCastle 1.87; X25519/X448 support and a complete BouncyCastle provider for <code>AESWrap</code>.</li>
+<li>S/MIME with BouncyCastle 1.87: PKCS#12/X.509 import, signatures and AES-256-CMS for the complete MIME entity; PKIX chain validation, signing time/RFC 3161 and HTTPS CRL/OCSP for <code>TRUSTED</code>.</li>
+<li>Legacy <code>MAILCHAT_ENC</code> sending removed; legacy decryption remains available for existing messages.</li>
+<li>New messages use the selected OpenPGP or S/MIME method and keys/certificates <strong>for every recipient</strong>. OpenPGP attachments are encrypted by default. Missing keys or failures abort the send or require an explicitly confirmed unencrypted retry.</li>
+<li>Send, reply, forward, QuickReply and auto-reply flows share <code>OutgoingMessage</code> and <code>EncryptionHelper.prepare</code>; subject, attachments, headers and SMTP format are handled as one prepared message. Settings are encapsulated in <code>EncryptionSettings.kt</code> for method selection, S/MIME certificates and behavior.</li>
+<li>Settings → Encryption provides two independently expandable menus for OpenPGP and S/MIME. Both key stores remain available; only the active sending method is marked with ✓.</li>
+<li>General → Custom words: The long word list is collapsed by default; the title, word count and arrow toggle it, while adding words remains directly available.</li>
+<li>UI: A consistent monochrome Lucide icon set with 115 vectors (v0.263.0) for navigation, settings and actions; emoji/Material icons and colored icon tints replaced with theme colors.</li>
+<li>Verification: Stored public keys are used directly; verified addresses are marked in the overview. Signature badges are shortened to “Signature”/“Verify” with a warning shield.</li>
+<li>Settings → General: independent overview/chat sorting, separate incoming/outgoing bubble colors, chat font and app-private background photo selection.</li>
+<li>Settings → Home-screen widget: color selection for the background and readable text colors, including every transparency step; all widget instances are refreshed.</li>
+<li>Info → Cybersecurity: dedicated full-page screen showing the actual <code>cybersecurity.md</code> content (localized, scrollable and selectable); Gradle includes the file in app assets.</li>
+<li>Info → Usage statistics: per-account analysis for the last 10 calendar days with account usage, storage, spam/phishing/ads/newsletter counts and received/sent emails.</li>
+<li>Info → Usage statistics: interactive ten-day XY chart with independently selectable parameter chips and simultaneous display of multiple series; storage values are shown as separate toggleable bars because bytes and message counts use different units.</li>
+<li>Info → Usage statistics: a ? icon in the app bar opens a contextual, bilingual help text for using the chart.</li>
+<li>Info → Usage statistics and Cybersecurity: dedicated full-page screens; Cybersecurity follows the imprint/privacy-policy layout with a scrollable document.</li>
+<li>Versioned AES-256-GCM backups using PBKDF2-HMAC-SHA256 with <strong>600,000 iterations</strong>; legacy formats remain readable.</li>
+<li>IMAP/SMTP with JavaMail hostname verification, TLS 1.2 minimum and socket fallback disabled.</li>
+<li>PDF with AES-256/R6; ZIP archives require an AES-256 password.</li>
+<li>Legacy PIN hashes migrated to PBKDF2 with 600,000 iterations; API 26/27 app locking uses Device Credential.</li>
+<li>LiteRT-LM <strong>0.21.0</strong> with LiteRT-GPU/YNNPACK <strong>2.5.0</strong>; only <strong>arm64-v8a</strong> is supported and 32-bit ARM has been removed.</li>
+<li>Business-card scanning with contact import; poll/appointment forwarding also in the detail email view and to new addresses without a foreign-key error.</li>
+<li>OpenAI HTTP responses with repeated non-framing headers are accepted; duplicate framing headers remain rejected.</li>
+<li>Every known OpenPGP key has a <strong>Verify</strong> button in Settings; the section is named <strong>“Encryption-capable addresses &amp; Verify”</strong>.</li>
+<li>Current verification: <strong>56/56 unit tests passed</strong>; debug APK, release APK and signed release AAB built successfully.</li>
+</ul>
+<h2>2. Review areas and security principles</h2>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Attack surface reviewed</th>
+<th>Principle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cryptography</td>
+<td>Databases, backups, OpenPGP, S/MIME, legacy mail, PDF, ZIP, PIN</td>
+<td>Modern algorithms, authenticated encryption, protected key storage, legacy imports without plaintext fallback</td>
+</tr>
+<tr>
+<td>Transport</td>
+<td>IMAP, SMTP, autoconfig, AI endpoints</td>
+<td>TLS/HTTPS, hostname verification, no silent cleartext fallbacks</td>
+</tr>
+<tr>
+<td>Storage</td>
+<td>Room, preferences, Keystore, backups</td>
+<td>App-private storage, Keystore protection, backup exclusions, controlled migration</td>
+</tr>
+<tr>
+<td>Intents and files</td>
+<td>External intents, drafts, shares, ZIP, FileProvider</td>
+<td>Installation token, allowlists, canonical paths, size limits, no draft injection</td>
+</tr>
+<tr>
+<td>Logging and automation</td>
+<td>AI, IMAP, backup and auto-reply logs</td>
+<td>Redaction, no raw content, no-reply/phishing protection, no plaintext location</td>
+</tr>
+<tr>
+<td>Key confidentiality</td>
+<td>OpenPGP/S/MIME identities, passphrases, PIN</td>
+<td>Keystore-backed storage, fingerprint/certificate verification, no automatic keyserver replacement</td>
+</tr>
+</tbody>
+</table>
+<h2>3. Audit and implementation matrix</h2>
+<table>
+<thead>
+<tr>
+<th>Phase / area</th>
+<th>Finding or review</th>
+<th>Implementation</th>
+<th>Verification / status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Business cards and contact import</td>
+<td>Contact data and photo had to be created completely and safely</td>
+<td>Camera/gallery scan, review detected fields, create contact with photo in the app or system Contacts app; account-setup fix</td>
+<td>Older business-card APK tested; current APK requires separate testing</td>
+</tr>
+<tr>
+<td>Security 1–3</td>
+<td>Keyserver and HTML/key trust</td>
+<td>No automatic keyserver key replacement; fingerprint confirmation; fail-closed HTML sanitizing; Keystore/backup protection</td>
+<td>Implemented and historically tested</td>
+</tr>
+<tr>
+<td>OpenPGP fingerprint verification</td>
+<td>Stored keys had no direct verification entry in Settings</td>
+<td>Section renamed to “Encryption-capable addresses &amp; Verify”; a Verify button per known key opens the dialog with the contact address preselected</td>
+<td>41/41 tests; debug/release successful; full fingerprint confirmation remains mandatory</td>
+</tr>
+<tr>
+<td>Security 4 – Auth headers</td>
+<td><code>Authentication-Results</code> and <code>Received-SPF</code> were not suitable as proof of trust</td>
+<td>Headers are treated as unverified, including old compact DB values; only an explicitly server-verified status produces a positive badge</td>
+<td><code>EmailAuthTest</code> passed</td>
+</tr>
+<tr>
+<td>Security 5 – Network</td>
+<td>Cleartext and insecure endpoints</td>
+<td>HTTPS by default; public HTTP rejected even with the switch; local HTTP exception only after explicit opt-in and validated local transport; redirects not followed</td>
+<td><code>NetworkSecurityTest</code>, <code>HttpTransportTest</code> passed</td>
+</tr>
+<tr>
+<td>OpenAI/HTTP response headers</td>
+<td>The local HTTP parser rejected every duplicate header, including valid repeated <code>Set-Cookie</code> and other non-framing headers</td>
+<td>Store response headers as lists; accept repeated non-framing headers; strictly reject duplicate <code>Content-Length</code>/<code>Transfer-Encoding</code></td>
+<td><code>HttpTransportTest</code>: 6/6 passed; 41/41 tests overall</td>
+</tr>
+<tr>
+<td>Security 6 – Contact photos</td>
+<td>Email addresses and paths in file access</td>
+<td>Strict email validation, SHA-256 filenames, canonical path checks and migration of valid old names</td>
+<td><code>SecurityHardeningTest</code> passed</td>
+</tr>
+<tr>
+<td>Security 7 – Intents/drafts</td>
+<td>External intents could trigger chat-specific drafts/navigation</td>
+<td>Random per-installation token; external <code>ACTION_SEND</code> opens only an empty compose flow; <code>file://</code> and path-like share names rejected; SMTP CRLF protection</td>
+<td><code>ZipSecurityTest</code> and security tests passed</td>
+</tr>
+<tr>
+<td>Security 8 – ZIP/FileProvider</td>
+<td>Zip Slip, zip bombs, unknown entries and global FileProvider roots</td>
+<td>Relative entries, canonical paths, allowlist, entry/total size limits; restore only <code>config.json</code>, <code>mailchat_database</code>, <code>attachments</code>, <code>compose_attachments</code>; concrete FileProvider roots</td>
+<td><code>ZipSecurityTest</code> passed</td>
+</tr>
+<tr>
+<td>Security 9 – Logs/auto-reply</td>
+<td>Sensitive login content and unsafe auto-reply</td>
+<td>Redact addresses, secrets, coordinates, paths/URIs, filenames, content/message IDs; remove control characters; clean old logs; no-reply/phishing protection; location only with a verified key and no plaintext fallback</td>
+<td><code>AppLoggerTest</code> passed</td>
+</tr>
+<tr>
+<td>X25519 provider</td>
+<td><code>NoSuchAlgorithmException: AESWrap</code> during OpenPGP roundtrip</td>
+<td><code>MailChatX25519Provider</code> copies the complete BouncyCastle service set, including aliases/attributes and <code>Cipher.AESWrap</code>; ROM workaround remains</td>
+<td><code>OpenPgpX25519Test</code> passed; then 34/34 tests</td>
+</tr>
+<tr>
+<td>SQLCipher</td>
+<td>Room database was not encrypted</td>
+<td>SQLCipher 4.22.0 through <code>SupportOpenHelperFactory</code>; random 256-bit key in Keystore-backed preferences; migration with <code>sqlcipher_export</code>; WAL checkpoint and atomic replacement</td>
+<td>34/34 tests; debug/release build successful</td>
+</tr>
+<tr>
+<td>LiteRT-LM/ABI</td>
+<td>LiteRT-LM was pinned to 0.19.1; 32-bit ARM remained in the ABI filter</td>
+<td>LiteRT-LM 0.21.0 with LiteRT-GPU/YNNPACK 2.5.0; ABI filter only <code>arm64-v8a</code>; ML Kit GenAI Prompt remains <code>1.0.0-beta5</code></td>
+<td>41/41 tests; debug/release/R8 and rerun builds successful; no D8/Kotlin metadata warnings; APKs without <code>armeabi-v7a</code></td>
+</tr>
+<tr>
+<td>Poll/appointment forwarding</td>
+<td>New destinations used a synthetic chat with <code>id = 0</code>; <code>messages.chatId</code> violated the foreign key to <code>chats.id</code> (SQLite 787). The detail email view did not offer poll forwarding.</td>
+<td>Normalize the destination, reuse an existing chat/alias or create a real Room chat before storing poll/message; fix in <code>createPoll</code> and <code>createAppointment</code>; shared flow also in the detail view edit menu</td>
+<td>41/41 tests; debug/release/AAB successful; SM-S948B test pending</td>
+</tr>
+<tr>
+<td>TLS hardening</td>
+<td>JavaMail does not verify hostnames by default; socket fallback possible</td>
+<td><code>checkserveridentity=true</code>; TLS 1.2 minimum, TLS 1.3 only with a supported <code>SSLContext</code>; IMAP/SMTP socket fallback disabled</td>
+<td><code>TlsSecurityTest</code> passed; device connections still require testing</td>
+</tr>
+<tr>
+<td>Backup KDF</td>
+<td>100,000 PBKDF2 iterations and no format header</td>
+<td><code>BackupCrypto</code>: versioned magic-header format, AES-256-GCM, 600,000 iterations; legacy 100,000-iteration formats remain importable; streaming and GCM tag verification</td>
+<td><code>BackupCryptoTest</code>: current format, legacy, wrong password, truncated header</td>
+</tr>
+<tr>
+<td>PDF/ZIP</td>
+<td>PDF AES-128; ZIP optionally unencrypted</td>
+<td>PDF <code>ENCRYPTION_AES_256_V3</code>; ZIP AES-256 with a password of at least 12 characters; plaintext branch removed</td>
+<td>Debug/release/AAB successful; PDF/ZIP device test pending</td>
+</tr>
+<tr>
+<td>OpenPGP/sending</td>
+<td>Outdated RSA tags, legacy fallback, incomplete group encryption, subject fallback</td>
+<td>New identities use <code>RSA_GENERAL</code>; legacy sending removed; every recipient needs a key; subject fail-closed; QuickReply/auto-reply/location without plaintext fallback; attachments encrypted by default</td>
+<td>OpenPGP encryption, X25519 and signature roundtrips passed; same-name attachment test passed</td>
+</tr>
+<tr>
+<td>S/MIME/business</td>
+<td>Previously OpenPGP only; attachments had to remain in the same protected package</td>
+<td>PKCS#12/X.509 import, private keys only in encrypted app storage; SHA-256 signature and AES-256-CMS for the complete MIME entity; recipient certificates and signature trust; “sign only” remains explicitly unencrypted and aborts on errors</td>
+<td><code>SmimeServiceTest</code>: 4/4 roundtrip, MIME, SMTP and signature tests; <code>SmimeTrustServiceTest</code>: 4/4 PKIX/pin tests passed</td>
+</tr>
+<tr>
+<td>PIN/app lock</td>
+<td>Single SHA-256 for PIN; API 26/27 no-op</td>
+<td>PBKDF2-HMAC-SHA256 with 600,000 iterations and Keystore recovery; API 26/27 Device Credential dialog through <code>ActivityResultRegistry</code></td>
+<td>Compilation successful; API 26/27 device test pending</td>
+</tr>
+</tbody>
+</table>
+<h2>4. Current cryptographic inventory</h2>
+<table>
+<thead>
+<tr>
+<th>Mechanism</th>
+<th>Use</th>
+<th>Current state / note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SQLCipher 4.22.0</td>
+<td>Room database</td>
+<td>AES-256-CFB/HMAC with SQLCipher 4 defaults; random 256-bit key; migration and key verification on restore</td>
+</tr>
+<tr>
+<td>OpenPGP / BouncyCastle 1.87</td>
+<td>Messages, attachments, signatures</td>
+<td>New identities RSA-3072 with <code>RSA_GENERAL</code>; AES-256; SHA-256 signatures; X25519/X448 receive support; existing keys remain readable; attachments encrypted by default</td>
+</tr>
+<tr>
+<td>S/MIME / BouncyCastle 1.87</td>
+<td>Business messages with attachments</td>
+<td>PKCS#12/X.509 import; SHA-256 signature; AES-256-CMS <code>application/pkcs7-mime</code>; private keys only through <code>Secrets</code>/Android Keystore; subject remains readable</td>
+</tr>
+<tr>
+<td>Legacy <code>MAILCHAT_ENC</code> / RSA-PEM</td>
+<td>Existing messages only</td>
+<td><strong>Decryption only</strong>; no new sends</td>
+</tr>
+<tr>
+<td>Backup <code>.enc</code></td>
+<td>Configuration/database backups</td>
+<td>AES-256-GCM, PBKDF2-HMAC-SHA256 600,000 iterations; legacy 100,000-iteration import; GCM authentication</td>
+</tr>
+<tr>
+<td>App secrets</td>
+<td>Preferences, passphrases, database keys</td>
+<td>Direct Android Keystore AES-256-GCM storage with a fresh IV; legacy EncryptedSharedPreferences values only through an isolated, non-destructive migration bridge</td>
+</tr>
+<tr>
+<td>PDF</td>
+<td>Exported PDFs</td>
+<td>OpenPDF <code>ENCRYPTION_AES_256_V3</code> (AES-256/R6); unencrypted variant remains explicitly selectable</td>
+</tr>
+<tr>
+<td>ZIP</td>
+<td>Compressed attachments</td>
+<td>zip4j AES-256; password at least 12 characters; unencrypted archive variant removed</td>
+</tr>
+<tr>
+<td>IMAP/SMTP</td>
+<td>Mail transport</td>
+<td>JavaMail hostname verification, TLS 1.2 minimum, TLS 1.3 when supported, no socket fallback</td>
+</tr>
+<tr>
+<td>HTTPS AI/autoconfig</td>
+<td>API and autoconfig endpoints</td>
+<td><code>HttpsURLConnection</code>, system trust, cleartext disabled by default; local HTTP exception only when validated</td>
+</tr>
+<tr>
+<td>HTTP response parser</td>
+<td>Local HTTP interfaces</td>
+<td>Repeated non-framing headers allowed; duplicate <code>Content-Length</code>/<code>Transfer-Encoding</code> rejected</td>
+</tr>
+<tr>
+<td>Legacy PIN</td>
+<td>PIN verification</td>
+<td>PBKDF2-HMAC-SHA256 600,000 iterations; old hashes migrated only after Keystore recovery</td>
+</tr>
+<tr>
+<td>App lock</td>
+<td>Biometrics/Device Credential</td>
+<td>BiometricPrompt from API 28; API 26/27 Device Credential activity</td>
+</tr>
+<tr>
+<td>Contact photo filenames</td>
+<td>Local photo storage</td>
+<td>SHA-256 instead of email address in filename; canonical path checks</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Note:</strong> Post-quantum cryptography is not implemented. RSA-3072 remains for OpenPGP interoperability; a separate RFC 9580 Ed25519 migration is not part of this release.</p>
+<h2>5. Completion reports and artifacts</h2>
+<table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Unit tests / build</th>
+<th>APK/AAB and report</th>
+<th>Device test</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Security 4–6</td>
+<td>29 tests: 28 passed, 1 known X25519 failure at that time; <code>assembleDebug</code> successful</td>
+<td><code>/media/homemarc/app-debug-security-4-5-6.apk</code>; <code>/media/homemarc/security-4-5-6-report.txt</code></td>
+<td>SM-S948B pending</td>
+</tr>
+<tr>
+<td>Security 7–9</td>
+<td>Initially 33/34; after provider fix 34/34; <code>assembleDebug</code> successful</td>
+<td><code>/media/homemarc/app-debug-security-7-8-9.apk</code>; <code>/media/homemarc/security-7-8-9-report.txt</code></td>
+<td>SM-S948B pending</td>
+</tr>
+<tr>
+<td>X25519 fix</td>
+<td>34/34 tests; <code>assembleDebug</code> successful</td>
+<td><code>/media/homemarc/app-debug-x25519-fix.apk</code>; <code>/media/homemarc/x25519-fix-report.txt</code></td>
+<td>Current APK on SM-S948B pending</td>
+</tr>
+<tr>
+<td>SQLCipher</td>
+<td>34/34 tests; debug and release successful; then APK with arm64-v8a/armeabi-v7a</td>
+<td><code>/media/homemarc/app-debug-sqlcipher.apk</code>; <code>/media/homemarc/sqlcipher-report.txt</code></td>
+<td>Migration, restart and backup on SM-S948B pending</td>
+</tr>
+<tr>
+<td>Current cryptography hardening</td>
+<td><strong>41/41 tests</strong>; debug and release with R8 successful</td>
+<td><code>/media/homemarc/app-debug-security-hardening.apk</code>; <code>/media/homemarc/security-hardening-report.txt</code></td>
+<td>SM-S948B pending</td>
+</tr>
+<tr>
+<td>LiteRT-LM/ABI and release</td>
+<td>LiteRT-LM 0.21.0; <strong>41/41 tests</strong>; debug, release/R8 and signed AAB successful</td>
+<td><code>/media/homemarc/app-debug-security-hardening.apk</code>; <code>/media/homemarc/app-release-security-hardening.apk</code>; <code>/media/homemarc/app-release-security-hardening.aab</code></td>
+<td>SM-S948B: LiteRT runtime and model inference still to test</td>
+</tr>
+<tr>
+<td>Version 3.13</td>
+<td><strong>56/56 tests</strong>; debug, release/R8 and signed AAB successful</td>
+<td><code>/media/homemarc/app-debug-3.13.apk</code>; <code>/media/homemarc/app-release-3.13.apk</code>; <code>/media/homemarc/app-release-3.13.aab</code></td>
+<td>SM-S948B: S/MIME import/send/receive, OpenPGP attachments and “sign only” to test</td>
+</tr>
+</tbody>
+</table>
+<p>Historical release: release 3.11 (<code>versionCode 104</code>, commit <code>e6e20f7</code>) was already completed and pushed. The Security/KI/UI changes made since that commit are prepared for this commit.</p>
+<h3>Current artifact checksums</h3>
+<p>The current hashes are in <code>cybersecurity-artifacts.md</code>.</p>
+<h2>6. Current verification</h2>
+<p>The following commands completed successfully:</p>
+<pre><code class="language-bash">./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:bundleRelease
+./gradlew :app:assembleDebug :app:assembleRelease --rerun-tasks
+./gradlew :ai:dependencies --configuration debugRuntimeClasspath
+git diff --check
+</code></pre>
+<p>Result:</p>
+<ul>
+<li><strong>56 tests, 56 passed, 0 failures, 0 skipped.</strong></li>
+<li>LiteRT-LM <strong>0.21.0</strong>; dependency tree confirms <code>litert-gpu</code> and <code>litert-ynnpack</code> <strong>2.5.0</strong>. ML Kit GenAI Prompt remains <code>1.0.0-beta5</code>.</li>
+<li>Debug and release APKs contain native libraries only under <code>lib/arm64-v8a</code>; <strong>no <code>armeabi-v7a</code></strong>.</li>
+<li>The rerun build with <code>--rerun-tasks</code> succeeded. <code>/media/homemarc/litert-abi-build.log</code> contains no D8, <code>Should never be called</code> or Kotlin metadata warnings.</li>
+<li>Debug APK, release APK and signed release AAB were built; Google Play is at <strong>versionCode 106</strong>.</li>
+<li>New tests: <code>BackupCryptoTest</code>, <code>TlsSecurityTest</code>, <code>HttpTransportTest</code> (repeated non-framing headers and duplicate <code>Content-Length</code>); <code>OpenPgpKeyServiceTest</code> also includes a signature roundtrip.</li>
+<li><code>ComposeEmailScreen</code> and route <code>COMPOSE</code> are unchanged.</li>
+<li>Room DB version remains <strong>37</strong>; app version is <strong>3.13/106</strong>.</li>
+<li>Test files and results were copied to <code>/media/homemarc</code>.</li>
+</ul>
+<p>Important new test files:</p>
+<ul>
+<li><code>app/src/test/java/com/mailchat/util/BackupCryptoTest.kt</code></li>
+<li><code>app/src/test/java/com/mailchat/network/TlsSecurityTest.kt</code></li>
+<li><code>app/src/test/java/com/mailchat/OpenPgpKeyServiceTest.kt</code></li>
+<li><code>app/src/test/java/com/mailchat/SmimeServiceTest.kt</code></li>
+<li><code>app/src/test/java/com/mailchat/EncryptionHelperTest.kt</code></li>
+<li><code>app/src/test/java/com/mailchat/LucideIconsTest.kt</code></li>
+<li><code>app/src/test/java/com/mailchat/SignatureStatusTest.kt</code></li>
+<li><code>app/src/test/java/com/mailchat/ChatBubbleColorsTest.kt</code></li>
+<li><code>app/src/test/java/com/mailchat/WidgetColorsTest.kt</code></li>
+<li><code>app/src/test/java/com/mailchat/SmimeTrustServiceTest.kt</code></li>
+<li><code>app/src/test/java/com/mailchat/HttpTransportTest.kt</code></li>
+</ul>
+<h2>7. Open points and residual risks</h2>
+<ol>
+<li><strong>Device testing pending:</strong> The current APK and SQLCipher/security APKs must be tested on the <strong>SM-S948B</strong>. Unit tests and builds do not replace this acceptance.</li>
+<li><strong>OpenPGP interoperability:</strong> RSA-3072 remains intentionally. Ed25519/RFC 9580 and post-quantum algorithms have not been migrated.</li>
+<li><strong>Security Crypto API:</strong> <code>EncryptedSharedPreferences</code> and <code>MasterKey</code> are marked deprecated in version 1.1.0. Their use remains for migration compatibility; deprecation warnings remain.</li>
+<li><strong>SQLCipher backup portability:</strong> Encrypted backups require the same device key. A foreign key is rejected without replacing the current database. A separate secure key export/restore solution for other devices is not implemented.</li>
+<li><strong>HTTPS pinning:</strong> Certificate pinning is not implemented; system trust and hostname verification remain the basis.</li>
+<li><strong>ZIP format:</strong> WinZip AES compatibility and the format-specific password KDF remain; the password is now mandatory and was not replaced by the backup KDF.</li>
+<li><strong>API compatibility:</strong> The API 26/27 Device Credential fallback and the deprecated <code>createConfirmDeviceCredentialIntent</code> method require a device test.</li>
+<li><strong>No penetration tests:</strong> This document describes static code reviews, unit tests and builds, not a complete penetration-test acceptance.</li>
+<li><strong>64-bit/LiteRT compatibility:</strong> 32-bit ARM is no longer supported. LiteRT-LM 0.21.0 uses Java 25 class files; the current AGP/D8 build succeeds, but LiteRT runtime including GPU/NPU still needs testing on the SM-S948B.</li>
+<li><strong>S/MIME trust model and migration:</strong> PKIX chain validation, signing time/RFC 3161 and HTTPS CRL/OCSP are implemented. Plain-HTTP revocation endpoints are not fetched insecurely; missing or unreachable checks remain <code>VERIFIED</code>. The legacy EncryptedSharedPreferences reader remains only for one-time migration. Device/interoperability tests and penetration tests remain pending.</li>
+</ol>
+<h2>8. Recommended device tests on SM-S948B</h2>
+<ul>
+<li>Migrate an existing plaintext Room DB on first start with the new APK; check accounts, chats, messages and drafts after restart.</li>
+<li>LiteRT-LM 0.21.0 on SM-S948B: model download, CPU/GPU/NPU selection, inference and fallback with an unsupported accelerator; the APK contains only 64-bit ARM native libraries.</li>
+<li>Scan a business card using camera/gallery, review detected fields and import a contact including photo.</li>
+<li>Forward a poll and appointment poll to a new address not yet in a chat – from both the selection menu and the detail email view; then check chat, local message and poll entry and confirm the flow has no SQLite foreign-key error.</li>
+<li>Export a SQLCipher backup and import it on the same device; a backup with a foreign key must be rejected.</li>
+<li>Import an old backup with 100,000-iteration KDF and a new backup with 600,000-iteration KDF.</li>
+<li>Test IMAP/SMTP connections with valid and invalid certificates; cleartext must be rejected.</li>
+<li>Create/open PDF AES-256 export and password-protected ZIP; ZIP without a password must no longer be creatable.</li>
+<li>Test OpenPGP sending, signature verification, groups with a missing recipient key, QuickReply and auto-reply; check <code>.gpg</code> encryption for attachments, including identical filenames.</li>
+<li>S/MIME: import PKCS#12 for the sending account and X.509 for the recipient; send S/MIME and decrypt text/attachments with a second client and verify the signature; open an incoming S/MIME message in JAEC.</li>
+<li>Test “sign only” with and without an attachment: text and attachments must remain unencrypted; a missing key or signing failure must prevent sending.</li>
+<li>In “Encryption-capable addresses &amp; Verify”, test the Verify button for every known key and confirmation of the full fingerprint.</li>
+<li>If available, test the API 26/27 device for the Device Credential fallback.</li>
+</ul>
+<h2>9. Commit checklist</h2>
+<ul>
+<li>[x] <code>git diff --check</code> without errors</li>
+<li>[x] Interactive ten-day XY chart with parameter selection/deselection and simultaneous multiple-series display implemented</li>
+<li>[x] Full unit-test suite: 56/56 passed</li>
+<li>[x] <code>HttpTransportTest</code>: 6/6 passed, including HTTP header regression tests</li>
+<li>[x] Verify button per stored OpenPGP key and renamed Settings section implemented</li>
+<li>[x] <code>assembleDebug</code> successful</li>
+<li>[x] <code>assembleRelease</code> with R8 successful</li>
+<li>[x] <code>bundleRelease</code> and release AAB signing successful</li>
+<li>[x] Rerun debug/release builds with <code>--rerun-tasks</code> successful; no D8/Kotlin metadata warnings</li>
+<li>[x] LiteRT-LM 0.21.0 and LiteRT 2.5.0 confirmed in the dependency tree</li>
+<li>[x] APK inspection: only <code>arm64-v8a</code>, no <code>armeabi-v7a</code></li>
+<li>[x] DB version 37 unchanged; app/Google Play version set to 3.13/106</li>
+<li>[x] S/MIME roundtrip, MIME attachment, SMTP content type and signature trust covered by 4 new tests</li>
+<li>[x] PKIX chain validation, CA/pin handling and signing-time/RFC 3161/CRL/OCSP logic added; 4 trust tests passed</li>
+<li>[x] Secret storage migrated to direct Android Keystore AES-GCM; migration and backup exclusions added</li>
+<li>[x] OpenPGP and sign-only preparation refactored into <code>EncryptionHelper</code></li>
+<li>[x] Shared <code>OutgoingMessage</code>/<code>prepare</code> pipeline for all send paths; settings encapsulated in <code>EncryptionSettings.kt</code>; 2 regression tests passed</li>
+<li>[x] OpenPGP attachment encryption centralized; same-name collision fixed</li>
+<li>[x] “Sign only” implemented fail-closed without encryption fallback and with unencrypted attachments</li>
+<li>[x] <code>ComposeEmailScreen</code> and route <code>COMPOSE</code> unchanged</li>
+<li>[x] Version history, bilingual <code>cybersecurity.md</code>, <code>version.md</code>, <code>PLAY_STORE.md</code> and help texts updated</li>
+<li>[x] Completion reports and test artifacts copied to <code>/media/homemarc</code></li>
+<li>[ ] Perform device test on SM-S948B</li>
+<li>[ ] Confirm residual risks in review</li>
+</ul>
+<h2>10. Key source files and reports</h2>
+<h3>Source files</h3>
+<ul>
+<li><code>app/build.gradle.kts</code></li>
+<li><code>ai/build.gradle.kts</code></li>
+<li><code>app/src/main/java/com/mailchat/data/database/SqlCipherDatabase.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/data/database/MailchatDatabase.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/util/BackupCrypto.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/util/ConfigBackupUtils.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/util/Secrets.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/util/DeviceLock.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/util/PdfExportHelper.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/util/ZipSecurity.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/util/InternalIntents.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/network/TlsSecurity.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/network/ImapService.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/network/SmtpService.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/crypto/EncryptionHelper.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/crypto/OutgoingMessage.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/crypto/OpenPgpKeyService.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/crypto/SmimeKeyService.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/crypto/SmimeService.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/crypto/SmimeTrustService.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/util/LegacySecretsMigration.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/network/MimeMessageFactory.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/crypto/CryptoService.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/crypto/MailChatX25519Provider.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/ui/screen/HelpScreen.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/ui/screen/SettingsScreen.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/ui/screen/CybersecurityScreen.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/data/repository/UsageStatsLoader.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/ui/screen/UsageStatsScreen.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/ui/screen/UsageXyChart.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/data/dao/MessageDao.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/ui/screen/EncryptionSettings.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/ui/component/LucideIcons.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/ui/component/LucideIcon.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/ui/component/SignatureStatus.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/ui/component/ChatTextStyle.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/ui/theme/ChatBubbleColors.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/ui/screen/ChatAppearanceSettings.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/ui/screen/WidgetColorSettings.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/widget/WidgetColors.kt</code></li>
+<li><code>app/src/main/java/com/mailchat/widget/WidgetColorResources.kt</code></li>
+<li><code>LICENSES/LUCIDE.txt</code></li>
+<li><code>cybersecurity-artifacts.md</code></li>
+<li><code>app/src/main/java/com/mailchat/ui/component/SecureConnectionDialog.kt</code></li>
+<li><code>ai/src/main/java/com/mailchat/ai/AiLogger.kt</code></li>
+<li><code>ai/src/main/java/com/mailchat/ai/NetworkSecurity.kt</code></li>
+<li><code>ai/src/main/java/com/mailchat/ai/HttpTransport.kt</code></li>
+</ul>
+<h3>External completion reports</h3>
+<ul>
+<li><code>/media/homemarc/security-4-5-6-report.txt</code></li>
+<li><code>/media/homemarc/security-7-8-9-report.txt</code></li>
+<li><code>/media/homemarc/x25519-fix-report.txt</code></li>
+<li><code>/media/homemarc/sqlcipher-report.txt</code></li>
+<li><code>/media/homemarc/security-hardening-report.txt</code></li>
+<li><code>/media/homemarc/litert-abi-build.log</code></li>
+<li><code>/media/homemarc/smime-final-build-3.13.log</code></li>
+<li><code>/media/homemarc/smime-tests-3.13.xml</code></li>
+<li><code>/media/homemarc/smime-trust-tests-3.13.xml</code></li>
+<li><code>/media/homemarc/encryption-helper-tests-3.13.xml</code></li>
+<li><code>/media/homemarc/lucircle-tests-3.13.xml</code></li>
+<li><code>/media/homemarc/signature-status-tests-3.13.xml</code></li>
+<li><code>/media/homemarc/chat-bubble-colors-tests-3.13.xml</code></li>
+<li><code>/media/homemarc/widget-color-tests-3.13.xml</code></li>
+<li><code>/media/homemarc/xy-chart-final-build-3.13.log</code></li>
+<li><code>/media/homemarc/test-results-3.13/</code></li>
+</ul>
+<h2>8. Version 3.13 (24 December 2026)</h2>
+<p>Since the last GitHub commit <code>0ac8f43</code>, the following security-relevant changes were implemented:</p>
+<ul>
+<li><strong>OpenPGP Keystore passphrase:</strong> <code>AndroidKeyStore</code> requires <code>KeyGenParameterSpec</code>; the previous <code>kg.init(256)</code> threw an exception. The AES-256/GCM key is now generated with an alias and persisted. Passphrase migration is non-destructive; legacy <code>plain:</code> passphrases remain readable.</li>
+<li><strong>Recovery after passphrase errors:</strong> If a stored passphrase was removed by the old migration, the private key can be exported, deleted and re-imported with the original passphrase.</li>
+<li><strong>Verified contacts:</strong> The chat header shows “Verified contact”. Valid signature badges in incoming bubbles and the detail view are upgraded to <code>TRUSTED</code> after verification, but only for messages from the current key generation.</li>
+<li><strong>S/MIME business encryption:</strong> PKCS#12/X.509 import per account and for recipients; signature plus AES-256-CMS for the complete MIME entity including attachments; decryption and signature verification on receipt. Private keys are stored only through <code>Secrets</code>/Android Keystore.</li>
+<li><strong>OpenPGP attachments:</strong> Centralized for all recipients with collision protection for identical filenames. <strong>“Sign only” remains explicitly unencrypted</strong>, including attachments; signing errors or a missing key abort the send.</li>
+<li><strong>Other changes:</strong> Settings keyboard focus, load AI models, Hindi/Arabic, one-shot five-line “Zitat” quotes, HTML signature editor and alphabetically sorted AI languages.</li>
+</ul>
+<p>Verification: 56/56 unit tests, debug APK, release APK and signed AAB successful; Room DB remains version 37; app/Google Play 3.13/106. Device test on SM-S948B pending.</p>
+<h2>11. Test inventory (56 tests)</h2>
+<p>Current report: <strong>56 tests, 0 failures, 0 errors, 0 skipped</strong>.</p>
+<ul>
+<li><code>com.mailchat.AppLoggerTest</code> (2): <code>sensitive values are redacted without losing log lines</code>; <code>control characters are removed from a log line</code></li>
+<li><code>com.mailchat.AssistantQueryTest</code> (7): <code>no intent for normal content question</code>; <code>default window is about 90 days</code>; <code>yesterday window is one day back</code>; <code>time window with explicit number</code>; <code>extract keywords removes stopwords and keeps content words</code>; <code>time window last week is about 7 days back</code>; <code>spam intent detected in german question</code></li>
+<li><code>com.mailchat.CidImageParsingTest</code> (1): <code>parse email and verify cid image extraction plus replacement</code></li>
+<li><code>com.mailchat.EmailAuthTest</code> (3): <code>legacy compact results are not treated as verified</code>; <code>message supplied authentication headers are not trusted</code>; <code>only explicit server status can be verified</code></li>
+<li><code>com.mailchat.EncryptionHelperTest</code> (2): <code>forceUnencryptedPreservesCompleteMessage</code>; <code>legacyWrapperDoesNotReportPlaintextSubjectAsEncrypted</code></li>
+<li><code>com.mailchat.LucideIconsTest</code> (1): <code>allLucideVectorsAreValidAndConsistent</code></li>
+<li><code>com.mailchat.SignatureStatusTest</code> (1): <code>signatureUpgradeIsFailClosed</code></li>
+<li><code>com.mailchat.ChatBubbleColorsTest</code> (1): <code>defaultKeepsThemeAndPresetsProvideBothModes</code></li>
+<li><code>com.mailchat.WidgetColorsTest</code> (1): <code>everyWidgetColorHasAllTransparencyResources</code></li>
+<li><code>com.mailchat.HttpTransportTest</code> (6): <code>invalid content length is rejected</code>; <code>duplicate content length is rejected</code>; <code>local http transport reads content length response</code>; <code>public http is rejected before opening a connection</code>; <code>local http transport accepts repeated non framing headers</code>; <code>local http transport decodes chunked response</code></li>
+<li><code>com.mailchat.NetworkSecurityTest</code> (4): <code>unsafe url components are rejected</code>; <code>local http requires the explicit switch</code>; <code>endpoint validation rejects insecure stored values</code>; <code>https is allowed and public http is never allowed</code></li>
+<li><code>com.mailchat.OpenPgpCryptoTest</code> (1): <code>openpgp round trip generate encrypt decrypt</code></li>
+<li><code>com.mailchat.OpenPgpKeyServiceTest</code> (6): <code>encrypt and decrypt file round trip preserves content and name</code>; <code>attachments are encrypted by default with unique names</code>; <code>wrong passphrase fails to decrypt</code>; <code>new identity signs and verifies round trip</code>; <code>generate encrypt decrypt round trip via service</code>; <code>fetch key by email from openpgp org</code></li>
+<li><code>com.mailchat.OpenPgpPoCTest</code> (1): <code>fetch key by email from openpgp org, parse and verify fingerprint</code></li>
+<li><code>com.mailchat.OpenPgpX25519Test</code> (1): <code>encrypt to x25519 key and decrypt round trip</code></li>
+<li><code>com.mailchat.SecurityHardeningTest</code> (3): <code>fingerprint is calculated from public key</code>; <code>editor sanitizer keeps basic formatting only</code>; <code>email sanitizer removes active content</code></li>
+<li><code>com.mailchat.SmimeServiceTest</code> (4): <code>outerSmtpMessageIsPkcs7MimeAndCanBeDecrypted</code>; <code>roundTripEncryptsTextAndAttachmentAndVerifiesSignature</code>; <code>signerEmailMismatchIsInvalid</code>; <code>signatureIsVerifiedButNotTrustedWithoutStoredCertificate</code></li>
+<li><code>com.mailchat.SmimeTrustServiceTest</code> (4): <code>validCaChainIsAccepted</code>; <code>unknownCaIsRejected</code>; <code>unpinnedSelfSignedCertificateIsNotTrusted</code>; <code>selfSignedPinCanBeTrustedWithoutRevocationEndpoints</code></li>
+<li><code>com.mailchat.ZipSecurityTest</code> (3): <code>backup entries are allowlisted</code>; <code>archive filenames cannot contain paths</code>; <code>zip slip and prefix siblings are rejected</code></li>
+<li><code>com.mailchat.network.TlsSecurityTest</code> (1): <code>protocolsAreModernAndNeverEmpty</code></li>
+<li><code>com.mailchat.util.BackupCryptoTest</code> (3): <code>legacyFormatRemainsReadable</code>; <code>truncatedHeaderIsRejected</code>; <code>currentFormatRoundTripAndWrongPassword</code></li>
+</ul>
+</section>
+
+</body>
+</html>

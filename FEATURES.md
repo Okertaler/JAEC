@@ -2,6 +2,8 @@
 
 Complete feature list sorted by function category.
 
+**Current app version:** 3.13 (`versionCode 106`).
+
 ## Email & Sync
 
 - IMAP email sync (multiple accounts)
@@ -126,8 +128,12 @@ Complete feature list sorted by function category.
 - Peers dialog with verify button
 - PGP/MIME support (inline encrypted parts + .gpg attachments)
 - PGP/MIME repair: re-fetches and re-parses messages that were cached before PGP/MIME support
-- Legacy MAILCHAT_ENC format (fallback for older app versions)
-- Attachment encryption (.enc files)
+- Legacy MAILCHAT_ENC format: decryption only for older app versions; no new legacy sends
+- OpenPGP attachments are encrypted by default for every recipient
+- S/MIME with PKCS#12/X.509 import, signatures and AES-256-CMS for the complete MIME package, including attachments
+- “Sign only” remains completely unencrypted, including attachments, and fails closed without an encryption fallback
+- Private keys and secrets are protected with Android Keystore AES-256-GCM
+- SQLCipher 4.22.0 protects the Room database; existing databases are migrated without destructive data loss
 - Encrypted config backup (AES-256-GCM + PBKDF2)
 - Config export/import with password
 - Min password length 12
@@ -141,7 +147,7 @@ Complete feature list sorted by function category.
 - Sends the current location as OpenStreetMap / Google Maps / Apple Maps links
 - Optional weather for the next 4 hours (open-meteo.com, no API key)
 - GPS fallback: a fresh GPS/network fix is requested when no last known position exists (up to ~20 s)
-- Sent encrypted (OpenPGP, legacy fallback) like a normal email — shows up in your own chat with the lock icon
+- Sent with the selected OpenPGP or S/MIME encryption like a normal email, without a silent plaintext fallback — shows up in your own chat with the lock icon
 - Deduplication by Message-ID (no double replies on re-sync)
 - Weather warning dialog before enabling
 - "Where are you?" entry in the compose (+) menu
@@ -189,6 +195,10 @@ Complete feature list sorted by function category.
 - Loading indicators (sync, AI processing)
 - Empty state messages
 - Help icons (?) on major sections
+- Full-page usage statistics with an interactive ten-day XY chart; parameters can be shown or hidden independently and displayed simultaneously
+- Separate toggleable storage bars for byte values, keeping units distinct from message counts
+- Contextual help icon in the usage-statistics app bar
+- Full-page, scrollable cybersecurity documentation
 - Horizontal dividers in menus
 - Filter badge on icon
 - Spinning refresh button
@@ -196,7 +206,7 @@ Complete feature list sorted by function category.
 
 ## Data & Storage
 
-- Room database (messages, chats, accounts, attachments)
+- Room database (messages, chats, accounts, attachments), protected by SQLCipher
 - Local file storage (attachments, images)
 - SharedPreferences (settings, active chat)
 - Encrypted backup files
