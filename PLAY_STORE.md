@@ -90,7 +90,7 @@ JAEC turns your inbox into private, chat-style conversations — with OpenPGP an
 • Poll/appointment forwarding and detail-view actions.
 
 JAEC is a private, non-commercial app. Free to use.
-Documents: https://okertaler.github.io/JAEC/docs/
+Documents: https://okertaler.github.io/JAEC/
 Source code: https://github.com/Okertaler/JAEC/
 ```
 
@@ -133,7 +133,7 @@ JAEC verwandelt dein Postfach in private, chatartige Gespräche — mit OpenPGP-
 • Umfrage-/Termin-Weiterleitung und Aktionen in der Detailansicht.
 
 JAEC ist eine private, nicht-gewerbliche App. Kostenlos in der Nutzung.
-Dokumente: https://okertaler.github.io/JAEC/docs/
+Dokumente: https://okertaler.github.io/JAEC/
 Quellcode: https://github.com/Okertaler/JAEC/
 ```
 
