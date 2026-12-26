@@ -1,7 +1,7 @@
 <de-DE>
 # Cybersecurity – JAEC-Mail-App
 
-**Stand:** 24.12.2026
+**Stand:** 26.12.2026
 **Repository:** `/home/marc/mailchat`  
 **App-Version:** 3.13 (`versionCode 106`, Google Play 106)
 **Room-Datenbank:** Version 37  
@@ -28,10 +28,11 @@ Aktueller Stand:
 - Verifizierung: Gespeicherte öffentliche Schlüssel werden direkt verwendet; verifizierte Adressen sind in der Übersicht markiert. Signatur-Badges sind kurz als „Signatur“/„Verify“ mit Warnschild dargestellt.
 - Einstellungen → Allgemein: unabhängige Sortierung für Übersicht und Chats, separate Incoming-/Outgoing-Blasenfarben, Chat-Schriftart und app-private Hintergrundfoto-Auswahl.
 - Einstellungen → Startbildschirm-Widget: Farbauswahl für Hintergrund und lesbare Textfarben, inklusive aller Transparenzstufen; alle Widget-Instanzen werden aktualisiert.
-- Info → Cybersicherheit: Kurzbeschreibung und anklickbarer Detaildialog mit ausführlichem Text zu Verschlüsselung, Speicherung und Transportschutz.
-- Info → Cybersicherheit: Der Dialog zeigt den tatsächlichen `cybersecurity.md`-Inhalt (sprachabhängig, scrollbar und markierbar); die Datei wird per Gradle in die App-Assets übernommen.
-- Info → Nutzungsstatistik: Auswertung der letzten 10 Tage pro Konto mit Kontenutzung, Speicher, SPAM-/Phishing-/Werbe-/Newsletter-Zählern sowie eingegangenen und gesendeten E-Mails.
-- Info → Nutzungsstatistik und Cybersicherheit: eigene Vollbildseiten; die Statistik enthält Balkendiagramme, Cybersicherheit ist wie Impressum/Datenschutzerklärung als scrollbare Seite aufgebaut.
+- Info → Cybersicherheit: eigene Vollbildseite mit dem tatsächlichen `cybersecurity.md`-Inhalt (sprachabhängig, scrollbar und markierbar); die Datei wird per Gradle in die App-Assets übernommen.
+- Info → Nutzungsstatistik: Auswertung der letzten 10 Kalendertage pro Konto mit Kontenutzung, Speicher, SPAM-/Phishing-/Werbe-/Newsletter-Zählern sowie eingegangenen und gesendeten E-Mails.
+- Info → Nutzungsstatistik: interaktives 10-Tage-XY-Diagramm mit einzeln ein-/ausblendbaren Parameter-Chips und gleichzeitiger Anzeige mehrerer Serien; Speicherwerte werden wegen Bytes versus Zähler separat als umschaltbare Balken gezeigt.
+- Info → Nutzungsstatistik: ?-Icon in der App-Leiste öffnet einen kontextsensitiven, zweisprachigen Hilfetext zur Diagrammbedienung.
+- Info → Nutzungsstatistik und Cybersicherheit: eigene Vollbildseiten; Cybersicherheit ist wie Impressum/Datenschutzerklärung als scrollbare Seite aufgebaut.
 - Backup mit versioniertem AES-256-GCM-Format und PBKDF2-HMAC-SHA256 mit **600.000 Iterationen**; alte Formate bleiben lesbar.
 - IMAP/SMTP mit JavaMail-Hostname-Prüfung, TLS-1.2-Mindestversion und deaktiviertem Socket-Fallback.
 - PDF mit AES-256/R6; ZIP-Archive mit obligatorischem AES-256-Passwort.
@@ -130,7 +131,7 @@ git diff --check
 
 Ergebnis:
 
-- **41 Tests, 41 erfolgreich, 0 Fehler, 0 übersprungen.**
+- **56 Tests, 56 erfolgreich, 0 Fehler, 0 übersprungen.**
 - LiteRT-LM **0.21.0**; Dependency-Tree bestätigt `litert-gpu` und `litert-ynnpack` **2.5.0**. ML Kit GenAI Prompt bleibt `1.0.0-beta5`.
 - Debug- und Release-APK enthalten native Libraries nur unter `lib/arm64-v8a`; **kein `armeabi-v7a`**.
 - Der erneute Build mit `--rerun-tasks` war erfolgreich. Das Log `/media/homemarc/litert-abi-build.log` enthält keine D8-, `Should never be called`- oder Kotlin-Metadatenwarnungen.
@@ -186,6 +187,7 @@ Wichtige neue Testdateien:
 ## 9. Commit-Checkliste
 
 - [x] `git diff --check` ohne Fehler
+- [x] Interaktives 10-Tage-XY-Diagramm mit Parameter-Auswahl/Abwahl und gleichzeitiger Mehrfachanzeige umgesetzt
 - [x] Vollständige Unit-Test-Suite: 56/56 erfolgreich
 - [x] `HttpTransportTest`: 6/6 erfolgreich, inklusive HTTP-Header-Regressionstests
 - [x] „Verifizieren“-Button pro gespeichertem OpenPGP-Schlüssel und umbenannter Einstellungsabschnitt umgesetzt
@@ -242,6 +244,7 @@ Wichtige neue Testdateien:
 - `app/src/main/java/com/mailchat/ui/screen/CybersecurityScreen.kt`
 - `app/src/main/java/com/mailchat/data/repository/UsageStatsLoader.kt`
 - `app/src/main/java/com/mailchat/ui/screen/UsageStatsScreen.kt`
+- `app/src/main/java/com/mailchat/ui/screen/UsageXyChart.kt`
 - `app/src/main/java/com/mailchat/data/dao/MessageDao.kt`
 - `app/src/main/java/com/mailchat/ui/screen/EncryptionSettings.kt`
 - `app/src/main/java/com/mailchat/ui/component/LucideIcons.kt`
@@ -276,7 +279,8 @@ Wichtige neue Testdateien:
 - `/media/homemarc/signature-status-tests-3.13.xml`
 - `/media/homemarc/chat-bubble-colors-tests-3.13.xml`
 - `/media/homemarc/widget-color-tests-3.13.xml`
-- `/media/homemarc/refactor-final-build-3.13.log`
+- `/media/homemarc/xy-chart-final-build-3.13.log`
+- `/media/homemarc/test-results-3.13/`
 ## 8. Version 3.13 (24.12.2026)
 
 Seit dem letzten GitHub-Commit `0ac8f43` wurden folgende sicherheitsrelevante Änderungen umgesetzt:
@@ -320,7 +324,7 @@ Aktueller Report: **56 Tests, 0 Fehler, 0 Errors, 0 Skips**.
 <en-GB>
 # Cybersecurity – JAEC-Mail-App
 
-**Date:** 24 December 2026
+**Date:** 26 December 2026
 **Repository:** `/home/marc/mailchat`  
 **App version:** 3.13 (`versionCode 106`, Google Play 106)
 **Room database:** version 37  
@@ -347,10 +351,11 @@ Current state:
 - Verification: Stored public keys are used directly; verified addresses are marked in the overview. Signature badges are shortened to “Signature”/“Verify” with a warning shield.
 - Settings → General: independent overview/chat sorting, separate incoming/outgoing bubble colors, chat font and app-private background photo selection.
 - Settings → Home-screen widget: color selection for the background and readable text colors, including every transparency step; all widget instances are refreshed.
-- Info → Cybersecurity: short description and clickable detail dialog with full text about encryption, storage and transport protection.
-- Info → Cybersecurity: the dialog displays the actual `cybersecurity.md` content (localized, scrollable and selectable); Gradle includes the file in app assets.
-- Info → Usage statistics: per-account analysis for the last 10 days with account usage, storage, spam/phishing/ads/newsletter counts and received/sent emails.
-- Info → Usage statistics and Cybersecurity: dedicated full-page screens; statistics include bar charts, and Cybersecurity follows the imprint/privacy-policy layout with a scrollable document.
+- Info → Cybersecurity: dedicated full-page screen showing the actual `cybersecurity.md` content (localized, scrollable and selectable); Gradle includes the file in app assets.
+- Info → Usage statistics: per-account analysis for the last 10 calendar days with account usage, storage, spam/phishing/ads/newsletter counts and received/sent emails.
+- Info → Usage statistics: interactive ten-day XY chart with independently selectable parameter chips and simultaneous display of multiple series; storage values are shown as separate toggleable bars because bytes and message counts use different units.
+- Info → Usage statistics: a ? icon in the app bar opens a contextual, bilingual help text for using the chart.
+- Info → Usage statistics and Cybersecurity: dedicated full-page screens; Cybersecurity follows the imprint/privacy-policy layout with a scrollable document.
 - Versioned AES-256-GCM backups using PBKDF2-HMAC-SHA256 with **600,000 iterations**; legacy formats remain readable.
 - IMAP/SMTP with JavaMail hostname verification, TLS 1.2 minimum and socket fallback disabled.
 - PDF with AES-256/R6; ZIP archives require an AES-256 password.
@@ -449,7 +454,7 @@ git diff --check
 
 Result:
 
-- **41 tests, 41 passed, 0 failures, 0 skipped.**
+- **56 tests, 56 passed, 0 failures, 0 skipped.**
 - LiteRT-LM **0.21.0**; dependency tree confirms `litert-gpu` and `litert-ynnpack` **2.5.0**. ML Kit GenAI Prompt remains `1.0.0-beta5`.
 - Debug and release APKs contain native libraries only under `lib/arm64-v8a`; **no `armeabi-v7a`**.
 - The rerun build with `--rerun-tasks` succeeded. `/media/homemarc/litert-abi-build.log` contains no D8, `Should never be called` or Kotlin metadata warnings.
@@ -505,6 +510,7 @@ Important new test files:
 ## 9. Commit checklist
 
 - [x] `git diff --check` without errors
+- [x] Interactive ten-day XY chart with parameter selection/deselection and simultaneous multiple-series display implemented
 - [x] Full unit-test suite: 56/56 passed
 - [x] `HttpTransportTest`: 6/6 passed, including HTTP header regression tests
 - [x] Verify button per stored OpenPGP key and renamed Settings section implemented
@@ -561,6 +567,7 @@ Important new test files:
 - `app/src/main/java/com/mailchat/ui/screen/CybersecurityScreen.kt`
 - `app/src/main/java/com/mailchat/data/repository/UsageStatsLoader.kt`
 - `app/src/main/java/com/mailchat/ui/screen/UsageStatsScreen.kt`
+- `app/src/main/java/com/mailchat/ui/screen/UsageXyChart.kt`
 - `app/src/main/java/com/mailchat/data/dao/MessageDao.kt`
 - `app/src/main/java/com/mailchat/ui/screen/EncryptionSettings.kt`
 - `app/src/main/java/com/mailchat/ui/component/LucideIcons.kt`
@@ -595,7 +602,8 @@ Important new test files:
 - `/media/homemarc/signature-status-tests-3.13.xml`
 - `/media/homemarc/chat-bubble-colors-tests-3.13.xml`
 - `/media/homemarc/widget-color-tests-3.13.xml`
-- `/media/homemarc/refactor-final-build-3.13.log`
+- `/media/homemarc/xy-chart-final-build-3.13.log`
+- `/media/homemarc/test-results-3.13/`
 ## 8. Version 3.13 (24 December 2026)
 
 Since the last GitHub commit `0ac8f43`, the following security-relevant changes were implemented:

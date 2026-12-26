@@ -38,6 +38,7 @@ import com.mailchat.R
 import com.mailchat.data.repository.AccountUsageStats
 import com.mailchat.data.repository.UsageStats
 import com.mailchat.data.repository.UsageStatsLoader
+import com.mailchat.ui.component.HelpIcon
 import com.mailchat.ui.component.LucideIcons
 
 /** Full-page usage statistics with graphical bars for the last ten days. */
@@ -47,6 +48,7 @@ fun UsageStatsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     var stats by remember { mutableStateOf<UsageStats?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    var selectedParameters by remember { mutableStateOf(UsageParameter.entries.toSet()) }
 
     LaunchedEffect(Unit) {
         try {
@@ -67,6 +69,12 @@ fun UsageStatsScreen(onBack: () -> Unit) {
                             contentDescription = stringResource(R.string.back)
                         )
                     }
+                },
+                actions = {
+                    HelpIcon(
+                        title = stringResource(R.string.usage_stats_help_title),
+                        text = stringResource(R.string.usage_stats_help_text)
+                    )
                 }
             )
         }
@@ -105,25 +113,47 @@ fun UsageStatsScreen(onBack: () -> Unit) {
                     ),
                     style = MaterialTheme.typography.bodyMedium
                 )
-                Text(
-                    text = stringResource(R.string.usage_stats_storage_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.padding(top = 16.dp)
+                UsageParameterSelector(
+                    selected = selectedParameters,
+                    onToggle = { parameter ->
+                        selectedParameters = if (parameter in selectedParameters) {
+                            selectedParameters - parameter
+                        } else {
+                            selectedParameters + parameter
+                        }
+                    }
                 )
-                StatBar(
-                    label = stringResource(R.string.usage_stats_database),
-                    value = current.databaseBytes,
-                    maxValue = maxOf(1L, current.appBytes),
-                    displayValue = Formatter.formatFileSize(context, current.databaseBytes),
-                    color = Color(0xFF1565C0)
+                UsageXyChart(
+                    stats = current,
+                    selected = selectedParameters
                 )
-                StatBar(
-                    label = stringResource(R.string.usage_stats_app_files),
-                    value = current.appBytes,
-                    maxValue = maxOf(1L, current.appBytes),
-                    displayValue = Formatter.formatFileSize(context, current.appBytes),
-                    color = Color(0xFF2E7D32)
-                )
+                if (UsageParameter.DATABASE_STORAGE in selectedParameters ||
+                    UsageParameter.APP_STORAGE in selectedParameters
+                ) {
+                    Text(
+                        text = stringResource(R.string.usage_stats_storage_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.padding(top = 16.dp)
+                    )
+                    if (UsageParameter.DATABASE_STORAGE in selectedParameters) {
+                        StatBar(
+                            label = stringResource(R.string.usage_stats_database),
+                            value = current.databaseBytes,
+                            maxValue = maxOf(1L, current.appBytes),
+                            displayValue = Formatter.formatFileSize(context, current.databaseBytes),
+                            color = Color(0xFF1565C0)
+                        )
+                    }
+                    if (UsageParameter.APP_STORAGE in selectedParameters) {
+                        StatBar(
+                            label = stringResource(R.string.usage_stats_app_files),
+                            value = current.appBytes,
+                            maxValue = maxOf(1L, current.appBytes),
+                            displayValue = Formatter.formatFileSize(context, current.appBytes),
+                            color = Color(0xFF2E7D32)
+                        )
+                    }
+                }
                 if (current.accounts.isEmpty()) {
                     Text(stringResource(R.string.usage_stats_no_accounts))
                 }

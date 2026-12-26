@@ -172,4 +172,29 @@ interface MessageDao {
             "FROM messages WHERE timestamp >= :since GROUP BY accountId"
     )
     suspend fun getUsageStats(since: Long): List<UsageStatsRow>
+
+    data class UsageDailyRow(
+        val accountId: Long,
+        val day: String,
+        val incoming: Int,
+        val outgoing: Int,
+        val spam: Int,
+        val phishing: Int,
+        val unwantedAd: Int,
+        val newsletter: Int
+    )
+
+    /** Daily aggregates for the interactive ten-day XY chart. */
+    @Query(
+        "SELECT accountId, strftime('%Y-%m-%d', timestamp / 1000, 'unixepoch', 'localtime') AS day, " +
+            "SUM(CASE WHEN isIncoming = 1 THEN 1 ELSE 0 END) AS incoming, " +
+            "SUM(CASE WHEN isIncoming = 0 THEN 1 ELSE 0 END) AS outgoing, " +
+            "SUM(CASE WHEN isSpam = 1 THEN 1 ELSE 0 END) AS spam, " +
+            "SUM(CASE WHEN spamCategory = 'phishing' THEN 1 ELSE 0 END) AS phishing, " +
+            "SUM(CASE WHEN spamCategory = 'unwanted_ad' THEN 1 ELSE 0 END) AS unwantedAd, " +
+            "SUM(CASE WHEN spamCategory = 'newsletter' THEN 1 ELSE 0 END) AS newsletter " +
+            "FROM messages WHERE timestamp >= :since " +
+            "GROUP BY accountId, day ORDER BY day ASC"
+    )
+    suspend fun getUsageDailyStats(since: Long): List<UsageDailyRow>
 }

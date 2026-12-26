@@ -1942,4 +1942,13 @@
     <string name="usage_stats_received">Received</string>
     <string name="usage_stats_sent">Sent</string>
     <string name="usage_stats_spam">Spam</string>
+
+    <string name="usage_parameter_phishing">Phishing</string>
+    <string name="usage_parameter_ads">Ads</string>
+    <string name="usage_parameter_newsletter">Newsletters</string>
+    <string name="usage_parameter_active_accounts">Active accounts</string>
+    <string name="usage_stats_chart_empty">No parameters selected</string>
+    <string name="usage_stats_chart_max">Max: %1$d</string>
+    <string name="usage_stats_help_title">Usage statistics help</string>
+    <string name="usage_stats_help_text">The chart shows the last 10 calendar days. Tap a parameter to show or hide it. Multiple parameters can be displayed at the same time. Storage values are shown separately as bars.</string>
 </resources>

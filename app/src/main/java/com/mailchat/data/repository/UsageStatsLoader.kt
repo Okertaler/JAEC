@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.Calendar
 
 data class AccountUsageStats(
     val displayName: String,
@@ -20,21 +21,41 @@ data class AccountUsageStats(
     val lastSyncTimestamp: Long
 )
 
+data class DailyUsageStats(
+    val accountId: Long,
+    val day: String,
+    val incoming: Int,
+    val outgoing: Int,
+    val spam: Int,
+    val phishing: Int,
+    val unwantedAd: Int,
+    val newsletter: Int
+)
+
 data class UsageStats(
     val since: Long,
     val accounts: List<AccountUsageStats>,
     val databaseBytes: Long,
-    val appBytes: Long
+    val appBytes: Long,
+    val daily: List<DailyUsageStats> = emptyList()
 )
 
 /** Loads usage statistics without keeping message bodies in memory. */
 object UsageStatsLoader {
-    private const val PERIOD_MILLIS = 10L * 24L * 60L * 60L * 1000L
+    private const val PERIOD_DAYS = 10
 
     suspend fun load(context: Context): UsageStats = withContext(Dispatchers.IO) {
         val db = MailchatDatabase.getInstance(context)
-        val since = System.currentTimeMillis() - PERIOD_MILLIS
+        val firstDay = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+            add(Calendar.DAY_OF_YEAR, -(PERIOD_DAYS - 1))
+        }
+        val since = firstDay.timeInMillis
         val rows = db.messageDao().getUsageStats(since).associateBy { it.accountId }
+        val dailyRows = db.messageDao().getUsageDailyStats(since)
         val accounts = db.accountDao().getAllAccounts().first().map { account ->
             val row = rows[account.id]
             AccountUsageStats(
@@ -60,7 +81,19 @@ object UsageStatsLoader {
             since = since,
             accounts = accounts,
             databaseBytes = databaseBytes,
-            appBytes = appBytes
+            appBytes = appBytes,
+            daily = dailyRows.map { row ->
+                DailyUsageStats(
+                    accountId = row.accountId,
+                    day = row.day,
+                    incoming = row.incoming,
+                    outgoing = row.outgoing,
+                    spam = row.spam,
+                    phishing = row.phishing,
+                    unwantedAd = row.unwantedAd,
+                    newsletter = row.newsletter
+                )
+            }
         )
     }
 

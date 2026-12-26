@@ -1942,4 +1942,13 @@
     <string name="usage_stats_received">Eingegangen</string>
     <string name="usage_stats_sent">Gesendet</string>
     <string name="usage_stats_spam">SPAM</string>
+
+    <string name="usage_parameter_phishing">Phishing</string>
+    <string name="usage_parameter_ads">Werbung</string>
+    <string name="usage_parameter_newsletter">Newsletter</string>
+    <string name="usage_parameter_active_accounts">Aktive Konten</string>
+    <string name="usage_stats_chart_empty">Keine Parameter ausgewählt</string>
+    <string name="usage_stats_chart_max">Max: %1$d</string>
+    <string name="usage_stats_help_title">Hilfe zur Nutzungsstatistik</string>
+    <string name="usage_stats_help_text">Das Diagramm zeigt die letzten 10 Kalendertage. Tippe auf einen Parameter, um ihn ein- oder auszublenden. Mehrere Parameter können gleichzeitig angezeigt werden. Speicherwerte werden separat als Balken dargestellt.</string>
 </resources>
