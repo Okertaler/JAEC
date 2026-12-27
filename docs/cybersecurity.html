@@ -55,11 +55,11 @@
 <li>Verifizierung: Gespeicherte öffentliche Schlüssel werden direkt verwendet; verifizierte Adressen sind in der Übersicht markiert. Signatur-Badges sind kurz als „Signatur“/„Verify“ mit Warnschild dargestellt.</li>
 <li>Einstellungen → Allgemein: unabhängige Sortierung für Übersicht und Chats, separate Incoming-/Outgoing-Blasenfarben, Chat-Schriftart und app-private Hintergrundfoto-Auswahl.</li>
 <li>Einstellungen → Startbildschirm-Widget: Farbauswahl für Hintergrund und lesbare Textfarben, inklusive aller Transparenzstufen; alle Widget-Instanzen werden aktualisiert.</li>
-<li>Info → Cybersicherheit: eigene Vollbildseite mit dem tatsächlichen <code>cybersecurity.md</code>-Inhalt (sprachabhängig, scrollbar und markierbar); die Datei wird per Gradle in die App-Assets übernommen.</li>
+<li>Info → Cybersicherheit: zwischen Hilfe und Datenschutzerklärung; WebView mit dem HTML von GitHub Pages (<code>https://okertaler.github.io/JAEC/cybersecurity.html</code>) und sprachabhängigem <code>#de</code>-/<code>#en</code>-Anker; dieselbe HTML wird per Gradle als Offline-Fallback in die App-Assets übernommen.</li>
 <li>Info → Nutzungsstatistik: Auswertung der letzten 10 Kalendertage pro Konto mit Kontenutzung, Speicher, SPAM-/Phishing-/Werbe-/Newsletter-Zählern sowie eingegangenen und gesendeten E-Mails.</li>
 <li>Info → Nutzungsstatistik: interaktives 10-Tage-XY-Diagramm mit einzeln ein-/ausblendbaren Parameter-Chips und gleichzeitiger Anzeige mehrerer Serien; Speicherwerte werden wegen Bytes versus Zähler separat als umschaltbare Balken gezeigt.</li>
 <li>Info → Nutzungsstatistik: ?-Icon in der App-Leiste öffnet einen kontextsensitiven, zweisprachigen Hilfetext zur Diagrammbedienung.</li>
-<li>Info → Nutzungsstatistik und Cybersicherheit: eigene Vollbildseiten; Cybersicherheit ist wie Impressum/Datenschutzerklärung als scrollbare Seite aufgebaut.</li>
+<li>Info → Nutzungsstatistik und Cybersicherheit: eigene Vollbildseiten; Cybersicherheit verwendet wie Impressum/Datenschutzerklärung eine scrollbare HTML-WebView.</li>
 <li>Backup mit versioniertem AES-256-GCM-Format und PBKDF2-HMAC-SHA256 mit <strong>600.000 Iterationen</strong>; alte Formate bleiben lesbar.</li>
 <li>IMAP/SMTP mit JavaMail-Hostname-Prüfung, TLS-1.2-Mindestversion und deaktiviertem Socket-Fallback.</li>
 <li>PDF mit AES-256/R6; ZIP-Archive mit obligatorischem AES-256-Passwort.</li>
@@ -611,11 +611,11 @@ git diff --check
 <li>Verification: Stored public keys are used directly; verified addresses are marked in the overview. Signature badges are shortened to “Signature”/“Verify” with a warning shield.</li>
 <li>Settings → General: independent overview/chat sorting, separate incoming/outgoing bubble colors, chat font and app-private background photo selection.</li>
 <li>Settings → Home-screen widget: color selection for the background and readable text colors, including every transparency step; all widget instances are refreshed.</li>
-<li>Info → Cybersecurity: dedicated full-page screen showing the actual <code>cybersecurity.md</code> content (localized, scrollable and selectable); Gradle includes the file in app assets.</li>
+<li>Info → Cybersecurity: between Help and Privacy Policy; WebView showing the GitHub Pages HTML (<code>https://okertaler.github.io/JAEC/cybersecurity.html</code>) with <code>#de</code>/<code>#en</code> language anchors; the same HTML is included by Gradle as an offline fallback.</li>
 <li>Info → Usage statistics: per-account analysis for the last 10 calendar days with account usage, storage, spam/phishing/ads/newsletter counts and received/sent emails.</li>
 <li>Info → Usage statistics: interactive ten-day XY chart with independently selectable parameter chips and simultaneous display of multiple series; storage values are shown as separate toggleable bars because bytes and message counts use different units.</li>
 <li>Info → Usage statistics: a ? icon in the app bar opens a contextual, bilingual help text for using the chart.</li>
-<li>Info → Usage statistics and Cybersecurity: dedicated full-page screens; Cybersecurity follows the imprint/privacy-policy layout with a scrollable document.</li>
+<li>Info → Usage statistics and Cybersecurity: dedicated full-page screens; Cybersecurity uses a scrollable HTML WebView like the imprint and privacy policy.</li>
 <li>Versioned AES-256-GCM backups using PBKDF2-HMAC-SHA256 with <strong>600,000 iterations</strong>; legacy formats remain readable.</li>
 <li>IMAP/SMTP with JavaMail hostname verification, TLS 1.2 minimum and socket fallback disabled.</li>
 <li>PDF with AES-256/R6; ZIP archives require an AES-256 password.</li>

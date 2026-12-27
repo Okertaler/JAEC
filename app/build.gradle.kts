@@ -185,6 +185,11 @@ dependencies {
 // The generated asset directory is populated before Android merges app assets.
 val includeCybersecurityDoc by tasks.registering(Copy::class) {
     from(rootProject.file("cybersecurity.md"))
+    // The WebView uses this exact GitHub Pages HTML as an offline fallback. Keeping the copy in
+    // generated assets avoids maintaining a second, manually edited HTML document.
+    from(rootProject.file("docs/cybersecurity.html")) {
+        into("legal")
+    }
     into(layout.buildDirectory.dir("generated/assets"))
 }
 android.sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/assets"))

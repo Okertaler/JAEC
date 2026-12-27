@@ -3241,17 +3241,6 @@ fun SettingsScreen(
             if (infoExpanded) {
 
             ListItem(
-                headlineContent = { LucideTitle(icon = LucideIcons.Shield, text = stringResource(R.string.cybersecurity_title)) },
-                supportingContent = { Text(stringResource(R.string.cybersecurity_desc)) },
-                trailingContent = {
-                    Icon(LucideIcons.ArrowRight, contentDescription = null)
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onLegal("cybersecurity") }
-            )
-            SectionDivider()
-            ListItem(
                 headlineContent = { LucideTitle(icon = LucideIcons.Database, text = stringResource(R.string.usage_stats_title)) },
                 supportingContent = { Text(stringResource(R.string.usage_stats_desc)) },
                 trailingContent = {
@@ -3304,6 +3293,17 @@ fun SettingsScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onHelp)
+            )
+            SectionDivider()
+            ListItem(
+                headlineContent = { LucideTitle(icon = LucideIcons.Shield, text = stringResource(R.string.cybersecurity_title)) },
+                supportingContent = { Text(stringResource(R.string.cybersecurity_desc)) },
+                trailingContent = {
+                    Icon(LucideIcons.ArrowRight, contentDescription = null)
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onLegal("cybersecurity") }
             )
             SectionDivider()
             ListItem(
