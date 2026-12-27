@@ -181,13 +181,16 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
 
-// Keep the cybersecurity document shown in Settings in sync with the repository file.
+// Keep the GitHub documents shown in Settings in sync with the repository files.
 // The generated asset directory is populated before Android merges app assets.
 val includeCybersecurityDoc by tasks.registering(Copy::class) {
     from(rootProject.file("cybersecurity.md"))
-    // The WebView uses this exact GitHub Pages HTML as an offline fallback. Keeping the copy in
-    // generated assets avoids maintaining a second, manually edited HTML document.
+    // The WebViews use these exact GitHub Pages HTML files as offline fallbacks. Keeping the copies
+    // in generated assets avoids maintaining separate, manually edited HTML documents.
     from(rootProject.file("docs/cybersecurity.html")) {
+        into("legal")
+    }
+    from(rootProject.file("docs/features.html")) {
         into("legal")
     }
     into(layout.buildDirectory.dir("generated/assets"))

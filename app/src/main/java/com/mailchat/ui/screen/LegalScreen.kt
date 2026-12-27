@@ -37,6 +37,10 @@ fun LegalScreen(
         CybersecurityScreen(onBack = onBack)
         return
     }
+    if (doc == "features") {
+        FeatureListScreen(onBack = onBack)
+        return
+    }
     if (doc == "usage_stats") {
         UsageStatsScreen(onBack = onBack)
         return

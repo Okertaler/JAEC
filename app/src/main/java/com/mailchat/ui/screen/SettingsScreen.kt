@@ -3241,6 +3241,17 @@ fun SettingsScreen(
             if (infoExpanded) {
 
             ListItem(
+                headlineContent = { LucideTitle(icon = LucideIcons.FileText, text = stringResource(R.string.feature_list_title)) },
+                supportingContent = { Text(stringResource(R.string.feature_list_desc)) },
+                trailingContent = {
+                    Icon(LucideIcons.ArrowRight, contentDescription = null)
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onLegal("features") }
+            )
+            SectionDivider()
+            ListItem(
                 headlineContent = { LucideTitle(icon = LucideIcons.Database, text = stringResource(R.string.usage_stats_title)) },
                 supportingContent = { Text(stringResource(R.string.usage_stats_desc)) },
                 trailingContent = {

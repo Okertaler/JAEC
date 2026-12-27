@@ -205,6 +205,8 @@
     <string name="app_log_desc">View app log</string>
     <string name="cybersecurity_title">Cybersecurity</string>
     <string name="cybersecurity_desc">Encryption, secure storage and protection for your emails and data.</string>
+    <string name="feature_list_title">GitHub JAEC - Feature List</string>
+    <string name="feature_list_desc">Complete JAEC feature list on GitHub</string>
     <string name="attach_log">Attach Log</string>
     <string name="spam_phishing">Phishing</string>
     <string name="spam_unwanted">Ungewollt</string>
