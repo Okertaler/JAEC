@@ -3325,7 +3325,10 @@ class ChatDetailViewModel @Inject constructor(
                         android.widget.Toast.LENGTH_SHORT
                     ).show()
                 } catch (e: Exception) {
-                    com.mailchat.ai.AppLogger.log(appContext, "rateMessage: send failed: ${e.message}")
+                    com.mailchat.ai.AppLogger.log(
+                        appContext,
+                        "rateMessage: send failed (${e.javaClass.simpleName}): ${e.message}"
+                    )
                     android.widget.Toast.makeText(
                         appContext,
                         appContext.getString(com.mailchat.R.string.rating_send_failed),

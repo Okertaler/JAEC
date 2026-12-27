@@ -292,6 +292,7 @@ Seit dem letzten GitHub-Commit `0ac8f43` wurden folgende sicherheitsrelevante Ä
 - **S/MIME-Business-Verschlüsselung:** PKCS#12-/X.509-Import pro Konto und für Empfänger; Signatur plus AES-256-CMS für das komplette MIME-Paket einschließlich Anhängen; Entschlüsselung und Signaturprüfung beim Empfang. Private Schlüssel werden nur über `Secrets`/Android Keystore gespeichert.
 - **OpenPGP-Anhänge:** Zentralisiert für alle Empfänger und mit Kollisionsschutz bei gleichen Dateinamen. **„Nur signieren“ bleibt ausdrücklich unverschlüsselt**, einschließlich Anhängen; Signaturfehler oder fehlender Schlüssel brechen den Versand ab.
 - **Verschlüsselte Antworten und Bewertungen:** Umfrage- und Terminantworten werden nach OpenPGP-/S/MIME-Entschlüsselung auch aus dem Gesendet-Ordner registriert; Eigenstimmen bleiben im ursprünglichen Chat. Bewertungen nutzen dieselbe Verschlüsselungspipeline und echte Gruppenempfänger.
+- **OpenPGP-Schlüsselimport:** Beim Import wird jetzt der vollständige öffentliche Schlüsselring einschließlich aller Verschlüsselungs-Subkeys gespeichert. Bereits importierte Einträge werden beim Lesen aus dem Geheimschlüsselring repariert; dadurch scheitert der Versand nicht mehr an einem fehlenden Verschlüsselungs-Schlüssel.
 - **Weitere Änderungen:** Tastatur-Fokus in den Einstellungen, KI-Modell laden, Hindi/Arabisch, „Zitat“ als einmalige Fünferzeilen-Aktion, HTML-Signatur-Editor und alphabetische KI-Sprachen.
 
 Verifikation: 57/57 Unit-Tests, Debug-APK, Release-APK und signiertes AAB erfolgreich; Room DB bleibt Version 37; App/Google Play 3.13/106. Gerätetest auf SM-S948B ausstehend.
@@ -617,6 +618,7 @@ Since the last GitHub commit `0ac8f43`, the following security-relevant changes 
 - **S/MIME business encryption:** PKCS#12/X.509 import per account and for recipients; signature plus AES-256-CMS for the complete MIME entity including attachments; decryption and signature verification on receipt. Private keys are stored only through `Secrets`/Android Keystore.
 - **OpenPGP attachments:** Centralized for all recipients with collision protection for identical filenames. **“Sign only” remains explicitly unencrypted**, including attachments; signing errors or a missing key abort the send.
 - **Encrypted answers and ratings:** Poll and appointment answers are registered after OpenPGP/S/MIME decryption from the Sent folder as well; creator self-votes stay in the original chat. Ratings use the same encryption pipeline and actual group recipients.
+- **OpenPGP key import:** Imports now store the complete public key ring, including every encryption subkey. Existing entries are repaired from the secret key ring when read; sending no longer fails because an encryption key is missing.
 - **Other changes:** Settings keyboard focus, load AI models, Hindi/Arabic, one-shot five-line “Zitat” quotes, HTML signature editor and alphabetically sorted AI languages.
 
 Verification: 57/57 unit tests, debug APK, release APK and signed AAB successful; Room DB remains version 37; app/Google Play 3.13/106. Device test on SM-S948B pending.

@@ -87,6 +87,7 @@ object OpenPgpKeyService {
      * The legacy single identity (KEY_SECRET/...) remains as a fallback.
      */
     private const val KEY_IDENTITIES = "openpgp_identities"
+    private const val PUBLIC_KEY_VERSION = 2
     private const val KEY_PEERS = "openpgp_peers"
     /** Email -> fingerprint of the key explicitly confirmed by the user. */
     private const val KEY_VERIFIED_PEERS = "openpgp_verified_peers"
@@ -351,7 +352,8 @@ object OpenPgpKeyService {
         val publicKeyArmored: String,
         val privateKeyArmored: String,
         val fingerprint: String,
-        val passphraseEncrypted: String
+        val passphraseEncrypted: String,
+        val publicKeyVersion: Int
     )
 
     private fun getIdentityEntry(context: Context, email: String): IdentityEntry? {
@@ -364,7 +366,8 @@ object OpenPgpKeyService {
             publicKeyArmored = obj.optString("public", ""),
             privateKeyArmored = secret,
             fingerprint = obj.optString("fingerprint", ""),
-            passphraseEncrypted = obj.optString("pass", "")
+            passphraseEncrypted = obj.optString("pass", ""),
+            publicKeyVersion = obj.optInt("publicVersion", 0)
         )
     }
 
@@ -384,8 +387,24 @@ object OpenPgpKeyService {
     fun getSecretKeyArmoredForAccount(context: Context, email: String): String =
         getIdentityEntry(context, email)?.privateKeyArmored ?: ""
 
-    fun getPublicKeyArmoredForAccount(context: Context, email: String): String =
-        getIdentityEntry(context, email)?.publicKeyArmored ?: ""
+    fun getPublicKeyArmoredForAccount(context: Context, email: String): String {
+        val entry = getIdentityEntry(context, email) ?: return ""
+        if (entry.publicKeyVersion >= PUBLIC_KEY_VERSION) return entry.publicKeyArmored
+
+        // Older imports stored only the primary public key. Rebuild the complete certificate
+        // from the secret ring so existing installations also regain their encryption subkeys.
+        // The version marker prevents repeated parsing and writes on subsequent reads.
+        val repaired = runCatching { publicKeyArmoredFromSecretKey(entry.privateKeyArmored) }
+            .getOrNull() ?: return entry.publicKeyArmored
+        val key = email.trim().lowercase()
+        val json = identitiesJson(context)
+        json.optJSONObject(key)?.apply {
+            put("public", repaired)
+            put("publicVersion", PUBLIC_KEY_VERSION)
+        }
+        saveIdentitiesJson(context, json)
+        return repaired
+    }
 
     fun getFingerprintForAccount(context: Context, email: String): String =
         getIdentityEntry(context, email)?.fingerprint ?: ""
@@ -411,6 +430,7 @@ object OpenPgpKeyService {
                 put("secret", identity.privateKeyArmored)
                 put("fingerprint", identity.fingerprint)
                 put("pass", encryptPassphrase(passphrase))
+                put("publicVersion", PUBLIC_KEY_VERSION)
             }
         )
         saveIdentitiesJson(context, json)
@@ -525,6 +545,14 @@ object OpenPgpKeyService {
     }
 
     /**
+     * Returns the complete public certificate for an armored secret key ring, including every
+     * public subkey. Encoding only [PGPSecretKeyRing.getPublicKey] would discard encryption
+     * subkeys and make later OpenPGP encryption fail.
+     */
+    fun publicKeyArmoredFromSecretKey(armored: String): String =
+        armorEncode(parseSecretKeyRing(armored).toCertificate().encoded)
+
+    /**
      * Imports a passphrase-protected OpenPGP secret key (armored, e.g. from a .asc file) and
      * stores it as the key pair of the account [email], replacing any key that account already
      * has. The [passphrase] is verified by extracting the private key; if it is wrong the import
@@ -538,10 +566,9 @@ object OpenPgpKeyService {
             secretKeyRing.secretKey.extractPrivateKey(
                 JcePBESecretKeyDecryptorBuilder().build(passphrase.toCharArray())
             )
-            // Derive the public key and fingerprint from the secret key ring.
-            val pubKey = secretKeyRing.publicKey
-            val pubArmored = armorEncode(pubKey.encoded)
-            val fingerprint = fingerprintHex(pubKey.getFingerprint())
+            // Derive the complete public certificate, including all encryption subkeys.
+            val pubArmored = publicKeyArmoredFromSecretKey(armored)
+            val fingerprint = fingerprintHex(parsePublicKeyRing(pubArmored).publicKey.getFingerprint())
             val key = email.trim().lowercase()
             val json = identitiesJson(context)
             json.put(
@@ -551,6 +578,7 @@ object OpenPgpKeyService {
                     put("secret", armored)
                     put("fingerprint", fingerprint)
                     put("pass", encryptPassphrase(passphrase))
+                    put("publicVersion", PUBLIC_KEY_VERSION)
                 }
             )
             saveIdentitiesJson(context, json)
@@ -1880,7 +1908,11 @@ object OpenPgpKeyService {
     }
 
     fun findEncryptionKey(ring: PGPPublicKeyRing): PGPPublicKey =
-        ring.publicKeys.asSequence().first { it.isEncryptionKey }
+        ring.publicKeys.asSequence().firstOrNull { it.isEncryptionKey }
+            ?: throw IllegalArgumentException(
+                "OpenPGP key ring contains no encryption key (fingerprint=" +
+                    fingerprintHex(ring.publicKey.getFingerprint()) + ")"
+            )
 
     // ------------------------------------------------------------------
     // QR / NFC payload (carries the full armored OpenPGP public key)

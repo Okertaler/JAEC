@@ -30,6 +30,19 @@ class OpenPgpKeyServiceTest {
 
         val decrypted = OpenPgpKeyService.decrypt(encrypted, identity.privateKeyArmored, passphrase.toCharArray())
         check(decrypted == plaintext) { "Round-trip mismatch: $decrypted" }
+
+        // Importing a secret key must retain its public encryption subkey. The old primary-key-only
+        // import made findEncryptionKey() fail with "Sequence contains no element...".
+        val importedPublic = OpenPgpKeyService.publicKeyArmoredFromSecretKey(identity.privateKeyArmored)
+        val importedRing = OpenPgpKeyService.parsePublicKeyRing(importedPublic)
+        check(OpenPgpKeyService.findEncryptionKey(importedRing).isEncryptionKey) {
+            "Imported public certificate lost its encryption subkey"
+        }
+        val importedEncrypted = OpenPgpKeyService.encrypt(plaintext, importedPublic)
+        val importedDecrypted = OpenPgpKeyService.decrypt(
+            importedEncrypted, identity.privateKeyArmored, passphrase.toCharArray()
+        )
+        check(importedDecrypted == plaintext) { "Imported public certificate round-trip failed" }
     }
 
     @Test
