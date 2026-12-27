@@ -8772,6 +8772,12 @@ private fun ComposeBar(
     onQuote: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    // Every error shown as a compose status message must also be visible in the app log.
+    LaunchedEffect(sendError) {
+        if (sendError != null) {
+            com.mailchat.ai.AppLogger.log(context, "Chat status error: $sendError")
+        }
+    }
     var showAddMenuExpanded by remember { mutableStateOf(false) }
     Column(modifier = Modifier.fillMaxWidth()) {
         if (sendError != null) {
