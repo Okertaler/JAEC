@@ -34,7 +34,7 @@ def render_markdown(source: str) -> str:
     return markdown.markdown(source, extensions=["tables", "fenced_code", "sane_lists"])
 
 
-def page(title: str, language: str, body: str) -> str:
+def page(title: str, language: str, body: str, nav_prefix: str = "") -> str:
     return f"""<!DOCTYPE html>
 <html lang="{language}">
 <head>
@@ -44,7 +44,7 @@ def page(title: str, language: str, body: str) -> str:
 <style>{STYLE}</style>
 </head>
 <body>
-<nav class="nav"><a href="index.html">← JAEC Startseite / Home</a></nav>
+<nav class="nav"><a href="{nav_prefix}index.html">← JAEC Startseite / Home</a></nav>
 {body}
 </body>
 </html>
@@ -58,9 +58,11 @@ def cybersecurity_section(source: str, opening: str, closing: str) -> str:
 def main() -> None:
     cybersecurity = (ROOT / "cybersecurity.md").read_text(encoding="utf-8")
     features = (ROOT / "FEATURES.md").read_text(encoding="utf-8")
+    features_de = (ROOT / "FEATURES_DE.md").read_text(encoding="utf-8")
     german = cybersecurity_section(cybersecurity, "<de-DE>", "</de-DE>")
     english = cybersecurity_section(cybersecurity, "<en-GB>", "</en-GB>")
 
+    # Keep the original combined pages for existing bookmarks and links.
     cybersecurity_body = f"""
 <div class="languages"><a href="#de">Deutsch</a><a href="#en">English</a></div>
 <section id="de" lang="de">
@@ -84,7 +86,32 @@ def main() -> None:
         page("Features", "en", features_body),
         encoding="utf-8",
     )
-    print("Generated docs/cybersecurity.html and docs/features.html")
+
+    # The app uses these language-specific pages like the legal documents.
+    localized = {
+        "de": {
+            "cybersecurity": ("Cybersicherheit", german),
+            "features": ("Feature-Liste", features_de),
+        },
+        "en": {
+            "cybersecurity": ("Cybersecurity", english),
+            "features": ("Features", features),
+        },
+    }
+    for language, documents in localized.items():
+        directory = DOCS / language
+        directory.mkdir(parents=True, exist_ok=True)
+        for name, (title, source) in documents.items():
+            body = f"""
+<section lang="{language}">
+{render_markdown(source)}
+</section>
+"""
+            (directory / f"{name}.html").write_text(
+                page(title, language, body, nav_prefix="../"),
+                encoding="utf-8",
+            )
+    print("Generated combined and language-specific GitHub HTML documents")
 
 
 if __name__ == "__main__":

@@ -193,6 +193,19 @@ val includeCybersecurityDoc by tasks.registering(Copy::class) {
     from(rootProject.file("docs/features.html")) {
         into("legal")
     }
+    // Language-specific documents used by CybersecurityScreen and FeatureListScreen.
+    from(rootProject.file("docs/de/cybersecurity.html")) {
+        into("legal/de")
+    }
+    from(rootProject.file("docs/de/features.html")) {
+        into("legal/de")
+    }
+    from(rootProject.file("docs/en/cybersecurity.html")) {
+        into("legal/en")
+    }
+    from(rootProject.file("docs/en/features.html")) {
+        into("legal/en")
+    }
     into(layout.buildDirectory.dir("generated/assets"))
 }
 android.sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/assets"))

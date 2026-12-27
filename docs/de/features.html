@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Feature-Liste – JAEC</title>
+<style>
+  body { font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; line-height: 1.6; color: #222; max-width: 900px; margin: 0 auto; padding: 24px 16px; background: #fafafa; }
+  h1 { font-size: 1.8em; border-bottom: 2px solid #4CAF50; padding-bottom: 8px; color: #1b5e20; }
+  h2 { font-size: 1.35em; margin-top: 1.6em; color: #1b5e20; }
+  h3 { color: #2e7d32; }
+  a { color: #2e7d32; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .nav { margin-bottom: 20px; }
+  .languages { margin: 12px 0 24px; }
+  .languages a { display: inline-block; background: #e8f5e9; border-radius: 16px; padding: 6px 14px; margin-right: 8px; }
+  .note { background: #f1f8e9; border-left: 4px solid #4CAF50; padding: 10px 14px; border-radius: 4px; }
+  table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 0.92em; }
+  th, td { border: 1px solid #d7ded7; padding: 8px; text-align: left; vertical-align: top; }
+  th { background: #e8f5e9; }
+  code { background: #eef1ee; padding: 2px 4px; border-radius: 3px; overflow-wrap: anywhere; }
+  pre { background: #eef1ee; padding: 12px; overflow-x: auto; border-radius: 4px; }
+  pre code { padding: 0; }
+  section + section { border-top: 1px solid #d7ded7; margin-top: 32px; padding-top: 16px; }
+</style>
+</head>
+<body>
+<nav class="nav"><a href="../index.html">← JAEC Startseite / Home</a></nav>
+
+<section lang="de">
+<h1>JAEC - Feature-Liste</h1>
+<p>Vollständige Funktionsübersicht nach Funktionsbereich sortiert.</p>
+<p><strong>Aktuelle App-Version:</strong> 3.13 (<code>versionCode 106</code>).</p>
+<h2>E-Mail &amp; Synchronisation</h2>
+<ul>
+<li>IMAP-E-Mail-Synchronisation (mehrere Konten)</li>
+<li>Hintergrund-Synchronisation (WorkManager) + Vordergrund-Synchronisation</li>
+<li>Konfigurierbarer Synchronisationszeitraum (Tage)</li>
+<li>„E-Mails erneuern“ – vollständige erneute Synchronisation aller E-Mails</li>
+<li>Inkrementelle Synchronisation mit UID-Verfolgung</li>
+<li>Synchronisation mehrerer Ordner (Inbox, Gesendet, benutzerdefinierte Ordner)</li>
+<li>SMTP-Versand (SSL 465, STARTTLS 587)</li>
+<li>Automatische Erkennung von GMX/Google/anderen Providern</li>
+<li>Verbindungstest (IMAP + SMTP)</li>
+<li>Synchronisationsstatus pro Ordner</li>
+<li>Erneuter Abruf nach Verlängerung des Zeitraums</li>
+<li>Die Chat-Liste zeigt unter dem Kontaktnamen immer den neuesten Betreff (einmaliger Backfill für bestehende Chats nach dem Update)</li>
+</ul>
+<h2>Chat-Oberfläche</h2>
+<ul>
+<li>Chatblasen im WhatsApp-Stil</li>
+<li>Chatliste mit Avatar, Name, letztem Betreff und Nachrichtenvorschau</li>
+<li>Gruppenchats (umschaltbar, eigener Name, Umbenennen)</li>
+<li>Zusammengeführte Chats wieder aufteilen (eingehende Nachrichten eines Teilnehmers in einen neuen Chat verschieben)</li>
+<li>Zweispaltige Ansicht (Tablet)</li>
+<li>Dark Mode (Hell/Dunkel/Automatisch)</li>
+<li>12 Kontofarben</li>
+<li>Kontaktfoto und Namensanzeige</li>
+<li>Absendername in Gruppenchats</li>
+<li>Ungelesen-Zähler</li>
+<li>Favoriten-/Wichtig-Sterne</li>
+<li>No-Reply-Symbol am Avatar</li>
+<li>Sperrsymbol für verschlüsselte Nachrichten</li>
+<li>Eigenes Tag-Symbol am Avatar</li>
+<li>Standort-Symbol (links unten) und Wetter-Symbol (rechts unten) auf dem Kontaktfoto, wenn die Auto-Reply aktiviert ist</li>
+<li>Wischgesten (rechts: Favorit, links: löschen)</li>
+<li>Langer Druck für den Auswahlmodus</li>
+<li>Auswahlmodus mit Massenaktionen</li>
+<li>In Auswahlmodus zum Auswählen/Abwählen wischen</li>
+<li>„Ganze E-Mail“-Ansicht mit Roh-Headern und Spam-Klassifizierungsmenü in der oberen Leiste</li>
+</ul>
+<h2>Filter &amp; Suche</h2>
+<ul>
+<li>Filter-Dropdown-Menü (von oben nach unten)</li>
+<li>Favoritenfilter</li>
+<li>Ungelesen-Filter</li>
+<li>Erledigt-Filter</li>
+<li>Offen-Filter</li>
+<li>Versteckt-Filter</li>
+<li>Phishing-Filter</li>
+<li>Unerwünschte-Werbung-Filter</li>
+<li>Newsletter-Filter</li>
+<li>Eigene-Tags-Filter</li>
+<li>Filterabzeichen mit aktiver Anzahl (einschließlich eigener Tags)</li>
+<li>Volltextsuche (Name, E-Mail, Text)</li>
+<li>Suchleiste umschaltbar</li>
+</ul>
+<h2>Nachrichtenaktionen</h2>
+<ul>
+<li>Antworten mit 5-Zeilen-Zitat</li>
+<li>Weiterleiten mit 5-Zeilen-Zitat</li>
+<li>5-Zeilen-Auszug kopieren</li>
+<li>Als gelesen markieren</li>
+<li>Als erledigt markieren</li>
+<li>Als offen markieren</li>
+<li>Nachrichten löschen</li>
+<li>Spam-Kategorie festlegen (Phishing/Unerwünscht/Newsletter/Ham)</li>
+<li>Spam-Kategorie-Menü im Chat-Header (gesamter Verlauf) und in der Volltextansicht (einzelne Nachricht)</li>
+<li>Eigenes Tag festlegen</li>
+<li>Chat ausblenden</li>
+<li>No-Reply umschalten</li>
+<li>Chats zusammenführen</li>
+<li>Alle auswählen / Alle abwählen</li>
+<li>Auswahl umkehren</li>
+<li>Nur eingehende auswählen</li>
+<li>Nur ausgehende auswählen</li>
+</ul>
+<h2>Rich-Text-Formatierung (Antworten)</h2>
+<ul>
+<li>Formatierungswerkzeugleiste im Compose-Overlay (oben, zweite Reihe) mit Komprimieren-/Mikrofon-/KI-Antwort-Symbolen am Anfang</li>
+<li>Fett, kursiv, unterstrichen</li>
+<li>Textfarben- und Hervorhebungsfarbpaletten (Hintergrund)</li>
+<li>Ausrichtung (links/zentriert/rechts)</li>
+<li>Schriftgröße (A− / A+, Browsergrößen 2–5)</li>
+<li>Schriftartenauswahl (Arial, Verdana, Georgia, Times New Roman, Courier New, Tahoma)</li>
+<li>Aufzählungs- und nummerierte Listen</li>
+<li>Ohne Textauswahl gilt die Formatierung für den gesamten Text</li>
+<li>Hervorhebungsfarbe ohne Auswahl setzt den Hintergrund des Nachrichtenfelds (nur visuell, nicht Teil des E-Mail-Inhalts)</li>
+<li>Das Nachrichtenfeld wächst mit dem Text (dehnbare WebView) und scrollt mit dem umgebenden Layout</li>
+<li>E-Mails werden als HTML mit sauberer Formatierung gesendet</li>
+</ul>
+<h2>KI-Funktionen</h2>
+<h3>Provider</h3>
+<ul>
+<li><strong>Auf dem Gerät (Standard):</strong> Gemma-Modelle über Google LiteRT (GPU-beschleunigt). Das Modell läuft vollständig lokal – keine E-Mail-Inhalte verlassen das Telefon und nach dem einmaligen Modell-Download (0,5–3 GB) ist kein Internet nötig. Einschränkungen: Die kleinen Modelle (2–4B-Parameter) sind langsamer, weniger genau und verbrauchen mehr Akku als Cloud-Modelle.</li>
+<li><strong>OpenAI API (OpenAI-kompatibel):</strong> Eigener Endpunkt, API-Schlüssel und Modell konfigurieren. Das liefert meist bessere Qualität und schnellere Antworten, aber E-Mail-Inhalte werden an diesen externen Server gesendet.</li>
+<li>Alle KI-Funktionen funktionieren mit beiden Providern – nur die Engine dahinter ändert sich.</li>
+</ul>
+<h3>Funktionen</h3>
+<ul>
+<li>KI-Spamerkennung (heuristisch + KI-Klassifikation)</li>
+<li>Phishing-Wahrscheinlichkeit (Mindestschwelle 40 %)</li>
+<li>KI-Zusammenfassung pro Nachricht (5 Zeilen, in deiner Sprache)</li>
+<li>KI-Antwort (formeller/lockerer Ton, eigener Betreff, folgt der Richtung/Absicht des bereits im Nachrichtenfeld vorhandenen Texts, z. B. bleibt eine Absage eine Absage)</li>
+<li>KI-Echtnamenextraktion</li>
+<li>KI-Klassifikation eigener Tags (mit Absender-/Betreffkontext)</li>
+<li>KI-Terminerfassung</li>
+<li>Mit deinen Daten chaten (Assistent)</li>
+<li>Gemeinsame KI-Pipeline (AiMessageProcessor): Spam-Klassifikation, eigene Tags und Zusammenfassungen laufen auf allen Synchronisations-/Verarbeitungspfaden identisch (Hintergrund-Sync, Vordergrund-Sync, Chat-Detail, Stapelverarbeitung)</li>
+<li>KI-Stapelverarbeitung (alle oder ausgewählte Chats)</li>
+<li>KI-Zusammenfassen im Bearbeiten-Menü (mit Akkuwarnung)</li>
+<li>Konfigurierbare Kontextgröße (Standard 100.000 Tokens)</li>
+<li>KI ein-/ausschalten</li>
+<li>Noch nicht verfügbar: Streaming-/Echtzeitantworten, Übersetzung und Umschreiben/Bearbeiten vorhandener Texte</li>
+</ul>
+<h2>Sicherheit &amp; Verschlüsselung</h2>
+<ul>
+<li>OpenPGP (RFC 4880) über BouncyCastle – Standard-PGP, kompatibel mit anderen OpenPGP-Clients</li>
+<li>Schlüsselerzeugung (OpenPGP-Identität)</li>
+<li>Schlüsselaustausch per QR-Code, QR-Scan, NFC (Telefon zu Telefon) und E-Mail</li>
+<li>Automatische Schlüsselsuche auf keys.openpgp.org (Aktualitätsprüfung vor jedem Versand, gespeicherter Schlüssel als Fallback)</li>
+<li>Verifizierung per Fingerabdruck (ersetzt PIN)</li>
+<li>Fingerabdruck-Vergleich nebeneinander</li>
+<li>Kontakte-Dialog mit Verifizierungs-Schaltfläche</li>
+<li>PGP/MIME-Unterstützung (inline verschlüsselte Teile + .gpg-Anhänge)</li>
+<li>PGP/MIME-Reparatur: lädt und analysiert Nachrichten erneut, die vor der PGP/MIME-Unterstützung zwischengespeichert wurden</li>
+<li>Legacy-Format MAILCHAT_ENC: nur Entschlüsselung für ältere App-Versionen; keine neuen Legacy-Versände</li>
+<li>OpenPGP-Anhänge werden standardmäßig für jeden Empfänger verschlüsselt</li>
+<li>S/MIME mit PKCS#12-/X.509-Import, Signaturen und AES-256-CMS für das vollständige MIME-Paket einschließlich Anhängen</li>
+<li>„Nur signieren“ bleibt vollständig unverschlüsselt, einschließlich Anhängen, und scheitert ohne Verschlüsselungs-Fallback</li>
+<li>Private Schlüssel und Secrets sind mit Android Keystore AES-256-GCM geschützt</li>
+<li>SQLCipher 4.22.0 schützt die Room-Datenbank; bestehende Datenbanken werden ohne destruktiven Datenverlust migriert</li>
+<li>Verschlüsseltes Konfigurations-Backup (AES-256-GCM + PBKDF2)</li>
+<li>Konfigurations-Export/Import mit Passwort</li>
+<li>Mindestpasswortlänge 12</li>
+<li>Phishing-Antwort-Sperre</li>
+<li>Bildblockierung für Spam/Phishing</li>
+</ul>
+<h2>Auto-Reply („Wo bist Du?“)</h2>
+<ul>
+<li>Automatische Antwort auf „wo bist du / wo bist ihr / wo seid ihr / where are you“</li>
+<li>Pro Kontakt, in dem Empfänger-Dialog aktiviert (Chat-Header antippen)</li>
+<li>Sendet den aktuellen Standort als OpenStreetMap-/Google-Maps-/Apple-Maps-Links</li>
+<li>Optionales Wetter für die nächsten 4 Stunden (open-meteo.com, kein API-Schlüssel)</li>
+<li>GPS-Fallback: Wenn keine letzte bekannte Position vorhanden ist, wird eine neue GPS-/Netzwerk-Position angefordert (bis zu etwa 20 s)</li>
+<li>Wird mit der ausgewählten OpenPGP- oder S/MIME-Verschlüsselung wie eine normale E-Mail gesendet, ohne stillen Klartext-Fallback – erscheint mit Sperrsymbol in deinem eigenen Chat</li>
+<li>Deduplizierung per Message-ID (keine doppelten Antworten bei erneutem Sync)</li>
+<li>Wetter-Warnungsdialog vor dem Aktivieren</li>
+<li>„Where are you?“-Eintrag im Compose-(+)-Menü</li>
+</ul>
+<h2>Anhänge &amp; Medien</h2>
+<ul>
+<li>Anhang-Download und -Speicherung</li>
+<li>Inline-CID-Bildanzeige (korrigierte MIME-Typ-Behandlung)</li>
+<li>Erstes CID-Bild in der Chatblase angezeigt</li>
+<li>Anhang-Symbole mit Dateisuffix</li>
+<li>Dateigrößenanzeige</li>
+<li>Anhänge öffnen (Office, PDF, Bilder usw.)</li>
+<li>Kameraaufnahme (auf 800 px komprimiert)</li>
+<li>Kontakt als .vcf anhängen</li>
+<li>Mein Standort (OSM-/Google-/Apple-Maps-Links)</li>
+<li>Bildkomprimierung beim Versand</li>
+<li>Pinch-to-Zoom in der Detailansicht</li>
+<li>Externe Bilder standardmäßig blockiert (per Symbol laden)</li>
+</ul>
+<h2>Einstellungen &amp; Konfiguration</h2>
+<ul>
+<li>Kontenverwaltung (hinzufügen/bearbeiten/löschen)</li>
+<li>IMAP-/SMTP-Serverkonfiguration</li>
+<li>Synchronisationszeitraum konfigurieren</li>
+<li>Sprachauswahl</li>
+<li>Dark Mode (Hell/Dunkel/Automatisch)</li>
+<li>KI-Einstellungen (aktivieren, Provider, Kontextgröße)</li>
+<li>KI-Provider-Konfiguration (OpenAI-Endpunkt, API-Schlüssel, Modell)</li>
+<li>Verwaltung eigener Tags</li>
+<li>App-Log-Anzeige</li>
+<li>Backup und Wiederherstellung</li>
+<li>Konfigurations-Export/Import</li>
+<li>Versionshistorie</li>
+<li>Hilfebildschirm</li>
+<li>Aktive Chat-Auswahl</li>
+</ul>
+<h2>UI &amp; UX</h2>
+<ul>
+<li>Material-3-Design</li>
+<li>Compose-UI</li>
+<li>Dropdown-Menüs (Filter, Bearbeiten)</li>
+<li>Bottom Sheets (Kontextmenü der Nachricht)</li>
+<li>Dialoge (Bestätigen, Warnen, Eingabe)</li>
+<li>Snackbar-Benachrichtigungen</li>
+<li>Ladeanzeigen (Sync, KI-Verarbeitung)</li>
+<li>Leerzustands-Meldungen</li>
+<li>Hilfe-Symbole (?) in wichtigen Abschnitten</li>
+<li>Vollbild-Nutzungsstatistik mit interaktivem Zehn-Tage-XY-Diagramm; Parameter können unabhängig ein-/ausgeblendet und gleichzeitig angezeigt werden</li>
+<li>Separate umschaltbare Speicherbalken für Bytewerte, damit Einheiten von Nachrichtenzählern getrennt bleiben</li>
+<li>Kontextbezogener Hilfe-Symbol in der App-Leiste der Nutzungsstatistik</li>
+<li>Vollbild, scrollbare Cybersecurity-Dokumentation</li>
+<li>Horizontale Trennlinien in Menüs</li>
+<li>Filterabzeichen auf Symbol</li>
+<li>Drehender Aktualisieren-Button</li>
+<li>Haptisches Feedback</li>
+</ul>
+<h2>Daten &amp; Speicher</h2>
+<ul>
+<li>Room-Datenbank (Nachrichten, Chats, Konten, Anhänge), durch SQLCipher geschützt</li>
+<li>Lokale Dateispeicherung (Anhänge, Bilder)</li>
+<li>SharedPreferences (Einstellungen, aktiver Chat)</li>
+<li>Verschlüsselte Backup-Dateien</li>
+<li>Konfigurations-Backup enthält PGP-Schlüssel und Kontakte</li>
+</ul>
+</section>
+
+</body>
+</html>

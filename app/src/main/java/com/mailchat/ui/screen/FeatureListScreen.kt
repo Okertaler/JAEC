@@ -15,22 +15,26 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import com.mailchat.R
 import com.mailchat.ui.component.LucideIcons
+import com.mailchat.util.SettingsUtils
 
 /**
  * Shows the GitHub JAEC feature list in a WebView.
  *
- * The generated HTML is included in the app assets by Gradle and used when the
- * online document cannot be loaded.
+ * German and English HTML documents are selected from the app language. The generated localized
+ * HTML is included in the app assets by Gradle and used when the online document cannot be loaded.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FeatureListScreen(onBack: () -> Unit) {
-    val remoteUrl = "https://okertaler.github.io/JAEC/features.html"
-    val fallbackUrl = "file:///android_asset/legal/features.html"
+    val context = LocalContext.current
+    val language = if (SettingsUtils.isGermanUi(context)) "de" else "en"
+    val remoteUrl = "https://okertaler.github.io/JAEC/$language/features.html"
+    val fallbackUrl = "file:///android_asset/legal/$language/features.html"
 
     Scaffold(
         topBar = {

@@ -25,17 +25,16 @@ import com.mailchat.util.SettingsUtils
 /**
  * Full-page cybersecurity document in a WebView.
  *
- * The primary document is the same HTML page that is published on GitHub Pages. The generated
- * HTML is also copied into the app assets by Gradle and used as an offline fallback. The language
- * anchor selects the German or English section of the bilingual GitHub document.
+ * Each language has its own GitHub Pages HTML document, like the legal documents. The generated
+ * localized HTML is also copied into the app assets by Gradle and used as an offline fallback.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CybersecurityScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val language = if (SettingsUtils.isGermanUi(context)) "de" else "en"
-    val remoteUrl = "https://okertaler.github.io/JAEC/cybersecurity.html#$language"
-    val fallbackUrl = "file:///android_asset/legal/cybersecurity.html#$language"
+    val remoteUrl = "https://okertaler.github.io/JAEC/$language/cybersecurity.html"
+    val fallbackUrl = "file:///android_asset/legal/$language/cybersecurity.html"
 
     Scaffold(
         topBar = {

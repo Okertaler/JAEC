@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Features – JAEC</title>
+<style>
+  body { font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; line-height: 1.6; color: #222; max-width: 900px; margin: 0 auto; padding: 24px 16px; background: #fafafa; }
+  h1 { font-size: 1.8em; border-bottom: 2px solid #4CAF50; padding-bottom: 8px; color: #1b5e20; }
+  h2 { font-size: 1.35em; margin-top: 1.6em; color: #1b5e20; }
+  h3 { color: #2e7d32; }
+  a { color: #2e7d32; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .nav { margin-bottom: 20px; }
+  .languages { margin: 12px 0 24px; }
+  .languages a { display: inline-block; background: #e8f5e9; border-radius: 16px; padding: 6px 14px; margin-right: 8px; }
+  .note { background: #f1f8e9; border-left: 4px solid #4CAF50; padding: 10px 14px; border-radius: 4px; }
+  table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 0.92em; }
+  th, td { border: 1px solid #d7ded7; padding: 8px; text-align: left; vertical-align: top; }
+  th { background: #e8f5e9; }
+  code { background: #eef1ee; padding: 2px 4px; border-radius: 3px; overflow-wrap: anywhere; }
+  pre { background: #eef1ee; padding: 12px; overflow-x: auto; border-radius: 4px; }
+  pre code { padding: 0; }
+  section + section { border-top: 1px solid #d7ded7; margin-top: 32px; padding-top: 16px; }
+</style>
+</head>
+<body>
+<nav class="nav"><a href="../index.html">← JAEC Startseite / Home</a></nav>
+
+<section lang="en">
+<h1>JAEC - Feature List</h1>
+<p>Complete feature list sorted by function category.</p>
+<p><strong>Current app version:</strong> 3.13 (<code>versionCode 106</code>).</p>
+<h2>Email &amp; Sync</h2>
+<ul>
+<li>IMAP email sync (multiple accounts)</li>
+<li>Background sync (WorkManager) + foreground sync</li>
+<li>Configurable sync period (days)</li>
+<li>"E-Mails erneuern" - full re-sync of all emails</li>
+<li>Incremental sync with UID tracking</li>
+<li>Multi-folder sync (Inbox, Sent, custom folders)</li>
+<li>SMTP sending (SSL 465, STARTTLS 587)</li>
+<li>GMX/Google/other provider auto-detection</li>
+<li>Connection test (IMAP + SMTP)</li>
+<li>Sync state tracking per folder</li>
+<li>Period extension re-fetch</li>
+<li>Chat list always shows the latest subject under the contact name (one-time backfill for existing chats after update)</li>
+</ul>
+<h2>Chat Interface</h2>
+<ul>
+<li>WhatsApp-style chat bubbles</li>
+<li>Chat list with avatar, name, last subject + message preview</li>
+<li>Group chats (toggle, custom name, rename)</li>
+<li>Split a merged chat back apart (move one participant's incoming messages into a new chat)</li>
+<li>Two-pane view (tablet)</li>
+<li>Dark mode (Light/Dark/Auto)</li>
+<li>12 account colors</li>
+<li>Contact photo and name display</li>
+<li>Sender name in group chats</li>
+<li>Unread count badge</li>
+<li>Favorite/Important star indicators</li>
+<li>No-reply icon on avatar</li>
+<li>Lock icon for encrypted messages</li>
+<li>Custom tag badge on avatar</li>
+<li>Location icon (bottom-left) and weather icon (bottom-right) on the contact photo when the auto-reply is enabled</li>
+<li>Swipe gestures (right: favorite, left: delete)</li>
+<li>Long-press for selection mode</li>
+<li>Selection mode with batch actions</li>
+<li>Swipe to select/deselect in selection mode</li>
+<li>"Full email" view (Ganze E-Mail) with raw headers and the spam classification menu in the top bar</li>
+</ul>
+<h2>Filters &amp; Search</h2>
+<ul>
+<li>Filter dropdown menu (top to bottom)</li>
+<li>Favorites filter</li>
+<li>Unread filter</li>
+<li>Processed (Erledigt) filter</li>
+<li>Todo (Offen) filter</li>
+<li>Hidden filter</li>
+<li>Phishing filter</li>
+<li>Unwanted ads filter</li>
+<li>Newsletter filter</li>
+<li>Custom tags filter</li>
+<li>Filter badge with active count (includes custom tags)</li>
+<li>Full-text search (name, email, body)</li>
+<li>Search bar toggle</li>
+</ul>
+<h2>Message Actions</h2>
+<ul>
+<li>Reply with 5-line quote</li>
+<li>Forward with 5-line quote</li>
+<li>Copy 5-line excerpt</li>
+<li>Mark as read</li>
+<li>Mark as processed (Erledigt)</li>
+<li>Mark as todo (Offen)</li>
+<li>Delete messages</li>
+<li>Set spam category (phishing/unwanted/newsletter/ham)</li>
+<li>Spam category menu in the chat header (whole conversation) and in the full email view (single message)</li>
+<li>Set custom tag</li>
+<li>Hide chat</li>
+<li>No-reply toggle</li>
+<li>Merge chats</li>
+<li>Select all / Deselect all</li>
+<li>Reverse selection</li>
+<li>Select incoming only</li>
+<li>Select outgoing only</li>
+</ul>
+<h2>Rich Text Formatting (Replies)</h2>
+<ul>
+<li>Formatting toolbar in the compose overlay (top, second row) with compress / mic / AI-answer icons at the start</li>
+<li>Bold, italic, underline</li>
+<li>Text color and highlight (background) color palettes</li>
+<li>Alignment (left / center / right)</li>
+<li>Font size (A− / A+, browser sizes 2–5)</li>
+<li>Font family picker (Arial, Verdana, Georgia, Times New Roman, Courier New, Tahoma)</li>
+<li>Bullet and numbered lists</li>
+<li>With no text selected, formatting applies to the entire text</li>
+<li>Highlight color with no selection sets the message field background (visual only, not part of the email content)</li>
+<li>Message field grows with the text (stretchy WebView) and scrolls with the surrounding layout</li>
+<li>Emails are sent as HTML with clean formatting</li>
+</ul>
+<h2>AI Features</h2>
+<h3>Providers</h3>
+<ul>
+<li><strong>On-Device (default):</strong> Gemma models via Google LiteRT (GPU accelerated). The model runs fully locally — no email content ever leaves the phone and no internet is needed after the one-time model download (0.5–3 GB). Limitations: the small models (2–4B parameters) are slower, less accurate and consume more battery than cloud models.</li>
+<li><strong>OpenAI API (OpenAI-compatible):</strong> You configure your own endpoint, API key and model. This usually gives better quality and faster answers, but your email content is sent to that external server.</li>
+<li>All AI features work with both providers — only the engine behind them changes.</li>
+</ul>
+<h3>Features</h3>
+<ul>
+<li>AI spam detection (heuristic + AI classification)</li>
+<li>Phishing probability (min 40% threshold)</li>
+<li>AI summary per message (5 lines, in your language)</li>
+<li>AI reply (formal/informal tone, own subject, follows the direction/intent of the text already in the message field, e.g. a refusal stays a refusal)</li>
+<li>AI real name extraction</li>
+<li>AI custom tag classification (with sender/subject context)</li>
+<li>AI appointment extraction</li>
+<li>Chat with your data (assistant)</li>
+<li>Shared AI pipeline (AiMessageProcessor): spam classification, custom tags and summaries run identically on all sync and processing paths (background sync, foreground sync, chat detail, batch processing)</li>
+<li>AI batch processing (all or selected chats)</li>
+<li>AI Summarize in edit menu (with battery warning)</li>
+<li>Configurable context size (default 100,000 tokens)</li>
+<li>AI enable/disable toggle</li>
+<li>Not yet available: streaming/real-time answers, translation, and rewriting/editing of existing text</li>
+</ul>
+<h2>Security &amp; Encryption</h2>
+<ul>
+<li>OpenPGP (RFC 4880) via BouncyCastle — standard PGP, compatible with other OpenPGP clients</li>
+<li>Key generation (OpenPGP identity)</li>
+<li>Key exchange via QR code, QR scan, NFC (phone-to-phone) and email</li>
+<li>Automatic key lookup on keys.openpgp.org (freshness check before every send, stored key as fallback)</li>
+<li>Fingerprint-based verification (replaces PIN)</li>
+<li>Side-by-side fingerprint comparison</li>
+<li>Peers dialog with verify button</li>
+<li>PGP/MIME support (inline encrypted parts + .gpg attachments)</li>
+<li>PGP/MIME repair: re-fetches and re-parses messages that were cached before PGP/MIME support</li>
+<li>Legacy MAILCHAT_ENC format: decryption only for older app versions; no new legacy sends</li>
+<li>OpenPGP attachments are encrypted by default for every recipient</li>
+<li>S/MIME with PKCS#12/X.509 import, signatures and AES-256-CMS for the complete MIME package, including attachments</li>
+<li>“Sign only” remains completely unencrypted, including attachments, and fails closed without an encryption fallback</li>
+<li>Private keys and secrets are protected with Android Keystore AES-256-GCM</li>
+<li>SQLCipher 4.22.0 protects the Room database; existing databases are migrated without destructive data loss</li>
+<li>Encrypted config backup (AES-256-GCM + PBKDF2)</li>
+<li>Config export/import with password</li>
+<li>Min password length 12</li>
+<li>Phishing reply ban</li>
+<li>Image blocking for spam/phishing</li>
+</ul>
+<h2>Auto-Reply ("Wo bist Du?")</h2>
+<ul>
+<li>Automatic reply to "wo bist du / wo bist ihr / wo seid ihr / where are you"</li>
+<li>Per contact, enabled in the recipient dialog (tap the chat header)</li>
+<li>Sends the current location as OpenStreetMap / Google Maps / Apple Maps links</li>
+<li>Optional weather for the next 4 hours (open-meteo.com, no API key)</li>
+<li>GPS fallback: a fresh GPS/network fix is requested when no last known position exists (up to ~20 s)</li>
+<li>Sent with the selected OpenPGP or S/MIME encryption like a normal email, without a silent plaintext fallback — shows up in your own chat with the lock icon</li>
+<li>Deduplication by Message-ID (no double replies on re-sync)</li>
+<li>Weather warning dialog before enabling</li>
+<li>"Where are you?" entry in the compose (+) menu</li>
+</ul>
+<h2>Attachments &amp; Media</h2>
+<ul>
+<li>Attachment download and storage</li>
+<li>Inline CID image display (fixed MIME type handling)</li>
+<li>First CID image shown in chat bubble</li>
+<li>Attachment icons with file suffix</li>
+<li>File size display</li>
+<li>Open attachments (Office, PDF, images, etc.)</li>
+<li>Camera capture (compressed to 800px)</li>
+<li>Attach contact as .vcf</li>
+<li>My location (OSM/Google/Apple map links)</li>
+<li>Image compression on send</li>
+<li>Pinch-to-zoom in detail view</li>
+<li>External images blocked by default (load via icon)</li>
+</ul>
+<h2>Settings &amp; Configuration</h2>
+<ul>
+<li>Account management (add/edit/delete)</li>
+<li>IMAP/SMTP server configuration</li>
+<li>Sync period configuration</li>
+<li>Language selection</li>
+<li>Dark mode (Light/Dark/Auto)</li>
+<li>AI settings (enable, provider, context size)</li>
+<li>AI provider configuration (OpenAI endpoint, API key, model)</li>
+<li>Custom tags management</li>
+<li>App log viewer</li>
+<li>Backup and restore</li>
+<li>Config export/import</li>
+<li>Version history</li>
+<li>Help screen</li>
+<li>Active chat selection</li>
+</ul>
+<h2>UI &amp; UX</h2>
+<ul>
+<li>Material 3 design</li>
+<li>Compose UI</li>
+<li>Dropdown menus (filter, edit)</li>
+<li>Bottom sheets (message context menu)</li>
+<li>Dialogs (confirm, warning, input)</li>
+<li>Snackbar notifications</li>
+<li>Loading indicators (sync, AI processing)</li>
+<li>Empty state messages</li>
+<li>Help icons (?) on major sections</li>
+<li>Full-page usage statistics with an interactive ten-day XY chart; parameters can be shown or hidden independently and displayed simultaneously</li>
+<li>Separate toggleable storage bars for byte values, keeping units distinct from message counts</li>
+<li>Contextual help icon in the usage-statistics app bar</li>
+<li>Full-page, scrollable cybersecurity documentation</li>
+<li>Horizontal dividers in menus</li>
+<li>Filter badge on icon</li>
+<li>Spinning refresh button</li>
+<li>Haptic feedback</li>
+</ul>
+<h2>Data &amp; Storage</h2>
+<ul>
+<li>Room database (messages, chats, accounts, attachments), protected by SQLCipher</li>
+<li>Local file storage (attachments, images)</li>
+<li>SharedPreferences (settings, active chat)</li>
+<li>Encrypted backup files</li>
+<li>Config backup includes PGP keys and peers</li>
+</ul>
+</section>
+
+</body>
+</html>
