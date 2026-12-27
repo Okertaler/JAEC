@@ -130,4 +130,24 @@ class OpenPgpKeyServiceTest {
         check(result.plaintext == "signierte Nachricht")
         check(result.signatureStatus == OpenPgpKeyService.SignatureStatus.VERIFIED)
     }
+
+    @Test
+    fun `multi recipient data decrypts with a later recipient packet`() {
+        val first = OpenPgpKeyService.generate("First <first@mailchat.local>", "first-pass")
+        val second = OpenPgpKeyService.generate("Second <second@mailchat.local>", "second-pass")
+        val plaintext = "verschlüsselte Umfrageantwort"
+        val encrypted = OpenPgpKeyService.encryptForRecipients(
+            plaintext,
+            listOf(first.publicKeyArmored, second.publicKeyArmored)
+        )
+
+        // The second identity is intentionally not the first recipient packet. A correct
+        // multi-recipient implementation must skip the first packet and find its own key.
+        val (decrypted, _) = OpenPgpKeyService.decryptData(
+            encrypted.toByteArray(Charsets.UTF_8),
+            second.privateKeyArmored,
+            "second-pass".toCharArray()
+        )
+        check(String(decrypted, Charsets.UTF_8) == plaintext)
+    }
 }

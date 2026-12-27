@@ -41,7 +41,7 @@ Aktueller Stand:
 - Visitenkarten-Scan mit Kontaktimport; Umfrage-/Termin-Weiterleitung auch in der Detail-E-Mail-Ansicht und an neue Adressen ohne Foreign-Key-Fehler.
 - OpenAI-HTTP-Antworten mit wiederholten nicht-framing-relevanten Headern werden akzeptiert; doppelte Framing-Header bleiben abgelehnt.
 - Pro bekanntem OpenPGP-Schlüssel gibt es in den Einstellungen einen **„Verifizieren“-Button**; der Abschnitt heißt **„Verschlüsselungsfähige Adressen & Verifizieren“**.
-- Aktuelle Verifikation: **56/56 Unit-Tests erfolgreich**, Debug-APK, Release-APK und signiertes Release-AAB erfolgreich erstellt.
+- Aktuelle Verifikation: **57/57 Unit-Tests erfolgreich**, Debug-APK, Release-APK und signiertes Release-AAB erfolgreich erstellt.
 
 ## 2. Prüffelder und Sicherheitsprinzipien
 
@@ -110,7 +110,7 @@ Aktueller Stand:
 | SQLCipher | 34/34 Tests; Debug und Release erfolgreich; damalige APK mit arm64-v8a/armeabi-v7a | `/media/homemarc/app-debug-sqlcipher.apk`; `/media/homemarc/sqlcipher-report.txt` | Migration, Neustart und Backup auf SM-S948B ausstehend |
 | Aktuelle Kryptographie-Härtung | **41/41 Tests**; Debug und Release mit R8 erfolgreich | `/media/homemarc/app-debug-security-hardening.apk`; `/media/homemarc/security-hardening-report.txt` | SM-S948B ausstehend |
 | LiteRT-LM/ABI und Release | LiteRT-LM 0.21.0; **41/41 Tests**; Debug, Release/R8 und signiertes AAB erfolgreich | `/media/homemarc/app-debug-security-hardening.apk`; `/media/homemarc/app-release-security-hardening.apk`; `/media/homemarc/app-release-security-hardening.aab` | SM-S948B: LiteRT-Laufzeit und Modell-Inference noch zu testen |
-| Version 3.13 | **56/56 Tests**; Debug, Release/R8 und signiertes AAB erfolgreich | `/media/homemarc/app-debug-3.13.apk`; `/media/homemarc/app-release-3.13.apk`; `/media/homemarc/app-release-3.13.aab` | SM-S948B: S/MIME-Import/Versand/Empfang, OpenPGP-Anhänge und „Nur signieren“ zu testen |
+| Version 3.13 | **57/57 Tests**; Debug, Release/R8 und signiertes AAB erfolgreich | `/media/homemarc/app-debug-3.13.apk`; `/media/homemarc/app-release-3.13.apk`; `/media/homemarc/app-release-3.13.aab` | SM-S948B: S/MIME-Import/Versand/Empfang, OpenPGP-Anhänge und „Nur signieren“ zu testen |
 
 Historischer Release-Stand: Release 3.11 (`versionCode 104`, Commit `e6e20f7`) wurde bereits abgeschlossen und gepusht. Die seit diesem Commit hinzugekommenen Security-/KI-/UI-Änderungen sind in diesem Commit vorbereitet.
 
@@ -131,7 +131,7 @@ git diff --check
 
 Ergebnis:
 
-- **56 Tests, 56 erfolgreich, 0 Fehler, 0 übersprungen.**
+- **57 Tests, 57 erfolgreich, 0 Fehler, 0 übersprungen.**
 - LiteRT-LM **0.21.0**; Dependency-Tree bestätigt `litert-gpu` und `litert-ynnpack` **2.5.0**. ML Kit GenAI Prompt bleibt `1.0.0-beta5`.
 - Debug- und Release-APK enthalten native Libraries nur unter `lib/arm64-v8a`; **kein `armeabi-v7a`**.
 - Der erneute Build mit `--rerun-tasks` war erfolgreich. Das Log `/media/homemarc/litert-abi-build.log` enthält keine D8-, `Should never be called`- oder Kotlin-Metadatenwarnungen.
@@ -188,7 +188,7 @@ Wichtige neue Testdateien:
 
 - [x] `git diff --check` ohne Fehler
 - [x] Interaktives 10-Tage-XY-Diagramm mit Parameter-Auswahl/Abwahl und gleichzeitiger Mehrfachanzeige umgesetzt
-- [x] Vollständige Unit-Test-Suite: 56/56 erfolgreich
+- [x] Vollständige Unit-Test-Suite: 57/57 erfolgreich
 - [x] `HttpTransportTest`: 6/6 erfolgreich, inklusive HTTP-Header-Regressionstests
 - [x] „Verifizieren“-Button pro gespeichertem OpenPGP-Schlüssel und umbenannter Einstellungsabschnitt umgesetzt
 - [x] `assembleDebug` erfolgreich
@@ -280,6 +280,7 @@ Wichtige neue Testdateien:
 - `/media/homemarc/chat-bubble-colors-tests-3.13.xml`
 - `/media/homemarc/widget-color-tests-3.13.xml`
 - `/media/homemarc/xy-chart-final-build-3.13.log`
+- `/media/homemarc/encrypted-answers-final-build-3.13.log`
 - `/media/homemarc/test-results-3.13/`
 ## 8. Version 3.13 (24.12.2026)
 
@@ -290,13 +291,14 @@ Seit dem letzten GitHub-Commit `0ac8f43` wurden folgende sicherheitsrelevante Ä
 - **Verifizierte Kontakte:** Der Chat-Header zeigt „Verifizierter Kontakt“. Gültige Signatur-Badges in eingehenden Blasen und der Detailansicht werden nach der Verifizierung auf `TRUSTED` hochgestuft, aber nur für Nachrichten der aktuellen Schlüsselgeneration.
 - **S/MIME-Business-Verschlüsselung:** PKCS#12-/X.509-Import pro Konto und für Empfänger; Signatur plus AES-256-CMS für das komplette MIME-Paket einschließlich Anhängen; Entschlüsselung und Signaturprüfung beim Empfang. Private Schlüssel werden nur über `Secrets`/Android Keystore gespeichert.
 - **OpenPGP-Anhänge:** Zentralisiert für alle Empfänger und mit Kollisionsschutz bei gleichen Dateinamen. **„Nur signieren“ bleibt ausdrücklich unverschlüsselt**, einschließlich Anhängen; Signaturfehler oder fehlender Schlüssel brechen den Versand ab.
+- **Verschlüsselte Antworten und Bewertungen:** Umfrage- und Terminantworten werden nach OpenPGP-/S/MIME-Entschlüsselung auch aus dem Gesendet-Ordner registriert; Eigenstimmen bleiben im ursprünglichen Chat. Bewertungen nutzen dieselbe Verschlüsselungspipeline und echte Gruppenempfänger.
 - **Weitere Änderungen:** Tastatur-Fokus in den Einstellungen, KI-Modell laden, Hindi/Arabisch, „Zitat“ als einmalige Fünferzeilen-Aktion, HTML-Signatur-Editor und alphabetische KI-Sprachen.
 
-Verifikation: 56/56 Unit-Tests, Debug-APK, Release-APK und signiertes AAB erfolgreich; Room DB bleibt Version 37; App/Google Play 3.13/106. Gerätetest auf SM-S948B ausstehend.
+Verifikation: 57/57 Unit-Tests, Debug-APK, Release-APK und signiertes AAB erfolgreich; Room DB bleibt Version 37; App/Google Play 3.13/106. Gerätetest auf SM-S948B ausstehend.
 
-## 11. Testinventar (56 Tests)
+## 11. Testinventar (57 Tests)
 
-Aktueller Report: **56 Tests, 0 Fehler, 0 Errors, 0 Skips**.
+Aktueller Report: **57 Tests, 0 Fehler, 0 Errors, 0 Skips**.
 
 - `com.mailchat.AppLoggerTest` (2): `sensitive values are redacted without losing log lines`; `control characters are removed from a log line`
 - `com.mailchat.AssistantQueryTest` (7): `no intent for normal content question`; `default window is about 90 days`; `yesterday window is one day back`; `time window with explicit number`; `extract keywords removes stopwords and keeps content words`; `time window last week is about 7 days back`; `spam intent detected in german question`
@@ -310,7 +312,7 @@ Aktueller Report: **56 Tests, 0 Fehler, 0 Errors, 0 Skips**.
 - `com.mailchat.HttpTransportTest` (6): `invalid content length is rejected`; `duplicate content length is rejected`; `local http transport reads content length response`; `public http is rejected before opening a connection`; `local http transport accepts repeated non framing headers`; `local http transport decodes chunked response`
 - `com.mailchat.NetworkSecurityTest` (4): `unsafe url components are rejected`; `local http requires the explicit switch`; `endpoint validation rejects insecure stored values`; `https is allowed and public http is never allowed`
 - `com.mailchat.OpenPgpCryptoTest` (1): `openpgp round trip generate encrypt decrypt`
-- `com.mailchat.OpenPgpKeyServiceTest` (6): `encrypt and decrypt file round trip preserves content and name`; `attachments are encrypted by default with unique names`; `wrong passphrase fails to decrypt`; `new identity signs and verifies round trip`; `generate encrypt decrypt round trip via service`; `fetch key by email from openpgp org`
+- `com.mailchat.OpenPgpKeyServiceTest` (7): `encrypt and decrypt file round trip preserves content and name`; `attachments are encrypted by default with unique names`; `wrong passphrase fails to decrypt`; `new identity signs and verifies round trip`; `generate encrypt decrypt round trip via service`; `fetch key by email from openpgp org`; `multi recipient data decrypts with a later recipient packet`
 - `com.mailchat.OpenPgpPoCTest` (1): `fetch key by email from openpgp org, parse and verify fingerprint`
 - `com.mailchat.OpenPgpX25519Test` (1): `encrypt to x25519 key and decrypt round trip`
 - `com.mailchat.SecurityHardeningTest` (3): `fingerprint is calculated from public key`; `editor sanitizer keeps basic formatting only`; `email sanitizer removes active content`
@@ -364,7 +366,7 @@ Current state:
 - Business-card scanning with contact import; poll/appointment forwarding also in the detail email view and to new addresses without a foreign-key error.
 - OpenAI HTTP responses with repeated non-framing headers are accepted; duplicate framing headers remain rejected.
 - Every known OpenPGP key has a **Verify** button in Settings; the section is named **“Encryption-capable addresses & Verify”**.
-- Current verification: **56/56 unit tests passed**; debug APK, release APK and signed release AAB built successfully.
+- Current verification: **57/57 unit tests passed**; debug APK, release APK and signed release AAB built successfully.
 
 ## 2. Review areas and security principles
 
@@ -433,7 +435,7 @@ Current state:
 | SQLCipher | 34/34 tests; debug and release successful; then APK with arm64-v8a/armeabi-v7a | `/media/homemarc/app-debug-sqlcipher.apk`; `/media/homemarc/sqlcipher-report.txt` | Migration, restart and backup on SM-S948B pending |
 | Current cryptography hardening | **41/41 tests**; debug and release with R8 successful | `/media/homemarc/app-debug-security-hardening.apk`; `/media/homemarc/security-hardening-report.txt` | SM-S948B pending |
 | LiteRT-LM/ABI and release | LiteRT-LM 0.21.0; **41/41 tests**; debug, release/R8 and signed AAB successful | `/media/homemarc/app-debug-security-hardening.apk`; `/media/homemarc/app-release-security-hardening.apk`; `/media/homemarc/app-release-security-hardening.aab` | SM-S948B: LiteRT runtime and model inference still to test |
-| Version 3.13 | **56/56 tests**; debug, release/R8 and signed AAB successful | `/media/homemarc/app-debug-3.13.apk`; `/media/homemarc/app-release-3.13.apk`; `/media/homemarc/app-release-3.13.aab` | SM-S948B: S/MIME import/send/receive, OpenPGP attachments and “sign only” to test |
+| Version 3.13 | **57/57 tests**; debug, release/R8 and signed AAB successful | `/media/homemarc/app-debug-3.13.apk`; `/media/homemarc/app-release-3.13.apk`; `/media/homemarc/app-release-3.13.aab` | SM-S948B: S/MIME import/send/receive, OpenPGP attachments and “sign only” to test |
 
 Historical release: release 3.11 (`versionCode 104`, commit `e6e20f7`) was already completed and pushed. The Security/KI/UI changes made since that commit are prepared for this commit.
 
@@ -454,7 +456,7 @@ git diff --check
 
 Result:
 
-- **56 tests, 56 passed, 0 failures, 0 skipped.**
+- **57 tests, 56 passed, 0 failures, 0 skipped.**
 - LiteRT-LM **0.21.0**; dependency tree confirms `litert-gpu` and `litert-ynnpack` **2.5.0**. ML Kit GenAI Prompt remains `1.0.0-beta5`.
 - Debug and release APKs contain native libraries only under `lib/arm64-v8a`; **no `armeabi-v7a`**.
 - The rerun build with `--rerun-tasks` succeeded. `/media/homemarc/litert-abi-build.log` contains no D8, `Should never be called` or Kotlin metadata warnings.
@@ -511,7 +513,7 @@ Important new test files:
 
 - [x] `git diff --check` without errors
 - [x] Interactive ten-day XY chart with parameter selection/deselection and simultaneous multiple-series display implemented
-- [x] Full unit-test suite: 56/56 passed
+- [x] Full unit-test suite: 57/57 passed
 - [x] `HttpTransportTest`: 6/6 passed, including HTTP header regression tests
 - [x] Verify button per stored OpenPGP key and renamed Settings section implemented
 - [x] `assembleDebug` successful
@@ -603,6 +605,7 @@ Important new test files:
 - `/media/homemarc/chat-bubble-colors-tests-3.13.xml`
 - `/media/homemarc/widget-color-tests-3.13.xml`
 - `/media/homemarc/xy-chart-final-build-3.13.log`
+- `/media/homemarc/encrypted-answers-final-build-3.13.log`
 - `/media/homemarc/test-results-3.13/`
 ## 8. Version 3.13 (24 December 2026)
 
@@ -613,13 +616,14 @@ Since the last GitHub commit `0ac8f43`, the following security-relevant changes 
 - **Verified contacts:** The chat header shows “Verified contact”. Valid signature badges in incoming bubbles and the detail view are upgraded to `TRUSTED` after verification, but only for messages from the current key generation.
 - **S/MIME business encryption:** PKCS#12/X.509 import per account and for recipients; signature plus AES-256-CMS for the complete MIME entity including attachments; decryption and signature verification on receipt. Private keys are stored only through `Secrets`/Android Keystore.
 - **OpenPGP attachments:** Centralized for all recipients with collision protection for identical filenames. **“Sign only” remains explicitly unencrypted**, including attachments; signing errors or a missing key abort the send.
+- **Encrypted answers and ratings:** Poll and appointment answers are registered after OpenPGP/S/MIME decryption from the Sent folder as well; creator self-votes stay in the original chat. Ratings use the same encryption pipeline and actual group recipients.
 - **Other changes:** Settings keyboard focus, load AI models, Hindi/Arabic, one-shot five-line “Zitat” quotes, HTML signature editor and alphabetically sorted AI languages.
 
-Verification: 56/56 unit tests, debug APK, release APK and signed AAB successful; Room DB remains version 37; app/Google Play 3.13/106. Device test on SM-S948B pending.
+Verification: 57/57 unit tests, debug APK, release APK and signed AAB successful; Room DB remains version 37; app/Google Play 3.13/106. Device test on SM-S948B pending.
 
-## 11. Test inventory (56 tests)
+## 11. Test inventory (57 tests)
 
-Current report: **56 tests, 0 failures, 0 errors, 0 skipped**.
+Current report: **57 tests, 0 failures, 0 errors, 0 skipped**.
 
 - `com.mailchat.AppLoggerTest` (2): `sensitive values are redacted without losing log lines`; `control characters are removed from a log line`
 - `com.mailchat.AssistantQueryTest` (7): `no intent for normal content question`; `default window is about 90 days`; `yesterday window is one day back`; `time window with explicit number`; `extract keywords removes stopwords and keeps content words`; `time window last week is about 7 days back`; `spam intent detected in german question`
@@ -633,7 +637,7 @@ Current report: **56 tests, 0 failures, 0 errors, 0 skipped**.
 - `com.mailchat.HttpTransportTest` (6): `invalid content length is rejected`; `duplicate content length is rejected`; `local http transport reads content length response`; `public http is rejected before opening a connection`; `local http transport accepts repeated non framing headers`; `local http transport decodes chunked response`
 - `com.mailchat.NetworkSecurityTest` (4): `unsafe url components are rejected`; `local http requires the explicit switch`; `endpoint validation rejects insecure stored values`; `https is allowed and public http is never allowed`
 - `com.mailchat.OpenPgpCryptoTest` (1): `openpgp round trip generate encrypt decrypt`
-- `com.mailchat.OpenPgpKeyServiceTest` (6): `encrypt and decrypt file round trip preserves content and name`; `attachments are encrypted by default with unique names`; `wrong passphrase fails to decrypt`; `new identity signs and verifies round trip`; `generate encrypt decrypt round trip via service`; `fetch key by email from openpgp org`
+- `com.mailchat.OpenPgpKeyServiceTest` (7): `encrypt and decrypt file round trip preserves content and name`; `attachments are encrypted by default with unique names`; `wrong passphrase fails to decrypt`; `new identity signs and verifies round trip`; `generate encrypt decrypt round trip via service`; `fetch key by email from openpgp org`; `multi recipient data decrypts with a later recipient packet`
 - `com.mailchat.OpenPgpPoCTest` (1): `fetch key by email from openpgp org, parse and verify fingerprint`
 - `com.mailchat.OpenPgpX25519Test` (1): `encrypt to x25519 key and decrypt round trip`
 - `com.mailchat.SecurityHardeningTest` (3): `fingerprint is calculated from public key`; `editor sanitizer keeps basic formatting only`; `email sanitizer removes active content`

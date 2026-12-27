@@ -878,11 +878,7 @@ class ImapService @Inject constructor(
         return try {
             val payload = findPgpMimePayload(mail) ?: return null
             val data = payload.inputStream.use { it.readBytes() }
-            val (decryptedBytes, _) = com.mailchat.crypto.OpenPgpKeyService.decryptData(
-                data,
-                com.mailchat.crypto.OpenPgpKeyService.getSecretKeyArmored(context),
-                com.mailchat.crypto.OpenPgpKeyService.getPassphrase(context).toCharArray()
-            )
+            val (decryptedBytes, _) = com.mailchat.crypto.OpenPgpKeyService.decryptData(context, data)
             val decrypted = javax.mail.internet.MimeMessage(
                 Session.getInstance(Properties()),
                 java.io.ByteArrayInputStream(decryptedBytes)
@@ -941,7 +937,7 @@ class ImapService @Inject constructor(
                     com.mailchat.ai.AppLogger.log(context, "S/MIME decrypt failed: ${e.message}")
                 }
             }
-            if (isIncoming && isPgpMimeEncrypted(mail)
+            if (isPgpMimeEncrypted(mail)
                 && com.mailchat.crypto.OpenPgpKeyService.hasIdentity(context)
             ) {
                 val decrypted = tryDecryptPgpMime(mail)
@@ -960,25 +956,46 @@ class ImapService @Inject constructor(
             var senderPubKeyCache: String? = null
             fun senderKey(): String? {
                 if (senderPubKeyCache == null) {
+                    val ownSenderKey = if (!isIncoming ||
+                        com.mailchat.crypto.OpenPgpKeyService.hasIdentityForAccount(context, fromAddress)
+                    ) {
+                        com.mailchat.crypto.OpenPgpKeyService
+                            .getPublicKeyArmoredForAccount(context, fromAddress)
+                            .takeIf { it.isNotBlank() }
+                            ?: com.mailchat.crypto.OpenPgpKeyService
+                                .getPublicKeyArmored(context).takeIf {
+                                    it.isNotBlank() &&
+                                        com.mailchat.crypto.OpenPgpKeyService.getSecretKeyArmored(context).isNotBlank()
+                                }
+                    } else {
+                        null
+                    }
                     senderPubKeyCache = com.mailchat.crypto.OpenPgpKeyService
-                        .getPeer(context, fromAddress)?.publicKeyArmored
+                        .getPeer(context, fromAddress)?.publicKeyArmored ?: ownSenderKey
                 }
                 return senderPubKeyCache
             }
             fun senderKeyForSubject(): String? = senderKey()
-                ?: com.mailchat.crypto.OpenPgpKeyService.fetchKeyByEmail(fromAddress, 5000, 8000)
+                ?: if (isIncoming) {
+                    com.mailchat.crypto.OpenPgpKeyService.fetchKeyByEmail(fromAddress, 5000, 8000)
+                } else {
+                    null
+                }
             // Decrypt an encrypted subject ("ENC:...") so the chat shows the plaintext subject.
-            if (isIncoming && subject.startsWith(com.mailchat.crypto.OpenPgpKeyService.SUBJECT_ENC_PREFIX)
+            // Sent copies need the same treatment as incoming copies, otherwise a synced poll
+            // answer can retain an unreadable encrypted subject.
+            if (subject.startsWith(com.mailchat.crypto.OpenPgpKeyService.SUBJECT_ENC_PREFIX)
                 && com.mailchat.crypto.OpenPgpKeyService.hasIdentity(context)
             ) {
                 val decryptedSubject = com.mailchat.crypto.OpenPgpKeyService.decryptSubject(context, subject, senderKeyForSubject())
                 if (decryptedSubject != null) subject = decryptedSubject
             }
-            // Decrypt incoming OpenPGP-encrypted bodies (inline armored PGP, not PGP/MIME) with
-            // the stored private key so the chat shows plaintext instead of the raw armored PGP
-            // block, and verify the sender's signature. Sent messages are handled by the
-            // write-back path, so only incoming messages need this here.
-            if (isIncoming && com.mailchat.crypto.OpenPgpKeyService.isEncryptedContent(bodyFull)
+            // Decrypt OpenPGP-encrypted bodies (inline armored PGP, not PGP/MIME) with the stored
+            // private key so the chat shows plaintext instead of the raw armored PGP block, and
+            // verify the sender's signature. This applies to incoming mail AND to sent copies:
+            // poll/appointment answers are registered from both folders, and a sent copy must not
+            // remain an unreadable ciphertext when the local plaintext copy is missing.
+            if (com.mailchat.crypto.OpenPgpKeyService.isEncryptedContent(bodyFull)
                 && com.mailchat.crypto.OpenPgpKeyService.hasIdentity(context)
             ) {
                 try {
@@ -997,7 +1014,7 @@ class ImapService @Inject constructor(
                 } catch (e: Exception) {
                     com.mailchat.ai.AppLogger.log(context, "Incoming email body decrypt failed: ${e.message}")
                 }
-            } else if (isIncoming && com.mailchat.crypto.OpenPgpKeyService.isSignedContent(bodyFull)) {
+            } else if (com.mailchat.crypto.OpenPgpKeyService.isSignedContent(bodyFull)) {
                 // Signed but NOT encrypted: verify the inline cleartext signature so the chat can
                 // show the "signed & verified" badge. Verifying only needs the sender's public key
                 // (not our own identity). The body is replaced with the signed text (signature

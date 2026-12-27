@@ -339,6 +339,12 @@ class ChatDetailViewModel @Inject constructor(
                 for (fetchedMsg in incoming.messages) {
                     syncEngine.processFetchedMessage(account, fetchedMsg)
                 }
+                // Poll/appointment answers sent from another device live in the Sent folder.
+                // Fetch them as well; Message-ID dedupe makes the normal local copy a no-op.
+                val sent = imapService.fetchSentMessages(account, periodStart)
+                for (fetchedMsg in sent.messages) {
+                    syncEngine.processFetchedMessage(account, fetchedMsg)
+                }
             } catch (e: Exception) {
                 android.util.Log.w("MailchatChat", "fetch-on-open failed", e)
             }
@@ -370,6 +376,10 @@ class ChatDetailViewModel @Inject constructor(
                     }
                 val incoming = imapService.fetchNewMessages(account, periodStart)
                 for (fetchedMsg in incoming.messages) {
+                    syncEngine.processFetchedMessage(account, fetchedMsg)
+                }
+                val sent = imapService.fetchSentMessages(account, periodStart)
+                for (fetchedMsg in sent.messages) {
                     syncEngine.processFetchedMessage(account, fetchedMsg)
                 }
             } catch (e: Exception) {
@@ -3184,9 +3194,10 @@ class ChatDetailViewModel @Inject constructor(
 
     /**
      * Rates a message with a smiley (one of [com.mailchat.util.EmailRating.ALL]) and — for emails
-     * only — forwards the rating as a system email to the CONTACT (chat partner). The system email
-     * is plain text (readable in Thunderbird), references the original subject + timestamp, and
-     * carries the smiley in its subject line. Sticky notes are rated locally only (no email).
+     * only — forwards the rating as a system email to the chat participant(s), using the same
+     * encryption policy as normal messages. The system email references the original subject +
+     * timestamp and carries the smiley in its subject line; rating headers remain available to the
+     * receiver. Sticky notes are rated locally only (no email).
      *
      * The rating is persisted on the message (shown below the message in the chat) and the local
      * message list is refreshed so the smiley appears immediately.
@@ -3229,10 +3240,15 @@ class ChatDetailViewModel @Inject constructor(
                 ).show()
             } else {
                 val account = senderAccountFor(chat) ?: return@launch
-                // The rating is forwarded to the CONTACT (chat partner), not to the user's own
-                // address. Falls back to the user's own address when the chat has no participant.
-                val ratingRecipient = chat.participantEmail.trim().ifBlank { account.emailAddress }
-                // 3) Forward the rating as a system email to the contact.
+                // Send to the actual chat participants, never to the internal group key
+                // ("a@example.org;b@example.org"). For a 1:1 chat this is the contact; for a
+                // group it is every other member. Fall back to the sender only for an empty chat.
+                val ratingRecipients = recipientEmailsForChat(chat, account)
+                val ratingRecipient = ratingRecipients.joinToString(",").ifBlank { account.emailAddress }
+                val encryptionRecipients = ratingRecipients.ifEmpty { listOf(account.emailAddress) }
+                // 3) Forward the rating as a system email to the contact(s), using the same
+                // encryption policy as normal messages. In particular, never send a plaintext
+                // fallback after an encryption failure.
                 val originalSubject = message.subject.ifBlank { "(ohne Betreff)" }
                 val originalDate = try {
                     java.text.SimpleDateFormat("d.M.yyyy 'um' HH:mm", java.util.Locale.getDefault())
@@ -3263,30 +3279,46 @@ class ChatDetailViewModel @Inject constructor(
                     appendLine(appContext.getString(com.mailchat.R.string.rating_email_footer))
                 }
                 try {
-                    val sentMessageId = smtpService.sendEmail(
+                    val enc = com.mailchat.crypto.EncryptionHelper.encryptForRecipients(
+                        context = appContext,
+                        body = body,
+                        recipients = encryptionRecipients,
+                        isGroupChat = EmailGrouping.isGroupKey(chat.participantEmail),
+                        chatEncrypted = chat.isEncrypted,
+                        subject = subject,
+                        accountEmail = account.emailAddress,
+                        account = account
+                    )
+                    // X-MailChat-Rating marks the email as a rating system email: the sync does
+                    // not store it, so it does not clutter the chat (but stays readable in
+                    // Thunderbird / other mail clients). These headers are deliberately kept
+                    // outside the encrypted body (and are also copied to the outer S/MIME message)
+                    // so the recipient can apply the rating after decryption:
+                    //  - X-MailChat-Rating-Value: index of the smiley in EmailRating.ALL
+                    //    (ASCII-safe, avoids non-ASCII header-encoding issues).
+                    //  - X-MailChat-Rating-Ref: Message-ID of the rated message, used to find
+                    //    the matching local message on the recipient side.
+                    val extraHeaders = mutableMapOf(
+                        "X-MailChat-Rating" to "1",
+                        "X-MailChat-Rating-Value" to com.mailchat.util.EmailRating.ALL.indexOf(rating).toString(),
+                        "X-MailChat-Rating-Ref" to message.messageId,
+                        // Who rated: lets the recipient store the rating per rater (group
+                        // chats: several people can rate the same message).
+                        "X-MailChat-Rating-From" to account.emailAddress
+                    )
+                    extraHeaders.putAll(enc.headers)
+                    smtpService.sendEmail(
                         account = account,
                         to = ratingRecipient,
-                        subject = subject,
-                        body = body,
+                        subject = enc.subject ?: subject,
+                        body = enc.body,
                         bodyFormat = com.mailchat.network.BodyFormat.PLAIN,
-                        // X-MailChat-Rating marks the email as a rating system email: the sync
-                        // does not store it, so it does not clutter the chat (but stays readable
-                        // in Thunderbird / other mail clients). The two extra headers let the
-                        // recipient apply the rating to the message it refers to:
-                        //  - X-MailChat-Rating-Value: index of the smiley in EmailRating.ALL
-                        //    (ASCII-safe, avoids non-ASCII header-encoding issues).
-                        //  - X-MailChat-Rating-Ref: Message-ID of the rated message, used to find
-                        //    the matching local message on the recipient side.
-                        extraHeaders = mapOf(
-                            "X-MailChat-Rating" to "1",
-                            "X-MailChat-Rating-Value" to com.mailchat.util.EmailRating.ALL.indexOf(rating).toString(),
-                            "X-MailChat-Rating-Ref" to message.messageId,
-                            // Who rated: lets the recipient store the rating per rater (group
-                            // chats: several people can rate the same message).
-                            "X-MailChat-Rating-From" to account.emailAddress
-                        )
+                        extraHeaders = extraHeaders
                     )
-                    com.mailchat.ai.AppLogger.log(appContext, "Rating $rating sent")
+                    com.mailchat.ai.AppLogger.log(
+                        appContext,
+                        "Rating $rating sent (encrypted=${enc.isEncrypted}, recipients=${encryptionRecipients.size})"
+                    )
                     android.widget.Toast.makeText(
                         appContext,
                         appContext.getString(com.mailchat.R.string.rating_sent, rating),
@@ -4040,9 +4072,17 @@ class ChatDetailViewModel @Inject constructor(
             }
             // The creator answers for themselves; everyone else answers to the chat's other party.
             val isCreator = account.emailAddress.trim().lowercase() == poll.creatorEmail.trim().lowercase()
-            val recipient = if (isCreator) account.emailAddress else recipientForChat(chat, account)
             _uiState.update { it.copy(isSending = true, sendError = null) }
             try {
+                if (isCreator) {
+                    // A self-addressed email would be imported as a separate self-chat on another
+                    // device. The creator's vote is already local, so store it directly in this
+                    // chat instead of sending an unnecessary email to ourselves.
+                    storeLocalPollAnswer(chat, account, subject, body)
+                    _uiState.update { it.copy(isSending = false) }
+                    return@launch
+                }
+                val recipient = recipientForChat(chat, account)
                 val recipients = recipient.split(",").map { it.trim().lowercase() }.filter { it.isNotBlank() }
                 val isGroupChat = EmailGrouping.isGroupKey(chat.participantEmail)
                 val enc = com.mailchat.crypto.EncryptionHelper.encryptForRecipients(
@@ -4344,12 +4384,18 @@ class ChatDetailViewModel @Inject constructor(
             } else {
                 "Re: ${poll.title}"
             }
-            // The creator votes for themselves: the answer must arrive in their own account (so
-            // the vote is recorded there). Everyone else answers to the chat's other party.
+            // The creator votes for themselves; everyone else answers to the chat's other party.
             val isCreator = account.emailAddress.trim().lowercase() == poll.creatorEmail.trim().lowercase()
-            val recipient = if (isCreator) account.emailAddress else recipientForChat(chat, account)
             _uiState.update { it.copy(isSending = true, sendError = null) }
             try {
+                if (isCreator) {
+                    // Keep the creator's vote in the original chat. Sending it to our own address
+                    // creates a self-chat after a restore/another device and can hide the vote.
+                    storeLocalPollAnswer(chat, account, subject, body)
+                    _uiState.update { it.copy(isSending = false) }
+                    return@launch
+                }
+                val recipient = recipientForChat(chat, account)
                 // Encrypt the answer like a regular message; legacy formats are decrypt-only.
                 val recipients = recipient.split(",").map { it.trim().lowercase() }.filter { it.isNotBlank() }
                 val isGroupChat = EmailGrouping.isGroupKey(chat.participantEmail)
@@ -4448,6 +4494,39 @@ class ChatDetailViewModel @Inject constructor(
         } else {
             listOf(chat.participantEmail.trim()).filter { it.isNotBlank() }
         }
+    }
+
+    /** Stores the creator's own poll/appointment vote without creating a self-addressed email. */
+    private suspend fun storeLocalPollAnswer(
+        chat: Chat,
+        account: com.mailchat.data.model.EmailAccount,
+        subject: String,
+        body: String
+    ) {
+        val message = Message(
+            chatId = chat.id,
+            accountId = account.id,
+            from = account.emailAddress,
+            subject = subject,
+            body = body,
+            bodyFull = body,
+            timestamp = System.currentTimeMillis(),
+            isRead = true,
+            isIncoming = false,
+            // No SMTP message is sent for a self-vote; an empty Message-ID avoids a false
+            // server dedupe key and the vote is registered immediately by PollProcessor.
+            messageId = "",
+            isEncrypted = chat.isEncrypted
+        )
+        val messageId = messageRepository.insertMessage(message)
+        pollProcessor.processMessageForPolls(message.copy(id = messageId), chat)
+        chatRepository.updateChat(
+            chat.copy(
+                lastMessageTimestamp = System.currentTimeMillis(),
+                lastMessageBody = body,
+                lastMessageSubject = subject
+            )
+        )
     }
 
     /** The recipient string for the current chat (1:1 or group, excluding the sender). */

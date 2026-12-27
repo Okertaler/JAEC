@@ -1043,16 +1043,18 @@ object OpenPgpKeyService {
             val ed = encDataList.get(i)
             if (ed is PGPPublicKeyEncryptedData) {
                 val secretKey = secretKeyRing.getSecretKey(ed.keyID)
-                if (secretKey == null) {
-                    val wanted = "0x" + ed.keyID.toString(16).uppercase().padStart(16, '0')
-                    val available = secretKeyRing.secretKeys.asSequence()
-                        .joinToString(", ") { "0x" + it.keyID.toString(16).uppercase().padStart(16, '0') }
-                    throw IllegalArgumentException(
-                        "No matching private key. Encrypted for $wanted, but the stored key ring only has: $available"
-                    )
-                }
+                // A multi-recipient message contains one packet per recipient. This identity may
+                // only match a later packet, so a missing key ID is not a reason to abort the loop.
+                if (secretKey == null) continue
                 val privateKey = secretKey.extractPrivateKey(JcePBESecretKeyDecryptorBuilder().build(passphrase))
-                val factory = JcePublicKeyDataDecryptorFactoryBuilder().build(privateKey)
+                val factory = if (secretKey.publicKey.algorithm == PublicKeyAlgorithmTags.X25519 ||
+                    secretKey.publicKey.algorithm == PublicKeyAlgorithmTags.X448
+                ) {
+                    JcePublicKeyDataDecryptorFactoryBuilder()
+                        .setProvider(MailChatX25519Provider()).build(privateKey)
+                } else {
+                    JcePublicKeyDataDecryptorFactoryBuilder().build(privateKey)
+                }
                 dataStream = ed.getDataStream(factory)
                 break
             }
@@ -1067,6 +1069,21 @@ object OpenPgpKeyService {
             messageObj as PGPLiteralData
         }
         return Pair(literalData.inputStream.readBytes(), literalData.fileName)
+    }
+
+    /** Tries every stored identity, including per-account keys, for binary OpenPGP data. */
+    fun decryptData(context: Context, data: ByteArray): Pair<ByteArray, String> {
+        val keys = allDecryptionKeys(context)
+        if (keys.isEmpty()) throw IllegalStateException("No OpenPGP identity")
+        var lastError: Exception? = null
+        for ((secret, pass) in keys) {
+            try {
+                return decryptData(data, secret, pass)
+            } catch (e: Exception) {
+                lastError = e
+            }
+        }
+        throw lastError ?: IllegalStateException("Decryption failed")
     }
 
     // ------------------------------------------------------------------
@@ -1386,7 +1403,14 @@ object OpenPgpKeyService {
                 val secretKey = secretKeyRing.getSecretKey(ed.keyID)
                 if (secretKey == null) continue
                 val privateKey = secretKey.extractPrivateKey(JcePBESecretKeyDecryptorBuilder().build(passphrase))
-                val factory = JcePublicKeyDataDecryptorFactoryBuilder().build(privateKey)
+                val factory = if (secretKey.publicKey.algorithm == PublicKeyAlgorithmTags.X25519 ||
+                    secretKey.publicKey.algorithm == PublicKeyAlgorithmTags.X448
+                ) {
+                    JcePublicKeyDataDecryptorFactoryBuilder()
+                        .setProvider(MailChatX25519Provider()).build(privateKey)
+                } else {
+                    JcePublicKeyDataDecryptorFactoryBuilder().build(privateKey)
+                }
                 dataStream = ed.getDataStream(factory)
                 break
             }

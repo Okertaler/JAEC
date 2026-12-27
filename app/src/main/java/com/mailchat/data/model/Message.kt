@@ -77,8 +77,8 @@ data class Message(
     /**
      * User rating of this message as a smiley ("" = not rated): one of 😄 😂 😭 👍 🚀 💩 😉 ❤️
      * 👎 😢 😋 😮 🤯 (see [com.mailchat.util.EmailRating]). Shown below the message in the chat. For emails the
-     * rating is forwarded as a system email (readable in Thunderbird) to the user's own address;
-     * sticky notes are rated locally only (no email).
+     * rating is forwarded as a system email to the chat participant(s), encrypted according to the
+     * chat's encryption policy; sticky notes are rated locally only (no email).
      *
      * Kept for backward compatibility (legacy single-rating display paths, e.g. sticky notes).
      * The authoritative source for the chat UI is the message_ratings table (multiple ratings per

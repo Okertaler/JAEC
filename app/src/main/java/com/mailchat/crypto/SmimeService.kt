@@ -79,11 +79,22 @@ object SmimeService {
             .distinct()
         require(recipients.isNotEmpty()) { "No S/MIME recipients" }
         val certificates = recipients.map { email ->
-            val certificate = SmimeKeyService.getPeerCertificate(context, email)
-                ?: throw IllegalStateException("No S/MIME certificate for $email")
-            certificate.checkValidity()
-            certificate
+            // Never trust a separately stored peer certificate for the sender's own address:
+            // the signing identity is the authoritative key pair for the Sent-folder copy.
+            if (SmimeKeyService.normalizeEmail(email) == SmimeKeyService.normalizeEmail(account.emailAddress)) {
+                identity.certificate
+            } else {
+                SmimeKeyService.getPeerCertificate(context, email)
+                    ?: throw IllegalStateException("No S/MIME certificate for $email")
+            }.also { it.checkValidity() }
+        }.toMutableList()
+        // The sender must also be a CMS decryption recipient. Otherwise a sent encrypted answer
+        // cannot be decrypted when it is fetched back from the Sent folder on another device.
+        val senderFingerprint = SmimeKeyService.fingerprint(identity.certificate)
+        val senderIncluded = certificates.any {
+            SmimeKeyService.fingerprint(it) == senderFingerprint
         }
+        if (!senderIncluded) certificates.add(identity.certificate)
         val plainHeaders = extraHeaders.filterKeys { !it.equals("X-MailChat-Encryption", true) }
         val plainMessage = MimeMessageFactory.create(
             account = account,

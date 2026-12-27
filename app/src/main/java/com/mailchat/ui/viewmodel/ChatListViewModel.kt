@@ -350,6 +350,39 @@ class ChatListViewModel @Inject constructor(
         }
     }
 
+    /** Resolves a sender key without accidentally trusting our own key for an unknown sender. */
+    private fun senderPublicKey(
+        fetchedMsg: com.mailchat.network.FetchedMessage,
+        allowKeyserver: Boolean = false
+    ): String? {
+        val ownSender = !fetchedMsg.isIncoming ||
+            com.mailchat.crypto.OpenPgpKeyService.hasIdentityForAccount(
+                appContext, fetchedMsg.message.from
+            )
+        val ownKey = if (ownSender) {
+            com.mailchat.crypto.OpenPgpKeyService
+                .getPublicKeyArmoredForAccount(appContext, fetchedMsg.message.from)
+                .takeIf { it.isNotBlank() }
+                ?: com.mailchat.crypto.OpenPgpKeyService.getPublicKeyArmored(appContext)
+                    .takeIf {
+                        it.isNotBlank() &&
+                            com.mailchat.crypto.OpenPgpKeyService.getSecretKeyArmored(appContext).isNotBlank()
+                    }
+        } else {
+            null
+        }
+        return com.mailchat.crypto.OpenPgpKeyService
+            .getPeer(appContext, fetchedMsg.message.from)?.publicKeyArmored
+            ?: ownKey
+            ?: if (allowKeyserver && fetchedMsg.isIncoming) {
+                com.mailchat.crypto.OpenPgpKeyService.fetchKeyByEmail(
+                    fetchedMsg.message.from, 5000, 8000
+                )
+            } else {
+                null
+            }
+    }
+
     /**
      * Processes a single fetched message (dedupe, decrypt, insert). Returns a
      * [NotificationHelper.NewEmailInfo] when a NEW incoming email was inserted (so the caller can
@@ -393,21 +426,20 @@ class ChatListViewModel @Inject constructor(
         var signatureStatus = fetchedMsg.message.signatureStatus
         val sourceBody = msgBodyFull.ifBlank { msgBody }
         // Decrypt an encrypted subject ("ENC:...") so the chat shows the plaintext subject.
-        if (fetchedMsg.isIncoming &&
+        if (
             msgSubject.startsWith(com.mailchat.crypto.OpenPgpKeyService.SUBJECT_ENC_PREFIX) &&
             com.mailchat.crypto.OpenPgpKeyService.hasIdentity(appContext)
         ) {
             try {
                 val decryptedSubject = withContext(Dispatchers.IO) {
-                    val senderPubKey = com.mailchat.crypto.OpenPgpKeyService.getPeer(appContext, fetchedMsg.message.from)?.publicKeyArmored
-                        ?: com.mailchat.crypto.OpenPgpKeyService.fetchKeyByEmail(fetchedMsg.message.from, 5000, 8000)
+                    val senderPubKey = senderPublicKey(fetchedMsg, allowKeyserver = true)
                     com.mailchat.crypto.OpenPgpKeyService.decryptSubject(appContext, msgSubject, senderPubKey)
                 }
                 if (decryptedSubject != null) msgSubject = decryptedSubject
             } catch (_: Exception) {
             }
         }
-        if (fetchedMsg.isIncoming && fetchedMsg.encryptionMethod != "S/MIME" &&
+        if (fetchedMsg.encryptionMethod != "S/MIME" &&
             com.mailchat.crypto.OpenPgpKeyService.isEncryptedContent(sourceBody) &&
             com.mailchat.crypto.OpenPgpKeyService.hasIdentity(appContext)
         ) {
@@ -415,8 +447,7 @@ class ChatListViewModel @Inject constructor(
             try {
                 val result = withContext(Dispatchers.IO) {
                     // Only a local peer key can establish signature trust.
-                    val senderPubKey = com.mailchat.crypto.OpenPgpKeyService
-                        .getPeer(appContext, fetchedMsg.message.from)?.publicKeyArmored
+                    val senderPubKey = senderPublicKey(fetchedMsg)
                     com.mailchat.crypto.OpenPgpKeyService.decryptAndVerify(
                         appContext,
                         sourceBody,
@@ -438,7 +469,7 @@ class ChatListViewModel @Inject constructor(
                 msgBodyFull = decrypted
             } catch (_: Exception) {
             }
-        } else if (fetchedMsg.isIncoming && signatureStatus.isBlank() &&
+        } else if (signatureStatus.isBlank() &&
             com.mailchat.crypto.OpenPgpKeyService.isSignedContent(sourceBody)
         ) {
             // Signed but NOT encrypted: verify the inline cleartext signature so the "signed &
@@ -446,8 +477,7 @@ class ChatListViewModel @Inject constructor(
             // has not already determined the status. Verifying needs only the sender's public key.
             try {
                 val result = withContext(Dispatchers.IO) {
-                    val senderPubKey = com.mailchat.crypto.OpenPgpKeyService
-                        .getPeer(appContext, fetchedMsg.message.from)?.publicKeyArmored
+                    val senderPubKey = senderPublicKey(fetchedMsg)
                     com.mailchat.crypto.OpenPgpKeyService.verifyCleartextSignature(
                         appContext,
                         sourceBody,

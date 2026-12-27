@@ -85,17 +85,46 @@ object EncryptionHelper {
         if (!OpenPgpKeyService.hasIdentity(context)) {
             throw EncryptionFailed("No OpenPGP identity is available; refusing plaintext send")
         }
+        // Include the sender's own public key. Besides allowing the sender to read the encrypted
+        // copy in the Sent folder, this is required for self-answers and for multi-account setups.
+        // The SMTP recipient list remains unchanged; this only adds a decryption recipient.
+        val senderEmail = accountEmail?.trim()?.takeIf { it.isNotBlank() }
+        val senderKey = senderEmail?.let { email ->
+            OpenPgpKeyService.getPublicKeyArmoredForAccount(context, email)
+                .takeIf { it.isNotBlank() }
+                ?: OpenPgpKeyService.getPublicKeyArmored(context).takeIf {
+                    it.isNotBlank() && OpenPgpKeyService.getSecretKeyArmored(context).isNotBlank()
+                }
+        }
+        val encryptionRecipients = recipients.filter { it.isNotBlank() }.toMutableList()
+        if (senderEmail != null && !senderKey.isNullOrBlank() &&
+            encryptionRecipients.none { it.equals(senderEmail, ignoreCase = true) }
+        ) {
+            encryptionRecipients.add(senderEmail)
+        }
         val pubKeys = try {
             withContext(Dispatchers.IO) {
-                recipients.mapNotNull { OpenPgpKeyService.currentPeerKey(context, it) }
+                encryptionRecipients.mapNotNull { email ->
+                    if (senderEmail != null && email.equals(senderEmail, ignoreCase = true) &&
+                        !senderKey.isNullOrBlank()
+                    ) {
+                        senderKey
+                    } else {
+                        OpenPgpKeyService.currentPeerKey(context, email)
+                    }
+                }
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             throw EncryptionFailed("OpenPGP: ${e.message}")
         }
-        AppLogger.log(context, "EncryptionHelper: peer keys found=${pubKeys.size}/${recipients.size}")
-        if (pubKeys.isEmpty() || pubKeys.size != recipients.size) {
+        AppLogger.log(
+            context,
+            "EncryptionHelper: peer keys found=${pubKeys.size}/${encryptionRecipients.size} " +
+                "(sender decryption recipient included=${senderKey != null})"
+        )
+        if (pubKeys.isEmpty() || pubKeys.size != encryptionRecipients.size) {
             throw EncryptionFailed("Not all recipients have verified OpenPGP keys; refusing send")
         }
 
