@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mailchat.R
+import com.mailchat.data.model.EmailAccount
 import com.mailchat.ui.viewmodel.AccountSetupViewModel
 import com.mailchat.ui.component.LucideIcons
 
@@ -188,7 +189,8 @@ fun AccountSetupScreen(
                 }
                 Switch(
                     checked = uiState.autoDetectEnabled,
-                    onCheckedChange = viewModel::onAutoDetectToggled
+                    onCheckedChange = viewModel::onAutoDetectToggled,
+                    enabled = uiState.protocol != EmailAccount.PROTOCOL_EAS
                 )
             }
             // Loading indicator while the Mozilla-Autoconfig lookup runs for an unknown domain.
@@ -203,43 +205,65 @@ fun AccountSetupScreen(
                     )
                 }
             }
-            OutlinedTextField(
-                value = uiState.imapHost,
-                onValueChange = viewModel::onHostChange,
-                label = { Text(stringResource(R.string.imap_host)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = uiState.imapPort,
-                onValueChange = viewModel::onPortChange,
-                label = { Text(stringResource(R.string.port)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.fillMaxWidth()
-            )
-            // Visible provider hint: many users never enabled IMAP/POP3 on the
-            // provider side, which is the most common cause of a failed setup.
-            Text(
-                text = stringResource(R.string.imap_setup_hint),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            OutlinedTextField(
-                value = uiState.smtpHost,
-                onValueChange = viewModel::onSmtpHostChange,
-                label = { Text(stringResource(R.string.smtp_host)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = uiState.smtpPort,
-                onValueChange = viewModel::onSmtpPortChange,
-                label = { Text(stringResource(R.string.smtp_port)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.fillMaxWidth()
-            )
+            if (uiState.protocol == EmailAccount.PROTOCOL_EAS) {
+                OutlinedTextField(
+                    value = uiState.easEndpoint,
+                    onValueChange = viewModel::onEasEndpointChange,
+                    label = { Text(stringResource(R.string.eas_endpoint)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = uiState.easDomain,
+                    onValueChange = viewModel::onEasDomainChange,
+                    label = { Text(stringResource(R.string.eas_domain_optional)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    text = stringResource(R.string.eas_endpoint_hint),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                OutlinedTextField(
+                    value = uiState.imapHost,
+                    onValueChange = viewModel::onHostChange,
+                    label = { Text(stringResource(R.string.imap_host)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = uiState.imapPort,
+                    onValueChange = viewModel::onPortChange,
+                    label = { Text(stringResource(R.string.port)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                // Visible provider hint: many users never enabled IMAP/POP3 on the
+                // provider side, which is the most common cause of a failed setup.
+                Text(
+                    text = stringResource(R.string.imap_setup_hint),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = uiState.smtpHost,
+                    onValueChange = viewModel::onSmtpHostChange,
+                    label = { Text(stringResource(R.string.smtp_host)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = uiState.smtpPort,
+                    onValueChange = viewModel::onSmtpPortChange,
+                    label = { Text(stringResource(R.string.smtp_port)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
             OutlinedTextField(
                 value = uiState.username,
                 onValueChange = viewModel::onUsernameChange,
@@ -272,20 +296,22 @@ fun AccountSetupScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            OutlinedButton(
-                onClick = { viewModel.loadFolders() },
-                enabled = !uiState.isLoadingFolders,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(LucideIcons.Folder, contentDescription = null)
-                androidx.compose.foundation.layout.Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    if (uiState.selectedFolders.isEmpty()) {
-                        stringResource(R.string.select_sync_folders)
-                    } else {
-                        stringResource(R.string.selected_folders_count, uiState.selectedFolders.size)
-                    }
-                )
+            if (uiState.protocol != EmailAccount.PROTOCOL_EAS) {
+                OutlinedButton(
+                    onClick = { viewModel.loadFolders() },
+                    enabled = !uiState.isLoadingFolders,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(LucideIcons.Folder, contentDescription = null)
+                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        if (uiState.selectedFolders.isEmpty()) {
+                            stringResource(R.string.select_sync_folders)
+                        } else {
+                            stringResource(R.string.selected_folders_count, uiState.selectedFolders.size)
+                        }
+                    )
+                }
             }
 
             if (uiState.isTesting) {

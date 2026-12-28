@@ -5263,7 +5263,7 @@ private fun FullComposeOverlay(
                     ) {
                         smtpAccounts.forEach { acc ->
                             androidx.compose.material3.DropdownMenuItem(
-                                text = { Text("${acc.emailAddress} · ${acc.smtpHost}") },
+                                text = { Text("${acc.emailAddress} · ${if (acc.isEas()) "EAS" else acc.smtpHost}") },
                                 onClick = {
                                     showFromDropdown = false
                                     onFromChange(acc.id)

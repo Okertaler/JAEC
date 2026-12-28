@@ -73,6 +73,9 @@
     <string name="imap_host">IMAP host (e.g. imap.gmail.com)</string>
     <string name="port">Port (default: 993)</string>
     <string name="imap_setup_hint">Tip: enable IMAP with most providers under \"Email → Settings → Enable POP3/IMAP\".</string>
+    <string name="eas_endpoint">EAS endpoint (HTTPS)</string>
+    <string name="eas_domain_optional">Domain (optional, e.g. EXAMPLE)</string>
+    <string name="eas_endpoint_hint">Example: https://exchange.example.com/Microsoft-Server-ActiveSync. Basic Auth is only used over HTTPS.</string>
     <string name="autoconfig_looking_up">Looking up server settings…</string>
     <string name="auto_detect_toggle">Detect server settings automatically</string>
     <string name="auto_detect_toggle_desc">The IMAP/SMTP servers are detected from the email address. You can adjust the fields manually afterwards.</string>

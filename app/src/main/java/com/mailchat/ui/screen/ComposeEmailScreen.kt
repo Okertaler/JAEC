@@ -79,7 +79,7 @@ fun ComposeEmailScreen(
     var showAccountPicker by remember { mutableStateOf(false) }
     var selectedAccountId by remember { mutableStateOf(0L) }
     val selectedAccount = uiState.accounts.firstOrNull { it.id == selectedAccountId }
-        ?: uiState.accounts.firstOrNull { it.smtpHost.isNotBlank() }
+        ?: uiState.accounts.firstOrNull { it.isSmtpCapable() }
         ?: uiState.accounts.firstOrNull()
     val shareUri = com.mailchat.ui.navigation.ComposeDataStore.pendingShareUri
     val shareMimeType = com.mailchat.ui.navigation.ComposeDataStore.pendingShareMimeType

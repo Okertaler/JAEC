@@ -726,7 +726,10 @@ object ConfigBackupUtils {
                     smtpPort = accObj.optInt("smtpPort", 587),
                     smtpSsl = accObj.optBoolean("smtpSsl", true),
                     avatarColor = accObj.optInt("avatarColor", 0xFF128C7E.toInt()),
-                    syncFolders = accObj.optString("syncFolders", "")
+                    syncFolders = accObj.optString("syncFolders", ""),
+                    protocol = accObj.optString("protocol", EmailAccount.PROTOCOL_IMAP),
+                    easEndpoint = accObj.optString("easEndpoint", ""),
+                    easDomain = accObj.optString("easDomain", "")
                 )
                 val id = dao.insertAccount(account)
                 val pw = accObj.optString("password", "")

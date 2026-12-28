@@ -611,7 +611,9 @@ fun SettingsScreen(
             uiState.accounts.forEach { account ->
                 ListItem(
                     headlineContent = { Text(account.emailAddress) },
-                    supportingContent = { Text(account.imapHost) },
+                    supportingContent = {
+                        Text(if (account.isEas()) account.easEndpoint else account.imapHost)
+                    },
                     leadingContent = {
                         Box(
                             modifier = Modifier
@@ -696,7 +698,7 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth()
             )
             SectionDivider()
-            val smtpAccounts = uiState.accounts.filter { it.smtpHost.isNotBlank() }
+            val smtpAccounts = uiState.accounts.filter { it.isSmtpCapable() }
             if (smtpAccounts.isNotEmpty()) {
                 var showSenderDropdown by remember { mutableStateOf(false) }
                 var senderId by remember { mutableLongStateOf(SettingsUtils.getSenderAccountId(context)) }
@@ -711,7 +713,7 @@ fun SettingsScreen(
                     headlineContent = { Text(stringResource(R.string.smtp_sender_account)) },
                     supportingContent = {
                         Text(
-                            senderAccount?.let { "${it.emailAddress} (${it.smtpHost})" }
+                            senderAccount?.let { "${it.emailAddress} (${if (it.isEas()) "EAS" else it.smtpHost})" }
                                 ?: stringResource(R.string.smtp_sender_auto)
                         )
                     },
@@ -730,7 +732,7 @@ fun SettingsScreen(
                             )
                             smtpAccounts.forEach { acc ->
                                 androidx.compose.material3.DropdownMenuItem(
-                                    text = { Text("${acc.emailAddress} · ${acc.smtpHost}") },
+                                    text = { Text("${acc.emailAddress} · ${if (acc.isEas()) "EAS" else acc.smtpHost}") },
                                     onClick = {
                                         showSenderDropdown = false
                                         SettingsUtils.setSenderAccountId(context, acc.id)

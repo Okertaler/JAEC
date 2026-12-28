@@ -17,6 +17,7 @@ import com.mailchat.MainActivity
 import com.mailchat.R
 import com.mailchat.data.database.MailchatDatabase
 import com.mailchat.data.model.EmailAccount
+import com.mailchat.network.eas.EasService
 import com.mailchat.util.InternalIntents
 import com.mailchat.util.Secrets
 import dagger.hilt.android.AndroidEntryPoint
@@ -33,6 +34,7 @@ import com.sun.mail.imap.IMAPFolder
 class ImapPushService : Service() {
 
     @Inject lateinit var syncEngine: SyncEngine
+    @Inject lateinit var easService: EasService
 
     private var serviceScope: CoroutineScope? = null
     @Volatile private var running = false
@@ -122,7 +124,9 @@ class ImapPushService : Service() {
                 emptyList()
             }
             accounts.forEach { account ->
-                scope.launch { idleLoop(account) }
+                scope.launch {
+                    if (account.isEas()) easPingLoop(account) else idleLoop(account)
+                }
             }
         }
         // Fallback: poll periodically in case IDLE misses mail (stale connection, server not
@@ -153,6 +157,57 @@ class ImapPushService : Service() {
                 }
                 delay(intervalMinutes * 60 * 1000L)
                 triggerSync()
+            }
+        }
+    }
+
+    /** EAS direct push: a long-lived Ping request wakes JAEC when the server reports changes. */
+    private suspend fun easPingLoop(account: EmailAccount) {
+        var retryDelay = 5000L
+        while (running) {
+            try {
+                val password = Secrets.getSecret(this@ImapPushService, Secrets.accountPasswordKey(account.id))
+                    ?: account.passwordEncrypted
+                if (password.isBlank()) {
+                    delay(60000)
+                    continue
+                }
+                val client = easService.createClient(account, password)
+                val folders = client.listFolders()
+                val inbox = folders.firstOrNull { it.type == 2 }
+                    ?: folders.firstOrNull { it.name.equals("Inbox", ignoreCase = true) }
+                if (inbox == null) {
+                    com.mailchat.ai.AppLogger.log(this@ImapPushService, "EAS Push: Inbox not found for ${account.emailAddress}")
+                    delay(retryDelay)
+                    continue
+                }
+                com.mailchat.ai.AppLogger.log(this@ImapPushService, "EAS Push: connected ${account.emailAddress}")
+                var fastPingStreak = 0
+                while (running) {
+                    val started = System.currentTimeMillis()
+                    val result = client.ping(listOf(inbox.id), heartbeatSeconds = 60, timeoutMs = 90_000)
+                    val elapsed = System.currentTimeMillis() - started
+                    if (result.changedFolderIds.isNotEmpty()) triggerSync()
+                    if (elapsed < 5000L) {
+                        fastPingStreak++
+                        val backoff = (5000L * (1L shl (fastPingStreak - 1).coerceAtMost(6)))
+                            .coerceAtMost(300_000L)
+                        delay(backoff)
+                    } else {
+                        fastPingStreak = 0
+                        delay(1000L)
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (!running) return
+                com.mailchat.ai.AppLogger.log(
+                    this@ImapPushService,
+                    "EAS Push error for ${account.emailAddress}: ${e.message}; retry in ${retryDelay}ms"
+                )
+                delay(retryDelay)
+                retryDelay = (retryDelay * 2).coerceAtMost(300_000L)
             }
         }
     }

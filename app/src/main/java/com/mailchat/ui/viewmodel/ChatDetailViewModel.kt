@@ -240,7 +240,7 @@ class ChatDetailViewModel @Inject constructor(
             }
             loadContacts()
             val accounts = accountRepository.getAllAccounts().first()
-            _uiState.update { it.copy(smtpAccounts = accounts.filter { a -> a.smtpHost.isNotBlank() }) }
+            _uiState.update { it.copy(smtpAccounts = accounts.filter { a -> a.isSmtpCapable() }) }
         }
         viewModelScope.launch {
             messageRepository.getMessagesByChat(chatId).collectLatest { messages ->

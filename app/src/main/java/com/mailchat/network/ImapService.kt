@@ -8,6 +8,7 @@ import com.mailchat.util.EmailGrouping
 import com.mailchat.util.sanitizeFileName
 import com.mailchat.util.stripHtml
 import com.mailchat.util.truncateToLines
+import com.mailchat.network.eas.EasMailService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -57,7 +58,8 @@ data class FetchResult(
 @Singleton
 class ImapService @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val syncStateDao: com.mailchat.data.dao.SyncStateDao
+    private val syncStateDao: com.mailchat.data.dao.SyncStateDao,
+    private val easMailService: EasMailService
 ) {
 
     private val properties: Properties
@@ -91,6 +93,7 @@ class ImapService @Inject constructor(
     }
 
     suspend fun listFolders(account: EmailAccount): List<String> = withContext(Dispatchers.IO) {
+        if (account.isEas()) return@withContext easMailService.listFolders(account)
         val store = connectStore(account)
         try {
             val defaultFolder = store.getDefaultFolder()
@@ -115,7 +118,10 @@ class ImapService @Inject constructor(
         sinceTimestamp: Long,
         maxMessages: Int = 100_000,
         onProgress: ((loaded: Int, total: Int) -> Unit)? = null
-    ): FetchResult = withContext(Dispatchers.IO) {
+    ): FetchResult = if (account.isEas()) {
+        easMailService.fetchNewMessages(account, sinceTimestamp, maxMessages, onProgress)
+    } else {
+        withContext(Dispatchers.IO) {
         val store = connectStore(account)
         try {
             val folders = getSyncFolders(account)
@@ -136,6 +142,7 @@ class ImapService @Inject constructor(
         } finally {
             store.close()
         }
+        }
     }
 
     suspend fun fetchMessageByMessageId(
@@ -144,7 +151,7 @@ class ImapService @Inject constructor(
         includeOutgoing: Boolean = false
     ): FetchedMessage? =
         withContext(Dispatchers.IO) {
-            if (messageId.isBlank()) return@withContext null
+            if (account.isEas() || messageId.isBlank()) return@withContext null
             val store = connectStore(account)
             try {
                 // By default only incoming folders are searched (CID/PGP repairs are for received
@@ -217,7 +224,7 @@ class ImapService @Inject constructor(
         windowMs: Long = 24 * 60 * 60 * 1000L,
         includeOutgoing: Boolean = true
     ): FetchedMessage? = withContext(Dispatchers.IO) {
-        if (subject.isBlank()) return@withContext null
+        if (account.isEas() || subject.isBlank()) return@withContext null
         val wantSubject = subject.trim().lowercase()
         val store = connectStore(account)
         try {
@@ -269,7 +276,7 @@ class ImapService @Inject constructor(
 
     suspend fun fetchRawMessage(account: EmailAccount, messageId: String): String? =
         withContext(Dispatchers.IO) {
-            if (messageId.isBlank()) return@withContext null
+            if (account.isEas() || messageId.isBlank()) return@withContext null
             val store = connectStore(account)
             try {
                 for (folderName in getSyncFolders(account)) {
@@ -327,7 +334,11 @@ class ImapService @Inject constructor(
         sinceTimestamp: Long,
         maxMessages: Int = 100_000,
         onProgress: ((loaded: Int, total: Int) -> Unit)? = null
-    ): FetchResult = withContext(Dispatchers.IO) {        val store = connectStore(account)
+    ): FetchResult = if (account.isEas()) {
+        easMailService.fetchSentMessages(account, sinceTimestamp, maxMessages, onProgress)
+    } else {
+        withContext(Dispatchers.IO) {
+        val store = connectStore(account)
         try {
             val folders = getSyncFolders(account).filter { isOutgoingFolder(it) }
             val result = mutableListOf<FetchedMessage>()
@@ -345,6 +356,7 @@ class ImapService @Inject constructor(
             FetchResult(result, errors)
         } finally {
             store.close()
+        }
         }
     }
 
@@ -369,7 +381,7 @@ class ImapService @Inject constructor(
         messageIds: List<String>,
         isIncoming: Boolean
     ) = withContext(Dispatchers.IO) {
-        if (messageIds.isEmpty()) return@withContext
+        if (account.isEas() || messageIds.isEmpty()) return@withContext
         val store = connectStore(account)
         try {
             val validIds = messageIds.filter { it.isNotBlank() }
@@ -418,6 +430,7 @@ class ImapService @Inject constructor(
         messageIds: List<String>,
         seen: Boolean
     ) = withContext(Dispatchers.IO) {
+        if (account.isEas()) return@withContext
         val validIds = messageIds.filter { it.isNotBlank() }
         if (validIds.isEmpty()) return@withContext
         try {
@@ -477,7 +490,7 @@ class ImapService @Inject constructor(
      */
     suspend fun replaceSentMessageWithDecrypted(account: EmailAccount, messageId: String): Boolean =
         withContext(Dispatchers.IO) {
-            if (messageId.isBlank()) return@withContext false
+            if (account.isEas() || messageId.isBlank()) return@withContext false
             if (!com.mailchat.crypto.OpenPgpKeyService.hasIdentity(context)) return@withContext false
             val store = connectStore(account)
             try {
@@ -496,7 +509,7 @@ class ImapService @Inject constructor(
      */
     suspend fun replaceInboxMessageWithDecrypted(account: EmailAccount, messageId: String): Boolean =
         withContext(Dispatchers.IO) {
-            if (messageId.isBlank()) return@withContext false
+            if (account.isEas() || messageId.isBlank()) return@withContext false
             if (!com.mailchat.crypto.OpenPgpKeyService.hasIdentity(context)) return@withContext false
             val store = connectStore(account)
             try {

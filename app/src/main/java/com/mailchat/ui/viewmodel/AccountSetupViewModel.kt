@@ -29,7 +29,8 @@ data class MailProvider(
     val smtpPort: Int,
     // Email domains that belong to this provider. Used to auto-fill the server
     // settings as soon as the user types a matching email address.
-    val domains: List<String> = emptyList()
+    val domains: List<String> = emptyList(),
+    val protocol: String = EmailAccount.PROTOCOL_IMAP
 )
 
 data class AccountSetupUiState(
@@ -62,7 +63,10 @@ data class AccountSetupUiState(
     // Master switch for the automatic server detection (known-provider fill + Mozilla
     // Autoconfig + heuristic fallback). Default OFF: typing the email does nothing
     // automatically until the user opts in.
-    val autoDetectEnabled: Boolean = false
+    val autoDetectEnabled: Boolean = false,
+    val protocol: String = EmailAccount.PROTOCOL_IMAP,
+    val easEndpoint: String = "",
+    val easDomain: String = ""
 )
 
 @HiltViewModel
@@ -72,7 +76,8 @@ class AccountSetupViewModel @Inject constructor(
     private val accountRepository: AccountRepository,
     private val imapService: ImapService,
     private val smtpService: com.mailchat.network.SmtpService,
-    private val syncEngine: com.mailchat.service.SyncEngine
+    private val syncEngine: com.mailchat.service.SyncEngine,
+    private val easService: com.mailchat.network.eas.EasService
 ) : ViewModel() {
 
     private val editingAccountId: Long = savedStateHandle.get<Long>("accountId") ?: -1L
@@ -103,7 +108,10 @@ class AccountSetupViewModel @Inject constructor(
                             smtpPort = account.smtpPort.toString(),
                             username = account.username,
                             password = account.passwordEncrypted,
-                            selectedFolders = selected
+                            selectedFolders = selected,
+                            protocol = account.protocol,
+                            easEndpoint = account.easEndpoint,
+                            easDomain = account.easDomain
                         )
                     }
                 }
@@ -115,15 +123,11 @@ class AccountSetupViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoadingFolders = true, showFolderPicker = true) }
             val state = _uiState.value
-            val account = EmailAccount(
-                displayName = state.displayName,
-                emailAddress = state.emailAddress,
-                imapHost = state.imapHost,
-                imapPort = state.imapPort.toIntOrNull() ?: 993,
-                imapSsl = true,
-                username = state.username,
-                passwordEncrypted = state.password
-            )
+            if (state.protocol == EmailAccount.PROTOCOL_EAS) {
+                _uiState.update { it.copy(isLoadingFolders = false, showFolderPicker = false) }
+                return@launch
+            }
+            val account = buildAccount(state)
             try {
                 val folders = imapService.listFolders(account)
                 _uiState.update { state ->
@@ -186,6 +190,7 @@ class AccountSetupViewModel @Inject constructor(
      * unknown domains trigger a debounced Mozilla-Autoconfig lookup with a heuristic fallback.
      */
     private fun runAutoDetect() {
+        if (_uiState.value.protocol == EmailAccount.PROTOCOL_EAS) return
         if (!_uiState.value.autoDetectEnabled) return
 
         val value = _uiState.value.emailAddress
@@ -257,32 +262,42 @@ class AccountSetupViewModel @Inject constructor(
 
     fun onProviderSelected(providerName: String) {
         val provider = PROVIDERS.find { it.name == providerName } ?: return
+        val eas = provider.protocol == EmailAccount.PROTOCOL_EAS
         _uiState.update {
             it.copy(
-                imapHost = provider.imapHost,
+                protocol = provider.protocol,
+                imapHost = if (eas) "" else provider.imapHost,
                 imapPort = provider.imapPort.toString(),
-                smtpHost = provider.smtpHost,
+                smtpHost = if (eas) "" else provider.smtpHost,
                 smtpPort = provider.smtpPort.toString(),
+                easEndpoint = "",
+                easDomain = "",
                 autoFilledProvider = provider.name
             )
         }
     }
 
+    fun onEasEndpointChange(value: String) = _uiState.update { it.copy(easEndpoint = value) }
+    fun onEasDomainChange(value: String) = _uiState.update { it.copy(easDomain = value) }
+
     fun testConnection() {
         viewModelScope.launch {
             _uiState.update { it.copy(isTesting = true, testResultRes = null, testResultDetail = null) }
             val state = _uiState.value
-            val account = EmailAccount(
-                displayName = state.displayName,
-                emailAddress = state.emailAddress,
-                imapHost = state.imapHost,
-                imapPort = state.imapPort.toIntOrNull() ?: 993,
-                imapSsl = true,
-                username = state.username,
-                passwordEncrypted = state.password,
-                smtpHost = state.smtpHost,
-                smtpPort = state.smtpPort.toIntOrNull() ?: 587
-            )
+            val account = buildAccount(state)
+            if (state.protocol == EmailAccount.PROTOCOL_EAS) {
+                try {
+                    easService.createClient(account, state.password).listFolders()
+                    _uiState.update {
+                        it.copy(isTesting = false, testResultRes = R.string.connection_success, testResultDetail = null)
+                    }
+                } catch (e: Exception) {
+                    _uiState.update {
+                        it.copy(isTesting = false, testResultRes = R.string.error_with_detail, testResultDetail = e.message)
+                    }
+                }
+                return@launch
+            }
             try {
                 val result = imapService.fetchNewMessages(account, 0, maxMessages = 1)
                 if (result.messages.isEmpty() && result.errors.isNotEmpty()) {
@@ -327,7 +342,12 @@ class AccountSetupViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true, saveErrorRes = null, saveErrorDetail = null) }
             val state = _uiState.value
-            if (state.emailAddress.isBlank() || state.imapHost.isBlank() || state.password.isBlank()) {
+            val missingServer = if (state.protocol == EmailAccount.PROTOCOL_EAS) {
+                state.easEndpoint.isBlank()
+            } else {
+                state.imapHost.isBlank()
+            }
+            if (state.emailAddress.isBlank() || missingServer || state.password.isBlank()) {
                 _uiState.update { it.copy(isSaving = false, saveErrorRes = R.string.fill_required_fields, saveErrorDetail = null) }
                 return@launch
             }
@@ -335,21 +355,7 @@ class AccountSetupViewModel @Inject constructor(
                 val existing = if (state.isEditing) {
                     accountRepository.getAccountById(state.editingAccountId)
                 } else null
-                val account = EmailAccount(
-                    id = existing?.id ?: 0,
-                    displayName = state.displayName.ifBlank { state.emailAddress },
-                    emailAddress = state.emailAddress,
-                    imapHost = state.imapHost,
-                    imapPort = state.imapPort.toIntOrNull() ?: 993,
-                    imapSsl = true,
-                    username = state.username.ifBlank { state.emailAddress },
-                    passwordEncrypted = state.password,
-                    smtpHost = state.smtpHost,
-                    smtpPort = state.smtpPort.toIntOrNull() ?: 587,
-                    avatarColor = existing?.avatarColor ?: generateColor(state.emailAddress),
-                    lastSyncTimestamp = existing?.lastSyncTimestamp ?: 0,
-                    syncFolders = state.selectedFolders.joinToString(",")
-                )
+                val account = buildAccount(state, existing)
                 // Editing an existing account must use UPDATE, not INSERT OR REPLACE:
                 // the REPLACE strategy deletes the old row first, which (with
                 // PRAGMA foreign_keys = ON) cascades to all chats/messages of the
@@ -375,6 +381,32 @@ class AccountSetupViewModel @Inject constructor(
         }
     }
 
+    private fun buildAccount(
+        state: AccountSetupUiState,
+        existing: EmailAccount? = null
+    ): EmailAccount {
+        val eas = state.protocol == EmailAccount.PROTOCOL_EAS
+        return EmailAccount(
+            id = existing?.id ?: 0,
+            displayName = state.displayName.ifBlank { state.emailAddress },
+            emailAddress = state.emailAddress,
+            imapHost = if (eas) "" else state.imapHost.trim(),
+            imapPort = if (eas) 443 else state.imapPort.toIntOrNull() ?: 993,
+            imapSsl = true,
+            username = state.username.ifBlank { state.emailAddress },
+            passwordEncrypted = state.password,
+            smtpHost = if (eas) "" else state.smtpHost.trim(),
+            smtpPort = if (eas) 443 else state.smtpPort.toIntOrNull() ?: 587,
+            smtpSsl = existing?.smtpSsl ?: true,
+            avatarColor = existing?.avatarColor ?: generateColor(state.emailAddress),
+            lastSyncTimestamp = existing?.lastSyncTimestamp ?: 0,
+            syncFolders = if (eas) "" else state.selectedFolders.joinToString(","),
+            protocol = if (eas) EmailAccount.PROTOCOL_EAS else EmailAccount.PROTOCOL_IMAP,
+            easEndpoint = if (eas) state.easEndpoint.trim() else "",
+            easDomain = if (eas) state.easDomain.trim() else ""
+        )
+    }
+
     private fun generateColor(email: String): Int {
         val hash = email.hashCode()
         val hue = (hash % 360 + 360) % 360
@@ -396,7 +428,11 @@ class AccountSetupViewModel @Inject constructor(
             MailProvider("Freenet", "imap.freenet.de", 993, "smtp.freenet.de", 587,
                 domains = listOf("freenet.de")),
             MailProvider("Yahoo", "imap.mail.yahoo.com", 993, "smtp.mail.yahoo.com", 587,
-                domains = listOf("yahoo.com", "yahoo.de"))
+                domains = listOf("yahoo.com", "yahoo.de")),
+            MailProvider(
+                "Exchange ActiveSync (EAS)", "", 443, "", 443,
+                protocol = EmailAccount.PROTOCOL_EAS
+            )
         )
 
         /** Returns the provider that owns the domain of the given email address, or null. */

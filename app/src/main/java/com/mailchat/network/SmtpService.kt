@@ -3,6 +3,7 @@ package com.mailchat.network
 import android.content.Context
 import com.mailchat.data.model.EmailAccount
 import com.mailchat.util.SettingsUtils
+import com.mailchat.network.eas.EasMailService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -27,7 +28,9 @@ enum class BodyFormat {
 }
 
 @Singleton
-class SmtpService @Inject constructor() {
+class SmtpService @Inject constructor(
+    private val easMailService: EasMailService
+) {
 
     private var appContext: Context? = null
 
@@ -67,6 +70,19 @@ class SmtpService @Inject constructor() {
         bcc: String = "",
         bodyFormat: BodyFormat = BodyFormat.PLAIN
     ): String = withContext(Dispatchers.IO) {
+        if (account.isEas()) {
+            return@withContext easMailService.sendEmail(
+                account = account,
+                to = to,
+                subject = subject,
+                body = body,
+                attachments = attachments,
+                extraHeaders = extraHeaders,
+                cc = cc,
+                bcc = bcc,
+                bodyFormat = bodyFormat
+            )
+        }
         if (listOf(subject, to, cc, bcc).any { it.contains('\r') || it.contains('\n') }) {
             throw IllegalArgumentException("Invalid SMTP header value")
         }
