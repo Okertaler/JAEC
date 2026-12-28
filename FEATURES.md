@@ -2,7 +2,7 @@
 
 Complete feature list sorted by function category.
 
-**Current app version:** 3.13 (`versionCode 106`).
+**Current app version:** 4.0 (`versionCode 107`).
 
 ## Email & Sync
 
@@ -13,6 +13,9 @@ Complete feature list sorted by function category.
 - Incremental sync with UID tracking
 - Multi-folder sync (Inbox, Sent, custom folders)
 - SMTP sending (SSL 465, STARTTLS 587)
+- Optional Exchange ActiveSync (EAS) accounts for your own Exchange Server
+- EAS Basic Auth only over HTTPS; email send/receive with MIME attachments (no full folder synchronization)
+- EAS `Ping` direct push; IMAP IDLE remains unchanged for IMAP/SMTP accounts
 - GMX/Google/other provider auto-detection
 - Connection test (IMAP + SMTP)
 - Sync state tracking per folder
@@ -62,6 +65,8 @@ Complete feature list sorted by function category.
 
 - Reply with 5-line quote
 - Forward with 5-line quote
+- Detail forwarding uses the explicitly selected recipient; an explicit forward without recipient keys may send plaintext including attachments
+- Newsletter `mailto:` unsubscribe sends directly with the current account; `https:` opens the browser
 - Copy 5-line excerpt
 - Mark as read
 - Mark as processed (Erledigt)
@@ -128,6 +133,7 @@ Complete feature list sorted by function category.
 - Peers dialog with verify button
 - PGP/MIME support (inline encrypted parts + .gpg attachments)
 - PGP/MIME repair: re-fetches and re-parses messages that were cached before PGP/MIME support
+- Complete OpenPGP public-key ring import, including encryption subkeys; existing entries can be repaired
 - Legacy MAILCHAT_ENC format: decryption only for older app versions; no new legacy sends
 - OpenPGP attachments are encrypted by default for every recipient
 - S/MIME with PKCS#12/X.509 import, signatures and AES-256-CMS for the complete MIME package, including attachments
@@ -171,6 +177,7 @@ Complete feature list sorted by function category.
 
 - Account management (add/edit/delete)
 - IMAP/SMTP server configuration
+- EAS endpoint and optional domain configuration; Room database migration 37→38
 - Sync period configuration
 - Language selection
 - Dark mode (Light/Dark/Auto)
@@ -194,7 +201,7 @@ Complete feature list sorted by function category.
 - Snackbar notifications
 - Loading indicators (sync, AI processing)
 - Empty state messages
-- Help icons (?) on major sections
+- Help icons (?) on major sections, including account setup/EAS and usage statistics
 - Full-page usage statistics with an interactive ten-day XY chart; parameters can be shown or hidden independently and displayed simultaneously
 - Separate toggleable storage bars for byte values, keeping units distinct from message counts
 - Contextual help icon in the usage-statistics app bar

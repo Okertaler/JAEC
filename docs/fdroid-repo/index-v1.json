@@ -4,7 +4,7 @@
     "icon": "icon/de.florescu.mailchat.png",
     "address": "https://okertaler.github.io/JAEC/fdroid-repo",
     "description": "JAEC - Just Another Email Client - but it's a chat client. A chat-dialog based IMAP/SMTP email client with local AI integration, PGP-compatible encryption, phishing recognition and a tagging system.",
-    "timestamp": 1796933295686,
+    "timestamp": 1798487532586,
     "version": 20002
   },
   "requests": {
@@ -17,8 +17,8 @@
       "name": "JAEC",
       "summary": "Chat-style email client with local AI and PGP encryption",
       "icon": "icon/de.florescu.mailchat.png",
-      "added": 1796933295686,
-      "lastUpdated": 1796933295686,
+      "added": 1798487532586,
+      "lastUpdated": 1798487532586,
       "categories": [
         "Internet"
       ],
@@ -28,8 +28,8 @@
       "webSite": "https://github.com/Okertaler/JAEC",
       "authorName": "Marc Florescu",
       "authorWebSite": "https://github.com/Okertaler/JAEC",
-      "suggestedVersionName": "3.2",
-      "suggestedVersionCode": "95",
+      "suggestedVersionName": "4.0",
+      "suggestedVersionCode": "107",
       "localized": {
         "en-US": {
           "name": "JAEC",
@@ -43,12 +43,12 @@
     "de.florescu.mailchat": [
       {
         "packageName": "de.florescu.mailchat",
-        "versionName": "3.2",
-        "versionCode": 95,
-        "apkName": "de.florescu.mailchat_95.apk",
-        "hash": "2ab694171ee0c000422c0949367960ea6b4484566db7830676acb85785c5ae18",
+        "versionName": "4.0",
+        "versionCode": 107,
+        "apkName": "de.florescu.mailchat_107.apk",
+        "hash": "82d6b91c61d828af7b63f7bc8a6f8d510ef0dc079122825c4f8969a896e90dae",
         "hashType": "sha256",
-        "size": 30262751,
+        "size": 37597860,
         "sig": "0d2bf3f98d20cd6019f462f4d57a449b",
         "signer": "dbf2eddf123f39115d6b892180c6742a9abd223f5a4dfd4384707b168def280d",
         "minSdkVersion": 26,
@@ -64,6 +64,10 @@
           ],
           [
             "android.permission.READ_CONTACTS",
+            null
+          ],
+          [
+            "android.permission.WRITE_CONTACTS",
             null
           ],
           [
@@ -135,7 +139,7 @@
             28
           ]
         ],
-        "added": 1796933295686
+        "added": 1798487532586
       }
     ]
   }

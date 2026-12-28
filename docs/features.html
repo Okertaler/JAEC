@@ -30,7 +30,7 @@
 <section lang="en">
 <h1>JAEC - Feature List</h1>
 <p>Complete feature list sorted by function category.</p>
-<p><strong>Current app version:</strong> 3.13 (<code>versionCode 106</code>).</p>
+<p><strong>Current app version:</strong> 4.0 (<code>versionCode 107</code>).</p>
 <h2>Email &amp; Sync</h2>
 <ul>
 <li>IMAP email sync (multiple accounts)</li>
@@ -40,6 +40,9 @@
 <li>Incremental sync with UID tracking</li>
 <li>Multi-folder sync (Inbox, Sent, custom folders)</li>
 <li>SMTP sending (SSL 465, STARTTLS 587)</li>
+<li>Optional Exchange ActiveSync (EAS) accounts for your own Exchange Server</li>
+<li>EAS Basic Auth only over HTTPS; email send/receive with MIME attachments (no full folder synchronization)</li>
+<li>EAS <code>Ping</code> direct push; IMAP IDLE remains unchanged for IMAP/SMTP accounts</li>
 <li>GMX/Google/other provider auto-detection</li>
 <li>Connection test (IMAP + SMTP)</li>
 <li>Sync state tracking per folder</li>
@@ -89,6 +92,8 @@
 <ul>
 <li>Reply with 5-line quote</li>
 <li>Forward with 5-line quote</li>
+<li>Detail forwarding uses the explicitly selected recipient; an explicit forward without recipient keys may send plaintext including attachments</li>
+<li>Newsletter <code>mailto:</code> unsubscribe sends directly with the current account; <code>https:</code> opens the browser</li>
 <li>Copy 5-line excerpt</li>
 <li>Mark as read</li>
 <li>Mark as processed (Erledigt)</li>
@@ -154,6 +159,7 @@
 <li>Peers dialog with verify button</li>
 <li>PGP/MIME support (inline encrypted parts + .gpg attachments)</li>
 <li>PGP/MIME repair: re-fetches and re-parses messages that were cached before PGP/MIME support</li>
+<li>Complete OpenPGP public-key ring import, including encryption subkeys; existing entries can be repaired</li>
 <li>Legacy MAILCHAT_ENC format: decryption only for older app versions; no new legacy sends</li>
 <li>OpenPGP attachments are encrypted by default for every recipient</li>
 <li>S/MIME with PKCS#12/X.509 import, signatures and AES-256-CMS for the complete MIME package, including attachments</li>
@@ -197,6 +203,7 @@
 <ul>
 <li>Account management (add/edit/delete)</li>
 <li>IMAP/SMTP server configuration</li>
+<li>EAS endpoint and optional domain configuration; Room database migration 37→38</li>
 <li>Sync period configuration</li>
 <li>Language selection</li>
 <li>Dark mode (Light/Dark/Auto)</li>
@@ -220,7 +227,7 @@
 <li>Snackbar notifications</li>
 <li>Loading indicators (sync, AI processing)</li>
 <li>Empty state messages</li>
-<li>Help icons (?) on major sections</li>
+<li>Help icons (?) on major sections, including account setup/EAS and usage statistics</li>
 <li>Full-page usage statistics with an interactive ten-day XY chart; parameters can be shown or hidden independently and displayed simultaneously</li>
 <li>Separate toggleable storage bars for byte values, keeping units distinct from message counts</li>
 <li>Contextual help icon in the usage-statistics app bar</li>

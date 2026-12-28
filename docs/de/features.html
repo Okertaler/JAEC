@@ -30,7 +30,7 @@
 <section lang="de">
 <h1>JAEC - Feature-Liste</h1>
 <p>Vollständige Funktionsübersicht nach Funktionsbereich sortiert.</p>
-<p><strong>Aktuelle App-Version:</strong> 3.13 (<code>versionCode 106</code>).</p>
+<p><strong>Aktuelle App-Version:</strong> 4.0 (<code>versionCode 107</code>).</p>
 <h2>E-Mail &amp; Synchronisation</h2>
 <ul>
 <li>IMAP-E-Mail-Synchronisation (mehrere Konten)</li>
@@ -40,6 +40,9 @@
 <li>Inkrementelle Synchronisation mit UID-Verfolgung</li>
 <li>Synchronisation mehrerer Ordner (Inbox, Gesendet, benutzerdefinierte Ordner)</li>
 <li>SMTP-Versand (SSL 465, STARTTLS 587)</li>
+<li>Optionale Exchange-ActiveSync-(EAS)-Konten für eigene Exchange Server</li>
+<li>EAS Basic Auth nur über HTTPS; E-Mail-Versand/Empfang mit MIME-Anhängen (keine vollständige Ordnersynchronisation)</li>
+<li>EAS <code>Ping</code> für Direct Push; IMAP IDLE bleibt für IMAP/SMTP-Konten unverändert</li>
 <li>Automatische Erkennung von GMX/Google/anderen Providern</li>
 <li>Verbindungstest (IMAP + SMTP)</li>
 <li>Synchronisationsstatus pro Ordner</li>
@@ -89,6 +92,8 @@
 <ul>
 <li>Antworten mit 5-Zeilen-Zitat</li>
 <li>Weiterleiten mit 5-Zeilen-Zitat</li>
+<li>Detail-Weiterleitung verwendet den ausdrücklich gewählten Empfänger; eine ausdrückliche Weiterleitung ohne Empfänger-Schlüssel darf Klartext inklusive Anhängen senden</li>
+<li>Newsletter-<code>mailto:</code>-Abbestellung wird direkt mit dem aktuellen Konto gesendet; <code>https:</code> öffnet den Browser</li>
 <li>5-Zeilen-Auszug kopieren</li>
 <li>Als gelesen markieren</li>
 <li>Als erledigt markieren</li>
@@ -154,6 +159,7 @@
 <li>Kontakte-Dialog mit Verifizierungs-Schaltfläche</li>
 <li>PGP/MIME-Unterstützung (inline verschlüsselte Teile + .gpg-Anhänge)</li>
 <li>PGP/MIME-Reparatur: lädt und analysiert Nachrichten erneut, die vor der PGP/MIME-Unterstützung zwischengespeichert wurden</li>
+<li>Vollständiger OpenPGP-Public-Key-Ring-Import einschließlich Verschlüsselungs-Subkeys; vorhandene Einträge können repariert werden</li>
 <li>Legacy-Format MAILCHAT_ENC: nur Entschlüsselung für ältere App-Versionen; keine neuen Legacy-Versände</li>
 <li>OpenPGP-Anhänge werden standardmäßig für jeden Empfänger verschlüsselt</li>
 <li>S/MIME mit PKCS#12-/X.509-Import, Signaturen und AES-256-CMS für das vollständige MIME-Paket einschließlich Anhängen</li>
@@ -197,6 +203,7 @@
 <ul>
 <li>Kontenverwaltung (hinzufügen/bearbeiten/löschen)</li>
 <li>IMAP-/SMTP-Serverkonfiguration</li>
+<li>EAS-Endpunkt und optionale Domain konfigurieren; Room-Datenbankmigration 37→38</li>
 <li>Synchronisationszeitraum konfigurieren</li>
 <li>Sprachauswahl</li>
 <li>Dark Mode (Hell/Dunkel/Automatisch)</li>
@@ -220,7 +227,7 @@
 <li>Snackbar-Benachrichtigungen</li>
 <li>Ladeanzeigen (Sync, KI-Verarbeitung)</li>
 <li>Leerzustands-Meldungen</li>
-<li>Hilfe-Symbole (?) in wichtigen Abschnitten</li>
+<li>Hilfe-Symbole (?) in wichtigen Abschnitten, einschließlich Kontoeinrichtung/EAS und Nutzungsstatistik</li>
 <li>Vollbild-Nutzungsstatistik mit interaktivem Zehn-Tage-XY-Diagramm; Parameter können unabhängig ein-/ausgeblendet und gleichzeitig angezeigt werden</li>
 <li>Separate umschaltbare Speicherbalken für Bytewerte, damit Einheiten von Nachrichtenzählern getrennt bleiben</li>
 <li>Kontextbezogener Hilfe-Symbol in der App-Leiste der Nutzungsstatistik</li>

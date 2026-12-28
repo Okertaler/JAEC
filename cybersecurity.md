@@ -1,9 +1,9 @@
 <de-DE>
 # Cybersecurity – JAEC-Mail-App
 
-**Stand:** 26.12.2026
+**Stand:** 28.12.2026
 **Repository:** `/home/marc/mailchat`  
-**App-Version:** 3.13 (`versionCode 106`, Google Play 106)
+**App-Version:** 4.0 (`versionCode 107`, Google Play 107)
 **Room-Datenbank:** Version 38
 **Lizenz:** GPL v3  
 **Git-Ausgangsstand:** siehe `cybersecurity-artifacts.md`.
@@ -97,6 +97,7 @@ Aktueller Stand:
 | PDF | Exportierte PDFs | OpenPDF `ENCRYPTION_AES_256_V3` (AES-256/R6); unverschlüsselte Variante bleibt ausdrücklich wählbar |
 | ZIP | Komprimierte Anhänge | zip4j AES-256; Passwort mindestens 12 Zeichen; unverschlüsselte Archivvariante entfernt |
 | IMAP/SMTP | Mailtransport | JavaMail-Hostname-Prüfung, TLS 1.2 Minimum, TLS 1.3 bei Unterstützung, kein Socket-Fallback |
+| Exchange ActiveSync | Optionaler E-Mail-Transport und Direct Push | HTTPS-only Basic Auth; WBXML-Provisioning, FolderSync, Sync, ItemOperations, SendMail und Ping; keine vollständige Ordnersynchronisation |
 | HTTPS KI/AutoConfig | API- und Autoconfig-Endpunkte | `HttpsURLConnection`, System-Trust, Cleartext standardmäßig aus; lokale HTTP-Ausnahme nur validiert |
 | HTTP-Antwortparser | Lokale HTTP-Schnittstellen | Wiederholte nicht-framing-relevante Header erlaubt; doppelte `Content-Length`/`Transfer-Encoding` abgelehnt |
 | Legacy-PIN | PIN-Verifikation | PBKDF2-HMAC-SHA256 600.000 Iterationen; alte Hashes nur nach Keystore-Rückgewinnung migriert |
@@ -115,6 +116,7 @@ Aktueller Stand:
 | SQLCipher | 34/34 Tests; Debug und Release erfolgreich; damalige APK mit arm64-v8a/armeabi-v7a | `/media/homemarc/app-debug-sqlcipher.apk`; `/media/homemarc/sqlcipher-report.txt` | Migration, Neustart und Backup auf SM-S948B ausstehend |
 | Aktuelle Kryptographie-Härtung | **41/41 Tests**; Debug und Release mit R8 erfolgreich | `/media/homemarc/app-debug-security-hardening.apk`; `/media/homemarc/security-hardening-report.txt` | SM-S948B ausstehend |
 | LiteRT-LM/ABI und Release | LiteRT-LM 0.21.0; **41/41 Tests**; Debug, Release/R8 und signiertes AAB erfolgreich | `/media/homemarc/app-debug-security-hardening.apk`; `/media/homemarc/app-release-security-hardening.apk`; `/media/homemarc/app-release-security-hardening.aab` | SM-S948B: LiteRT-Laufzeit und Modell-Inference noch zu testen |
+| Version 4.0 | **69/69 Tests**; Debug, Release/R8 und signiertes AAB erfolgreich | `/media/homemarc/app-debug-4.0.apk`; `/media/homemarc/app-release-4.0.apk`; `/media/homemarc/app-release-4.0.aab` | SM-S948B: EAS-Konto, Versand/Empfang, MIME-Anhänge und Ping-Direct-Push zu testen |
 | Version 3.13 | **69/69 Tests**; Debug, Release/R8 und signiertes AAB erfolgreich | `/media/homemarc/app-debug-3.13.apk`; `/media/homemarc/app-release-3.13.apk`; `/media/homemarc/app-release-3.13.aab` | SM-S948B: S/MIME-Import/Versand/Empfang, OpenPGP-Anhänge und „Nur signieren“ zu testen |
 
 Historischer Release-Stand: Release 3.11 (`versionCode 104`, Commit `e6e20f7`) wurde bereits abgeschlossen und gepusht. Die seit diesem Commit hinzugekommenen Security-/KI-/UI-Änderungen sind in diesem Commit vorbereitet.
@@ -136,14 +138,14 @@ git diff --check
 
 Ergebnis:
 
-- **57 Tests, 57 erfolgreich, 0 Fehler, 0 übersprungen.**
+- **69 Tests, 69 erfolgreich, 0 Fehler, 0 übersprungen.**
 - LiteRT-LM **0.21.0**; Dependency-Tree bestätigt `litert-gpu` und `litert-ynnpack` **2.5.0**. ML Kit GenAI Prompt bleibt `1.0.0-beta5`.
 - Debug- und Release-APK enthalten native Libraries nur unter `lib/arm64-v8a`; **kein `armeabi-v7a`**.
 - Der erneute Build mit `--rerun-tasks` war erfolgreich. Das Log `/media/homemarc/litert-abi-build.log` enthält keine D8-, `Should never be called`- oder Kotlin-Metadatenwarnungen.
-- Debug-APK, Release-APK und signiertes Release-AAB wurden erstellt; Google Play ist auf **versionCode 106**.
+- Debug-APK, Release-APK und signiertes Release-AAB wurden erstellt; Google Play ist auf **versionCode 107**.
 - Neue Tests: `BackupCryptoTest`, `TlsSecurityTest`, `HttpTransportTest` (wiederholte nicht-framing-relevante Header und doppelte `Content-Length`); `OpenPgpKeyServiceTest` enthält zusätzlich einen Signatur-Roundtrip.
 - `ComposeEmailScreen` und Route `COMPOSE` sind unverändert.
-- Room DB-Version ist **38** durch die approved EAS-Migration 37→38; App-Version ist **3.13/106**.
+- Room DB-Version ist **38** durch die approved EAS-Migration 37→38; App-Version ist **4.0/107**.
 - Testdateien und Testergebnisse wurden nach `/media/homemarc` kopiert.
 
 Wichtige neue Testdateien:
@@ -182,6 +184,7 @@ Wichtige neue Testdateien:
 - SQLCipher-Backup exportieren und auf demselben Gerät importieren; Backup mit fremdem Schlüssel muss abgelehnt werden.
 - Altes Backup mit 100.000er-KDF und neues Backup mit 600.000er-KDF importieren.
 - IMAP/SMTP-Verbindungen mit gültigem und ungültigem Zertifikat testen; Cleartext muss abgelehnt werden.
+- EAS mit einem eigenen Exchange-Server und Testkonto einrichten; HTTPS-only Basic Auth, E-Mail-Versand/Empfang, MIME-Anhänge und Ping-Direct-Push prüfen; kein IMAP-Fallback verwenden.
 - PDF-AES-256-Export und ZIP mit Passwort erstellen/öffnen; ZIP ohne Passwort darf nicht mehr erzeugt werden.
 - OpenPGP-Senden, Signaturverifizierung, Gruppen mit fehlendem Empfänger-Schlüssel, QuickReply und Auto-Reply testen; Anhänge einschließlich gleicher Dateinamen auf `.gpg`-Verschlüsselung prüfen.
 - S/MIME: PKCS#12 für das sendende Konto und X.509 für den Empfänger importieren; S/MIME senden und auf einem zweiten Client/Text und Anhänge entschlüsselt sowie Signatur prüfen; eingehende S/MIME-Nachricht in JAEC öffnen.
@@ -202,7 +205,7 @@ Wichtige neue Testdateien:
 - [x] Erneute Debug-/Release-Builds mit `--rerun-tasks` erfolgreich; keine D8-/Kotlin-Metadatenwarnungen
 - [x] LiteRT-LM 0.21.0 und LiteRT 2.5.0 im Dependency-Tree bestätigt
 - [x] APK-Inspektion: nur `arm64-v8a`, kein `armeabi-v7a`
-- [x] DB-Version 38 durch EAS-Migration 37→38; App-Version/Google Play auf 3.13/106 gesetzt
+- [x] DB-Version 38 durch EAS-Migration 37→38; App-Version/Google Play auf 4.0/107 gesetzt
 - [x] S/MIME-Roundtrip, MIME-Anhang, SMTP-Content-Type und Signaturvertrauen durch 4 neue Tests abgesichert
 - [x] PKIX-Kettenprüfung, CA-/Pin-Handling sowie Signing-Time-/RFC-3161-/CRL-/OCSP-Logik ergänzt; 4 Trust-Tests erfolgreich
 - [x] Secret-Speicher auf direkte Android-Keystore-AES-GCM umgestellt; Migration und Backup-Ausschlüsse ergänzt
@@ -234,6 +237,10 @@ Wichtige neue Testdateien:
 - `app/src/main/java/com/mailchat/network/TlsSecurity.kt`
 - `app/src/main/java/com/mailchat/network/ImapService.kt`
 - `app/src/main/java/com/mailchat/network/SmtpService.kt`
+- `app/src/main/java/com/mailchat/network/eas/EasClient.kt`
+- `app/src/main/java/com/mailchat/network/eas/EasMailService.kt`
+- `app/src/main/java/com/mailchat/network/eas/EasService.kt`
+- `app/src/main/java/com/mailchat/network/eas/Wbxml.kt`
 - `app/src/main/java/com/mailchat/crypto/EncryptionHelper.kt`
 - `app/src/main/java/com/mailchat/crypto/OutgoingMessage.kt`
 - `app/src/main/java/com/mailchat/crypto/OpenPgpKeyService.kt`
@@ -276,6 +283,8 @@ Wichtige neue Testdateien:
 - `/media/homemarc/sqlcipher-report.txt`
 - `/media/homemarc/security-hardening-report.txt`
 - `/media/homemarc/litert-abi-build.log`
+- `/media/homemarc/eas-final-build-4.0.log`
+- `/media/homemarc/test-results-4.0/`
 - `/media/homemarc/smime-final-build-3.13.log`
 - `/media/homemarc/smime-tests-3.13.xml`
 - `/media/homemarc/smime-trust-tests-3.13.xml`
@@ -287,7 +296,21 @@ Wichtige neue Testdateien:
 - `/media/homemarc/xy-chart-final-build-3.13.log`
 - `/media/homemarc/encrypted-answers-final-build-3.13.log`
 - `/media/homemarc/test-results-3.13/`
-## 8. Version 3.13 (24.12.2026)
+## Version 4.0 (28.12.2026)
+
+Seit der letzten Version 3.13 wurden folgende Änderungen umgesetzt:
+
+- **Exchange ActiveSync (optional):** Eigene Exchange Server über HTTPS mit Basic Auth; E-Mail-Versand/Empfang, MIME-Anhänge und Direct Push über EAS `Ping`. Der IMAP/SMTP- und IMAP-IDLE-Pfad bleibt unverändert; Room-Migration 37→38.
+- **S/MIME-Business-Verschlüsselung:** PKCS#12-/X.509-Import, Signatur und AES-256-CMS für das vollständige MIME-Paket einschließlich Anhängen; PKIX-/CA-, Signing-Time-/RFC-3161- und HTTPS-Revocation-Prüfung.
+- **OpenPGP:** Anhänge werden standardmäßig verschlüsselt; vollständige öffentliche Schlüsselringe einschließlich Verschlüsselungs-Subkeys werden importiert und vorhandene Einträge können repariert werden.
+- **Gemeinsame Versandpipeline:** Antworten, Weiterleitungen, QuickReply, Auto-Reply sowie Umfrage-, Termin- und Bewertungsantworten verwenden `OutgoingMessage` und `EncryptionHelper.prepare`; Compose-Statusfehler werden zusätzlich protokolliert.
+- **Weiterleitung und Newsletter:** Die Detail-Weiterleitung verwendet den ausdrücklich gewählten Empfänger. Nur bei ausdrücklicher Weiterleitung ohne Public Key für keinen Empfänger ist Klartext inklusive Anhängen zulässig; bei vorhandenem Schlüssel bleibt ein Fehler eine Warnung. `mailto:`-Newsletter-Abbestellung wird direkt mit dem aktuellen Konto gesendet, `https:` öffnet den Browser.
+- **Nutzungsstatistik und Dokumentation:** Zehn-Tage-Statistik mit interaktivem XY-Diagramm und kontextbezogener Hilfe; lokalisierte Cybersicherheits- und Feature-HTML mit GitHub-Primärquelle und Offline-Fallback.
+- **UI und Einstellungen:** Monochrome Lucide-Icons, Chat-/Widget-Farbauswahl, einklappbare eigene Wörter sowie erweiterte Hilfe und Hilfe-Symbole für EAS, Weiterleitung und Abbestellung.
+
+Verifikation: 69/69 Unit-Tests, Debug-APK, Release-APK und signiertes AAB erfolgreich; App/Google Play 4.0/107. Gerätetest auf SM-S948B und Live-EAS-Interoperabilität sind weiterhin ausstehend.
+
+## Version 3.13 (24.12.2026)
 
 Seit dem letzten GitHub-Commit `0ac8f43` wurden folgende sicherheitsrelevante Änderungen umgesetzt:
 
@@ -335,9 +358,9 @@ Aktueller Report: **69 Tests, 0 Fehler, 0 Errors, 0 Skips**.
 <en-GB>
 # Cybersecurity – JAEC-Mail-App
 
-**Date:** 26 December 2026
+**Date:** 28 December 2026
 **Repository:** `/home/marc/mailchat`  
-**App version:** 3.13 (`versionCode 106`, Google Play 106)
+**App version:** 4.0 (`versionCode 107`, Google Play 107)
 **Room database:** version 38
 **License:** GPL v3  
 **Git baseline:** see `cybersecurity-artifacts.md`.
@@ -431,6 +454,7 @@ Current state:
 | PDF | Exported PDFs | OpenPDF `ENCRYPTION_AES_256_V3` (AES-256/R6); unencrypted variant remains explicitly selectable |
 | ZIP | Compressed attachments | zip4j AES-256; password at least 12 characters; unencrypted archive variant removed |
 | IMAP/SMTP | Mail transport | JavaMail hostname verification, TLS 1.2 minimum, TLS 1.3 when supported, no socket fallback |
+| Exchange ActiveSync | Optional email transport and direct push | HTTPS-only Basic Auth; WBXML provisioning, FolderSync, Sync, ItemOperations, SendMail and Ping; no full folder synchronization |
 | HTTPS AI/autoconfig | API and autoconfig endpoints | `HttpsURLConnection`, system trust, cleartext disabled by default; local HTTP exception only when validated |
 | HTTP response parser | Local HTTP interfaces | Repeated non-framing headers allowed; duplicate `Content-Length`/`Transfer-Encoding` rejected |
 | Legacy PIN | PIN verification | PBKDF2-HMAC-SHA256 600,000 iterations; old hashes migrated only after Keystore recovery |
@@ -449,6 +473,7 @@ Current state:
 | SQLCipher | 34/34 tests; debug and release successful; then APK with arm64-v8a/armeabi-v7a | `/media/homemarc/app-debug-sqlcipher.apk`; `/media/homemarc/sqlcipher-report.txt` | Migration, restart and backup on SM-S948B pending |
 | Current cryptography hardening | **41/41 tests**; debug and release with R8 successful | `/media/homemarc/app-debug-security-hardening.apk`; `/media/homemarc/security-hardening-report.txt` | SM-S948B pending |
 | LiteRT-LM/ABI and release | LiteRT-LM 0.21.0; **41/41 tests**; debug, release/R8 and signed AAB successful | `/media/homemarc/app-debug-security-hardening.apk`; `/media/homemarc/app-release-security-hardening.apk`; `/media/homemarc/app-release-security-hardening.aab` | SM-S948B: LiteRT runtime and model inference still to test |
+| Version 4.0 | **69/69 tests**; debug, release/R8 and signed AAB successful | `/media/homemarc/app-debug-4.0.apk`; `/media/homemarc/app-release-4.0.apk`; `/media/homemarc/app-release-4.0.aab` | SM-S948B: EAS account, send/receive, MIME attachments and Ping direct push to test |
 | Version 3.13 | **69/69 tests**; debug, release/R8 and signed AAB successful | `/media/homemarc/app-debug-3.13.apk`; `/media/homemarc/app-release-3.13.apk`; `/media/homemarc/app-release-3.13.aab` | SM-S948B: S/MIME import/send/receive, OpenPGP attachments and “sign only” to test |
 
 Historical release: release 3.11 (`versionCode 104`, commit `e6e20f7`) was already completed and pushed. The Security/KI/UI changes made since that commit are prepared for this commit.
@@ -470,14 +495,14 @@ git diff --check
 
 Result:
 
-- **57 tests, 57 passed, 0 failures, 0 skipped.**
+- **69 tests, 69 passed, 0 failures, 0 skipped.**
 - LiteRT-LM **0.21.0**; dependency tree confirms `litert-gpu` and `litert-ynnpack` **2.5.0**. ML Kit GenAI Prompt remains `1.0.0-beta5`.
 - Debug and release APKs contain native libraries only under `lib/arm64-v8a`; **no `armeabi-v7a`**.
 - The rerun build with `--rerun-tasks` succeeded. `/media/homemarc/litert-abi-build.log` contains no D8, `Should never be called` or Kotlin metadata warnings.
-- Debug APK, release APK and signed release AAB were built; Google Play is at **versionCode 106**.
+- Debug APK, release APK and signed release AAB were built; Google Play is at **versionCode 107**.
 - New tests: `BackupCryptoTest`, `TlsSecurityTest`, `HttpTransportTest` (repeated non-framing headers and duplicate `Content-Length`); `OpenPgpKeyServiceTest` also includes a signature roundtrip.
 - `ComposeEmailScreen` and route `COMPOSE` are unchanged.
-- Room DB version is **38** through the approved EAS migration 37→38; app version is **3.13/106**.
+- Room DB version is **38** through the approved EAS migration 37→38; app version is **4.0/107**.
 - Test files and results were copied to `/media/homemarc`.
 
 Important new test files:
@@ -516,6 +541,7 @@ Important new test files:
 - Export a SQLCipher backup and import it on the same device; a backup with a foreign key must be rejected.
 - Import an old backup with 100,000-iteration KDF and a new backup with 600,000-iteration KDF.
 - Test IMAP/SMTP connections with valid and invalid certificates; cleartext must be rejected.
+- Set up EAS with your own Exchange Server and a test account; verify HTTPS-only Basic Auth, email send/receive, MIME attachments and Ping direct push, with no IMAP fallback.
 - Create/open PDF AES-256 export and password-protected ZIP; ZIP without a password must no longer be creatable.
 - Test OpenPGP sending, signature verification, groups with a missing recipient key, QuickReply and auto-reply; check `.gpg` encryption for attachments, including identical filenames.
 - S/MIME: import PKCS#12 for the sending account and X.509 for the recipient; send S/MIME and decrypt text/attachments with a second client and verify the signature; open an incoming S/MIME message in JAEC.
@@ -536,7 +562,7 @@ Important new test files:
 - [x] Rerun debug/release builds with `--rerun-tasks` successful; no D8/Kotlin metadata warnings
 - [x] LiteRT-LM 0.21.0 and LiteRT 2.5.0 confirmed in the dependency tree
 - [x] APK inspection: only `arm64-v8a`, no `armeabi-v7a`
-- [x] DB version 38 through EAS migration 37→38; app/Google Play version set to 3.13/106
+- [x] DB version 38 through EAS migration 37→38; app/Google Play version set to 4.0/107
 - [x] S/MIME roundtrip, MIME attachment, SMTP content type and signature trust covered by 4 new tests
 - [x] PKIX chain validation, CA/pin handling and signing-time/RFC 3161/CRL/OCSP logic added; 4 trust tests passed
 - [x] Secret storage migrated to direct Android Keystore AES-GCM; migration and backup exclusions added
@@ -568,6 +594,10 @@ Important new test files:
 - `app/src/main/java/com/mailchat/network/TlsSecurity.kt`
 - `app/src/main/java/com/mailchat/network/ImapService.kt`
 - `app/src/main/java/com/mailchat/network/SmtpService.kt`
+- `app/src/main/java/com/mailchat/network/eas/EasClient.kt`
+- `app/src/main/java/com/mailchat/network/eas/EasMailService.kt`
+- `app/src/main/java/com/mailchat/network/eas/EasService.kt`
+- `app/src/main/java/com/mailchat/network/eas/Wbxml.kt`
 - `app/src/main/java/com/mailchat/crypto/EncryptionHelper.kt`
 - `app/src/main/java/com/mailchat/crypto/OutgoingMessage.kt`
 - `app/src/main/java/com/mailchat/crypto/OpenPgpKeyService.kt`
@@ -610,6 +640,8 @@ Important new test files:
 - `/media/homemarc/sqlcipher-report.txt`
 - `/media/homemarc/security-hardening-report.txt`
 - `/media/homemarc/litert-abi-build.log`
+- `/media/homemarc/eas-final-build-4.0.log`
+- `/media/homemarc/test-results-4.0/`
 - `/media/homemarc/smime-final-build-3.13.log`
 - `/media/homemarc/smime-tests-3.13.xml`
 - `/media/homemarc/smime-trust-tests-3.13.xml`
@@ -621,7 +653,21 @@ Important new test files:
 - `/media/homemarc/xy-chart-final-build-3.13.log`
 - `/media/homemarc/encrypted-answers-final-build-3.13.log`
 - `/media/homemarc/test-results-3.13/`
-## 8. Version 3.13 (24 December 2026)
+## Version 4.0 (28 December 2026)
+
+Since the previous version 3.13, the following changes were implemented:
+
+- **Optional Exchange ActiveSync:** Own Exchange Servers over HTTPS with Basic Auth; email send/receive, MIME attachments and direct push through EAS `Ping`. The IMAP/SMTP and IMAP IDLE paths remain unchanged; Room migration 37→38.
+- **S/MIME business encryption:** PKCS#12/X.509 import, signatures and AES-256-CMS for the complete MIME entity including attachments; PKIX/CA, signing-time/RFC 3161 and HTTPS revocation checks.
+- **OpenPGP:** Attachments are encrypted by default; complete public key rings including encryption subkeys are imported, and existing entries can be repaired.
+- **Shared sending pipeline:** Replies, forwards, QuickReply, auto-reply and poll/appointment/rating responses use `OutgoingMessage` and `EncryptionHelper.prepare`; compose status errors are also logged.
+- **Forwarding and newsletter:** Detail forwarding uses the explicitly selected recipient. Plaintext including attachments is allowed only for an explicit forward when no recipient has a public key; with a key, encryption failures remain warnings. `mailto:` newsletter unsubscribe is sent directly with the current account, while `https:` opens the browser.
+- **Usage statistics and documentation:** Ten-day statistics with an interactive XY chart and contextual help; localized cybersecurity and feature HTML with GitHub as the primary source and offline fallback.
+- **UI and settings:** Monochrome Lucide icons, chat/widget color selection, collapsible custom words, and expanded help/help icons for EAS, forwarding and unsubscribe.
+
+Verification: 69/69 unit tests, debug APK, release APK and signed AAB successful; app/Google Play 4.0/107. Device testing on SM-S948B and live EAS interoperability remain pending.
+
+## Version 3.13 (24 December 2026)
 
 Since the last GitHub commit `0ac8f43`, the following security-relevant changes were implemented:
 

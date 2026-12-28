@@ -21,14 +21,14 @@ JAEC – Just Another Email Client – but it's a chat client.
 
 In der Play Console unter **Release → What's new** eintragen.
 
-### Englisch (422 Zeichen)
+### Englisch (305 Zeichen)
 ```
-Version 3.13 – New: S/MIME business encryption with PKCS#12/X.509 import, PKIX/CA validation, signing time/RFC 3161 and HTTPS CRL/OCSP. Text and attachments are signed and encrypted together. New: OpenPGP attachments encrypted by default; secrets stored directly in Android Keystore; sending logic refactored. “Sign only” remains unencrypted. Also includes quotes, HTML signature editor, AI features and verified contacts.
+Version 4.0 – New: optional Exchange ActiveSync accounts with HTTPS Basic Auth, email send/receive and direct push; S/MIME with PKCS#12/X.509 import and encrypted attachments; complete OpenPGP key rings; usage statistics, cybersecurity and feature help; safer forwarding and direct newsletter unsubscribe.
 ```
 
-### Deutsch (443 Zeichen)
+### Deutsch (332 Zeichen)
 ```
-Version 3.13 – Neu: S/MIME-Business-Verschlüsselung mit PKCS#12-/X.509-Import, PKIX-/CA-Prüfung, Signing Time/RFC 3161 und HTTPS-CRL/OCSP. Text und Anhänge werden gemeinsam signiert und verschlüsselt. Neu: OpenPGP-Anhänge standardmäßig verschlüsselt; Secrets direkt im Android Keystore; Versandlogik refaktorisiert. „Nur signieren“ bleibt unverschlüsselt. Enthält außerdem Zitate, HTML-Signatur-Editor, KI-Funktionen und verifizierte Kontakte.
+Version 4.0 – Neu: optionale Exchange-ActiveSync-Konten mit HTTPS-Basic-Auth, E-Mail-Versand/Empfang und Direct Push; S/MIME mit PKCS#12-/X.509-Import und verschlüsselten Anhängen; vollständige OpenPGP-Schlüsselringe; Nutzungsstatistik, Cybersicherheit und Feature-Hilfe; sicherere Weiterleitung und direkte Newsletter-Abbestellung.
 ```
 
 > Hinweis: In der Play Console unter **Release → What's new** wird der Text **ohne** die `<de-DE>`/`<en-GB>`-Tags eingetragen (die Tags sind nur für `version.md` im Repo). Pro Sprache ein eigener Eintrag, jeweils ≤ 500 Zeichen.
@@ -58,7 +58,7 @@ JAEC – Just Another Email Client – but it's a chat client.
 JAEC turns your inbox into private, chat-style conversations — with OpenPGP and S/MIME encryption and AI that runs entirely on your device.
 
 🔒 PRIVACY FIRST
-• Local storage and direct IMAP/SMTP sync (TLS). No ads, tracking, analytics or crash reporters.
+• Local storage and direct IMAP/SMTP sync (TLS), plus optional Exchange ActiveSync over HTTPS. No ads, tracking, analytics or crash reporters.
 • OpenPGP encryption and digital signatures; private keys protected by a passphrase in Android Keystore.
 • SQLCipher database, AES-256-GCM backups and device lock / screenshot blocking.
 
@@ -88,6 +88,8 @@ JAEC turns your inbox into private, chat-style conversations — with OpenPGP an
 • Smiley ratings, message details (SPF/DKIM/DMARC), spam image blocking.
 • Home-screen widget, templates, spell check, attachment compression.
 • Poll/appointment forwarding and detail-view actions.
+• Optional Exchange ActiveSync accounts with direct push and MIME attachments.
+• Usage statistics, cybersecurity documentation and contextual help.
 
 JAEC is a private, non-commercial app. Free to use.
 Documents: https://okertaler.github.io/JAEC/
@@ -101,7 +103,7 @@ JAEC – Just Another Email Client – but it's a chat client.
 JAEC verwandelt dein Postfach in private, chatartige Gespräche — mit OpenPGP- und S/MIME-Verschlüsselung sowie KI, die komplett auf deinem Gerät läuft.
 
 🔒 PRIVATHEIT VOR ALLEM
-• Lokale Speicherung und direkte IMAP/SMTP-Synchronisation (TLS). Keine Werbung, kein Tracking, keine Analyse, keine Crash-Reporter.
+• Lokale Speicherung und direkte IMAP/SMTP-Synchronisation (TLS), optional mit Exchange ActiveSync über HTTPS. Keine Werbung, kein Tracking, keine Analyse, keine Crash-Reporter.
 • OpenPGP-Verschlüsselung und digitale Signaturen; privater Schlüssel durch Passphrase im Android Keystore geschützt.
 • SQLCipher-Datenbank, AES-256-GCM-Backups sowie Gerätesperre und Screenshot-Sperre.
 
@@ -131,6 +133,8 @@ JAEC verwandelt dein Postfach in private, chatartige Gespräche — mit OpenPGP-
 • Smiley-Bewertung, Nachrichten-Details (SPF/DKIM/DMARC), Spam-Bildblockierung.
 • Startbildschirm-Widget, Templates, Rechtschreibprüfung, Anhang-Komprimierung.
 • Umfrage-/Termin-Weiterleitung und Aktionen in der Detailansicht.
+• Optionale Exchange-ActiveSync-Konten mit Direct Push und MIME-Anhängen.
+• Nutzungsstatistik, Cybersicherheitsdokumentation und kontextbezogene Hilfe.
 
 JAEC ist eine private, nicht-gewerbliche App. Kostenlos in der Nutzung.
 Dokumente: https://okertaler.github.io/JAEC/
@@ -157,7 +161,7 @@ In der Console unter **App Information → Data safety**. Wichtige Punkte für J
 ### Daten, die GETEILT werden (shared):
 | Datenkategorie | Geteilt mit wem | Zweck |
 |---|---|---|
-| **Messages / E-Mail-Inhalt** | E-Mail-Provider (IMAP/SMTP) + Empfänger | Sync & Versand |
+| **Messages / E-Mail-Inhalt** | E-Mail-Provider (IMAP/SMTP oder Exchange ActiveSync) + Empfänger | Sync & Versand |
 | **E-Mail-Adresse des Empfängers** | keys.openpgp.org (optional) | OpenPGP-Schlüssel-Lookup |
 | **Standort-Koordinaten** | open-meteo.com (nur bei aktiver Wetter-Option) | Wetter-Vorhersage |
 | **Standort-Kacheln (ungefähre Position)** | tile.openstreetmap.org (nur bei Kartenbild) | Kartenbild-Erstellung |
@@ -255,7 +259,9 @@ Die Play Console verlangt eine **öffentliche Privacy-Policy-URL**.
 - ✅ Release-AAB: `app/build/outputs/bundle/release/app-release.aab` (signiert)
 - ✅ Source: `https://github.com/Okertaler/JAEC`
 - ✅ Legal-Dokumente: in der App + `legal/`-Ordner
-- ✅ Google Play: Version 3.12, versionCode 105 (targetSdk 36 / Android 16)
+- ✅ Google-Play-Release vorbereitet: Version 4.0, versionCode 107 (targetSdk 36 / Android 16)
+- ✅ Release-APK über GitHub Pages/F-Droid: `https://okertaler.github.io/JAEC/fdroid-repo/de.florescu.mailchat_107.apk`
+- ✅ Release-AAB: `/media/homemarc/app-release-4.0.aab`
 
 ---
 

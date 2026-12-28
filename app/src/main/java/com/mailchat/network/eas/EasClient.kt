@@ -124,7 +124,7 @@ class EasClient(
                 wbxmlTag("Settings", "Model", text = "JAEC"),
                 wbxmlTag("Settings", "FriendlyName", text = "JAEC Mail"),
                 wbxmlTag("Settings", "OS", text = "Android"),
-                wbxmlTag("Settings", "UserAgent", text = "JAEC/3.13")
+                wbxmlTag("Settings", "UserAgent", text = "JAEC/4.0")
             )
         )
         val first = wbxmlTag(
@@ -406,7 +406,7 @@ class HttpEasTransport(
             connection.setRequestProperty("MS-ASProtocolVersion", protocolVersion)
             connection.setRequestProperty("MS-ASProtocolCommand", command)
             connection.setRequestProperty("MS-ASProtocolUri", endpoint)
-            connection.setRequestProperty("User-Agent", "JAEC/3.13")
+            connection.setRequestProperty("User-Agent", "JAEC/4.0")
             val credentials = "$username:$password".toByteArray(Charsets.UTF_8)
             connection.setRequestProperty(
                 "Authorization",

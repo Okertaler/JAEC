@@ -79,8 +79,20 @@ fun AccountSetupScreen(
                             modifier = Modifier.weight(1f)
                         )
                         com.mailchat.ui.component.HelpIcon(
-                            title = stringResource(R.string.help_account_edit_title),
-                            text = stringResource(R.string.help_account_edit_text)
+                            title = stringResource(
+                                if (uiState.protocol == EmailAccount.PROTOCOL_EAS) {
+                                    R.string.help_eas_title
+                                } else {
+                                    R.string.help_account_edit_title
+                                }
+                            ),
+                            text = stringResource(
+                                if (uiState.protocol == EmailAccount.PROTOCOL_EAS) {
+                                    R.string.help_eas_text
+                                } else {
+                                    R.string.help_account_edit_text
+                                }
+                            )
                         )
                     }
                 },

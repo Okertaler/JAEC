@@ -66,6 +66,10 @@ fun HelpScreen(
                 text = stringResource(R.string.help_add_account_text)
             )
             HelpSection(
+                title = stringResource(R.string.help_eas_title),
+                text = stringResource(R.string.help_eas_text)
+            )
+            HelpSection(
                 title = stringResource(R.string.help_chats_title),
                 text = stringResource(R.string.help_chats_text)
             )
@@ -164,6 +168,10 @@ fun HelpScreen(
             HelpSection(
                 title = stringResource(R.string.help_forward_poll_title),
                 text = stringResource(R.string.help_forward_poll_text)
+            )
+            HelpSection(
+                title = stringResource(R.string.help_forward_title),
+                text = stringResource(R.string.help_forward_text)
             )
 
             // ── Encryption ─────────────────────────────────────────────────

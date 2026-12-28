@@ -2,7 +2,7 @@
 
 Vollständige Funktionsübersicht nach Funktionsbereich sortiert.
 
-**Aktuelle App-Version:** 3.13 (`versionCode 106`).
+**Aktuelle App-Version:** 4.0 (`versionCode 107`).
 
 ## E-Mail & Synchronisation
 
@@ -13,6 +13,9 @@ Vollständige Funktionsübersicht nach Funktionsbereich sortiert.
 - Inkrementelle Synchronisation mit UID-Verfolgung
 - Synchronisation mehrerer Ordner (Inbox, Gesendet, benutzerdefinierte Ordner)
 - SMTP-Versand (SSL 465, STARTTLS 587)
+- Optionale Exchange-ActiveSync-(EAS)-Konten für eigene Exchange Server
+- EAS Basic Auth nur über HTTPS; E-Mail-Versand/Empfang mit MIME-Anhängen (keine vollständige Ordnersynchronisation)
+- EAS `Ping` für Direct Push; IMAP IDLE bleibt für IMAP/SMTP-Konten unverändert
 - Automatische Erkennung von GMX/Google/anderen Providern
 - Verbindungstest (IMAP + SMTP)
 - Synchronisationsstatus pro Ordner
@@ -62,6 +65,8 @@ Vollständige Funktionsübersicht nach Funktionsbereich sortiert.
 
 - Antworten mit 5-Zeilen-Zitat
 - Weiterleiten mit 5-Zeilen-Zitat
+- Detail-Weiterleitung verwendet den ausdrücklich gewählten Empfänger; eine ausdrückliche Weiterleitung ohne Empfänger-Schlüssel darf Klartext inklusive Anhängen senden
+- Newsletter-`mailto:`-Abbestellung wird direkt mit dem aktuellen Konto gesendet; `https:` öffnet den Browser
 - 5-Zeilen-Auszug kopieren
 - Als gelesen markieren
 - Als erledigt markieren
@@ -128,6 +133,7 @@ Vollständige Funktionsübersicht nach Funktionsbereich sortiert.
 - Kontakte-Dialog mit Verifizierungs-Schaltfläche
 - PGP/MIME-Unterstützung (inline verschlüsselte Teile + .gpg-Anhänge)
 - PGP/MIME-Reparatur: lädt und analysiert Nachrichten erneut, die vor der PGP/MIME-Unterstützung zwischengespeichert wurden
+- Vollständiger OpenPGP-Public-Key-Ring-Import einschließlich Verschlüsselungs-Subkeys; vorhandene Einträge können repariert werden
 - Legacy-Format MAILCHAT_ENC: nur Entschlüsselung für ältere App-Versionen; keine neuen Legacy-Versände
 - OpenPGP-Anhänge werden standardmäßig für jeden Empfänger verschlüsselt
 - S/MIME mit PKCS#12-/X.509-Import, Signaturen und AES-256-CMS für das vollständige MIME-Paket einschließlich Anhängen
@@ -171,6 +177,7 @@ Vollständige Funktionsübersicht nach Funktionsbereich sortiert.
 
 - Kontenverwaltung (hinzufügen/bearbeiten/löschen)
 - IMAP-/SMTP-Serverkonfiguration
+- EAS-Endpunkt und optionale Domain konfigurieren; Room-Datenbankmigration 37→38
 - Synchronisationszeitraum konfigurieren
 - Sprachauswahl
 - Dark Mode (Hell/Dunkel/Automatisch)
@@ -194,7 +201,7 @@ Vollständige Funktionsübersicht nach Funktionsbereich sortiert.
 - Snackbar-Benachrichtigungen
 - Ladeanzeigen (Sync, KI-Verarbeitung)
 - Leerzustands-Meldungen
-- Hilfe-Symbole (?) in wichtigen Abschnitten
+- Hilfe-Symbole (?) in wichtigen Abschnitten, einschließlich Kontoeinrichtung/EAS und Nutzungsstatistik
 - Vollbild-Nutzungsstatistik mit interaktivem Zehn-Tage-XY-Diagramm; Parameter können unabhängig ein-/ausgeblendet und gleichzeitig angezeigt werden
 - Separate umschaltbare Speicherbalken für Bytewerte, damit Einheiten von Nachrichtenzählern getrennt bleiben
 - Kontextbezogener Hilfe-Symbol in der App-Leiste der Nutzungsstatistik
