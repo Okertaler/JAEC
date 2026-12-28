@@ -2490,7 +2490,8 @@ class ChatDetailViewModel @Inject constructor(
                             extraHeaders = extraHeaders,
                             bodyFormat = plainBodyFormat,
                             mimeBodyFormat = plainBodyFormat,
-                            forceUnencrypted = forceUnencrypted
+                            forceUnencrypted = forceUnencrypted,
+                            allowPlaintextWithoutRecipientKey = true
                         )
                     )
                     finalBody = prepared.body

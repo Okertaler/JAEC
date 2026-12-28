@@ -3496,13 +3496,10 @@ fun ChatDetailScreen(
                 viewModel.openFullCompose()
             },
             onForward = { msg ->
-                // Unified forward: open the full compose overlay (same as reply / reply-all)
-                // with the complete text and the original attachments pre-selected.
-                viewModel.prepareForward(msg)
-                val subj = msg.subject
-                val fwdSubject = if (subj.startsWith("Fwd:", ignoreCase = true) || subj.startsWith("Fw:", ignoreCase = true)) subj else "Fwd: ${subj.ifBlank { msg.from }}"
-                selectedSubject = fwdSubject
-                viewModel.onSubjectChange(fwdSubject)
+                // Keep the explicit forward dialog for the detail-email view. Its recipient
+                // field is passed directly to forwardTo; the full compose fallback would
+                // otherwise use the chat participant (often the original sender).
+                forwardMessage = msg
                 selectedMessage = null
             },
             onForwardPoll = startForwardPoll,

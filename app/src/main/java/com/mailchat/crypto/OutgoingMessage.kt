@@ -32,7 +32,13 @@ data class OutgoingMessage(
     /** QuickReply historically signs the body without appending the sender's key signature. */
     val appendKeySignature: Boolean = true,
     /** Only for optional attachments in auto-replies: omit them if OpenPGP cannot encrypt them. */
-    val dropAttachmentsOnEncryptionFailure: Boolean = false
+    val dropAttachmentsOnEncryptionFailure: Boolean = false,
+    /**
+     * Explicit forward flows may send plaintext when no recipient public key exists. This is
+     * deliberately opt-in: sign-only, automatic replies and all other sends remain fail-closed.
+     * A present but unusable/incomplete recipient key still raises an encryption error.
+     */
+    val allowPlaintextWithoutRecipientKey: Boolean = false
 ) {
     val senderEmail: String?
         get() = account?.emailAddress ?: accountEmail

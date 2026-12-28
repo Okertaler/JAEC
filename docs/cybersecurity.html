@@ -47,7 +47,7 @@
 <li>OpenPGP mit BouncyCastle 1.87; X25519/X448-Unterstützung und vollständiger BouncyCastle-Provider für <code>AESWrap</code>.</li>
 <li>S/MIME mit BouncyCastle 1.87: PKCS#12-/X.509-Import, Signatur und AES-256-CMS für das komplette MIME-Paket; PKIX-Kettenprüfung, Signing Time/RFC 3161 sowie HTTPS-CRL/OCSP für <code>TRUSTED</code>.</li>
 <li>Legacy-<code>MAILCHAT_ENC</code>-Versand entfernt; Legacy-Entschlüsselung bleibt für Bestandsnachrichten erhalten.</li>
-<li>Neue Nachrichten werden mit dem ausgewählten OpenPGP- oder S/MIME-Verfahren und Schlüsseln/Zertifikaten <strong>für alle Empfänger</strong> versendet. OpenPGP-Anhänge werden standardmäßig ebenfalls verschlüsselt. Fehlende Schlüssel oder Fehler führen zum Abbruch beziehungsweise zum ausdrücklich bestätigten Unencrypted-Retry.</li>
+<li>Neue Nachrichten werden mit dem ausgewählten OpenPGP- oder S/MIME-Verfahren und Schlüsseln/Zertifikaten <strong>für alle Empfänger</strong> versendet. OpenPGP-Anhänge werden standardmäßig ebenfalls verschlüsselt. Fehlende Schlüssel oder Fehler führen zum Abbruch beziehungsweise zum ausdrücklich bestätigten Unencrypted-Retry. Ausnahme: Bei einer ausdrücklich ausgelösten Weiterleitung ohne Public Key für keinen Empfänger wird unverschlüsselt inklusive Anhängen gesendet; bei vorhandenem Schlüssel bleibt ein Verschlüsselungsfehler eine Warnung.</li>
 <li>Versand, Antworten, Weiterleitungen, QuickReply und Auto-Reply verwenden gemeinsam <code>OutgoingMessage</code> und <code>EncryptionHelper.prepare</code>; Betreff, Anhänge, Header und SMTP-Format werden als eine vorbereitete Nachricht geführt. Die Einstellungen kapseln Methodenauswahl, S/MIME-Zertifikate und Verhalten in <code>EncryptionSettings.kt</code>.</li>
 <li>Einstellungen → Verschlüsselung bietet zwei unabhängig aufklappbare Menüs für OpenPGP und S/MIME. Beide Schlüsselbestände bleiben erhalten; nur das aktive Versandverfahren ist mit ✓ markiert.</li>
 <li>Allgemein → Eigene Wörter: Die lange Wortliste ist standardmäßig einklappbar; Titel, Wortanzahl und Pfeil schalten sie um, das Hinzufügen bleibt direkt verfügbar.</li>
@@ -58,6 +58,7 @@
 <li>Info → Cybersicherheit: zwischen Hilfe und Datenschutzerklärung; separate deutsche und englische HTML-Versionen unter <code>/de/</code> und <code>/en/</code>; die WebView wählt entsprechend der App-Sprache; die lokalisierte HTML wird per Gradle als Offline-Fallback in den App-Assets übernommen.</li>
 <li>Info → GitHub JAEC - Feature List: vor Nutzungsstatistik; ebenfalls separate deutsche und englische HTML-Versionen mit automatischer Sprachauswahl und Offline-Fallback.</li>
 <li>Statusfehler in der Compose-Leiste: Jede als Statusmeldung angezeigte JAEC-Fehlermeldung wird zusätzlich im App-Log protokolliert.</li>
+<li>Detail-E-Mail-Weiterleitung: Der ausdrücklich im Weiterleitungsdialog gewählte Empfänger wird direkt an den SMTP-Versand übergeben. Ohne Public Key für keinen Empfänger wird unverschlüsselt inklusive Anhängen gesendet; bei vorhandenem Schlüssel und Verschlüsselungsfehler erscheint weiterhin die Warnung.</li>
 <li>Info → Nutzungsstatistik: Auswertung der letzten 10 Kalendertage pro Konto mit Kontenutzung, Speicher, SPAM-/Phishing-/Werbe-/Newsletter-Zählern sowie eingegangenen und gesendeten E-Mails.</li>
 <li>Info → Nutzungsstatistik: interaktives 10-Tage-XY-Diagramm mit einzeln ein-/ausblendbaren Parameter-Chips und gleichzeitiger Anzeige mehrerer Serien; Speicherwerte werden wegen Bytes versus Zähler separat als umschaltbare Balken gezeigt.</li>
 <li>Info → Nutzungsstatistik: ?-Icon in der App-Leiste öffnet einen kontextsensitiven, zweisprachigen Hilfetext zur Diagrammbedienung.</li>
@@ -70,7 +71,7 @@
 <li>Visitenkarten-Scan mit Kontaktimport; Umfrage-/Termin-Weiterleitung auch in der Detail-E-Mail-Ansicht und an neue Adressen ohne Foreign-Key-Fehler.</li>
 <li>OpenAI-HTTP-Antworten mit wiederholten nicht-framing-relevanten Headern werden akzeptiert; doppelte Framing-Header bleiben abgelehnt.</li>
 <li>Pro bekanntem OpenPGP-Schlüssel gibt es in den Einstellungen einen <strong>„Verifizieren“-Button</strong>; der Abschnitt heißt <strong>„Verschlüsselungsfähige Adressen &amp; Verifizieren“</strong>.</li>
-<li>Aktuelle Verifikation: <strong>57/57 Unit-Tests erfolgreich</strong>, Debug-APK, Release-APK und signiertes Release-AAB erfolgreich erstellt.</li>
+<li>Aktuelle Verifikation: <strong>59/59 Unit-Tests erfolgreich</strong>, Debug-APK, Release-APK und signiertes Release-AAB erfolgreich erstellt.</li>
 </ul>
 <h2>2. Prüffelder und Sicherheitsprinzipien</h2>
 <table>
@@ -379,7 +380,7 @@
 </tr>
 <tr>
 <td>Version 3.13</td>
-<td><strong>57/57 Tests</strong>; Debug, Release/R8 und signiertes AAB erfolgreich</td>
+<td><strong>59/59 Tests</strong>; Debug, Release/R8 und signiertes AAB erfolgreich</td>
 <td><code>/media/homemarc/app-debug-3.13.apk</code>; <code>/media/homemarc/app-release-3.13.apk</code>; <code>/media/homemarc/app-release-3.13.aab</code></td>
 <td>SM-S948B: S/MIME-Import/Versand/Empfang, OpenPGP-Anhänge und „Nur signieren“ zu testen</td>
 </tr>
@@ -454,7 +455,7 @@ git diff --check
 <ul>
 <li>[x] <code>git diff --check</code> ohne Fehler</li>
 <li>[x] Interaktives 10-Tage-XY-Diagramm mit Parameter-Auswahl/Abwahl und gleichzeitiger Mehrfachanzeige umgesetzt</li>
-<li>[x] Vollständige Unit-Test-Suite: 57/57 erfolgreich</li>
+<li>[x] Vollständige Unit-Test-Suite: 59/59 erfolgreich</li>
 <li>[x] <code>HttpTransportTest</code>: 6/6 erfolgreich, inklusive HTTP-Header-Regressionstests</li>
 <li>[x] „Verifizieren“-Button pro gespeichertem OpenPGP-Schlüssel und umbenannter Einstellungsabschnitt umgesetzt</li>
 <li>[x] <code>assembleDebug</code> erfolgreich</li>
@@ -560,15 +561,15 @@ git diff --check
 <li><strong>OpenPGP-Schlüsselimport:</strong> Beim Import wird jetzt der vollständige öffentliche Schlüsselring einschließlich aller Verschlüsselungs-Subkeys gespeichert. Bereits importierte Einträge werden beim Lesen aus dem Geheimschlüsselring repariert; dadurch scheitert der Versand nicht mehr an einem fehlenden Verschlüsselungs-Schlüssel.</li>
 <li><strong>Weitere Änderungen:</strong> Tastatur-Fokus in den Einstellungen, KI-Modell laden, Hindi/Arabisch, „Zitat“ als einmalige Fünferzeilen-Aktion, HTML-Signatur-Editor und alphabetische KI-Sprachen.</li>
 </ul>
-<p>Verifikation: 57/57 Unit-Tests, Debug-APK, Release-APK und signiertes AAB erfolgreich; Room DB bleibt Version 37; App/Google Play 3.13/106. Gerätetest auf SM-S948B ausstehend.</p>
-<h2>11. Testinventar (57 Tests)</h2>
-<p>Aktueller Report: <strong>57 Tests, 0 Fehler, 0 Errors, 0 Skips</strong>.</p>
+<p>Verifikation: 59/59 Unit-Tests, Debug-APK, Release-APK und signiertes AAB erfolgreich; Room DB bleibt Version 37; App/Google Play 3.13/106. Gerätetest auf SM-S948B ausstehend.</p>
+<h2>11. Testinventar (59 Tests)</h2>
+<p>Aktueller Report: <strong>59 Tests, 0 Fehler, 0 Errors, 0 Skips</strong>.</p>
 <ul>
 <li><code>com.mailchat.AppLoggerTest</code> (2): <code>sensitive values are redacted without losing log lines</code>; <code>control characters are removed from a log line</code></li>
 <li><code>com.mailchat.AssistantQueryTest</code> (7): <code>no intent for normal content question</code>; <code>default window is about 90 days</code>; <code>yesterday window is one day back</code>; <code>time window with explicit number</code>; <code>extract keywords removes stopwords and keeps content words</code>; <code>time window last week is about 7 days back</code>; <code>spam intent detected in german question</code></li>
 <li><code>com.mailchat.CidImageParsingTest</code> (1): <code>parse email and verify cid image extraction plus replacement</code></li>
 <li><code>com.mailchat.EmailAuthTest</code> (3): <code>legacy compact results are not treated as verified</code>; <code>message supplied authentication headers are not trusted</code>; <code>only explicit server status can be verified</code></li>
-<li><code>com.mailchat.EncryptionHelperTest</code> (2): <code>forceUnencryptedPreservesCompleteMessage</code>; <code>legacyWrapperDoesNotReportPlaintextSubjectAsEncrypted</code></li>
+<li><code>com.mailchat.EncryptionHelperTest</code> (4): <code>forceUnencryptedPreservesCompleteMessage</code>; <code>legacyWrapperDoesNotReportPlaintextSubjectAsEncrypted</code>; <code>missingRecipientKeyRemainsFailClosedByDefault</code>; <code>explicitForwardWithoutRecipientKeySendsPlaintextWithAttachments</code></li>
 <li><code>com.mailchat.LucideIconsTest</code> (1): <code>allLucideVectorsAreValidAndConsistent</code></li>
 <li><code>com.mailchat.SignatureStatusTest</code> (1): <code>signatureUpgradeIsFailClosed</code></li>
 <li><code>com.mailchat.ChatBubbleColorsTest</code> (1): <code>defaultKeepsThemeAndPresetsProvideBothModes</code></li>
@@ -606,7 +607,7 @@ git diff --check
 <li>OpenPGP with BouncyCastle 1.87; X25519/X448 support and a complete BouncyCastle provider for <code>AESWrap</code>.</li>
 <li>S/MIME with BouncyCastle 1.87: PKCS#12/X.509 import, signatures and AES-256-CMS for the complete MIME entity; PKIX chain validation, signing time/RFC 3161 and HTTPS CRL/OCSP for <code>TRUSTED</code>.</li>
 <li>Legacy <code>MAILCHAT_ENC</code> sending removed; legacy decryption remains available for existing messages.</li>
-<li>New messages use the selected OpenPGP or S/MIME method and keys/certificates <strong>for every recipient</strong>. OpenPGP attachments are encrypted by default. Missing keys or failures abort the send or require an explicitly confirmed unencrypted retry.</li>
+<li>New messages use the selected OpenPGP or S/MIME method and keys/certificates <strong>for every recipient</strong>. OpenPGP attachments are encrypted by default. Missing keys or failures abort the send or require an explicitly confirmed unencrypted retry. Exception: an explicitly initiated forward with no public key for any recipient is sent unencrypted, including attachments; a present key with an encryption failure still produces a warning.</li>
 <li>Send, reply, forward, QuickReply and auto-reply flows share <code>OutgoingMessage</code> and <code>EncryptionHelper.prepare</code>; subject, attachments, headers and SMTP format are handled as one prepared message. Settings are encapsulated in <code>EncryptionSettings.kt</code> for method selection, S/MIME certificates and behavior.</li>
 <li>Settings → Encryption provides two independently expandable menus for OpenPGP and S/MIME. Both key stores remain available; only the active sending method is marked with ✓.</li>
 <li>General → Custom words: The long word list is collapsed by default; the title, word count and arrow toggle it, while adding words remains directly available.</li>
@@ -617,6 +618,7 @@ git diff --check
 <li>Info → Cybersecurity: between Help and Privacy Policy; separate German and English HTML documents under <code>/de/</code> and <code>/en/</code>; the WebView selects the app language; localized HTML is included by Gradle as an offline fallback.</li>
 <li>Info → GitHub JAEC - Feature List: before Usage statistics; also separate German and English HTML documents with automatic language selection and offline fallback.</li>
 <li>Compose status errors: Every JAEC error displayed as a compose status message is also written to the app log.</li>
+<li>Detail-email forwarding: The recipient explicitly chosen in the forward dialog is passed directly to SMTP. If no recipient has a public key, the message is sent unencrypted, including attachments; a present key with an encryption failure still produces a warning.</li>
 <li>Info → Usage statistics: per-account analysis for the last 10 calendar days with account usage, storage, spam/phishing/ads/newsletter counts and received/sent emails.</li>
 <li>Info → Usage statistics: interactive ten-day XY chart with independently selectable parameter chips and simultaneous display of multiple series; storage values are shown as separate toggleable bars because bytes and message counts use different units.</li>
 <li>Info → Usage statistics: a ? icon in the app bar opens a contextual, bilingual help text for using the chart.</li>
@@ -629,7 +631,7 @@ git diff --check
 <li>Business-card scanning with contact import; poll/appointment forwarding also in the detail email view and to new addresses without a foreign-key error.</li>
 <li>OpenAI HTTP responses with repeated non-framing headers are accepted; duplicate framing headers remain rejected.</li>
 <li>Every known OpenPGP key has a <strong>Verify</strong> button in Settings; the section is named <strong>“Encryption-capable addresses &amp; Verify”</strong>.</li>
-<li>Current verification: <strong>57/57 unit tests passed</strong>; debug APK, release APK and signed release AAB built successfully.</li>
+<li>Current verification: <strong>59/59 unit tests passed</strong>; debug APK, release APK and signed release AAB built successfully.</li>
 </ul>
 <h2>2. Review areas and security principles</h2>
 <table>
@@ -938,7 +940,7 @@ git diff --check
 </tr>
 <tr>
 <td>Version 3.13</td>
-<td><strong>57/57 tests</strong>; debug, release/R8 and signed AAB successful</td>
+<td><strong>59/59 tests</strong>; debug, release/R8 and signed AAB successful</td>
 <td><code>/media/homemarc/app-debug-3.13.apk</code>; <code>/media/homemarc/app-release-3.13.apk</code>; <code>/media/homemarc/app-release-3.13.aab</code></td>
 <td>SM-S948B: S/MIME import/send/receive, OpenPGP attachments and “sign only” to test</td>
 </tr>
@@ -1013,7 +1015,7 @@ git diff --check
 <ul>
 <li>[x] <code>git diff --check</code> without errors</li>
 <li>[x] Interactive ten-day XY chart with parameter selection/deselection and simultaneous multiple-series display implemented</li>
-<li>[x] Full unit-test suite: 57/57 passed</li>
+<li>[x] Full unit-test suite: 59/59 passed</li>
 <li>[x] <code>HttpTransportTest</code>: 6/6 passed, including HTTP header regression tests</li>
 <li>[x] Verify button per stored OpenPGP key and renamed Settings section implemented</li>
 <li>[x] <code>assembleDebug</code> successful</li>
@@ -1119,15 +1121,15 @@ git diff --check
 <li><strong>OpenPGP key import:</strong> Imports now store the complete public key ring, including every encryption subkey. Existing entries are repaired from the secret key ring when read; sending no longer fails because an encryption key is missing.</li>
 <li><strong>Other changes:</strong> Settings keyboard focus, load AI models, Hindi/Arabic, one-shot five-line “Zitat” quotes, HTML signature editor and alphabetically sorted AI languages.</li>
 </ul>
-<p>Verification: 57/57 unit tests, debug APK, release APK and signed AAB successful; Room DB remains version 37; app/Google Play 3.13/106. Device test on SM-S948B pending.</p>
-<h2>11. Test inventory (57 tests)</h2>
-<p>Current report: <strong>57 tests, 0 failures, 0 errors, 0 skipped</strong>.</p>
+<p>Verification: 59/59 unit tests, debug APK, release APK and signed AAB successful; Room DB remains version 37; app/Google Play 3.13/106. Device test on SM-S948B pending.</p>
+<h2>11. Test inventory (59 tests)</h2>
+<p>Current report: <strong>59 tests, 0 failures, 0 errors, 0 skipped</strong>.</p>
 <ul>
 <li><code>com.mailchat.AppLoggerTest</code> (2): <code>sensitive values are redacted without losing log lines</code>; <code>control characters are removed from a log line</code></li>
 <li><code>com.mailchat.AssistantQueryTest</code> (7): <code>no intent for normal content question</code>; <code>default window is about 90 days</code>; <code>yesterday window is one day back</code>; <code>time window with explicit number</code>; <code>extract keywords removes stopwords and keeps content words</code>; <code>time window last week is about 7 days back</code>; <code>spam intent detected in german question</code></li>
 <li><code>com.mailchat.CidImageParsingTest</code> (1): <code>parse email and verify cid image extraction plus replacement</code></li>
 <li><code>com.mailchat.EmailAuthTest</code> (3): <code>legacy compact results are not treated as verified</code>; <code>message supplied authentication headers are not trusted</code>; <code>only explicit server status can be verified</code></li>
-<li><code>com.mailchat.EncryptionHelperTest</code> (2): <code>forceUnencryptedPreservesCompleteMessage</code>; <code>legacyWrapperDoesNotReportPlaintextSubjectAsEncrypted</code></li>
+<li><code>com.mailchat.EncryptionHelperTest</code> (4): <code>forceUnencryptedPreservesCompleteMessage</code>; <code>legacyWrapperDoesNotReportPlaintextSubjectAsEncrypted</code>; <code>missingRecipientKeyRemainsFailClosedByDefault</code>; <code>explicitForwardWithoutRecipientKeySendsPlaintextWithAttachments</code></li>
 <li><code>com.mailchat.LucideIconsTest</code> (1): <code>allLucideVectorsAreValidAndConsistent</code></li>
 <li><code>com.mailchat.SignatureStatusTest</code> (1): <code>signatureUpgradeIsFailClosed</code></li>
 <li><code>com.mailchat.ChatBubbleColorsTest</code> (1): <code>defaultKeepsThemeAndPresetsProvideBothModes</code></li>

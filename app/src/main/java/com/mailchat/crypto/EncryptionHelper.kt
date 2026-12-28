@@ -21,7 +21,9 @@ object EncryptionHelper {
 
     class EncryptionFailed(
         message: String,
-        val operation: Operation = Operation.OPENPGP
+        val operation: Operation = Operation.OPENPGP,
+        /** True only when none of the requested recipients has a stored public key. */
+        val missingRecipientKeys: Boolean = false
     ) : Exception(message)
 
     /** Legacy result used by poll, appointment and other small background senders. */
@@ -82,9 +84,6 @@ object EncryptionHelper {
         appendKeySignature: Boolean = true,
         dropAttachmentsOnEncryptionFailure: Boolean = false
     ): PreparedOpenPgp {
-        if (!OpenPgpKeyService.hasIdentity(context)) {
-            throw EncryptionFailed("No OpenPGP identity is available; refusing plaintext send")
-        }
         // Include the sender's own public key. Besides allowing the sender to read the encrypted
         // copy in the Sent folder, this is required for self-answers and for multi-account setups.
         // The SMTP recipient list remains unchanged; this only adds a decryption recipient.
@@ -96,21 +95,25 @@ object EncryptionHelper {
                     it.isNotBlank() && OpenPgpKeyService.getSecretKeyArmored(context).isNotBlank()
                 }
         }
-        val encryptionRecipients = recipients.filter { it.isNotBlank() }.toMutableList()
+        val requestedRecipients = recipients.filter { it.isNotBlank() }
+        val encryptionRecipients = requestedRecipients.toMutableList()
         if (senderEmail != null && !senderKey.isNullOrBlank() &&
             encryptionRecipients.none { it.equals(senderEmail, ignoreCase = true) }
         ) {
             encryptionRecipients.add(senderEmail)
         }
-        val pubKeys = try {
+        // Keep one entry per encryption recipient so a missing recipient key can be
+        // distinguished from a present key that later fails during encryption. The sender's
+        // decryption key must not make a missing recipient key look like a usable key.
+        val keysByRecipient = try {
             withContext(Dispatchers.IO) {
-                encryptionRecipients.mapNotNull { email ->
+                encryptionRecipients.map { email ->
                     if (senderEmail != null && email.equals(senderEmail, ignoreCase = true) &&
                         !senderKey.isNullOrBlank()
                     ) {
-                        senderKey
+                        senderKey.orEmpty()
                     } else {
-                        OpenPgpKeyService.currentPeerKey(context, email)
+                        OpenPgpKeyService.currentPeerKey(context, email).orEmpty()
                     }
                 }
             }
@@ -119,6 +122,17 @@ object EncryptionHelper {
         } catch (e: Exception) {
             throw EncryptionFailed("OpenPGP: ${e.message}")
         }
+        val requestedRecipientKeys = keysByRecipient.take(requestedRecipients.size)
+        if (requestedRecipients.isNotEmpty() && requestedRecipientKeys.none { it.isNotBlank() }) {
+            throw EncryptionFailed(
+                "No recipient has a stored OpenPGP public key",
+                missingRecipientKeys = true
+            )
+        }
+        if (!OpenPgpKeyService.hasIdentity(context)) {
+            throw EncryptionFailed("No OpenPGP identity is available; refusing plaintext send")
+        }
+        val pubKeys = keysByRecipient.filter { it.isNotBlank() }
         AppLogger.log(
             context,
             "EncryptionHelper: peer keys found=${pubKeys.size}/${encryptionRecipients.size} " +
@@ -287,6 +301,16 @@ object EncryptionHelper {
                 method = OutgoingEncryptionMethod.OPENPGP
             )
         } catch (e: EncryptionFailed) {
+            if (message.allowPlaintextWithoutRecipientKey && e.missingRecipientKeys) {
+                // Explicit forward only: there is no recipient key to encrypt for, so send the
+                // original body and attachments in plaintext without showing an error dialog.
+                // A present key that fails during encryption still follows the warning path.
+                AppLogger.log(
+                    context,
+                    "EncryptionHelper: no recipient public key; explicit forward sent without encryption"
+                )
+                return plain(message)
+            }
             throw e
         } catch (e: CancellationException) {
             throw e

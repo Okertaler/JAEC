@@ -1,6 +1,7 @@
 package com.mailchat
 
 import android.content.Context
+import android.content.SharedPreferences
 import com.mailchat.crypto.EncryptionHelper
 import com.mailchat.crypto.OutgoingEncryptionMethod
 import com.mailchat.crypto.OutgoingMessage
@@ -12,9 +13,21 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.mockito.Mockito
 import org.mockito.Mockito.mock
 
 class EncryptionHelperTest {
+
+    private fun contextWithoutKeys(): Context {
+        val context = mock(Context::class.java)
+        val preferences = mock(SharedPreferences::class.java)
+        Mockito.`when`(context.getSharedPreferences(Mockito.anyString(), Mockito.anyInt()))
+            .thenReturn(preferences)
+        Mockito.`when`(
+            preferences.getString(Mockito.anyString(), Mockito.nullable(String::class.java))
+        ).thenReturn(null)
+        return context
+    }
 
     @Test
     fun forceUnencryptedPreservesCompleteMessage() = runBlocking {
@@ -60,5 +73,44 @@ class EncryptionHelperTest {
         assertTrue(result.headers.isEmpty())
         assertNull(result.subject)
         assertTrue(result.attachments.isEmpty())
+    }
+
+    @Test
+    fun missingRecipientKeyRemainsFailClosedByDefault() = runBlocking {
+        val error = runCatching {
+            EncryptionHelper.prepare(
+                contextWithoutKeys(),
+                OutgoingMessage(
+                    recipients = listOf("recipient@example.org"),
+                    subject = "Subject",
+                    body = "Body"
+                )
+            )
+        }.exceptionOrNull()
+
+        assertTrue(error is EncryptionHelper.EncryptionFailed)
+        assertTrue((error as EncryptionHelper.EncryptionFailed).missingRecipientKeys)
+    }
+
+    @Test
+    fun explicitForwardWithoutRecipientKeySendsPlaintextWithAttachments() = runBlocking {
+        val attachment = File("original.txt")
+        val prepared = EncryptionHelper.prepare(
+            contextWithoutKeys(),
+            OutgoingMessage(
+                recipients = listOf("recipient@example.org"),
+                subject = "Subject",
+                body = "Body",
+                attachments = listOf(attachment),
+                bodyFormat = BodyFormat.HTML,
+                allowPlaintextWithoutRecipientKey = true
+            )
+        )
+
+        assertEquals("Body", prepared.body)
+        assertEquals(listOf(attachment), prepared.attachments)
+        assertEquals(BodyFormat.HTML, prepared.bodyFormat)
+        assertEquals(OutgoingEncryptionMethod.PLAIN, prepared.method)
+        assertFalse(prepared.isEncrypted)
     }
 }
