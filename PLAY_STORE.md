@@ -150,13 +150,13 @@ In der Console unter **App Information → Data safety**. Wichtige Punkte für J
 ### Daten, die die App SAMMELT (collected):
 | Datenkategorie | Gesammelt? | Hinweis |
 |---|---|---|
-| **E-Mail-Adressen / Kontakte** | ✅ Ja | Nur lokal gelesen (Anzeige/Auswahl), nicht an Dritte |
-| **Messages (Nachrichten)** | ✅ Ja | E-Mail-Inhalte, lokal gespeichert |
-| **Location (Standort)** | ✅ Ja | Nur mit Berechtigung, nur an gewählten Kontakt |
-| **Photos/Videos (Kamera)** | ✅ Ja | Lokal, nur als Anhang an Empfänger |
-| **Audio (Mikrofon)** | ✅ Ja | Lokal, nur als Anhang an Empfänger |
-| **Device IDs** | ❌ Nein | — |
-| **Usage data / Diagnostics** | ❌ Nein | Kein Tracking, keine Crash-Reporter |
+| **E-Mail-Adressen / Kontakte** | ✅ Ja | Lokal für Anzeige/Auswahl; Kontaktimport kann `WRITE_CONTACTS` verwenden; Kontaktdaten/Fotos können als Anhang an den gewählten Empfänger gesendet werden |
+| **Messages (Nachrichten)** | ✅ Ja | Lokal gespeichert; für Sync/Versand an Provider und Empfänger übermittelt |
+| **Location (Standort)** | ✅ Ja | Nur nach Aktivierung/Berechtigung; Karten-Links an den Kontakt, gerundete Koordinaten optional an open-meteo, Kachelkoordinaten optional an OpenStreetMap |
+| **Photos/Videos (Kamera)** | ✅ Ja | Lokal; als Anhang an den gewählten Empfänger und Provider |
+| **Audio (Mikrofon)** | ✅ Ja | Lokal; als Anhang an den gewählten Empfänger und Provider |
+| **Device IDs** | ❌ Nein | Keine Android-Geräte-ID zur Analyse oder Werbung |
+| **Usage data / Diagnostics** | Lokal | Lokale Nutzungsstatistik und Protokolle; keine externe Analyse oder Crash-Reporter |
 
 ### Daten, die GETEILT werden (shared):
 | Datenkategorie | Geteilt mit wem | Zweck |
@@ -166,16 +166,19 @@ In der Console unter **App Information → Data safety**. Wichtige Punkte für J
 | **Standort-Koordinaten** | open-meteo.com (nur bei aktiver Wetter-Option) | Wetter-Vorhersage |
 | **Standort-Kacheln (ungefähre Position)** | tile.openstreetmap.org (nur bei Kartenbild) | Kartenbild-Erstellung |
 | **E-Mail-Inhalt (optional)** | Eigener OpenAI-Endpunkt (nur wenn konfiguriert) | KI-Verarbeitung |
+| **Domain für Autoconfig** | Eigener E-Mail-Provider (optional) | Server-Ermittlung |
+| **Netzwerk-/IP-Daten** | huggingface.co, okertaler.github.io und Zertifikats-OCSP/CRL-Endpunkte | Modell-Download, Dokumentation und Zertifikatsprüfung |
+| **Standort in Karten-Links** | Gewählter Empfänger; beim Öffnen auch der jeweilige Kartenanbieter | Standortfreigabe |
 
 ### Wichtige Angaben im Formular:
 - **Zweck der Datenverarbeitung:** App-Funktionalität (Sync, Versand, KI).
 - **Art der Daten:** Wie oben.
-- **Geteilt mit:** E-Mail-Provider, keys.openpgp.org (optional), open-meteo.com (optional), tile.openstreetmap.org (optional), eigener OpenAI-Endpunkt (optional).
-- **Verschlüsselung:** In Transit (TLS) + lokal (OpenPGP / S/MIME / Android Keystore).
-- **Löschung:** „You can delete data by uninstalling the app" (Daten sind nur lokal).
+- **Geteilt mit:** E-Mail-Provider und Empfänger; keys.openpgp.org, open-meteo.com, tile.openstreetmap.org, huggingface.co, okertaler.github.io, Zertifikats-OCSP/CRL-Endpunkte und eigener OpenAI-Endpunkt nur in den jeweils beschriebenen optionalen Fällen.
+- **Verschlüsselung:** In Transit (TLS/HTTPS) + lokal (OpenPGP / S/MIME / SQLCipher / Android Keystore); Exporte können je nach Funktion unverschlüsselt sein.
+- **Löschung:** App-interne Daten können über die App oder durch Deinstallation gelöscht werden; Kopien bei Providern, Empfängern und externen Diensten sowie bereits exportierte Dateien können separat verbleiben.
 - **Kinder:** App ist **nicht** an Kinder gerichtet (E-Mail-App, Altersfreigabe 12+/16+ je nach KI/Standort).
 
-> ⚠️ **Wichtig:** Die optionalen Cloud-Dienste (OpenAI-Endpunkt, open-meteo, tile.openstreetmap.org, keys.openpgp.org) müssen als „optional" deklariert werden, da sie standardmäßig deaktiviert sind.
+> ⚠️ **Wichtig:** Optionale Dienste wie OpenAI-Endpunkt, open-meteo, OpenStreetMap und keys.openpgp.org werden nur nach der jeweiligen Aktivierung genutzt. Modell-Downloads und das Laden der Online-Dokumentation können zusätzliche Netzwerkzugriffe verursachen.
 
 ---
 
@@ -204,15 +207,16 @@ Unter **App Information → Targeting → Location** oder im Data-Safety-Formula
   - Auto-Antwort „Wo bist Du?"
 - `ACCESS_BACKGROUND_LOCATION` wird **nicht** verwendet (aus dem Manifest entfernt, Play-Richtlinie „Zugriff auf Standortermittlung im Hintergrund"). Die „Wo bist Du?"-Auto-Antwort nutzt im Hintergrund die zuletzt bekannte (gecachte) Position; nur wenn keine gecachte Position verfügbar ist und die App im Hintergrund läuft, wird keine Standort-Antwort gesendet.
 - Deklarationstext (Beispiel):
-  > „Die App kann mit deiner Erlaubnis deinen genauen Standort abrufen, um ihn auf Wunsch als Karten-Link und optionales Kartenbild an einen von dir gewählten Kontakt zu senden (Funktion 'Wo bist Du?'). Der Standort wird nicht an Dritte übermittelt."
+  > „Die App verwendet mit deiner Erlaubnis die Position für Karten-Links in einer E-Mail an den ausdrücklich gewählten Kontakt. Für die optionale Wetterfunktion werden gerundete Koordinaten (ungefähr 1 km) an open-meteo.com übermittelt; für optionale Kartenbilder werden Kachelkoordinaten an tile.openstreetmap.org gesendet. Der E-Mail-Provider verarbeitet die Nachricht im Rahmen des E-Mail-Dienstes."
 
 ### Kontakte
-- Die App liest Kontakte **nur lokal** (zur Anzeige und Auswahl als Empfänger).
-- Keine Übermittlung an Dritte.
+- Die App liest Kontakte lokal zur Anzeige und Auswahl als Empfänger.
+- Für den Visitenkarten-Import kann `WRITE_CONTACTS` verwendet werden.
+- Kontaktdaten oder Fotos können als Anhang an den ausdrücklich gewählten Empfänger und den E-Mail-Provider gesendet werden.
 
 ### Kamera & Mikrofon
 - Für Anhänge (Fotos) und Sprachnachrichten.
-- Lokal gespeichert, nur als E-Mail-Anhang an den gewählten Empfänger gesendet.
+- Lokal gespeichert; als E-Mail-Anhang an den gewählten Empfänger und den E-Mail-Provider übermittelt.
 
 ---
 
@@ -285,7 +289,7 @@ Ziel-Android 17 (API 37+) — JAEC targetet API 36, daher **nicht** Pflicht.
 
 **Beispieltertext (kopierbereit):**
 ```
-Die App teilt auf Wunsch des Nutzers dessen genauen Standort als Karten-Link an einen von ihm gewählten Kontakt (Funktion „Wo bist Du?"). Der genaue Standort (GPS) ist erforderlich, damit der Empfänger die Person auf einer Karte eindeutig finden kann — ein ungefährer Standort (Zellstufe/WLAN) wäre dafür zu ungenau. Der Standort wird nur an den gewählten Kontakt gesendet, nicht an Dritte.
+Die App verwendet auf Wunsch des Nutzers die Position für Karten-Links in einer E-Mail an den ausdrücklich gewählten Kontakt (Funktion „Wo bist Du?"). Für die optionale Wetterfunktion werden gerundete Koordinaten (ungefähr 1 km) an open-meteo.com übermittelt; für optionale Kartenbilder werden Kachelkoordinaten an tile.openstreetmap.org gesendet. Diese Dienste werden nur nach Aktivierung genutzt. Der E-Mail-Provider verarbeitet die Nachricht im Rahmen des E-Mail-Dienstes.
 ```
 
 ### 10.3 App-Qualität (Frist: Februar 2027)

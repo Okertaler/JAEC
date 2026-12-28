@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Datenschutzerklärung – JAEC</title>
 <style>
@@ -10,96 +10,100 @@
   h2 { font-size: 1.15em; margin-top: 1.8em; color: #1b5e20; }
   ul { padding-left: 1.4em; }
   a { color: #2e7d32; word-break: break-word; }
-  .note { background: #f1f8e9; border-left: 4px solid #4CAF50; padding: 10px 14px; border-radius: 4px; }
+  .note { background: #f1f8e9; border-left: 4px solid #4CAF50; padding: 10px 14px; }
   code { background: #f5f5f5; padding: 1px 5px; border-radius: 3px; font-size: 0.95em; }
 </style>
 </head>
 <body>
-
 <h1>Datenschutzerklärung</h1>
-
 <p class="note">
-  <strong>Verantwortlicher:</strong><br>
+  <strong>Verantwortlicher und Datenschutzkontakt:</strong><br>
   Marc Florescu<br>
   Alte Gärtnerei 15<br>
   24232 Schönkirchen<br>
   E-Mail: <a href="mailto:florescu@web.de">florescu@web.de</a><br><br>
-  Die App „JAEC“ wird in privater, nicht-gewerblicher Tätigkeit veröffentlicht.
+  Die App „JAEC“ wird in privater, nicht-gewerblicher Tätigkeit veröffentlicht.<br>
+  Stand: 28.12.2026, App-Version 4.0.
 </p>
 
 <h2>1. Grundsätze der Datenverarbeitung</h2>
 <ul>
-  <li>Die App verarbeitet personenbezogene Daten <strong>überwiegend ausschließlich auf Ihrem eigenen Gerät</strong>. Es werden keine Server des Verfassers zur Speicherung Ihrer Daten genutzt.</li>
-  <li>Es findet <strong>keine Analyse, keine Werbung, kein Tracking und keine Fehlerbericht-Übermittlung</strong> (z. B. keine Crash-Reporter) statt.</li>
-  <li>Rechtsgrundlage für die Verarbeitung auf Ihrem Gerät ist Art. 6 Abs. 1 lit. a DSGVO (Ihre Einwilligung durch erteilte Berechtigungen und aktivierte Funktionen) sowie lit. f (Ihr berechtigtes Interesse an der Nutzung der App-Funktionen).</li>
+  <li>JAEC ist ein lokaler E-Mail-Client. Nachrichten, Kontodaten, Anhänge und Einstellungen werden auf Ihrem Gerät gespeichert und nur für die von Ihnen genutzten Funktionen verarbeitet.</li>
+  <li>Für den E-Mail-Abruf und -Versand werden Daten an den von Ihnen gewählten E-Mail-Provider und an die Empfänger übermittelt. Eine Speicherung auf Servern des App-Entwicklers ist nicht vorgesehen; eine Übermittlung an den App-Entwickler ist nicht beabsichtigt.</li>
+  <li>Es gibt keine Werbung, kein Tracking, keine externe Analyse und keine automatische Fehlerbericht-Übermittlung. Die in der App angezeigte Nutzungsstatistik und die Protokolle werden lokal geführt.</li>
+  <li>Je nach Funktion kommen Art. 6 Abs. 1 lit. b DSGVO für die von Ihnen angeforderte E-Mail-Nutzung, Art. 6 Abs. 1 lit. a DSGVO für optionale Funktionen und Berechtigungen sowie Art. 6 Abs. 1 lit. f DSGVO für lokale Sicherheit und App-Funktionen in Betracht. Die konkrete Rechtsgrundlage hängt vom jeweiligen Verarbeitungsschritt ab.</li>
 </ul>
 
-<h2>2. E-Mail-Konten (IMAP/SMTP)</h2>
+<h2>2. E-Mail-Konten: IMAP/SMTP und Exchange ActiveSync</h2>
 <ul>
-  <li>Sie konfigurieren Ihre eigenen E-Mail-Konten. Die App verbindet sich direkt mit Ihrem E-Mail-Provider (IMAP/SMTP, TLS-verschlüsselt, je nach Provider-Einstellung).</li>
-  <li>E-Mail-Inhalte, Absender, Betreff und Anhänge werden <strong>lokal auf Ihrem Gerät</strong> gespeichert und ausschließlich mit Ihrem E-Mail-Provider ausgetauscht. Der Verfasser hat keinen Zugriff auf Ihre E-Mails.</li>
-  <li>Verschlüsselte E-Mails (OpenPGP) werden auf Ihrem Gerät entschlüsselt; der Klartext verlässt Ihr Gerät nur als verschlüsselte Nachricht an den Empfänger.</li>
+  <li>Sie richten eigene Konten ein. Bei IMAP/SMTP werden die Zugangsdaten und E-Mail-Daten für Synchronisation und Versand an Ihren Provider übertragen. Bei optionalem Exchange ActiveSync (EAS) erfolgt Basic Auth ausschließlich über HTTPS an Ihren konfigurierten Exchange-Endpunkt; auch dort werden Zugangsdaten und E-Mail-Daten für Abruf, Versand und Ping verarbeitet.</li>
+  <li>Verarbeitet werden insbesondere Kontodaten, E-Mail-Adressen, Absender, Empfänger, Betreff, Header, Nachrichtentexte und Anhänge. Der Provider und die Empfänger verarbeiten diese Daten im Rahmen des E-Mail-Dienstes; ihre Datenschutzbestimmungen gelten zusätzlich.</li>
+  <li>Wenn Sie die optionale Server-Ermittlung (Autoconfig) aktivieren, fragt die App HTTPS-Endpunkte Ihrer Provider-Domain ab, um IMAP-/SMTP-Serverdaten zu ermitteln. In der Anfrage wird die Domain verwendet; Passwort und vollständige E-Mail-Adresse werden nicht zur Ermittlung übermittelt. Wie bei jedem Netzwerkzugriff können IP- und Verbindungsdaten sichtbar sein. Diese Option ist standardmäßig deaktiviert.</li>
+  <li>Nachrichten und Anhänge werden lokal in der durch SQLCipher geschützten Datenbank beziehungsweise im app-privaten Speicher abgelegt. Ob eine ausgehende Nachricht verschlüsselt ist, hängt vom gewählten OpenPGP-/S/MIME-Verfahren und den verfügbaren Schlüsseln ab. Unverschlüsselte E-Mails sowie ausdrücklich zugelassene Ausnahmen können Klartext enthalten; normaler Versand bricht bei Verschlüsselungsfehlern ab, statt stillschweigend auf Klartext umzuschalten.</li>
 </ul>
 
-<h2>3. Standort</h2>
+<h2>3. Standort, Karten und Wetter</h2>
 <ul>
-  <li>Die Funktionen „Mein Standort“ (Plus-Menü) und die Auto-Antwort „Wo bist Du?“ lesen Ihren Standort <strong>auf Ihrem Gerät</strong> (GPS/Netzwerk) – nur mit Ihrer erteilten Standort-Berechtigung.</li>
-  <li>Ihr Standort wird ausschließlich an den von Ihnen gewählten Kontakt als Karten-Links (OpenStreetMap, Google Maps, Apple Maps) in der E-Mail gesendet.</li>
-  <li><strong>Kartenbild:</strong> Für „Mein Standort" und die Auto-Antwort „Wo bist Du?" kann zusätzlich ein Kartenbild (PNG) mit roter Markierung erstellt werden. Dabei werden die benötigten Kartenkacheln (Zoomstufe 15, Rastergröße ca. 400 m) vom OpenStreetMap-Kachelserver (<code>tile.openstreetmap.org</code>) heruntergeladen. Die angefragten Kachelkoordinaten geben die ungefähre Position preis und werden an den OpenStreetMap-Server übermittelt (keine Weitergabe an weitere Dritte). Das erstellte Kartenbild wird als (unverschlüsselter) E-Mail-Anhang an den von Ihnen gewählten Kontakt gesendet. Die Kartendaten stammen von den OpenStreetMap-Mitwirkenden (Lizenz ODbL, siehe Open-Source-Lizenzen).</li>
-  <li><strong>Wetter-Option:</strong> Wenn Sie für einen Kontakt die Wetter-Auto-Antwort aktivieren, werden Ihre aktuellen Koordinaten (Breiten-/Längengrad) an den kostenlosen Wetterdienst <strong>open-meteo.com</strong> (<code>api.open-meteo.com</code>) gesendet, um die Vorhersage für die nächsten 4 Stunden abzurufen. Es werden kein Konto und kein API-Key verwendet; die Anfrage ist nicht personenbezogen und wird dort nicht mit Ihrer Person verknüpft. Diese Option ist standardmäßig deaktiviert und erfordert eine ausdrückliche Bestätigung.</li>
+  <li>Die Funktionen „Mein Standort“ und „Wo bist Du?“ verwenden GPS-, Netzwerk- oder eine zuletzt bekannte Position nur, wenn Sie die Funktion aktivieren und die erforderliche Berechtigung erteilen. Für die Auto-Antwort im Hintergrund kann eine Berechtigung „Immer erlauben“ erforderlich sein.</li>
+  <li>Karten-Links enthalten die Position und werden als Teil der E-Mail an den von Ihnen gewählten Kontakt gesendet. Wenn Sie einen Link in einem Browser oder einer Karten-App öffnen, erhält der jeweilige Anbieter die Anfrage; dessen Datenschutzbestimmungen gelten.</li>
+  <li>Für ein optionales Kartenbild werden Kacheln von <code>tile.openstreetmap.org</code> geladen. Die angefragten Kachelkoordinaten lassen eine ungefähre Position erkennen und werden an diesen Server übermittelt. Das Bild kann als E-Mail-Anhang gesendet werden; die Verschlüsselung hängt vom gewählten Verfahren ab. Eine lokale Kopie kann den Klartext und das Bild enthalten.</li>
+  <li>Wenn Sie die Wetter-Option aktivieren, werden gerundete Koordinaten (ungefähr 1 km) an <code>api.open-meteo.com</code> übermittelt, um die Vorhersage abzurufen. Es wird kein Konto und kein API-Schlüssel verwendet; IP- und Verbindungsdaten können dennoch anfallen. Diese Option ist standardmäßig deaktiviert und erfordert eine Bestätigung.</li>
 </ul>
 
-<h2>4. OpenPGP-Verschlüsselung</h2>
+<h2>4. OpenPGP, S/MIME und Schlüsselverwaltung</h2>
 <ul>
-  <li>Beim Versenden verschlüsselter E-Mails kann der öffentliche Schlüssel des Empfängers über die VKS-API von <strong>keys.openpgp.org</strong> abgefragt werden. Dabei wird die <strong>E-Mail-Adresse des Empfängers</strong> an keys.openpgp.org übermittelt.</li>
-  <li>Optional können Sie Ihren eigenen öffentlichen Schlüssel bei keys.openpgp.org veröffentlichen, verifizieren oder löschen (VKS-API). Der private Schlüssel und die Passphrase werden <strong>nur auf Ihrem Gerät</strong> gespeichert (Passphrase im Android Keystore).</li>
+  <li>Private OpenPGP-Schlüssel und Passphrasen werden lokal und durch Android Keystore beziehungsweise die App-Verschlüsselung geschützt. Beim Schlüsseltaustausch per NFC findet die Übertragung direkt zwischen den Geräten statt.</li>
+  <li>Für die Schlüsselsuche kann die E-Mail-Adresse des Empfängers an <code>keys.openpgp.org</code> übermittelt werden. Beim freiwilligen Veröffentlichen, Verifizieren oder Löschen werden nur der öffentliche Schlüssel und die dafür erforderlichen Daten an diesen Dienst gesendet; der private Schlüssel wird nicht hochgeladen.</li>
+  <li>S/MIME-Zertifikate und private Schlüssel werden lokal gespeichert. Für die Zertifikatsprüfung können OCSP- oder CRL-Abfragen an die im Zertifikat angegebenen HTTPS-Endpunkte erfolgen. Dabei können zertifikatsbezogene Daten und Netzwerkmetadaten an den jeweiligen Endpunkt übermittelt werden; ein unsicherer HTTP-Fallback wird nicht verwendet.</li>
 </ul>
 
 <h2>5. KI-Funktionen</h2>
 <ul>
-  <li>Die KI-Modelle (Gemma, LiteRT-Format) werden <strong>einmalig von Hugging Face</strong> (<code>huggingface.co</code>) heruntergeladen. Dabei werden keine personenbezogenen Daten übertragen.</li>
-  <li>Die KI-Verarbeitung (Zusammenfassungen, Spam-/Phishing-Klassifizierung, eigene Tags, Antwortvorschläge, Termin-Erkennung) findet <strong>lokal auf Ihrem Gerät</strong> statt; Ihre E-Mail-Inhalte werden dafür nicht an Dritte gesendet.</li>
-  <li><strong>Optional:</strong> Sie können in den Einstellungen einen Cloud-Endpunkt (OpenAI-kompatibel) konfigurieren. Wenn Sie dies tun, werden die dafür relevanten Texte (z. B. E-Mail-Inhalte) an den von Ihnen gewählten Endpunkt gesendet. Die Wahl und Nutzung des Endpunkts erfolgt in Ihrer Verantwortung.</li>
+  <li>Der Standard ist die lokale Verarbeitung auf Ihrem Gerät, einschließlich der Funktionen über LiteRT/AICore. Beim einmaligen Modell-Download werden Dateien von <code>huggingface.co</code> geladen. E-Mail-Inhalte werden für den Download nicht verwendet; IP- und Verbindungsdaten können wie bei jedem HTTPS-Abruf anfallen.</li>
+  <li>Zusammenfassungen, Klassifizierungen, Antwortvorschläge und der Assistent verarbeiten im lokalen Modus Daten aus Ihrer lokalen Datenbank. Dabei werden keine E-Mail-Inhalte an einen Cloud-Dienst gesendet.</li>
+  <li>Wenn Sie optional einen OpenAI-kompatiblen Endpunkt konfigurieren und die KI aktivieren, werden die für die jeweilige Funktion benötigten Texte – einschließlich E-Mail-Inhalten – an diesen Endpunkt gesendet. Je nach Funktion können auch Bilder oder andere Anhänge verarbeitet werden. Der gewählte Anbieter ist für seine eigene Verarbeitung verantwortlich; dessen Datenschutzbestimmungen gelten für diese Übermittlung.</li>
 </ul>
 
-<h2>6. Kontakte, Kamera, Mikrofon, NFC</h2>
+<h2>6. Kontakte, Kamera, Mikrofon, Speicher und NFC</h2>
 <ul>
-  <li><strong>Kontakte:</strong> Werden nur lokal gelesen (zur Anzeige und Auswahl) und nicht an Dritte übermittelt.</li>
-  <li><strong>Kamera:</strong> Aufnahmen (z. B. Kontaktfotos, Anhänge) werden lokal gespeichert und nur als E-Mail-Anhang an den von Ihnen gewählten Empfänger gesendet.</li>
-  <li><strong>Mikrofon:</strong> Sprachnachrichten werden lokal aufgenommen und nur als E-Mail-Anhang an den von Ihnen gewählten Empfänger gesendet.</li>
-  <li><strong>NFC:</strong> Der Schlüsselaustausch erfolgt direkt zwischen zwei Geräten, ohne Zwischenschaltung eines Servers.</li>
+  <li>Kontakte werden zur Anzeige und Empfängerauswahl lokal gelesen. Für den Import von Visitenkarten kann außerdem <code>WRITE_CONTACTS</code> verwendet werden, um einen Kontakt im System-Adressbuch anzulegen. Kontaktdaten oder Fotos können als Anhang an den ausdrücklich gewählten Empfänger gesendet werden.</li>
+  <li>Kamera- und Mikrofonaufnahmen werden lokal gespeichert und nur für den von Ihnen ausgelösten Versand als Anhang an Empfänger und E-Mail-Provider übermittelt. Auf Android 8/9 kann für das Speichern von Zeichnungen zusätzlich der Speicherzugriff erforderlich sein.</li>
+  <li>Der NFC-Schlüsselaustausch erfolgt direkt zwischen zwei Geräten ohne Zwischenserver.</li>
 </ul>
 
-<h2>7. Benachrichtigungen und lokale Protokolle</h2>
+<h2>7. Benachrichtigungen, Protokolle, Statistik und Backups</h2>
 <ul>
-  <li>Benachrichtigungen (neue E-Mails) werden ausschließlich lokal erzeugt.</li>
-  <li>Technische Protokolle (z. B. zu Sync- und Auto-Antwort-Vorgängen) werden in einer <strong>lokalen Datei</strong> auf Ihrem Gerät gespeichert (max. 500 Zeilen, täglich neu angelegt). Die Protokolle können E-Mail-Adressen enthalten, werden aber <strong>nicht an Dritte übermittelt</strong>. Sie können die App jederzeit deinstallieren; damit werden auch die Protokolle gelöscht.</li>
+  <li>Benachrichtigungen werden lokal erzeugt. Die App zeigt zusätzlich eine lokale Nutzungsstatistik für die letzten zehn Kalendertage mit Kontodaten, Speichergrößen und Zählerwerten an; diese Statistik wird nicht extern übertragen.</li>
+  <li>Technische Protokolle werden in einer app-privaten Datei gespeichert und bei der Anzeige bereinigt. Sie können technische Metadaten enthalten. Die Datei wird beim ersten Log-Eintrag eines neuen Tages geleert und bei Überschreiten eines Größenlimits gekürzt; sie wird nicht automatisch an Dritte übermittelt. Sie können das Protokoll in der App löschen.</li>
+  <li>Backups und Exporte werden nur auf Ihre ausdrückliche Aktion erstellt und an dem von Ihnen gewählten Ort gespeichert. Backups sind verschlüsselt; Exporte können je nach Funktion auch unverschlüsselt sein. Deinstallation entfernt app-interne Daten; bereits exportierte Backups, Anhänge oder Dateien können separat verbleiben. Android-Backup-Ausschlüsse verhindern die Übernahme sensibler App-Daten in das System-Backup.</li>
 </ul>
 
-<h2>8. Externe Links und externe Dienste</h2>
+<h2>8. Externe Links und Dienste</h2>
 <ul>
-  <li>Karten-Links (OpenStreetMap, Google Maps, Apple Maps) und der optionale PayPal-Spendenlink öffnen die jeweilige Anbieterseite in Ihrem Browser bzw. in der jeweiligen App. Ab diesem Punkt gelten die Datenschutzbestimmungen des jeweiligen Anbieters.</li>
-  <li>Beim Erstellen eines Kartenbilds werden Kartenkacheln vom OpenStreetMap-Kachelserver (<code>tile.openstreetmap.org</code>) geladen (siehe Abschnitt 3). Ab diesem Punkt gelten die Nutzungsbedingungen und die Datenschutzerklärung von OpenStreetMap.</li>
+  <li>Beim Öffnen der Feature- oder Cybersicherheitsdokumentation kann die App HTML von <code>okertaler.github.io</code> (GitHub Pages) laden und bei einem Fehler die lokale Offline-Fassung verwenden. Dabei fallen die üblichen Netzwerk- und IP-Daten an.</li>
+  <li>Externe Kartenlinks, PayPal und andere Links öffnen erst nach Ihrer Aktion den jeweiligen Anbieter. Für diese Anbieter gelten deren Datenschutzbestimmungen. Hintergrunddienste wie E-Mail-Sync, optionale KI, Wetter, Kartenkacheln und Schlüssel-/Zertifikatsprüfungen sind in den vorherigen Abschnitten beschrieben.</li>
 </ul>
 
-<h2>9. Ihre Rechte</h2>
+<h2>9. Speicherdauer und Löschung</h2>
 <ul>
-  <li>Sie haben das Recht auf Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art. 17) und Datenübertragbarkeit (Art. 20 DSGVO).</li>
-  <li>Da Ihre Daten ausschließlich auf Ihrem Gerät gespeichert sind, können Sie sie jederzeit selbst löschen – spätestens durch die Deinstallation der App.</li>
-  <li>Sie haben zudem das Recht, sich bei der zuständigen Aufsichtsbehörde zu beschweren (Art. 77 DSGVO):<br>
-  <strong>Landesbeauftragte für Datenschutz und Informationsfreiheit Schleswig-Holstein</strong><br>
-  Düsternbrooker Weg 70, 24105 Kiel<br>
-  E-Mail: <a href="mailto:post@lda.sh.de">post@lda.sh.de</a></li>
+  <li>Konten, Nachrichten und Anhänge bleiben lokal, bis Sie sie löschen oder die App deinstallieren. Kopien beim E-Mail-Provider, bei Empfängern oder bei optionalen Diensten können nach deren jeweiligen Richtlinien und Fristen weiter bestehen.</li>
+  <li>Protokolle, Backups und Exporte werden entsprechend den oben genannten Regeln beziehungsweise Ihren eigenen Löschaktionen behandelt. Sie können app-interne Daten über die App-Funktionen löschen; externe Kopien können Sie nur über den jeweiligen Anbieter löschen lassen.</li>
 </ul>
 
-<h2>10. Datensicherheit</h2>
+<h2>10. Ihre Rechte</h2>
 <ul>
-  <li>Die Kommunikation mit Ihrem E-Mail-Provider erfolgt TLS-verschlüsselt (je nach Provider-Einstellung).</li>
-  <li>Ihr privater OpenPGP-Schlüssel ist durch eine Passphrase geschützt, die im Android Keystore Ihres Geräts gespeichert wird.</li>
+  <li>Sie haben im Rahmen der DSGVO insbesondere das Recht auf Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch (Art. 21).</li>
+  <li>Erteilte Einwilligungen können Sie jederzeit mit Wirkung für die Zukunft widerrufen (Art. 7 Abs. 3 DSGVO). Wenden Sie sich dazu an <a href="mailto:florescu@web.de">florescu@web.de</a>.</li>
+  <li>Sie haben das Recht auf Beschwerde bei einer Aufsichtsbehörde (Art. 77 DSGVO), beispielsweise bei der Landesbeauftragten für Datenschutz und Informationsfreiheit Schleswig-Holstein, Düsternbrooker Weg 70, 24105 Kiel, <a href="mailto:post@lda.sh.de">post@lda.sh.de</a>.</li>
 </ul>
 
-<h2>11. Änderungen dieser Datenschutzerklärung</h2>
-<p>Diese Datenschutzerklärung kann mit neuen App-Versionen angepasst werden, um Änderungen der Funktionen oder der Rechtslage abzubilden. Es gilt die jeweils aktuelle Fassung.</p>
+<h2>11. Datensicherheit</h2>
+<ul>
+  <li>Für IMAP/SMTP, EAS und HTTPS-Dienste werden verschlüsselte Verbindungen und Hostnamenprüfungen verwendet. Die lokale Datenbank wird mit SQLCipher geschützt; sensible Schlüssel und Secrets nutzen Android-Keystore-/App-Verschlüsselung.</li>
+  <li>Sie sind für die Sicherheit Ihres Geräts, Ihrer Zugangsdaten und Ihrer exportierten Dateien verantwortlich. Eine absolute Garantie für jeden externen Dienst kann keine App geben.</li>
+</ul>
 
+<h2>12. Änderungen dieser Datenschutzerklärung</h2>
+<p>Diese Datenschutzerklärung wird bei Änderungen der Funktionen oder der Rechtslage angepasst. Es gilt die jeweils aktuelle Fassung auf dieser Seite.</p>
 </body>
 </html>

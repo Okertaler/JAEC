@@ -4,7 +4,7 @@
     "icon": "icon/de.florescu.mailchat.png",
     "address": "https://okertaler.github.io/JAEC/fdroid-repo",
     "description": "JAEC - Just Another Email Client - but it's a chat client. A chat-dialog based IMAP/SMTP email client with local AI integration, PGP-compatible encryption, phishing recognition and a tagging system.",
-    "timestamp": 1798487532586,
+    "timestamp": 1798490322312,
     "version": 20002
   },
   "requests": {
@@ -17,8 +17,8 @@
       "name": "JAEC",
       "summary": "Chat-style email client with local AI and PGP encryption",
       "icon": "icon/de.florescu.mailchat.png",
-      "added": 1798487532586,
-      "lastUpdated": 1798487532586,
+      "added": 1798490322312,
+      "lastUpdated": 1798490322312,
       "categories": [
         "Internet"
       ],
@@ -46,9 +46,9 @@
         "versionName": "4.0",
         "versionCode": 107,
         "apkName": "de.florescu.mailchat_107.apk",
-        "hash": "82d6b91c61d828af7b63f7bc8a6f8d510ef0dc079122825c4f8969a896e90dae",
+        "hash": "eb315e8ed97921211f81813d082515c1c88608d330da323347171e81017665be",
         "hashType": "sha256",
-        "size": 37597860,
+        "size": 37599824,
         "sig": "0d2bf3f98d20cd6019f462f4d57a449b",
         "signer": "dbf2eddf123f39115d6b892180c6742a9abd223f5a4dfd4384707b168def280d",
         "minSdkVersion": 26,
@@ -139,7 +139,7 @@
             28
           ]
         ],
-        "added": 1798487532586
+        "added": 1798490322312
       }
     ]
   }

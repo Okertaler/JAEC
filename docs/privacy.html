@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Privacy Policy – JAEC</title>
 <style>
@@ -10,96 +10,100 @@
   h2 { font-size: 1.15em; margin-top: 1.8em; color: #1b5e20; }
   ul { padding-left: 1.4em; }
   a { color: #2e7d32; word-break: break-word; }
-  .note { background: #f1f8e9; border-left: 4px solid #4CAF50; padding: 10px 14px; border-radius: 4px; }
+  .note { background: #f1f8e9; border-left: 4px solid #4CAF50; padding: 10px 14px; }
   code { background: #f5f5f5; padding: 1px 5px; border-radius: 3px; font-size: 0.95em; }
 </style>
 </head>
 <body>
-
 <h1>Privacy Policy</h1>
-
 <p class="note">
-  <strong>Controller:</strong><br>
+  <strong>Controller and privacy contact:</strong><br>
   Marc Florescu<br>
   Alte Gärtnerei 15<br>
   24232 Schönkirchen<br>
   E-mail: <a href="mailto:florescu@web.de">florescu@web.de</a><br><br>
-  The app "JAEC" is published as a private, non-commercial activity.
+  The app “JAEC” is published as a private, non-commercial activity.<br>
+  Date: 28 December 2026, app version 4.0.
 </p>
 
-<h2>1. Principles of Data Processing</h2>
+<h2>1. Principles of data processing</h2>
 <ul>
-  <li>The app processes personal data <strong>predominantly exclusively on your own device</strong>. No servers of the author are used to store your data.</li>
-  <li>There is <strong>no analytics, no advertising, no tracking and no error report transmission</strong> (e.g. no crash reporters).</li>
-  <li>The legal basis for processing on your device is Art. 6 (1) (a) GDPR (your consent through granted permissions and activated features) as well as (f) (your legitimate interest in using the app's features).</li>
+  <li>JAEC is a local email client. Messages, account data, attachments and settings are stored on your device and processed only for the functions you use.</li>
+  <li>Email retrieval and sending require data to be transmitted to your chosen email provider and to recipients. Storage on servers operated by the app developer is not intended, and transmission to the app developer is not intended.</li>
+  <li>There is no advertising, tracking, external analytics or automatic error-report transmission. The usage statistics and logs shown in the app are kept locally.</li>
+  <li>Depending on the function, Article 6(1)(b) GDPR may apply to the email service you request, Article 6(1)(a) GDPR to optional features and permissions, and Article 6(1)(f) GDPR to local security and app functionality. The applicable legal basis depends on the individual processing step.</li>
 </ul>
 
-<h2>2. E-mail Accounts (IMAP/SMTP)</h2>
+<h2>2. Email accounts: IMAP/SMTP and Exchange ActiveSync</h2>
 <ul>
-  <li>You configure your own e-mail accounts. The app connects directly to your e-mail provider (IMAP/SMTP, TLS-encrypted, depending on provider settings).</li>
-  <li>E-mail content, senders, subjects and attachments are stored <strong>locally on your device</strong> and exchanged exclusively with your e-mail provider. The author has no access to your e-mails.</li>
-  <li>Encrypted e-mails (OpenPGP) are decrypted on your device; the plaintext leaves your device only as an encrypted message to the recipient.</li>
+  <li>You configure your own accounts. With IMAP/SMTP, credentials and email data are transmitted to your provider for synchronization and sending. With optional Exchange ActiveSync (EAS), Basic Auth is used only over HTTPS to your configured Exchange endpoint; credentials and email data are also processed there for retrieval, sending and Ping.</li>
+  <li>Processing includes account data, email addresses, senders, recipients, subjects, headers, message bodies and attachments. The provider and recipients process this data as part of the email service; their privacy policies also apply.</li>
+  <li>If you enable optional server discovery (Autoconfig), the app requests HTTPS endpoints on your provider's domain to determine IMAP/SMTP server settings. The domain is used in the request; the password and full email address are not transmitted for discovery. As with any network request, IP and connection data may be visible. This option is disabled by default.</li>
+  <li>Messages and attachments are stored locally in the SQLCipher-protected database or in app-private storage. Whether an outgoing message is encrypted depends on the selected OpenPGP/S/MIME method and available keys. Unencrypted emails and explicitly permitted exceptions can contain plaintext; normal sending aborts after an encryption failure instead of silently switching to plaintext.</li>
 </ul>
 
-<h2>3. Location</h2>
+<h2>3. Location, maps and weather</h2>
 <ul>
-  <li>The "My Location" feature (plus menu) and the "Where are you?" auto-reply read your location <strong>on your device</strong> (GPS/network) – only with your granted location permission.</li>
-  <li>Your location is sent exclusively to the contact you chose as map links (OpenStreetMap, Google Maps, Apple Maps) in the e-mail.</li>
-  <li><strong>Map image:</strong> For "My Location" and the "Where are you?" auto-reply, a map image (PNG) with a red marker can additionally be created. The required map tiles (zoom level 15, grid size approx. 400 m) are downloaded from the OpenStreetMap tile server (<code>tile.openstreetmap.org</code>). The requested tile coordinates reveal the approximate position and are transmitted to the OpenStreetMap server (no further third parties). The created map image is sent as an (unencrypted) e-mail attachment to the contact you chose. The map data comes from the OpenStreetMap contributors (license ODbL, see Open Source Licenses).</li>
-  <li><strong>Weather option:</strong> If you enable the weather auto-reply for a contact, your current coordinates (latitude/longitude) are sent to the free weather service <strong>open-meteo.com</strong> (<code>api.open-meteo.com</code>) to retrieve the forecast for the next 4 hours. No account and no API key are used; the request is not personal and is not linked to you there. This option is disabled by default and requires explicit confirmation.</li>
+  <li>The “My Location” and “Where are you?” features use GPS, network location or a last known position only when you enable the feature and grant the required permission. The auto-reply in the background may require the “Allow all the time” permission.</li>
+  <li>Map links contain your location and are sent as part of the email to the contact you chose. If you open a link in a browser or maps app, the respective provider receives the request; its privacy policy applies.</li>
+  <li>For an optional map image, tiles are loaded from <code>tile.openstreetmap.org</code>. The requested tile coordinates reveal an approximate location and are transmitted to that server. The image can be sent as an email attachment; encryption depends on the selected method. A local copy can contain the plaintext and the image.</li>
+  <li>If you enable weather, rounded coordinates (approximately 1 km) are transmitted to <code>api.open-meteo.com</code> to retrieve the forecast. No account or API key is used; IP and connection data may still be visible. This option is disabled by default and requires confirmation.</li>
 </ul>
 
-<h2>4. OpenPGP Encryption</h2>
+<h2>4. OpenPGP, S/MIME and key management</h2>
 <ul>
-  <li>When sending encrypted e-mails, the recipient's public key can be queried via the VKA API of <strong>keys.openpgp.org</strong>. In doing so, the <strong>recipient's e-mail address</strong> is transmitted to keys.openpgp.org.</li>
-  <li>Optionally, you can publish, verify or delete your own public key at keys.openpgp.org (VKA API). The private key and the passphrase are stored <strong>only on your device</strong> (passphrase in the Android Keystore).</li>
+  <li>Private OpenPGP keys and passphrases are stored locally and protected by Android Keystore and/or app encryption. NFC key exchange takes place directly between devices.</li>
+  <li>For key lookup, the recipient's email address can be transmitted to <code>keys.openpgp.org</code>. When you voluntarily publish, verify or delete a key, only the public key and data required for that operation are sent to this service; the private key is not uploaded.</li>
+  <li>S/MIME certificates and private keys are stored locally. Certificate validation can involve OCSP or CRL requests to HTTPS endpoints specified in the certificate. Certificate-related data and network metadata may be transmitted to that endpoint; an insecure HTTP fallback is not used.</li>
 </ul>
 
-<h2>5. AI Features</h2>
+<h2>5. AI features</h2>
 <ul>
-  <li>The AI models (Gemma, LiteRT format) are downloaded <strong>once from Hugging Face</strong> (<code>huggingface.co</code>). No personal data is transmitted in doing so.</li>
-  <li>AI processing (summaries, spam/phishing classification, custom tags, reply suggestions, appointment detection) takes place <strong>locally on your device</strong>; your e-mail content is not sent to third parties for this purpose.</li>
-  <li><strong>Optional:</strong> You can configure a cloud endpoint (OpenAI-compatible) in the settings. If you do so, the relevant texts (e.g. e-mail content) are sent to the endpoint you chose. The choice and use of the endpoint is at your own responsibility.</li>
+  <li>Local processing on your device, including LiteRT/AICore, is the default. Model files are downloaded once from <code>huggingface.co</code>. Email content is not used for the download; IP and connection data may be visible as with any HTTPS request.</li>
+  <li>In local mode, summaries, classifications, reply suggestions and the assistant process data from your local database. Email content is not sent to a cloud service for this processing.</li>
+  <li>If you optionally configure an OpenAI-compatible endpoint and enable AI, the text required for the function, including email content, is sent to that endpoint. Depending on the function, images or other attachments may also be processed. The chosen provider is responsible for its own processing; its privacy policy applies to this transmission.</li>
 </ul>
 
-<h2>6. Contacts, Camera, Microphone, NFC</h2>
+<h2>6. Contacts, camera, microphone, storage and NFC</h2>
 <ul>
-  <li><strong>Contacts:</strong> Are read locally only (for display and selection) and not transmitted to third parties.</li>
-  <li><strong>Camera:</strong> Captures (e.g. contact photos, attachments) are stored locally and sent only as an e-mail attachment to the recipient you chose.</li>
-  <li><strong>Microphone:</strong> Voice messages are recorded locally and sent only as an e-mail attachment to the recipient you chose.</li>
-  <li><strong>NFC:</strong> The key exchange takes place directly between two devices, without the intervention of a server.</li>
+  <li>Contacts are read locally for display and recipient selection. Contact import from a business card can also use <code>WRITE_CONTACTS</code> to create a contact in the system address book. Contact data or photos can be sent as an attachment to the recipient you explicitly chose.</li>
+  <li>Camera and microphone recordings are stored locally and transmitted only for the sending action you initiated, as attachments to the recipient and email provider. On Android 8/9, storage access may additionally be required to save drawings.</li>
+  <li>NFC key exchange takes place directly between two devices without an intermediary server.</li>
 </ul>
 
-<h2>7. Notifications and Local Logs</h2>
+<h2>7. Notifications, logs, statistics and backups</h2>
 <ul>
-  <li>Notifications (new e-mails) are generated locally only.</li>
-  <li>Technical logs (e.g. for sync and auto-reply operations) are stored in a <strong>local file</strong> on your device (max. 500 lines, created anew daily). The logs may contain e-mail addresses but are <strong>not transmitted to third parties</strong>. You can uninstall the app at any time; this also deletes the logs.</li>
+  <li>Notifications are generated locally. The app also shows local usage statistics for the last ten calendar days with account data, storage sizes and counters; this statistic is not transmitted externally.</li>
+  <li>Technical logs are stored in an app-private file and sanitized when displayed. They can contain technical metadata. The file is cleared on the first log entry of a new day and truncated when a size limit is exceeded; it is not automatically transmitted to third parties. You can delete the log in the app.</li>
+  <li>Backups and exports are created only through your explicit action and stored at the location you choose. Backups are encrypted; depending on the function, exports can also be unencrypted. Uninstalling removes app-internal data; exported backups, attachments or files can remain separately. Android backup exclusions prevent sensitive app data from being included in the system backup.</li>
 </ul>
 
-<h2>8. External Links and External Services</h2>
+<h2>8. External links and services</h2>
 <ul>
-  <li>Map links (OpenStreetMap, Google Maps, Apple Maps) and the optional PayPal donation link open the respective provider's page in your browser or in the respective app. From this point on, the privacy policy of the respective provider applies.</li>
-  <li>When creating a map image, map tiles are loaded from the OpenStreetMap tile server (<code>tile.openstreetmap.org</code>) (see Section 3). From this point on, the terms of use and privacy policy of OpenStreetMap apply.</li>
+  <li>When opening the feature or cybersecurity documentation, the app can load HTML from <code>okertaler.github.io</code> (GitHub Pages) and use the local offline version if loading fails. The usual network and IP data are involved.</li>
+  <li>External map links, PayPal and other links open the respective provider only after your action; their privacy policies apply. Background services such as email sync, optional AI, weather, map tiles and key/certificate checks are described in the previous sections.</li>
 </ul>
 
-<h2>9. Your Rights</h2>
+<h2>9. Retention and deletion</h2>
 <ul>
-  <li>You have the right to access (Art. 15), rectification (Art. 16), erasure (Art. 17) and data portability (Art. 20 GDPR).</li>
-  <li>Since your data is stored exclusively on your device, you can delete it yourself at any time – at the latest by uninstalling the app.</li>
-  <li>You also have the right to complain to the competent supervisory authority (Art. 77 GDPR):<br>
-  <strong>State Commissioner for Data Protection and Freedom of Information Schleswig-Holstein</strong><br>
-  Düsternbrooker Weg 70, 24105 Kiel<br>
-  E-mail: <a href="mailto:post@lda.sh.de">post@lda.sh.de</a></li>
+  <li>Accounts, messages and attachments remain locally until you delete them or uninstall the app. Copies held by the email provider, recipients or optional services can remain according to their respective policies and retention periods.</li>
+  <li>Logs, backups and exports are handled according to the rules above or your own deletion actions. You can delete app-internal data through app functions; external copies can only be deleted through the respective provider.</li>
 </ul>
 
-<h2>10. Data Security</h2>
+<h2>10. Your rights</h2>
 <ul>
-  <li>Communication with your e-mail provider is TLS-encrypted (depending on provider settings).</li>
-  <li>Your private OpenPGP key is protected by a passphrase that is stored in the Android Keystore of your device.</li>
+  <li>Under the GDPR, you have in particular the right of access (Article 15), rectification (Article 16), erasure (Article 17), restriction of processing (Article 18), data portability (Article 20) and objection (Article 21).</li>
+  <li>You can withdraw consent at any time with effect for the future (Article 7(3) GDPR). Contact <a href="mailto:florescu@web.de">florescu@web.de</a> for this purpose.</li>
+  <li>You have the right to lodge a complaint with a supervisory authority (Article 77 GDPR), for example with the State Commissioner for Data Protection and Freedom of Information Schleswig-Holstein, Düsternbrooker Weg 70, 24105 Kiel, <a href="mailto:post@lda.sh.de">post@lda.sh.de</a>.</li>
 </ul>
 
-<h2>11. Changes to This Privacy Policy</h2>
-<p>This privacy policy may be adjusted with new app versions to reflect changes in features or the legal situation. The current version always applies.</p>
+<h2>11. Data security</h2>
+<ul>
+  <li>Encrypted connections and hostname verification are used for IMAP/SMTP, EAS and HTTPS services. The local database is protected with SQLCipher; sensitive keys and secrets use Android Keystore/app encryption.</li>
+  <li>You are responsible for the security of your device, credentials and exported files. No app can guarantee absolute security for every external service.</li>
+</ul>
 
+<h2>12. Changes to this privacy policy</h2>
+<p>This privacy policy is updated when functions or legal requirements change. The current version on this page applies.</p>
 </body>
 </html>
