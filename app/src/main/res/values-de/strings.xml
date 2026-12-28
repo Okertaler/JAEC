@@ -541,6 +541,9 @@
     <string name="newsletter_unsubscribe_title">Newsletter abmelden</string>
     <string name="newsletter_unsubscribe_none">Diese E-Mail enthält keine Abmelde-Adresse (List-Unsubscribe-Header).</string>
     <string name="newsletter_unsubscribe_address">Abmelde-Adresse: %1$s</string>
+    <string name="newsletter_unsubscribe_sent">Abbestell-E-Mail wurde gesendet</string>
+    <string name="newsletter_unsubscribe_failed">Die Abbestell-E-Mail konnte nicht gesendet werden</string>
+    <string name="newsletter_unsubscribe_invalid">Keine gültige Abbestell-Adresse (List-Unsubscribe-Header)</string>
     <string name="rating_send_failed">Die Bewertungs-E-Mail konnte nicht gesendet werden</string>
     <string name="rating_email_subject_prefix">Bewertung</string>
     <string name="rating_email_body_title">JAEC E-Mail-Bewertung</string>

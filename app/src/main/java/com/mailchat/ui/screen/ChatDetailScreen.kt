@@ -2898,18 +2898,15 @@ fun ChatDetailScreen(
     }
 
     // Newsletter unsubscribe dialog, opened by tapping the green "Newsletter" tag in the chat.
-    // Same behaviour as in the full email view: mailto: prefills the in-app compose, https: opens
-    // the browser (fallback: show the URL as a toast).
+    // Same behaviour as in the full email view: mailto: sends directly without compose,
+    // https: opens the browser (fallback: show the URL as a toast).
     unsubMessage?.let { msg ->
         NewsletterUnsubscribeDialog(
             listUnsubscribe = msg.listUnsubscribe,
             onDismiss = { unsubMessage = null },
-            onMailto = { addr ->
+            onMailto = {
                 unsubMessage = null
-                if (addr.isNotBlank()) {
-                    viewModel.setSelectedRecipient(addr)
-                    viewModel.openFullCompose()
-                }
+                viewModel.unsubscribeFromNewsletter(msg)
             },
             onUrl = { url ->
                 unsubMessage = null
@@ -7037,14 +7034,14 @@ private fun fmtPollNum(v: Double): String =
 /**
  * Newsletter unsubscribe dialog: shown when the user taps the green "Newsletter" tag in the full
  * email view. Displays the List-Unsubscribe address (mailto: or https:) found in the email and
- * offers an "Abmelden" action. If the email carries no List-Unsubscribe header, the dialog only
- * informs the user (no action button).
+ * offers an "Abmelden" action. mailto: sends directly without compose; https: opens the browser.
+ * If the email carries no List-Unsubscribe header, the dialog only informs the user.
  */
 @Composable
 private fun NewsletterUnsubscribeDialog(
     listUnsubscribe: String,
     onDismiss: () -> Unit,
-    onMailto: (String) -> Unit,
+    onMailto: () -> Unit,
     onUrl: (String) -> Unit
 ) {
     val unsub = listUnsubscribe.trim().trim('<', '>')
@@ -7064,8 +7061,7 @@ private fun NewsletterUnsubscribeDialog(
             if (unsub.isNotBlank()) {
                 TextButton(onClick = {
                     when {
-                        unsub.startsWith("mailto:", ignoreCase = true) ->
-                            onMailto(unsub.removePrefix("mailto:").substringBefore('?').trim())
+                        unsub.startsWith("mailto:", ignoreCase = true) -> onMailto()
                         unsub.startsWith("http://", ignoreCase = true) ||
                             unsub.startsWith("https://", ignoreCase = true) -> onUrl(unsub)
                     }
@@ -7126,13 +7122,9 @@ private fun FullEmailView(
         NewsletterUnsubscribeDialog(
             listUnsubscribe = message.listUnsubscribe,
             onDismiss = { showUnsubDialog = false },
-            onMailto = { addr ->
+            onMailto = {
                 showUnsubDialog = false
-                if (addr.isNotBlank()) {
-                    viewModel.setSelectedRecipient(addr)
-                    onBack()
-                    viewModel.openFullCompose()
-                }
+                viewModel.unsubscribeFromNewsletter(message)
             },
             onUrl = { url ->
                 showUnsubDialog = false
@@ -7885,8 +7877,8 @@ private fun FullEmailView(
                     }
                 }
                 // Mailing list: detected via the List-Unsubscribe header. Offer an unsubscribe
-                // action: mailto: opens the in-app compose with the unsubscribe address, an
-                // https: URL opens in the browser (where the list confirms the unsubscribe).
+                // action: mailto: sends directly without compose; an https: URL opens in the
+                // browser (where the list confirms the unsubscribe).
                 val listUnsub = message.listUnsubscribe.trim().trim('<', '>')
                 if (listUnsub.isNotBlank()) {
                     Spacer(modifier = Modifier.height(8.dp))
@@ -7910,13 +7902,7 @@ private fun FullEmailView(
                         TextButton(onClick = {
                             when {
                                 listUnsub.startsWith("mailto:", ignoreCase = true) -> {
-                                    val addr = listUnsub.removePrefix("mailto:")
-                                        .substringBefore('?').trim()
-                                    if (addr.isNotBlank()) {
-                                        viewModel.setSelectedRecipient(addr)
-                                        onBack()
-                                        viewModel.openFullCompose()
-                                    }
+                                    viewModel.unsubscribeFromNewsletter(message)
                                 }
                                 listUnsub.startsWith("http://", ignoreCase = true) ||
                                     listUnsub.startsWith("https://", ignoreCase = true) -> {

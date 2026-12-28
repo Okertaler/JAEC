@@ -2617,6 +2617,61 @@ class ChatDetailViewModel @Inject constructor(
     }
 
     /**
+     * Sends a newsletter unsubscribe request directly, without opening the compose screen.
+     * Only the mailto: form of List-Unsubscribe is handled here; HTTPS entries keep their
+     * explicit browser action in the UI. The message is deliberately sent without OpenPGP or
+     * S/MIME so a missing recipient key cannot prevent the unsubscribe request.
+     */
+    fun unsubscribeFromNewsletter(message: Message) {
+        viewModelScope.launch {
+            val request = com.mailchat.util.NewsletterUnsubscribe.parseMailto(message.listUnsubscribe)
+            if (request == null) {
+                val error = appContext.getString(com.mailchat.R.string.newsletter_unsubscribe_invalid)
+                _uiState.update { it.copy(sendError = error) }
+                android.widget.Toast.makeText(appContext, error, android.widget.Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            if (_uiState.value.isSending) return@launch
+            val chat = _uiState.value.chat ?: return@launch
+            val account = senderAccountFor(chat) ?: return@launch
+            _uiState.update { it.copy(isSending = true, sendError = null) }
+            try {
+                smtpService.sendEmail(
+                    account = account,
+                    to = request.recipient,
+                    subject = request.subject,
+                    body = request.body,
+                    bodyFormat = com.mailchat.network.BodyFormat.PLAIN
+                )
+                com.mailchat.ai.AppLogger.log(
+                    appContext,
+                    "Newsletter unsubscribe: email sent directly without compose"
+                )
+                android.widget.Toast.makeText(
+                    appContext,
+                    appContext.getString(com.mailchat.R.string.newsletter_unsubscribe_sent),
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+            } catch (e: Exception) {
+                com.mailchat.ai.AppLogger.log(
+                    appContext,
+                    "Newsletter unsubscribe: send failed (${e.javaClass.simpleName}): ${e.message}"
+                )
+                val error = e.message
+                    ?: appContext.getString(com.mailchat.R.string.newsletter_unsubscribe_failed)
+                _uiState.update { it.copy(sendError = error) }
+                android.widget.Toast.makeText(
+                    appContext,
+                    appContext.getString(com.mailchat.R.string.newsletter_unsubscribe_failed),
+                    android.widget.Toast.LENGTH_LONG
+                ).show()
+            } finally {
+                _uiState.update { it.copy(isSending = false) }
+            }
+        }
+    }
+
+    /**
      * Sends the current compose text. Depending on the delayed-send setting
      * (Settings -> Mail -> Delayed send) the email goes out immediately, is delayed by ten
      * seconds or one minute, or a dialog first asks when it should be sent. A scheduled send

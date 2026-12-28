@@ -32,6 +32,7 @@ Aktueller Stand:
 - Info → GitHub JAEC - Feature List: vor Nutzungsstatistik; ebenfalls separate deutsche und englische HTML-Versionen mit automatischer Sprachauswahl und Offline-Fallback.
 - Statusfehler in der Compose-Leiste: Jede als Statusmeldung angezeigte JAEC-Fehlermeldung wird zusätzlich im App-Log protokolliert.
 - Detail-E-Mail-Weiterleitung: Der ausdrücklich im Weiterleitungsdialog gewählte Empfänger wird direkt an den SMTP-Versand übergeben. Ohne Public Key für keinen Empfänger wird unverschlüsselt inklusive Anhängen gesendet; bei vorhandenem Schlüssel und Verschlüsselungsfehler erscheint weiterhin die Warnung.
+- Newsletter-Abbestellung: Ein `mailto:`-Eintrag aus `List-Unsubscribe` wird direkt mit dem aktuellen Konto gesendet, ohne Compose und ohne Verschlüsselung; `https:`-Einträge öffnen weiterhin den Browser.
 - Info → Nutzungsstatistik: Auswertung der letzten 10 Kalendertage pro Konto mit Kontenutzung, Speicher, SPAM-/Phishing-/Werbe-/Newsletter-Zählern sowie eingegangenen und gesendeten E-Mails.
 - Info → Nutzungsstatistik: interaktives 10-Tage-XY-Diagramm mit einzeln ein-/ausblendbaren Parameter-Chips und gleichzeitiger Anzeige mehrerer Serien; Speicherwerte werden wegen Bytes versus Zähler separat als umschaltbare Balken gezeigt.
 - Info → Nutzungsstatistik: ?-Icon in der App-Leiste öffnet einen kontextsensitiven, zweisprachigen Hilfetext zur Diagrammbedienung.
@@ -44,7 +45,7 @@ Aktueller Stand:
 - Visitenkarten-Scan mit Kontaktimport; Umfrage-/Termin-Weiterleitung auch in der Detail-E-Mail-Ansicht und an neue Adressen ohne Foreign-Key-Fehler.
 - OpenAI-HTTP-Antworten mit wiederholten nicht-framing-relevanten Headern werden akzeptiert; doppelte Framing-Header bleiben abgelehnt.
 - Pro bekanntem OpenPGP-Schlüssel gibt es in den Einstellungen einen **„Verifizieren“-Button**; der Abschnitt heißt **„Verschlüsselungsfähige Adressen & Verifizieren“**.
-- Aktuelle Verifikation: **59/59 Unit-Tests erfolgreich**, Debug-APK, Release-APK und signiertes Release-AAB erfolgreich erstellt.
+- Aktuelle Verifikation: **62/62 Unit-Tests erfolgreich**, Debug-APK, Release-APK und signiertes Release-AAB erfolgreich erstellt.
 
 ## 2. Prüffelder und Sicherheitsprinzipien
 
@@ -113,7 +114,7 @@ Aktueller Stand:
 | SQLCipher | 34/34 Tests; Debug und Release erfolgreich; damalige APK mit arm64-v8a/armeabi-v7a | `/media/homemarc/app-debug-sqlcipher.apk`; `/media/homemarc/sqlcipher-report.txt` | Migration, Neustart und Backup auf SM-S948B ausstehend |
 | Aktuelle Kryptographie-Härtung | **41/41 Tests**; Debug und Release mit R8 erfolgreich | `/media/homemarc/app-debug-security-hardening.apk`; `/media/homemarc/security-hardening-report.txt` | SM-S948B ausstehend |
 | LiteRT-LM/ABI und Release | LiteRT-LM 0.21.0; **41/41 Tests**; Debug, Release/R8 und signiertes AAB erfolgreich | `/media/homemarc/app-debug-security-hardening.apk`; `/media/homemarc/app-release-security-hardening.apk`; `/media/homemarc/app-release-security-hardening.aab` | SM-S948B: LiteRT-Laufzeit und Modell-Inference noch zu testen |
-| Version 3.13 | **59/59 Tests**; Debug, Release/R8 und signiertes AAB erfolgreich | `/media/homemarc/app-debug-3.13.apk`; `/media/homemarc/app-release-3.13.apk`; `/media/homemarc/app-release-3.13.aab` | SM-S948B: S/MIME-Import/Versand/Empfang, OpenPGP-Anhänge und „Nur signieren“ zu testen |
+| Version 3.13 | **62/62 Tests**; Debug, Release/R8 und signiertes AAB erfolgreich | `/media/homemarc/app-debug-3.13.apk`; `/media/homemarc/app-release-3.13.apk`; `/media/homemarc/app-release-3.13.aab` | SM-S948B: S/MIME-Import/Versand/Empfang, OpenPGP-Anhänge und „Nur signieren“ zu testen |
 
 Historischer Release-Stand: Release 3.11 (`versionCode 104`, Commit `e6e20f7`) wurde bereits abgeschlossen und gepusht. Die seit diesem Commit hinzugekommenen Security-/KI-/UI-Änderungen sind in diesem Commit vorbereitet.
 
@@ -191,7 +192,7 @@ Wichtige neue Testdateien:
 
 - [x] `git diff --check` ohne Fehler
 - [x] Interaktives 10-Tage-XY-Diagramm mit Parameter-Auswahl/Abwahl und gleichzeitiger Mehrfachanzeige umgesetzt
-- [x] Vollständige Unit-Test-Suite: 59/59 erfolgreich
+- [x] Vollständige Unit-Test-Suite: 62/62 erfolgreich
 - [x] `HttpTransportTest`: 6/6 erfolgreich, inklusive HTTP-Header-Regressionstests
 - [x] „Verifizieren“-Button pro gespeichertem OpenPGP-Schlüssel und umbenannter Einstellungsabschnitt umgesetzt
 - [x] `assembleDebug` erfolgreich
@@ -298,17 +299,18 @@ Seit dem letzten GitHub-Commit `0ac8f43` wurden folgende sicherheitsrelevante Ä
 - **OpenPGP-Schlüsselimport:** Beim Import wird jetzt der vollständige öffentliche Schlüsselring einschließlich aller Verschlüsselungs-Subkeys gespeichert. Bereits importierte Einträge werden beim Lesen aus dem Geheimschlüsselring repariert; dadurch scheitert der Versand nicht mehr an einem fehlenden Verschlüsselungs-Schlüssel.
 - **Weitere Änderungen:** Tastatur-Fokus in den Einstellungen, KI-Modell laden, Hindi/Arabisch, „Zitat“ als einmalige Fünferzeilen-Aktion, HTML-Signatur-Editor und alphabetische KI-Sprachen.
 
-Verifikation: 59/59 Unit-Tests, Debug-APK, Release-APK und signiertes AAB erfolgreich; Room DB bleibt Version 37; App/Google Play 3.13/106. Gerätetest auf SM-S948B ausstehend.
+Verifikation: 62/62 Unit-Tests, Debug-APK, Release-APK und signiertes AAB erfolgreich; Room DB bleibt Version 37; App/Google Play 3.13/106. Gerätetest auf SM-S948B ausstehend.
 
-## 11. Testinventar (59 Tests)
+## 11. Testinventar (62 Tests)
 
-Aktueller Report: **59 Tests, 0 Fehler, 0 Errors, 0 Skips**.
+Aktueller Report: **62 Tests, 0 Fehler, 0 Errors, 0 Skips**.
 
 - `com.mailchat.AppLoggerTest` (2): `sensitive values are redacted without losing log lines`; `control characters are removed from a log line`
 - `com.mailchat.AssistantQueryTest` (7): `no intent for normal content question`; `default window is about 90 days`; `yesterday window is one day back`; `time window with explicit number`; `extract keywords removes stopwords and keeps content words`; `time window last week is about 7 days back`; `spam intent detected in german question`
 - `com.mailchat.CidImageParsingTest` (1): `parse email and verify cid image extraction plus replacement`
 - `com.mailchat.EmailAuthTest` (3): `legacy compact results are not treated as verified`; `message supplied authentication headers are not trusted`; `only explicit server status can be verified`
 - `com.mailchat.EncryptionHelperTest` (4): `forceUnencryptedPreservesCompleteMessage`; `legacyWrapperDoesNotReportPlaintextSubjectAsEncrypted`; `missingRecipientKeyRemainsFailClosedByDefault`; `explicitForwardWithoutRecipientKeySendsPlaintextWithAttachments`
+- `com.mailchat.NewsletterUnsubscribeTest` (3): `parsesMailtoWithDefaultSubject`; `decodesSubjectAndBodyFromMailtoQuery`; `rejectsOtherSchemesMultipleRecipientsAndInjectedSubject`
 - `com.mailchat.LucideIconsTest` (1): `allLucideVectorsAreValidAndConsistent`
 - `com.mailchat.SignatureStatusTest` (1): `signatureUpgradeIsFailClosed`
 - `com.mailchat.ChatBubbleColorsTest` (1): `defaultKeepsThemeAndPresetsProvideBothModes`
@@ -361,6 +363,7 @@ Current state:
 - Info → GitHub JAEC - Feature List: before Usage statistics; also separate German and English HTML documents with automatic language selection and offline fallback.
 - Compose status errors: Every JAEC error displayed as a compose status message is also written to the app log.
 - Detail-email forwarding: The recipient explicitly chosen in the forward dialog is passed directly to SMTP. If no recipient has a public key, the message is sent unencrypted, including attachments; a present key with an encryption failure still produces a warning.
+- Newsletter unsubscribe: A `mailto:` entry from `List-Unsubscribe` is sent directly with the current account, without compose and without encryption; `https:` entries continue to open the browser.
 - Info → Usage statistics: per-account analysis for the last 10 calendar days with account usage, storage, spam/phishing/ads/newsletter counts and received/sent emails.
 - Info → Usage statistics: interactive ten-day XY chart with independently selectable parameter chips and simultaneous display of multiple series; storage values are shown as separate toggleable bars because bytes and message counts use different units.
 - Info → Usage statistics: a ? icon in the app bar opens a contextual, bilingual help text for using the chart.
@@ -373,7 +376,7 @@ Current state:
 - Business-card scanning with contact import; poll/appointment forwarding also in the detail email view and to new addresses without a foreign-key error.
 - OpenAI HTTP responses with repeated non-framing headers are accepted; duplicate framing headers remain rejected.
 - Every known OpenPGP key has a **Verify** button in Settings; the section is named **“Encryption-capable addresses & Verify”**.
-- Current verification: **59/59 unit tests passed**; debug APK, release APK and signed release AAB built successfully.
+- Current verification: **62/62 unit tests passed**; debug APK, release APK and signed release AAB built successfully.
 
 ## 2. Review areas and security principles
 
@@ -442,7 +445,7 @@ Current state:
 | SQLCipher | 34/34 tests; debug and release successful; then APK with arm64-v8a/armeabi-v7a | `/media/homemarc/app-debug-sqlcipher.apk`; `/media/homemarc/sqlcipher-report.txt` | Migration, restart and backup on SM-S948B pending |
 | Current cryptography hardening | **41/41 tests**; debug and release with R8 successful | `/media/homemarc/app-debug-security-hardening.apk`; `/media/homemarc/security-hardening-report.txt` | SM-S948B pending |
 | LiteRT-LM/ABI and release | LiteRT-LM 0.21.0; **41/41 tests**; debug, release/R8 and signed AAB successful | `/media/homemarc/app-debug-security-hardening.apk`; `/media/homemarc/app-release-security-hardening.apk`; `/media/homemarc/app-release-security-hardening.aab` | SM-S948B: LiteRT runtime and model inference still to test |
-| Version 3.13 | **59/59 tests**; debug, release/R8 and signed AAB successful | `/media/homemarc/app-debug-3.13.apk`; `/media/homemarc/app-release-3.13.apk`; `/media/homemarc/app-release-3.13.aab` | SM-S948B: S/MIME import/send/receive, OpenPGP attachments and “sign only” to test |
+| Version 3.13 | **62/62 tests**; debug, release/R8 and signed AAB successful | `/media/homemarc/app-debug-3.13.apk`; `/media/homemarc/app-release-3.13.apk`; `/media/homemarc/app-release-3.13.aab` | SM-S948B: S/MIME import/send/receive, OpenPGP attachments and “sign only” to test |
 
 Historical release: release 3.11 (`versionCode 104`, commit `e6e20f7`) was already completed and pushed. The Security/KI/UI changes made since that commit are prepared for this commit.
 
@@ -520,7 +523,7 @@ Important new test files:
 
 - [x] `git diff --check` without errors
 - [x] Interactive ten-day XY chart with parameter selection/deselection and simultaneous multiple-series display implemented
-- [x] Full unit-test suite: 59/59 passed
+- [x] Full unit-test suite: 62/62 passed
 - [x] `HttpTransportTest`: 6/6 passed, including HTTP header regression tests
 - [x] Verify button per stored OpenPGP key and renamed Settings section implemented
 - [x] `assembleDebug` successful
@@ -627,17 +630,18 @@ Since the last GitHub commit `0ac8f43`, the following security-relevant changes 
 - **OpenPGP key import:** Imports now store the complete public key ring, including every encryption subkey. Existing entries are repaired from the secret key ring when read; sending no longer fails because an encryption key is missing.
 - **Other changes:** Settings keyboard focus, load AI models, Hindi/Arabic, one-shot five-line “Zitat” quotes, HTML signature editor and alphabetically sorted AI languages.
 
-Verification: 59/59 unit tests, debug APK, release APK and signed AAB successful; Room DB remains version 37; app/Google Play 3.13/106. Device test on SM-S948B pending.
+Verification: 62/62 unit tests, debug APK, release APK and signed AAB successful; Room DB remains version 37; app/Google Play 3.13/106. Device test on SM-S948B pending.
 
-## 11. Test inventory (59 tests)
+## 11. Test inventory (62 tests)
 
-Current report: **59 tests, 0 failures, 0 errors, 0 skipped**.
+Current report: **62 tests, 0 failures, 0 errors, 0 skipped**.
 
 - `com.mailchat.AppLoggerTest` (2): `sensitive values are redacted without losing log lines`; `control characters are removed from a log line`
 - `com.mailchat.AssistantQueryTest` (7): `no intent for normal content question`; `default window is about 90 days`; `yesterday window is one day back`; `time window with explicit number`; `extract keywords removes stopwords and keeps content words`; `time window last week is about 7 days back`; `spam intent detected in german question`
 - `com.mailchat.CidImageParsingTest` (1): `parse email and verify cid image extraction plus replacement`
 - `com.mailchat.EmailAuthTest` (3): `legacy compact results are not treated as verified`; `message supplied authentication headers are not trusted`; `only explicit server status can be verified`
 - `com.mailchat.EncryptionHelperTest` (4): `forceUnencryptedPreservesCompleteMessage`; `legacyWrapperDoesNotReportPlaintextSubjectAsEncrypted`; `missingRecipientKeyRemainsFailClosedByDefault`; `explicitForwardWithoutRecipientKeySendsPlaintextWithAttachments`
+- `com.mailchat.NewsletterUnsubscribeTest` (3): `parsesMailtoWithDefaultSubject`; `decodesSubjectAndBodyFromMailtoQuery`; `rejectsOtherSchemesMultipleRecipientsAndInjectedSubject`
 - `com.mailchat.LucideIconsTest` (1): `allLucideVectorsAreValidAndConsistent`
 - `com.mailchat.SignatureStatusTest` (1): `signatureUpgradeIsFailClosed`
 - `com.mailchat.ChatBubbleColorsTest` (1): `defaultKeepsThemeAndPresetsProvideBothModes`

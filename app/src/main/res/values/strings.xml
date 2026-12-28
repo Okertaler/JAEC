@@ -541,6 +541,9 @@
     <string name="newsletter_unsubscribe_title">Unsubscribe from newsletter</string>
     <string name="newsletter_unsubscribe_none">This email does not contain an unsubscribe address (List-Unsubscribe header).</string>
     <string name="newsletter_unsubscribe_address">Unsubscribe address: %1$s</string>
+    <string name="newsletter_unsubscribe_sent">Unsubscribe email sent</string>
+    <string name="newsletter_unsubscribe_failed">Could not send the unsubscribe email</string>
+    <string name="newsletter_unsubscribe_invalid">No valid unsubscribe address (List-Unsubscribe header)</string>
     <string name="rating_send_failed">Could not send the rating email</string>
     <string name="rating_email_subject_prefix">Rating</string>
     <string name="rating_email_body_title">JAEC email rating</string>
