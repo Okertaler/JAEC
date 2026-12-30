@@ -7,13 +7,11 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.view.View
 import android.widget.RemoteViews
 import com.mailchat.MainActivity
 import com.mailchat.R
 import com.mailchat.data.database.MailchatDatabase
 import com.mailchat.data.model.Message
-import com.mailchat.util.DateUtils
 import com.mailchat.util.InternalIntents
 import com.mailchat.util.SettingsUtils
 import kotlinx.coroutines.CoroutineScope
@@ -22,15 +20,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Home-screen widget that shows the latest (or unread) emails. The number of visible emails
- * adapts to the widget's height (the user resizes the widget to show more or fewer emails).
- * Tapping an email opens the chat (default) or the email detail (configurable in settings);
- * tapping the header or the empty view only brings the app to the foreground.
- *
- * The list is built from a STATIC set of item slots (see widget_mail_list.xml) instead of a
- * ListView + RemoteViewsService. Each slot gets its own PendingIntent via setOnClickPendingIntent
- * — the same mechanism as the (working) header. The ListView template + fill-in approach did not
- * merge the per-item extras on the test device, so a static list is used for reliability.
+ * Home-screen widget with a native scrolling ListView. The list is backed by
+ * [MailWidgetListService]; each row keeps its own chat/detail PendingIntent. The header and empty
+ * view only bring the app to the foreground.
  */
 class MailWidgetProvider : AppWidgetProvider() {
 
@@ -62,22 +54,9 @@ class MailWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
-        // Must match the number of item slots in widget_mail_list.xml.
-        const val MAX_ITEM_SLOTS = 20
-
         // Base offset for per-item PendingIntent request codes so they never collide with the
         // header (1), the empty view (0) or the notification request codes (chatId).
         const val REQUEST_CODE_ITEM_BASE = 2_000_000
-
-        // Fallback number of visible slots when the widget height is not known yet.
-        const val DEFAULT_VISIBLE_COUNT = 5
-
-        // Layout metrics (dp) used to estimate how many slots fit into the widget height.
-        // OVERHEAD_DP = header (icon 22dp + 8dp bottom padding) + root padding (10dp top + 10dp bottom).
-        // ITEM_HEIGHT_DP = one email slot (padding + margin + sender row + subject). Calibrated so
-        // that ~5 emails fit into the default (2-row) widget height of ~355dp.
-        const val OVERHEAD_DP = 50f
-        const val ITEM_HEIGHT_DP = 55f
 
         /**
          * (Re)builds the widget with id [appWidgetId]. Public so the app can refresh it after
@@ -86,7 +65,7 @@ class MailWidgetProvider : AppWidgetProvider() {
         fun updateWidget(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int) {
             // Always fetch the maximum number of slots; buildWidget decides how many of them
             // actually fit into the widget's current height.
-            val limit = MAX_ITEM_SLOTS
+            val limit = Int.MAX_VALUE
             val contentMode = SettingsUtils.getWidgetContentMode(context)
 
             // Fetch the emails on a background thread (database access must not block the main
@@ -95,10 +74,11 @@ class MailWidgetProvider : AppWidgetProvider() {
                 val messages = withContext(Dispatchers.IO) {
                     try {
                         val db = MailchatDatabase.getInstance(context)
-                        if (contentMode == SettingsUtils.WIDGET_CONTENT_UNREAD) {
-                            db.messageDao().getUnreadMessages(limit)
-                        } else {
-                            db.messageDao().getLatestMessages(limit)
+                        when (contentMode) {
+                            SettingsUtils.WIDGET_CONTENT_UNREAD -> db.messageDao().getUnreadMessages(limit)
+                            SettingsUtils.WIDGET_CONTENT_TODO -> db.messageDao().getTodoMessages(limit)
+                            SettingsUtils.WIDGET_CONTENT_PROCESSED -> db.messageDao().getProcessedMessages(limit)
+                            else -> db.messageDao().getLatestMessages(limit)
                         }
                     } catch (e: Exception) {
                         emptyList()
@@ -145,9 +125,21 @@ class MailWidgetProvider : AppWidgetProvider() {
             val masked = SettingsUtils.isNotificationMaskingEnabled(context)
             // Empty view text depends on the content mode (latest vs. unread), or the masked notice.
             val contentMode = SettingsUtils.getWidgetContentMode(context)
+            val contentModeLabel = when (contentMode) {
+                SettingsUtils.WIDGET_CONTENT_UNREAD -> context.getString(R.string.widget_content_unread)
+                SettingsUtils.WIDGET_CONTENT_TODO -> context.getString(R.string.widget_content_todo)
+                SettingsUtils.WIDGET_CONTENT_PROCESSED -> context.getString(R.string.widget_content_processed)
+                else -> context.getString(R.string.widget_content_latest)
+            }
+            views.setTextViewText(
+                R.id.widget_title,
+                "${context.getString(R.string.app_name)} · $contentModeLabel"
+            )
             val emptyText = when {
                 masked && messages.isNotEmpty() -> context.getString(R.string.notification_masked_title)
                 contentMode == SettingsUtils.WIDGET_CONTENT_UNREAD -> context.getString(R.string.widget_no_unread_emails)
+                contentMode == SettingsUtils.WIDGET_CONTENT_TODO -> context.getString(R.string.widget_no_todo_emails)
+                contentMode == SettingsUtils.WIDGET_CONTENT_PROCESSED -> context.getString(R.string.widget_no_processed_emails)
                 else -> context.getString(R.string.widget_no_emails)
             }
             views.setTextViewText(R.id.widget_empty, emptyText)
@@ -195,84 +187,31 @@ class MailWidgetProvider : AppWidgetProvider() {
             )
             views.setOnClickPendingIntent(R.id.widget_empty, emptyPendingIntent)
 
-            // Show the empty view when there are no emails, or in privacy mode (masked notice).
-            views.setViewVisibility(R.id.widget_empty, if (masked || messages.isEmpty()) View.VISIBLE else View.GONE)
-
-            // Populate the static item slots. Each slot gets its own PendingIntent (the same
-            // mechanism as the header, which is known to work). The number of visible slots
-            // depends on the widget's current height (responsive, no user setting). The height
-            // is read live from the AppWidgetManager so it is correct for existing widgets too
-            // (onAppWidgetOptionsChanged only fires on bind/resize).
-            val openDetail = SettingsUtils.getWidgetOpenMode(context) == SettingsUtils.WIDGET_MODE_DETAIL
-            // Height resolution: this launcher reports the CURRENT widget size as
-            // appWidgetMaxHeight / appWidgetMinHeight (both equal to the current size) and in
-            // appWidgetSizes. We read it live from the options bundle so it is always up to date
-            // (no persistence needed). Fall back to a sensible default when unknown.
-            val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
-            // This launcher reports the current widget size in dp (appWidgetMaxHeight /
-            // appWidgetMinHeight, both equal to the current size). We work in dp directly.
-            val heightDp = (options?.getInt("appWidgetMaxHeight", 0) ?: 0)
-                .takeIf { it > 0 }
-                ?: (options?.getInt("appWidgetMinHeight", 0) ?: 0)
-            val fitCount = computeVisibleCount(heightDp)
-            // In privacy mode no email slots are shown at all (the masked notice replaces the list).
-            val showCount = if (masked) 0 else minOf(messages.size, fitCount, MAX_ITEM_SLOTS)
-            android.util.Log.i("MailchatWidget", "buildWidget: heightDp=$heightDp fitCount=$fitCount showCount=$showCount appWidgetId=$appWidgetId")
-            for (i in 0 until MAX_ITEM_SLOTS) {
-                val rootId = slotId(context, "widget_item", i)
-                if (i < showCount) {
-                    val message = messages[i]
-                    val sender = if (message.isIncoming) message.from else context.getString(R.string.you)
-                    val subject = message.subject.ifBlank { message.body.take(80) }
-                    views.setTextViewText(slotId(context, "widget_sender", i), sender)
-                    views.setTextViewText(slotId(context, "widget_subject", i), subject)
-                    views.setTextViewText(slotId(context, "widget_time", i), DateUtils.formatRelative(context, message.timestamp))
-                    views.setTextViewTextSize(slotId(context, "widget_sender", i), android.util.TypedValue.COMPLEX_UNIT_SP, scaledSp(12))
-                    views.setTextViewTextSize(slotId(context, "widget_subject", i), android.util.TypedValue.COMPLEX_UNIT_SP, scaledSp(11))
-                    views.setTextViewTextSize(slotId(context, "widget_time", i), android.util.TypedValue.COMPLEX_UNIT_SP, scaledSp(10))
-                    views.setTextColor(slotId(context, "widget_sender", i), textColor)
-                    views.setTextColor(slotId(context, "widget_subject", i), secondaryTextColor)
-                    views.setTextColor(slotId(context, "widget_time", i), secondaryTextColor)
-                    views.setViewVisibility(rootId, View.VISIBLE)
-
-                    val intent = InternalIntents.protect(
-                        context,
-                        Intent(context, MainActivity::class.java).apply {
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                            putExtra("chat_id", message.chatId)
-                            if (openDetail) putExtra("message_id", message.id)
-                        }
-                    )
-                    val pendingIntent = PendingIntent.getActivity(
-                        context,
-                        REQUEST_CODE_ITEM_BASE + i,
-                        intent,
-                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                    )
-                    views.setOnClickPendingIntent(rootId, pendingIntent)
-                } else {
-                    views.setViewVisibility(rootId, View.GONE)
+            // Collection widgets require a PendingIntent template on the ListView. Each row
+            // supplies only its chat/message extras as a fill-in intent.
+            val openChatTemplateIntent = InternalIntents.protect(
+                context,
+                Intent(context, MainActivity::class.java).apply {
+                    action = "com.mailchat.action.OPEN_WIDGET_CHAT"
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 }
+            )
+            val openChatTemplate = PendingIntent.getActivity(
+                context,
+                REQUEST_CODE_ITEM_BASE + appWidgetId,
+                openChatTemplateIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+            )
+            views.setPendingIntentTemplate(R.id.widget_list, openChatTemplate)
+            val adapterIntent = Intent(context, MailWidgetListService::class.java).apply {
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+                data = android.net.Uri.parse(toUri(Intent.URI_INTENT_SCHEME))
             }
-
+            views.setRemoteAdapter(R.id.widget_list, adapterIntent)
+            views.setEmptyView(R.id.widget_list, R.id.widget_empty)
             appWidgetManager.updateAppWidget(appWidgetId, views)
+            appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetId, R.id.widget_list)
         }
-
-        /**
-         * Estimates how many item slots fit into a widget of [heightDp] dp. The estimate is
-         * derived from the fixed item layout in widget_mail_list.xml (each slot is ~55dp tall
-         * including padding and margin; the header plus the root padding take ~50dp). Returns a
-         * sensible default when the height is unknown (0).
-         */
-        private fun computeVisibleCount(heightDp: Int): Int {
-            if (heightDp <= 0) return DEFAULT_VISIBLE_COUNT
-            val count = (heightDp - OVERHEAD_DP.toInt()) / ITEM_HEIGHT_DP.toInt()
-            return count.coerceIn(1, MAX_ITEM_SLOTS)
-        }
-
-        /** Resolves the resource id for a generated slot view (e.g. widget_item_3). */
-        private fun slotId(context: Context, prefix: String, index: Int): Int =
-            context.resources.getIdentifier("${prefix}_$index", "id", context.packageName)
 
         /** Refreshes all instances of the widget (called after new emails are fetched). */
         fun refreshAll(context: Context) {

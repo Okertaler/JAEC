@@ -1,5 +1,7 @@
 # Rechtliche Dokumente für den Play Store
 
+JAEC ist **Open Source unter GPLv3**. Die Lizenzübersicht liegt unter `docs/lizenzen.html` (DE) und `docs/licenses.html` (EN).
+
 Fünf HTML-Seiten (einfaches, responsives Design, keine Abhängigkeiten), einschließlich deutscher und englischer Datenschutzfassung:
 
 | Datei | Inhalt |

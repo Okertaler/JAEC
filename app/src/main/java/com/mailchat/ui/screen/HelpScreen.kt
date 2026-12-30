@@ -322,6 +322,26 @@ fun HelpScreen(
                 text = stringResource(R.string.help_swipe_text)
             )
             HelpSection(
+                title = stringResource(R.string.help_pinning_title),
+                text = stringResource(R.string.help_pinning_text)
+            )
+            HelpSection(
+                title = stringResource(R.string.help_pdf_preview_title),
+                text = stringResource(R.string.help_pdf_preview_text)
+            )
+            HelpSection(
+                title = stringResource(R.string.help_duplicate_messages_title),
+                text = stringResource(R.string.help_duplicate_messages_text)
+            )
+            HelpSection(
+                title = stringResource(R.string.help_detail_navigation_title),
+                text = stringResource(R.string.help_detail_navigation_text)
+            )
+            HelpSection(
+                title = stringResource(R.string.help_log_select_title),
+                text = stringResource(R.string.help_log_select_text)
+            )
+            HelpSection(
                 title = stringResource(R.string.help_selection_title),
                 text = stringResource(R.string.help_selection_text)
             )

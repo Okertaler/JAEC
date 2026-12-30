@@ -4,7 +4,7 @@
     "icon": "icon/de.florescu.mailchat.png",
     "address": "https://okertaler.github.io/JAEC/fdroid-repo",
     "description": "JAEC - Just Another Email Client - but it's a chat client. A chat-dialog based IMAP/SMTP email client with local AI integration, PGP-compatible encryption, phishing recognition and a tagging system.",
-    "timestamp": 1798490322312,
+    "timestamp": 1798621461173,
     "version": 20002
   },
   "requests": {
@@ -17,8 +17,8 @@
       "name": "JAEC",
       "summary": "Chat-style email client with local AI and PGP encryption",
       "icon": "icon/de.florescu.mailchat.png",
-      "added": 1798490322312,
-      "lastUpdated": 1798490322312,
+      "added": 1798621461173,
+      "lastUpdated": 1798621461173,
       "categories": [
         "Internet"
       ],
@@ -28,8 +28,8 @@
       "webSite": "https://github.com/Okertaler/JAEC",
       "authorName": "Marc Florescu",
       "authorWebSite": "https://github.com/Okertaler/JAEC",
-      "suggestedVersionName": "4.0",
-      "suggestedVersionCode": "107",
+      "suggestedVersionName": "4.1",
+      "suggestedVersionCode": "108",
       "localized": {
         "en-US": {
           "name": "JAEC",
@@ -43,12 +43,12 @@
     "de.florescu.mailchat": [
       {
         "packageName": "de.florescu.mailchat",
-        "versionName": "4.0",
-        "versionCode": 107,
-        "apkName": "de.florescu.mailchat_107.apk",
-        "hash": "eb315e8ed97921211f81813d082515c1c88608d330da323347171e81017665be",
+        "versionName": "4.1",
+        "versionCode": 108,
+        "apkName": "de.florescu.mailchat_108.apk",
+        "hash": "8b4d6e7d8021649df81d278b186838665b9ae217d353530f8962656ae76c7a41",
         "hashType": "sha256",
-        "size": 37599824,
+        "size": 37648824,
         "sig": "0d2bf3f98d20cd6019f462f4d57a449b",
         "signer": "dbf2eddf123f39115d6b892180c6742a9abd223f5a4dfd4384707b168def280d",
         "minSdkVersion": 26,
@@ -139,7 +139,7 @@
             28
           ]
         ],
-        "added": 1798490322312
+        "added": 1798621461173
       }
     ]
   }

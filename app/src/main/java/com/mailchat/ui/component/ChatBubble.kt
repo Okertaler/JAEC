@@ -55,6 +55,7 @@ import com.mailchat.ui.theme.WhatsAppDarkTextSecondary
 import com.mailchat.ui.theme.WhatsAppTextSecondary
 import com.mailchat.util.AttachmentUtils
 import com.mailchat.util.DateUtils
+import com.mailchat.util.PdfPreviewRenderer
 import com.mailchat.util.SettingsUtils
 import com.mailchat.util.normalizeWhitespace
 import com.mailchat.util.stripHtml
@@ -82,6 +83,8 @@ fun ChatBubble(
     /** Offline mode: true while this message is queued in the outbox (not sent yet). Shows a
      *  small "sending…" marker below the bubble until the email goes out. */
     queued: Boolean = false,
+    /** Number of identical stored messages represented by this bubble. */
+    groupedCount: Int = 1,
     /** When set, a yellow "Bewerten" (rate) chip hangs below the bubble; tapping it opens the
      *  rating dialog. Only passed for chats that allow replies (not for no-reply chats). */
     onRate: (() -> Unit)? = null,
@@ -164,12 +167,39 @@ fun ChatBubble(
     }
 
     // Nur lokal vorliegende Anhänge/Einbettungen anzeigen - niemals Remote-URLs laden.
-    // Up to 4 images are shown as a mosaic at the top of the bubble (WhatsApp-style);
+    // PDF page-one previews are rendered locally and then share the existing image mosaic.
+    var pdfPreviewFiles by remember { mutableStateOf<Map<Long, java.io.File>>(emptyMap()) }
+    LaunchedEffect(attachments, message.isSpam) {
+        if (message.isSpam) {
+            pdfPreviewFiles = emptyMap()
+            return@LaunchedEffect
+        }
+        val previews = withContext(Dispatchers.IO) {
+            attachments.filter { isPdfFile(it) }.take(4).mapNotNull { att ->
+                AttachmentUtils.resolveFile(context, att)?.let { file ->
+                    PdfPreviewRenderer.renderFirstPage(context, file, att.id)?.let { att.id to it }
+                }
+            }.toMap()
+        }
+        pdfPreviewFiles = previews
+    }
+    // Up to 4 images/PDF previews are shown as a mosaic at the top of the bubble;
     // the rest fall back to the attachment bar below.
-    val mosaicImages = attachments.filter { isImageFile(it) }
-        .mapNotNull { att -> AttachmentUtils.resolveFile(context, att)?.let { att to it } }
-        .take(4)
+    val mosaicImages = attachments.mapNotNull { att ->
+        when {
+            isImageFile(att) -> AttachmentUtils.resolveFile(context, att)?.let { att to it }
+            isPdfFile(att) && !message.isSpam -> pdfPreviewFiles[att.id]?.let { att to it }
+            else -> null
+        }
+    }.take(4)
     val singleImageUri = if (mosaicImages.size == 1) mosaicImages[0].second.absolutePath else null
+    val openMosaicAttachment: (Attachment) -> Unit = { att ->
+        if (isPdfFile(att)) {
+            (onAttachmentClick ?: onImageClick)?.invoke(att)
+        } else {
+            onImageClick?.invoke(att)
+        }
+    }
 
     // Aspect ratio (height/width) of the single image, decoded cheaply (bounds only) so the
     // bubble image keeps its natural proportions instead of a fixed height.
@@ -462,7 +492,7 @@ fun ChatBubble(
                                     .fillMaxWidth()
                                     .height(targetHeight)
                                     .clip(shape)
-                                    .clickable { onImageClick?.invoke(att) }
+                                    .clickable { openMosaicAttachment(att) }
                             )
                         } else {
                             // 2-4 images: square tiles in a grid (2 / 2+1 / 2x2), never wider
@@ -490,7 +520,7 @@ fun ChatBubble(
                                                 modifier = Modifier
                                                     .size(tile)
                                                     .clip(RoundedCornerShape(6.dp))
-                                                    .clickable { onImageClick?.invoke(att) }
+                                                    .clickable { openMosaicAttachment(att) }
                                             )
                                         }
                                     }
@@ -592,7 +622,7 @@ fun ChatBubble(
                             Icon(
                                 imageVector = LucideIcons.CircleCheck,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = Color(0xFF2E7D32),
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
@@ -601,10 +631,18 @@ fun ChatBubble(
                             Icon(
                                 imageVector = LucideIcons.Flag,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = Color(0xFFD32F2F),
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
+                        }
+                        if (groupedCount > 1) {
+                            Text(
+                                text = "${groupedCount}×",
+                                style = chatTextStyle(MaterialTheme.typography.labelSmall),
+                                color = bubbleSecondaryTextColor,
+                                modifier = Modifier.padding(end = 4.dp)
+                            )
                         }
                         Text(
                             text = DateUtils.formatChatBubble(context, message.timestamp),
@@ -752,6 +790,12 @@ private fun isAudioFile(attachment: Attachment): Boolean {
     return name.endsWith(".m4a") || name.endsWith(".mp3") || name.endsWith(".ogg") ||
         name.endsWith(".wav") || name.endsWith(".aac") ||
         mime.startsWith("audio/")
+}
+
+private fun isPdfFile(attachment: Attachment): Boolean {
+    val name = attachment.fileName.lowercase()
+    val mime = attachment.mimeType.lowercase()
+    return mime == "application/pdf" || name.endsWith(".pdf")
 }
 
 private fun isImageFile(attachment: Attachment): Boolean {

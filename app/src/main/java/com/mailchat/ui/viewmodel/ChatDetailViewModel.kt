@@ -624,8 +624,9 @@ class ChatDetailViewModel @Inject constructor(
      * by its Message-ID and adds any attachments found.
      *
      * Only messages with zero local attachments are candidates. Messages whose server copy also
-     * has no attachments (genuinely text-only) are remembered in a persistent set so they are not
-     * re-fetched on every chat open forever. Capped per session to keep the IMAP load reasonable.
+     * has no attachments (genuinely text-only), or whose server lookup fails, are remembered in a
+     * persistent set so they are not re-fetched on every chat open forever. Capped per session to
+     * keep the IMAP load reasonable.
      */
     private fun repairMissingAttachments(messages: List<Message>) {
         val attachmentsMap = _uiState.value.attachmentsByMessage
@@ -676,6 +677,14 @@ class ChatDetailViewModel @Inject constructor(
                         )
                     }
                     if (fetched == null) {
+                        // Remember unsuccessful lookups too. Otherwise every chat opening repeats
+                        // the same IMAP searches for messages that are not on the server.
+                        if (msg.messageId.isNotBlank()) {
+                            com.mailchat.util.SettingsUtils.addAttachRepairFailedMessageId(
+                                appContext,
+                                msg.messageId
+                            )
+                        }
                         com.mailchat.ai.AppLogger.log(
                             appContext,
                             "ATTACH repair (chat): server copy NOT FOUND for '${msg.subject.take(40)}' (mid='${msg.messageId.take(30)}')"
@@ -2077,6 +2086,18 @@ class ChatDetailViewModel @Inject constructor(
         return result.toList()
     }
 
+    /** Sets the manual reply prohibition for the current chat. */
+    fun setNoReply(prohibit: Boolean) {
+        viewModelScope.launch {
+            val chat = _uiState.value.chat ?: return@launch
+            val updated = chat.copy(
+                noReply = if (prohibit) EmailGrouping.NO_REPLY_PROHIBIT else EmailGrouping.NO_REPLY_ALLOW
+            )
+            chatRepository.updateChat(updated)
+            _uiState.update { it.copy(chat = updated) }
+        }
+    }
+
     fun renameChat(newName: String) {
         viewModelScope.launch {
             val state = _uiState.value
@@ -2084,9 +2105,21 @@ class ChatDetailViewModel @Inject constructor(
             val trimmed = newName.trim()
             if (trimmed.isBlank()) return@launch
             try {
-                chatRepository.updateChat(chat.copy(participantName = trimmed))
+                val isGroup = com.mailchat.util.EmailGrouping.isGroupKey(chat.participantEmail)
+                val updatedChat = chat.copy(participantName = trimmed)
+                // Save the override first; otherwise a contact reload can briefly restore the
+                // AI-derived Klarname while the Room update is still in flight.
+                if (!isGroup) {
+                    contactService.saveContactNameOverride(chat.participantEmail, trimmed)
+                }
+                chatRepository.updateChat(updatedChat)
                 _uiState.update {
-                    it.copy(chat = chat.copy(participantName = trimmed))
+                    it.copy(
+                        chat = updatedChat,
+                        contactName = trimmed,
+                        contactNames = if (isGroup) it.contactNames else
+                            it.contactNames + (chat.participantEmail.lowercase() to trimmed)
+                    )
                 }
             } catch (e: Exception) {
                 _uiState.update { it.copy(sendError = e.message) }
@@ -3510,7 +3543,9 @@ class ChatDetailViewModel @Inject constructor(
                 // Single poll (recipient's view or a legacy poll): per-account votes.
                 val pollFlow = pollRepository.getPollsByChat(chat.id, accountId)
                     .map { list -> list.firstOrNull { it.id == pollId } }
-                val votesFlow = pollRepository.getVotes(pollId, accountId)
+                // Votes may have been recorded in another account that received the same answer.
+                // Include those rows so the single-poll view and the closing email agree.
+                val votesFlow = pollRepository.getVotesForPollsAllAccountsFlow(listOf(pollId))
                 // Reactive message flow: re-emits when the result email is linked to the poll
                 // (its pollId is set), so the structured result is loaded as soon as it arrives
                 // (no need to reload the view).
@@ -3629,7 +3664,7 @@ class ChatDetailViewModel @Inject constructor(
         val votes: List<PollVote> = if (groupPolls.isNotEmpty()) {
             pollRepository.getVotesForPollsAllAccountsFlow(groupPolls.map { it.id }).first()
         } else {
-            pollRepository.getVotes(poll.id, poll.accountId).first()
+            pollRepository.getVotesForPollsAllAccountsFlow(listOf(poll.id)).first()
         }
         val deduped = dedupeVotesByVoter(votes)
 

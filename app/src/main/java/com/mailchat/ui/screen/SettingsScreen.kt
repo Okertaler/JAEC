@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.ui.focus.onFocusEvent
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
@@ -79,6 +80,8 @@ import com.mailchat.data.model.EmailAccount
 import com.mailchat.ui.component.LucideIcon
 import com.mailchat.ui.component.LucideIcons
 import com.mailchat.ui.component.LucideTitle
+import com.mailchat.ui.component.RichTextEditor
+import com.mailchat.ui.component.RichTextEditorController
 import com.mailchat.ui.viewmodel.ChatListViewModel
 import com.mailchat.util.LanguageUtils
 import com.mailchat.util.SettingsUtils
@@ -300,7 +303,7 @@ private fun CollapsibleSectionHeader(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
@@ -474,6 +477,9 @@ fun SettingsScreen(
     // Tracks which field the user focused last (only set to true, never cleared) so the
     // placeholder chips know where to insert — the chip click itself moves focus away.
     var templateEditLastFocusedSubject by remember { mutableStateOf(false) }
+    val templateEditorController = remember(showTemplateEditDialog) { RichTextEditorController() }
+    var templateAiBusy by remember { mutableStateOf(false) }
+    var templateAiError by remember { mutableStateOf("") }
     var showTemplateDeleteDialog by remember { mutableStateOf(false) }
     var templateDeleteIndex by remember { mutableStateOf(-1) }
 
@@ -2875,13 +2881,33 @@ fun SettingsScreen(
                                     com.mailchat.widget.MailWidgetProvider.refreshAll(context)
                                 }
                             )
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(stringResource(R.string.widget_content_todo)) },
+                                onClick = {
+                                    showWidgetContentDropdown = false
+                                    widgetContentMode = SettingsUtils.WIDGET_CONTENT_TODO
+                                    SettingsUtils.setWidgetContentMode(context, SettingsUtils.WIDGET_CONTENT_TODO)
+                                    com.mailchat.widget.MailWidgetProvider.refreshAll(context)
+                                }
+                            )
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(stringResource(R.string.widget_content_processed)) },
+                                onClick = {
+                                    showWidgetContentDropdown = false
+                                    widgetContentMode = SettingsUtils.WIDGET_CONTENT_PROCESSED
+                                    SettingsUtils.setWidgetContentMode(context, SettingsUtils.WIDGET_CONTENT_PROCESSED)
+                                    com.mailchat.widget.MailWidgetProvider.refreshAll(context)
+                                }
+                            )
                         }
                         TextButton(onClick = { showWidgetContentDropdown = true }) {
                             Text(
-                                if (widgetContentMode == SettingsUtils.WIDGET_CONTENT_UNREAD)
-                                    stringResource(R.string.widget_content_unread)
-                                else
-                                    stringResource(R.string.widget_content_latest)
+                                when (widgetContentMode) {
+                                    SettingsUtils.WIDGET_CONTENT_UNREAD -> stringResource(R.string.widget_content_unread)
+                                    SettingsUtils.WIDGET_CONTENT_TODO -> stringResource(R.string.widget_content_todo)
+                                    SettingsUtils.WIDGET_CONTENT_PROCESSED -> stringResource(R.string.widget_content_processed)
+                                    else -> stringResource(R.string.widget_content_latest)
+                                }
                             )
                         }
                     },
@@ -3348,6 +3374,21 @@ fun SettingsScreen(
             )
             SectionDivider()
             ListItem(
+                headlineContent = { LucideTitle(icon = LucideIcons.Mail, text = stringResource(R.string.default_email_app)) },
+                supportingContent = { Text(stringResource(R.string.default_email_app_desc)) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        try {
+                            context.startActivity(
+                                android.content.Intent(android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)
+                            )
+                        } catch (_: Exception) {
+                        }
+                    }
+            )
+            SectionDivider()
+            ListItem(
                 headlineContent = { LucideTitle(icon = LucideIcons.Smartphone, text = stringResource(R.string.app_name)) },
                 supportingContent = {
                     Text("${BuildConfig.VERSION_NAME} · ${stringResource(R.string.app_description)}")
@@ -3532,19 +3573,55 @@ fun SettingsScreen(
         // (subject or body). The chip click moves focus away from the text field, so the target
         // field is remembered via onFocusEvent instead of read from the current focus.
         fun insertTemplatePlaceholder(placeholder: String) {
-            val target = if (templateEditLastFocusedSubject) templateEditSubject else templateEditBody
-            val pos = target.selection.start.coerceIn(0, target.text.length)
-            val updated = TextFieldValue(
-                text = target.text.substring(0, pos) + placeholder + target.text.substring(pos),
-                selection = TextRange(pos + placeholder.length)
-            )
-            if (templateEditLastFocusedSubject) templateEditSubject = updated else templateEditBody = updated
+            if (templateEditLastFocusedSubject) {
+                val target = templateEditSubject
+                val pos = target.selection.start.coerceIn(0, target.text.length)
+                templateEditSubject = TextFieldValue(
+                    text = target.text.substring(0, pos) + placeholder + target.text.substring(pos),
+                    selection = TextRange(pos + placeholder.length)
+                )
+            } else {
+                templateEditorController.exec("insertText", placeholder)
+            }
+        }
+
+        fun runTemplateAi(action: suspend (String) -> String) {
+            if (templateAiBusy) return
+            if (templateEditBody.text.isBlank()) {
+                templateAiError = context.getString(R.string.ai_grammar_empty)
+                return
+            }
+            if (!SettingsUtils.getAiEnabled(context)) {
+                templateAiError = context.getString(R.string.assistant_ai_off)
+                return
+            }
+            templateAiBusy = true
+            templateAiError = ""
+            MainScope().launch {
+                try {
+                    com.mailchat.util.AiEngine.configureAndInitialize(context)
+                    if (!com.mailchat.ai.GeminiService.isEngineReady()) {
+                        throw IllegalStateException("No model")
+                    }
+                    val result = action(templateEditBody.text)
+                    templateEditBody = TextFieldValue(result)
+                    templateEditLastFocusedSubject = false
+                } catch (e: Exception) {
+                    templateAiError = if (e is IllegalStateException) {
+                        context.getString(R.string.assistant_model_missing)
+                    } else {
+                        e.message ?: context.getString(R.string.assistant_model_missing)
+                    }
+                } finally {
+                    templateAiBusy = false
+                }
+            }
         }
         AlertDialog(
             onDismissRequest = { showTemplateEditDialog = false },
             title = { Text(if (templateEditIndex >= 0) stringResource(R.string.edit_template) else stringResource(R.string.add_template)) },
             text = {
-                Column {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                     OutlinedTextField(
                         value = templateEditSubject,
                         onValueChange = { templateEditSubject = it },
@@ -3555,16 +3632,72 @@ fun SettingsScreen(
                             .onFocusEvent { if (it.isFocused) templateEditLastFocusedSubject = true }
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = templateEditBody,
-                        onValueChange = { templateEditBody = it },
-                        label = { Text(stringResource(R.string.template_body)) },
-                        minLines = 4,
-                        maxLines = 8,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .onFocusEvent { if (it.isFocused) templateEditLastFocusedSubject = false }
+                    Text(
+                        text = stringResource(R.string.template_body),
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)
                     )
+                    RichTextEditor(
+                        initialHtml = templateEditBody.text,
+                        onHtmlChange = { html ->
+                            templateEditBody = TextFieldValue(html)
+                            templateEditLastFocusedSubject = false
+                        },
+                        controller = templateEditorController,
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = stringResource(R.string.template_body),
+                        spellCheck = true
+                    )
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        TextButton(
+                            enabled = !templateAiBusy,
+                            onClick = {
+                                runTemplateAi { text ->
+                                    com.mailchat.ai.GeminiService.correctGrammar(text)
+                                }
+                            }
+                        ) { Text(stringResource(R.string.ai_grammar)) }
+                        TextButton(
+                            enabled = !templateAiBusy,
+                            onClick = {
+                                runTemplateAi { text ->
+                                    com.mailchat.ai.GeminiService.suggestReply(
+                                        context = "",
+                                        previousWords = emptyList(),
+                                        language = SettingsUtils.getTranslationLanguage(context),
+                                        draftText = text
+                                    )
+                                }
+                            }
+                        ) { Text(stringResource(R.string.ai_revise)) }
+                        TextButton(
+                            enabled = !templateAiBusy,
+                            onClick = {
+                                runTemplateAi { text ->
+                                    com.mailchat.ai.GeminiService.translate(
+                                        text,
+                                        SettingsUtils.getTranslationLanguage(context)
+                                    )
+                                }
+                            }
+                        ) { Text(stringResource(R.string.ai_translate)) }
+                    }
+                    if (templateAiBusy) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            strokeWidth = 2.dp
+                        )
+                    }
+                    if (templateAiError.isNotBlank()) {
+                        Text(
+                            text = templateAiError,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
                     Spacer(modifier = Modifier.height(8.dp))
                     // Clickable placeholder chips: tapping one inserts the token at the cursor
                     // position of the last focused field (subject or body). The chips replace the
@@ -3870,11 +4003,14 @@ fun SettingsScreen(
                             .height(300.dp)
                             .verticalScroll(scrollState)
                     ) {
-                        Text(
-                            text = logContent,
-                            style = MaterialTheme.typography.bodySmall,
-                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
-                        )
+                        SelectionContainer {
+                            Text(
+                                text = logContent,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
                     }
                     Spacer(modifier = Modifier.height(12.dp))
                     Row(

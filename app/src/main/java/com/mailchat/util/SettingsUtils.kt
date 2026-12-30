@@ -1073,9 +1073,9 @@ object SettingsUtils {
 
     /**
      * Message IDs for which the missing-attachment repair was attempted but the server copy has
-     * no attachments either (a genuinely text-only email). These are skipped on every repair
-     * pass — without this, the same messages would be re-fetched from the server on every chat
-     * open forever (a persistent network/battery drain).
+     * no attachments (a genuinely text-only email) or could not be found. These are skipped on
+     * every repair pass — without this, the same messages would be re-fetched from the server on
+     * every chat open forever (a persistent network/battery drain).
      */
     fun getAttachRepairFailedMessageIds(context: Context): Set<String> =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -1300,8 +1300,10 @@ object SettingsUtils {
 
     const val WIDGET_CONTENT_LATEST = "latest"
     const val WIDGET_CONTENT_UNREAD = "unread"
+    const val WIDGET_CONTENT_TODO = "todo"
+    const val WIDGET_CONTENT_PROCESSED = "processed"
 
-    /** What the widget lists: [WIDGET_CONTENT_UNREAD] (default) or [WIDGET_CONTENT_LATEST]. */
+    /** What the widget lists: latest, unread, to-do/open, or processed/done emails. */
     fun getWidgetContentMode(context: Context): String =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .getString("widget_content_mode", WIDGET_CONTENT_UNREAD) ?: WIDGET_CONTENT_UNREAD

@@ -74,6 +74,13 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="*/*" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <action android:name="android.intent.action.SENDTO" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="mailto" />
+            </intent-filter>
             <!-- Declares the share-target(s) in res/xml/shortcuts.xml so JAEC's dynamic
                  shortcuts (see ShortcutHelper) can appear in the Sharesheet's direct-share
                  row. The meta-data must sit on the launcher activity. -->
@@ -127,6 +134,11 @@
             android:name=".service.ImapPushService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <service
+            android:name=".widget.MailWidgetListService"
+            android:permission="android.permission.BIND_REMOTEVIEWS"
+            android:exported="false" />
 
         <!-- Home-screen widget: shows the latest emails. -->
         <receiver

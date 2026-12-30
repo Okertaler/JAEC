@@ -5,8 +5,8 @@
     android:minResizeWidth="160dp"
     android:minResizeHeight="110dp"
     android:updatePeriodMillis="1800000"
-    android:initialLayout="@layout/widget_mail_list"
-    android:previewLayout="@layout/widget_mail_list"
+    android:initialLayout="@layout/widget_mail_list_fallback"
+    android:previewLayout="@layout/widget_mail_list_fallback"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"
     android:description="@string/widget_description" />

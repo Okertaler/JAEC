@@ -52,6 +52,9 @@ interface ChatDao {
     @Query("SELECT COUNT(*) FROM chats WHERE favorite = 1")
     suspend fun getFavoriteCount(): Int
 
+    @Query("SELECT COUNT(*) FROM chats WHERE important = 1")
+    suspend fun getImportantCount(): Int
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertChat(chat: Chat): Long
 

@@ -994,7 +994,19 @@ class ChatListViewModel @Inject constructor(
     fun renameChat(chatId: Long, newName: String) {
         viewModelScope.launch {
             val chat = chatRepository.getChatById(chatId) ?: return@launch
-            chatRepository.updateChat(chat.copy(participantName = newName))
+            val trimmed = newName.trim()
+            if (trimmed.isBlank()) return@launch
+            try {
+                // Persist a manual name before updating the chat so the Room flow cannot reload
+                // the old address-book/AI name while the rename is still being processed.
+                if (!EmailGrouping.isGroupKey(chat.participantEmail)) {
+                    contactService.saveContactNameOverride(chat.participantEmail, trimmed)
+                }
+                chatRepository.updateChat(chat.copy(participantName = trimmed))
+                refreshContactPhotos(_uiState.value.chats)
+            } catch (e: Exception) {
+                _uiState.update { it.copy(error = e.message) }
+            }
         }
     }
 
@@ -1852,10 +1864,60 @@ class ChatListViewModel @Inject constructor(
         }
     }
 
-    fun toggleImportantChat(chatId: Long) {
+    /** Backwards-compatible entry point; the overview now uses the three-state cycle. */
+    fun toggleImportantChat(chatId: Long) = cycleChatPinState(chatId)
+
+    /** Neutral -> important -> favorite -> neutral, with independent limits of ten each. */
+    fun cycleChatPinState(chatId: Long) {
         viewModelScope.launch {
             val fresh = chatRepository.getChatById(chatId) ?: return@launch
-            chatRepository.setChatImportant(chatId, !fresh.important)
+            val next = com.mailchat.data.model.nextChatPinState(fresh.favorite, fresh.important)
+            when {
+                next.important && !fresh.important -> {
+                    if (chatRepository.getImportantCount() >=
+                        com.mailchat.data.model.MAX_PINNED_CHATS_PER_TYPE
+                    ) {
+                        _uiState.update {
+                            it.copy(error = appContext.getString(com.mailchat.R.string.important_limit))
+                        }
+                        return@launch
+                    }
+                    chatRepository.setChatImportant(chatId, true)
+                    chatRepository.setChatFavorite(chatId, false)
+                }
+                next.favorite && !fresh.favorite -> {
+                    if (chatRepository.getFavoriteCount() >=
+                        com.mailchat.data.model.MAX_PINNED_CHATS_PER_TYPE
+                    ) {
+                        _uiState.update {
+                            it.copy(error = appContext.getString(com.mailchat.R.string.favorites_limit))
+                        }
+                        return@launch
+                    }
+                    chatRepository.setChatFavorite(chatId, true)
+                    chatRepository.setChatImportant(chatId, false)
+                }
+                else -> {
+                    chatRepository.setChatFavorite(chatId, false)
+                    chatRepository.setChatImportant(chatId, false)
+                }
+            }
+            com.mailchat.util.ShortcutHelper.refreshShortcuts(appContext, chatRepository, contactService)
+        }
+    }
+
+    /** Vertical swipe on the important row removes only the important pin. */
+    fun unpinImportantChat(chatId: Long) {
+        viewModelScope.launch {
+            chatRepository.setChatImportant(chatId, false)
+        }
+    }
+
+    /** Vertical swipe on the favorite row removes only the favorite pin. */
+    fun unpinFavoriteChat(chatId: Long) {
+        viewModelScope.launch {
+            chatRepository.setChatFavorite(chatId, false)
+            com.mailchat.util.ShortcutHelper.refreshShortcuts(appContext, chatRepository, contactService)
         }
     }
 
@@ -1869,23 +1931,21 @@ class ChatListViewModel @Inject constructor(
 
     fun favoriteSelectedChats() {
         val state = _uiState.value
-        val ids = state.selectedChatIds
+        val selectedChats = state.selectedChatIds.mapNotNull { id ->
+            state.chats.find { it.id == id }
+        }
         viewModelScope.launch {
-            val currentFavorites = chatRepository.getFavoriteCount()
-            val newFavorites = ids.count { id ->
-                state.chats.find { it.id == id }?.favorite == false
-            }
-            if (currentFavorites + newFavorites > 5) {
+            val newFavorites = selectedChats.count { !it.favorite }
+            if (chatRepository.getFavoriteCount() + newFavorites >
+                com.mailchat.data.model.MAX_PINNED_CHATS_PER_TYPE
+            ) {
                 _uiState.update { it.copy(error = appContext.getString(com.mailchat.R.string.favorites_limit)) }
                 return@launch
             }
-            for (id in ids) {
-                val chat = state.chats.find { it.id == id }
-                val isFavorite = chat?.favorite == true
-                chatRepository.setChatFavorite(id, !isFavorite)
+            for (chat in selectedChats) {
+                chatRepository.setChatFavorite(chat.id, !chat.favorite)
+                chatRepository.setChatImportant(chat.id, false)
             }
-            // Refresh the dynamic shortcuts so the share sheet's direct-share row reflects the
-            // new favorite set right away (it only lists favorite chats now).
             com.mailchat.util.ShortcutHelper.refreshShortcuts(appContext, chatRepository, contactService)
             exitSelectionMode()
         }
@@ -1893,13 +1953,22 @@ class ChatListViewModel @Inject constructor(
 
     fun importantSelectedChats() {
         val state = _uiState.value
-        val ids = state.selectedChatIds
+        val selectedChats = state.selectedChatIds.mapNotNull { id ->
+            state.chats.find { it.id == id }
+        }
         viewModelScope.launch {
-            for (id in ids) {
-                val chat = state.chats.find { it.id == id }
-                val isImportant = chat?.important == true
-                chatRepository.setChatImportant(id, !isImportant)
+            val newImportant = selectedChats.count { !it.important }
+            if (chatRepository.getImportantCount() + newImportant >
+                com.mailchat.data.model.MAX_PINNED_CHATS_PER_TYPE
+            ) {
+                _uiState.update { it.copy(error = appContext.getString(com.mailchat.R.string.important_limit)) }
+                return@launch
             }
+            for (chat in selectedChats) {
+                chatRepository.setChatImportant(chat.id, !chat.important)
+                chatRepository.setChatFavorite(chat.id, false)
+            }
+            com.mailchat.util.ShortcutHelper.refreshShortcuts(appContext, chatRepository, contactService)
             exitSelectionMode()
         }
     }

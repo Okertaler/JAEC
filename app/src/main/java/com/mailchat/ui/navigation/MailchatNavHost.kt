@@ -109,7 +109,9 @@ object PendingSettingsStore {
 data class ShareData(
     val uri: android.net.Uri?,
     val text: String?,
-    val mimeType: String?
+    val mimeType: String?,
+    val recipient: String = "",
+    val subject: String = ""
 )
 
 @Composable
@@ -144,8 +146,8 @@ fun MailchatNavHost(
     LaunchedEffect(pendingShare.value) {
         pendingShare.value?.let { share ->
             ComposeDataStore.pending = PendingCompose(
-                recipient = "",
-                subject = "",
+                recipient = share.recipient,
+                subject = share.subject,
                 body = share.text ?: ""
             )
             ComposeDataStore.pendingShareUri = share.uri

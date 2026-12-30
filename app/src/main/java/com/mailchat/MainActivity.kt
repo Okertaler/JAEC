@@ -34,9 +34,11 @@ import com.mailchat.network.SmtpService
 import com.mailchat.ui.navigation.ComposeDataStore
 import com.mailchat.ui.navigation.MailchatNavHost
 import com.mailchat.ui.navigation.PendingCompose
+import com.mailchat.ui.navigation.ShareData
 import com.mailchat.ui.theme.MailchatTheme
 import com.mailchat.util.InternalIntents
 import com.mailchat.util.LanguageUtils
+import com.mailchat.util.MailtoParser
 import com.mailchat.util.NotificationHelper
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.first
@@ -98,6 +100,7 @@ class MainActivity : FragmentActivity() {
             }
         }
         handleShareIntent(intent, trustedIntent)
+        handleMailtoIntent(intent)
         com.mailchat.service.ImapPushService.startIfEnabled(applicationContext)
         // Refresh the home-screen widget on app launch so its PendingIntents and data are always
         // up to date (e.g. after an app update). Safe: does nothing if no widget is placed.
@@ -148,6 +151,44 @@ class MainActivity : FragmentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    /** Opens external mailto links in JAEC's compose flow with validated fields. */
+    private fun handleMailtoIntent(intent: Intent?) {
+        if (intent == null ||
+            (intent.action != Intent.ACTION_VIEW && intent.action != Intent.ACTION_SENDTO)
+        ) return
+
+        MailtoParser.parse(intent.data?.toString())?.let { parsed ->
+            pendingShare.value = ShareData(
+                uri = null,
+                text = parsed.body,
+                mimeType = null,
+                recipient = parsed.recipient,
+                subject = parsed.subject
+            )
+            return
+        }
+
+        // Some launchers put the fields in extras instead of the mailto URI.
+        val recipients = intent.getStringArrayExtra(Intent.EXTRA_EMAIL)?.joinToString(",").orEmpty()
+        val recipient = if (recipients.isBlank()) {
+            ""
+        } else {
+            MailtoParser.parse("mailto:$recipients")?.recipient ?: return
+        }
+        val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT).orEmpty()
+        if (subject.contains('\r') || subject.contains('\n') || subject.length > 500) return
+        val body = normalizeSharedText(intent.getStringExtra(Intent.EXTRA_TEXT)).orEmpty()
+        if (recipient.isNotBlank() || subject.isNotBlank() || body.isNotBlank()) {
+            pendingShare.value = ShareData(
+                uri = null,
+                text = body,
+                mimeType = null,
+                recipient = recipient,
+                subject = subject
+            )
         }
     }
 
@@ -251,6 +292,7 @@ class MainActivity : FragmentActivity() {
             }
         }
         handleShareIntent(intent, trustedIntent)
+        handleMailtoIntent(intent)
     }
 
     override fun onResume() {

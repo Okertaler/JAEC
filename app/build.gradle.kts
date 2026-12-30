@@ -32,8 +32,8 @@ android {
         applicationId = "de.florescu.mailchat"
         minSdk = 26
         targetSdk = 36
-        versionCode = 107
-        versionName = "4.0"
+        versionCode = 108
+        versionName = "4.1"
         // Build-Zeitstempel für den App-Log-Header (siehe buildTime oben).
         buildConfigField("String", "BUILD_TAG", "\"$buildTime\"")
         ndk {
@@ -172,6 +172,7 @@ dependencies {
     implementation(project(":ai"))
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.mockito:mockito-core:5.10.0")
+    testImplementation("org.json:json:20231013")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.3")
     androidTestImplementation("androidx.test.ext:junit:1.1.5")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.5.1")

@@ -2,7 +2,17 @@
 
 Complete feature list sorted by function category.
 
-**Current app version:** 4.0 (`versionCode 107`).
+**Current app version:** 4.1 (`versionCode 108`).
+
+## Version 4.1 highlights
+
+- Favorite and important chat rows show the same contact names as the overview; vertical swipe unpins without horizontal name gestures.
+- Scrollable home-screen widget with open/done modes and working message clicks.
+- Local first-page PDF previews for non-spam PDFs; tapping opens the original document.
+- HTML template editor with spell check, grammar, AI revision and translation.
+- Exact duplicate messages are grouped with a count; full-email swipe navigation and selectable/copyable logs.
+- Reply-prohibition switch in the recipient dialog and manual contact-name overrides.
+- Poll/appointment answers and closing emails now retain respondent data; repeated failed attachment lookups are avoided.
 
 ## Email & Sync
 
@@ -39,7 +49,7 @@ Complete feature list sorted by function category.
 - Lock icon for encrypted messages
 - Custom tag badge on avatar
 - Location icon (bottom-left) and weather icon (bottom-right) on the contact photo when the auto-reply is enabled
-- Swipe gestures (right: favorite, left: delete)
+- Swipe gestures on normal chat rows (right: important → favorite → neutral, left: delete); favorite/important rows use vertical unpin only
 - Long-press for selection mode
 - Selection mode with batch actions
 - Swipe to select/deselect in selection mode
@@ -120,7 +130,7 @@ Complete feature list sorted by function category.
 - AI Summarize in edit menu (with battery warning)
 - Configurable context size (default 100,000 tokens)
 - AI enable/disable toggle
-- Not yet available: streaming/real-time answers, translation, and rewriting/editing of existing text
+- Grammar check, AI revision and translation are available in the editor and templates; streaming/real-time answers are not yet available
 
 ## Security & Encryption
 
@@ -162,6 +172,7 @@ Complete feature list sorted by function category.
 
 - Attachment download and storage
 - Inline CID image display (fixed MIME type handling)
+- Local first-page PDF previews for non-spam PDFs; original PDF opens on tap
 - First CID image shown in chat bubble
 - Attachment icons with file suffix
 - File size display
@@ -184,7 +195,7 @@ Complete feature list sorted by function category.
 - AI settings (enable, provider, context size)
 - AI provider configuration (OpenAI endpoint, API key, model)
 - Custom tags management
-- App log viewer
+- App log viewer with text selection and copy support
 - Backup and restore
 - Config export/import
 - Version history

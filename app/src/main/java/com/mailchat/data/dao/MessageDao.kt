@@ -23,6 +23,12 @@ interface MessageDao {
     @Query("SELECT * FROM messages WHERE isRead = 0 ORDER BY timestamp DESC LIMIT :limit")
     suspend fun getUnreadMessages(limit: Int): List<Message>
 
+    @Query("SELECT * FROM messages WHERE isTodo = 1 ORDER BY timestamp DESC LIMIT :limit")
+    suspend fun getTodoMessages(limit: Int): List<Message>
+
+    @Query("SELECT * FROM messages WHERE isProcessed = 1 ORDER BY timestamp DESC LIMIT :limit")
+    suspend fun getProcessedMessages(limit: Int): List<Message>
+
     @Query("SELECT * FROM messages WHERE id = :id")
     suspend fun getMessageById(id: Long): Message?
 

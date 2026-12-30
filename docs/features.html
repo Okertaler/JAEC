@@ -30,7 +30,17 @@
 <section lang="en">
 <h1>JAEC - Feature List</h1>
 <p>Complete feature list sorted by function category.</p>
-<p><strong>Current app version:</strong> 4.0 (<code>versionCode 107</code>).</p>
+<p><strong>Current app version:</strong> 4.1 (<code>versionCode 108</code>).</p>
+<h2>Version 4.1 highlights</h2>
+<ul>
+<li>Favorite and important chat rows show the same contact names as the overview; vertical swipe unpins without horizontal name gestures.</li>
+<li>Scrollable home-screen widget with open/done modes and working message clicks.</li>
+<li>Local first-page PDF previews for non-spam PDFs; tapping opens the original document.</li>
+<li>HTML template editor with spell check, grammar, AI revision and translation.</li>
+<li>Exact duplicate messages are grouped with a count; full-email swipe navigation and selectable/copyable logs.</li>
+<li>Reply-prohibition switch in the recipient dialog and manual contact-name overrides.</li>
+<li>Poll/appointment answers and closing emails now retain respondent data; repeated failed attachment lookups are avoided.</li>
+</ul>
 <h2>Email &amp; Sync</h2>
 <ul>
 <li>IMAP email sync (multiple accounts)</li>
@@ -66,7 +76,7 @@
 <li>Lock icon for encrypted messages</li>
 <li>Custom tag badge on avatar</li>
 <li>Location icon (bottom-left) and weather icon (bottom-right) on the contact photo when the auto-reply is enabled</li>
-<li>Swipe gestures (right: favorite, left: delete)</li>
+<li>Swipe gestures on normal chat rows (right: important → favorite → neutral, left: delete); favorite/important rows use vertical unpin only</li>
 <li>Long-press for selection mode</li>
 <li>Selection mode with batch actions</li>
 <li>Swipe to select/deselect in selection mode</li>
@@ -146,7 +156,7 @@
 <li>AI Summarize in edit menu (with battery warning)</li>
 <li>Configurable context size (default 100,000 tokens)</li>
 <li>AI enable/disable toggle</li>
-<li>Not yet available: streaming/real-time answers, translation, and rewriting/editing of existing text</li>
+<li>Grammar check, AI revision and translation are available in the editor and templates; streaming/real-time answers are not yet available</li>
 </ul>
 <h2>Security &amp; Encryption</h2>
 <ul>
@@ -188,6 +198,7 @@
 <ul>
 <li>Attachment download and storage</li>
 <li>Inline CID image display (fixed MIME type handling)</li>
+<li>Local first-page PDF previews for non-spam PDFs; original PDF opens on tap</li>
 <li>First CID image shown in chat bubble</li>
 <li>Attachment icons with file suffix</li>
 <li>File size display</li>
@@ -210,7 +221,7 @@
 <li>AI settings (enable, provider, context size)</li>
 <li>AI provider configuration (OpenAI endpoint, API key, model)</li>
 <li>Custom tags management</li>
-<li>App log viewer</li>
+<li>App log viewer with text selection and copy support</li>
 <li>Backup and restore</li>
 <li>Config export/import</li>
 <li>Version history</li>

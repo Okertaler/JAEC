@@ -6,6 +6,7 @@ import android.os.Looper
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -33,12 +34,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
@@ -52,8 +55,10 @@ import com.mailchat.network.SmtpService
 import com.mailchat.util.HtmlSanitizer
 import com.mailchat.util.SpellCheckEngine
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -267,6 +272,16 @@ fun RichTextToolbar(
     var showFontMenu by remember { mutableStateOf(false) }
     var showTextColorMenu by remember { mutableStateOf(false) }
     var showBgColorMenu by remember { mutableStateOf(false) }
+    val toolbarScrollState = rememberScrollState()
+    LaunchedEffect(Unit) {
+        // Show horizontal scrolling once when the editor opens: right, then back left.
+        // Each direction takes one second; a narrow toolbar that cannot scroll is left alone.
+        val max = withTimeoutOrNull(2_000) {
+            snapshotFlow { toolbarScrollState.maxValue }.first { it > 0 }
+        } ?: return@LaunchedEffect
+        toolbarScrollState.animateScrollTo(max, animationSpec = tween(1000))
+        toolbarScrollState.animateScrollTo(0, animationSpec = tween(1000))
+    }
 
     fun exec(command: String, value: String? = null) {
         controller.exec(command, value)
@@ -275,7 +290,7 @@ fun RichTextToolbar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
+            .horizontalScroll(toolbarScrollState)
             .padding(horizontal = 2.dp, vertical = 2.dp)
     ) {
         leadingContent()

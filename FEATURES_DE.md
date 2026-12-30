@@ -2,7 +2,17 @@
 
 Vollständige Funktionsübersicht nach Funktionsbereich sortiert.
 
-**Aktuelle App-Version:** 4.0 (`versionCode 107`).
+**Aktuelle App-Version:** 4.1 (`versionCode 108`).
+
+## Highlights der Version 4.1
+
+- Favoriten- und Wichtige-Chats zeigen dieselben Kontaktnamen wie die Übersicht; vertikales Auspinnen ohne horizontale Namensgeste.
+- Scrollbares Startbildschirm-Widget mit Offen/Erledigt-Modus und funktionierenden Nachrichtenklicks.
+- Lokale PDF-Vorschau der ersten Seite für nicht als Spam erkannte PDFs; ein Tipp öffnet das Original.
+- HTML-Vorlageneditor mit Rechtschreibprüfung, Grammatik, KI-Überarbeitung und Übersetzung.
+- Exakte Duplikate werden mit Zähler gruppiert; Wischnavigation in der Detail-E-Mail und markier-/kopierbares Log.
+- Antwortverbot-Schalter im Empfänger-Dialog und manuelle Kontaktnamen-Overrides.
+- Umfrage-/Terminantworten und Abschluss-E-Mails behalten Antwortendaten; wiederholte fehlgeschlagene Anhangsabfragen werden vermieden.
 
 ## E-Mail & Synchronisation
 
@@ -39,7 +49,7 @@ Vollständige Funktionsübersicht nach Funktionsbereich sortiert.
 - Sperrsymbol für verschlüsselte Nachrichten
 - Eigenes Tag-Symbol am Avatar
 - Standort-Symbol (links unten) und Wetter-Symbol (rechts unten) auf dem Kontaktfoto, wenn die Auto-Reply aktiviert ist
-- Wischgesten (rechts: Favorit, links: löschen)
+- Wischgesten auf normalen Chat-Zeilen (rechts: Wichtig → Favorit → neutral, links: löschen); Favoriten-/Wichtig-Leisten nur vertikales Auspinnen
 - Langer Druck für den Auswahlmodus
 - Auswahlmodus mit Massenaktionen
 - In Auswahlmodus zum Auswählen/Abwählen wischen
@@ -120,7 +130,7 @@ Vollständige Funktionsübersicht nach Funktionsbereich sortiert.
 - KI-Zusammenfassen im Bearbeiten-Menü (mit Akkuwarnung)
 - Konfigurierbare Kontextgröße (Standard 100.000 Tokens)
 - KI ein-/ausschalten
-- Noch nicht verfügbar: Streaming-/Echtzeitantworten, Übersetzung und Umschreiben/Bearbeiten vorhandener Texte
+- Grammatikprüfung, KI-Überarbeitung und Übersetzung sind im Editor und in Vorlagen verfügbar; Streaming-/Echtzeitantworten sind noch nicht verfügbar
 
 ## Sicherheit & Verschlüsselung
 
@@ -162,6 +172,7 @@ Vollständige Funktionsübersicht nach Funktionsbereich sortiert.
 
 - Anhang-Download und -Speicherung
 - Inline-CID-Bildanzeige (korrigierte MIME-Typ-Behandlung)
+- Lokale PDF-Vorschau der ersten Seite für nicht als Spam erkannte PDFs; Original-PDF per Tipp öffnen
 - Erstes CID-Bild in der Chatblase angezeigt
 - Anhang-Symbole mit Dateisuffix
 - Dateigrößenanzeige
@@ -184,7 +195,7 @@ Vollständige Funktionsübersicht nach Funktionsbereich sortiert.
 - KI-Einstellungen (aktivieren, Provider, Kontextgröße)
 - KI-Provider-Konfiguration (OpenAI-Endpunkt, API-Schlüssel, Modell)
 - Verwaltung eigener Tags
-- App-Log-Anzeige
+- App-Log-Anzeige mit Textauswahl und Kopierfunktion
 - Backup und Wiederherstellung
 - Konfigurations-Export/Import
 - Versionshistorie

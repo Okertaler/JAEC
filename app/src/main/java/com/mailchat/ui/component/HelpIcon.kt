@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -48,7 +49,9 @@ fun HelpIcon(
                 // Long help texts (e.g. the encryption section) must be scrollable, otherwise
                 // they get cut off in the dialog.
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    Text(text, style = MaterialTheme.typography.bodyMedium)
+                    SelectionContainer {
+                        Text(text, style = MaterialTheme.typography.bodyMedium)
+                    }
                 }
             },
             confirmButton = {

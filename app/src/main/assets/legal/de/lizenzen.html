@@ -20,7 +20,7 @@
 <h1>Open-Source-Lizenzen</h1>
 
 <p class="note">
-  Die App „JAEC" ist <strong>Open Source</strong> und wird unter der <strong>GNU General Public License (GPL) v3</strong> veröffentlicht – der vollständige Quellcode ist im Projekt-Repository abrufbar. Die App nutzt Open-Source-Bibliotheken; die folgenden Drittanbieter-Bibliotheken unterliegen ihren jeweiligen Open-Source-Lizenzen.
+  Die App „JAEC" ist <strong>Open Source</strong> und wird unter der <strong>GNU General Public License (GPL) v3</strong> veröffentlicht – der vollständige Quellcode ist im Projekt-Repository abrufbar. Die App nutzt Open-Source-Bibliotheken; die folgenden Drittanbieter-Bibliotheken unterliegen ihren jeweiligen Open-Source-Lizenzen. Die Übersicht nennt die wichtigsten direkten Bibliotheken; transitive Abhängigkeiten behalten ihre jeweiligen Lizenztexte.
 </p>
 
 <h2>AndroidX / Jetpack</h2>
@@ -40,11 +40,12 @@
   <li>Dagger / Hilt (Dependency Injection) – <span class="lic">Apache License 2.0</span></li>
   <li>Google AI Edge LiteRT-LM (On-Device-KI) – <span class="lic">Apache License 2.0</span></li>
   <li>Google ZXing (QR-Codes) – <span class="lic">Apache License 2.0</span></li>
+  <li>ML Kit GenAI Prompt (AICore/NPU) – <span class="lic">Apache License 2.0</span></li>
 </ul>
 
 <h2>Verschlüsselung</h2>
 <ul>
-  <li>Bouncy Castle (OpenPGP, <code>bcpg</code>/<code>bcprov</code>) – <span class="lic">MIT-Lizenz</span> (alternativ LGPL 3.0)</li>
+  <li>Bouncy Castle (OpenPGP/S/MIME, <code>bcpg</code>/<code>bcprov</code>/<code>bcmail</code>/<code>bcutil</code>) – <span class="lic">MIT-Lizenz</span> (alternativ LGPL 3.0)</li>
 </ul>
 
 <h2>E-Mail</h2>
@@ -55,6 +56,13 @@
 <h2>Bilder</h2>
 <ul>
   <li>Coil (Bildladen/Caching) – <span class="lic">Apache License 2.0</span></li>
+</ul>
+
+<h2>Datenbank, PDF und HTML</h2>
+<ul>
+  <li>SQLCipher / SQLCipher for Android (Room-Datenbank) – <span class="lic">BSD 3-Clause</span></li>
+  <li>OpenPDF (PDF-Erzeugung und -Export) – <span class="lic">LGPL 3.0</span></li>
+  <li>jsoup (HTML-Parsing) – <span class="lic">MIT-Lizenz</span></li>
 </ul>
 
 <h2>Kartendaten (OpenStreetMap)</h2>
@@ -80,6 +88,7 @@
 
 <h2>Rechtschreibprüfung (Wörterbücher)</h2>
 <ul>
+  <li>Apache Lucene (Such-/Wörterbuch-Engine) – <span class="lic">Apache License 2.0</span></li>
   <li>Deutsches Wörterbuch: vereint Wortlisten aus „Wortschatz" (<code>marekventur/spielwoerter</code>) – <span class="lic">CC0 1.0 Universal (Public Domain)</span> – und igerman98 – <span class="lic">GPL v2 / v3</span>.</li>
   <li>Englisches Wörterbuch: basiert auf <code>linux.words</code>, einer klassischen Unix-Wortliste (frei verfügbar).</li>
 </ul>

@@ -21,14 +21,14 @@ JAEC – Just Another Email Client – but it's a chat client.
 
 In der Play Console unter **Release → What's new** eintragen.
 
-### Englisch (305 Zeichen)
+### Englisch (324 Zeichen)
 ```
-Version 4.0 – New: optional Exchange ActiveSync accounts with HTTPS Basic Auth, email send/receive and direct push; S/MIME with PKCS#12/X.509 import and encrypted attachments; complete OpenPGP key rings; usage statistics, cybersecurity and feature help; safer forwarding and direct newsletter unsubscribe.
+Version 4.1 – New: favorite/important rows with contact names, scrollable widget, local PDF previews and HTML templates with AI tools; exact duplicates are grouped. Improved: full-email swipe navigation, selectable logs, reply-prohibition switch and contact-name overrides; poll/appointment answers and closing emails fixed.
 ```
 
-### Deutsch (332 Zeichen)
+### Deutsch (358 Zeichen)
 ```
-Version 4.0 – Neu: optionale Exchange-ActiveSync-Konten mit HTTPS-Basic-Auth, E-Mail-Versand/Empfang und Direct Push; S/MIME mit PKCS#12-/X.509-Import und verschlüsselten Anhängen; vollständige OpenPGP-Schlüsselringe; Nutzungsstatistik, Cybersicherheit und Feature-Hilfe; sicherere Weiterleitung und direkte Newsletter-Abbestellung.
+Version 4.1 – Neu: Favoriten-/Wichtig-Leisten mit Kontaktnamen, scrollbares Widget, lokale PDF-Vorschau und HTML-Vorlagen mit KI-Funktionen; identische Nachrichten werden gruppiert. Verbessert: Wischnavigation in der Detail-E-Mail, kopierbares Log, Antwortverbot-Schalter und Kontaktnamen-Overrides; Umfrage-/Terminantworten und Abschluss-E-Mails korrigiert.
 ```
 
 > Hinweis: In der Play Console unter **Release → What's new** wird der Text **ohne** die `<de-DE>`/`<en-GB>`-Tags eingetragen (die Tags sind nur für `version.md` im Repo). Pro Sprache ein eigener Eintrag, jeweils ≤ 500 Zeichen.
@@ -86,12 +86,12 @@ JAEC turns your inbox into private, chat-style conversations — with OpenPGP an
 📱 MORE FEATURES
 • Image mosaic with full-screen zoom and drawing editor.
 • Smiley ratings, message details (SPF/DKIM/DMARC), spam image blocking.
-• Home-screen widget, templates, spell check, attachment compression.
+• Scrollable home-screen widget, HTML templates with AI tools, PDF previews, spell check and attachment compression.
 • Poll/appointment forwarding and detail-view actions.
 • Optional Exchange ActiveSync accounts with direct push and MIME attachments.
 • Usage statistics, cybersecurity documentation and contextual help.
 
-JAEC is a private, non-commercial app. Free to use.
+JAEC is an open-source app under GPLv3, published as a private, non-commercial activity. Free to use.
 Documents: https://okertaler.github.io/JAEC/
 Source code: https://github.com/Okertaler/JAEC/
 ```
@@ -131,12 +131,12 @@ JAEC verwandelt dein Postfach in private, chatartige Gespräche — mit OpenPGP-
 📱 MEHR FUNKTIONEN
 • Bild-Mosaik mit Vollbild-Zoom und Zeichnungseditor.
 • Smiley-Bewertung, Nachrichten-Details (SPF/DKIM/DMARC), Spam-Bildblockierung.
-• Startbildschirm-Widget, Templates, Rechtschreibprüfung, Anhang-Komprimierung.
+• Scrollbares Startbildschirm-Widget, HTML-Vorlagen mit KI-Werkzeugen, PDF-Vorschau, Rechtschreibprüfung und Anhang-Komprimierung.
 • Umfrage-/Termin-Weiterleitung und Aktionen in der Detailansicht.
 • Optionale Exchange-ActiveSync-Konten mit Direct Push und MIME-Anhängen.
 • Nutzungsstatistik, Cybersicherheitsdokumentation und kontextbezogene Hilfe.
 
-JAEC ist eine private, nicht-gewerbliche App. Kostenlos in der Nutzung.
+JAEC ist eine Open-Source-App unter GPLv3 und wird als private, nicht-gewerbliche Tätigkeit veröffentlicht. Kostenlos in der Nutzung.
 Dokumente: https://okertaler.github.io/JAEC/
 Quellcode: https://github.com/Okertaler/JAEC/
 ```
@@ -178,7 +178,7 @@ In der Console unter **App Information → Data safety**. Wichtige Punkte für J
 - **Löschung:** App-interne Daten können über die App oder durch Deinstallation gelöscht werden; Kopien bei Providern, Empfängern und externen Diensten sowie bereits exportierte Dateien können separat verbleiben.
 - **Kinder:** App ist **nicht** an Kinder gerichtet (E-Mail-App, Altersfreigabe 12+/16+ je nach KI/Standort).
 
-> ⚠️ **Wichtig:** Optionale Dienste wie OpenAI-Endpunkt, open-meteo, OpenStreetMap und keys.openpgp.org werden nur nach der jeweiligen Aktivierung genutzt. Modell-Downloads und das Laden der Online-Dokumentation können zusätzliche Netzwerkzugriffe verursachen.
+> ⚠️ **Wichtig:** Optionale Dienste wie OpenAI-Endpunkt, open-meteo, OpenStreetMap und keys.openpgp.org werden nur nach der jeweiligen Aktivierung genutzt. Modell-Downloads und das Laden der Online-Dokumentation können zusätzliche Netzwerkzugriffe verursachen. PDF-Vorschau, Duplikatgruppierung, Widget und Log-Auswahl werden lokal verarbeitet und erzeugen keine zusätzliche Datenweitergabe.
 
 ---
 
@@ -261,11 +261,12 @@ Die Play Console verlangt eine **öffentliche Privacy-Policy-URL**.
 ## 9. Technische Bereitschaft
 
 - ✅ Release-AAB: `app/build/outputs/bundle/release/app-release.aab` (signiert)
-- ✅ Source: `https://github.com/Okertaler/JAEC`
+- ✅ Source: `https://github.com/Okertaler/JAEC` (Open Source, GPLv3)
 - ✅ Legal-Dokumente: in der App + `legal/`-Ordner
-- ✅ Google-Play-Release vorbereitet: Version 4.0, versionCode 107 (targetSdk 36 / Android 16)
-- ✅ Release-APK über GitHub Pages/F-Droid: `https://okertaler.github.io/JAEC/fdroid-repo/de.florescu.mailchat_107.apk`
-- ✅ Release-AAB: `/media/homemarc/app-release-4.0.aab`
+- ✅ Google-Play-Release vorbereitet: Version 4.1, versionCode 108 (targetSdk 36 / Android 16)
+- ✅ Release-APK über GitHub Pages/F-Droid: `https://okertaler.github.io/JAEC/fdroid-repo/de.florescu.mailchat_108.apk`
+- ✅ Release-AAB: `/media/homemarc/app-release-4.1.aab`
+- ✅ Release-APK: `/media/homemarc/app-release-4.1.apk`
 
 ---
 

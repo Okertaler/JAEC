@@ -45,6 +45,8 @@ class ChatRepository @Inject constructor(
 
     suspend fun getFavoriteCount(): Int = chatDao.getFavoriteCount()
 
+    suspend fun getImportantCount(): Int = chatDao.getImportantCount()
+
     suspend fun insertChat(chat: Chat): Long = chatDao.insertChat(chat)
 
     suspend fun updateChat(chat: Chat) = chatDao.updateChat(chat)

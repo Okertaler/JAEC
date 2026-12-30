@@ -290,7 +290,7 @@ fun ChatListItem(
                     Icon(
                         LucideIcons.Star,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = Color(0xFFF9A825),
                         modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))

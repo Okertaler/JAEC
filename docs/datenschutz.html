@@ -23,7 +23,7 @@
   24232 Schönkirchen<br>
   E-Mail: <a href="mailto:florescu@web.de">florescu@web.de</a><br><br>
   Die App „JAEC“ wird in privater, nicht-gewerblicher Tätigkeit veröffentlicht.<br>
-  Stand: 28.12.2026, App-Version 4.0.
+  Stand: 30.12.2026, App-Version 4.1.
 </p>
 
 <h2>1. Grundsätze der Datenverarbeitung</h2>
@@ -44,7 +44,7 @@
 
 <h2>3. Standort, Karten und Wetter</h2>
 <ul>
-  <li>Die Funktionen „Mein Standort“ und „Wo bist Du?“ verwenden GPS-, Netzwerk- oder eine zuletzt bekannte Position nur, wenn Sie die Funktion aktivieren und die erforderliche Berechtigung erteilen. Für die Auto-Antwort im Hintergrund kann eine Berechtigung „Immer erlauben“ erforderlich sein.</li>
+  <li>Die Funktionen „Mein Standort“ und „Wo bist Du?“ verwenden GPS-, Netzwerk- oder eine zuletzt bekannte Position nur, wenn Sie die Funktion aktivieren und die erforderliche Berechtigung erteilen. Die App verwendet kein <code>ACCESS_BACKGROUND_LOCATION</code>. Für Auto-Antworten im Hintergrund wird nur eine bereits vorhandene, zuletzt bekannte Position verwendet; ohne solche Position wird keine Standort-Antwort gesendet.</li>
   <li>Karten-Links enthalten die Position und werden als Teil der E-Mail an den von Ihnen gewählten Kontakt gesendet. Wenn Sie einen Link in einem Browser oder einer Karten-App öffnen, erhält der jeweilige Anbieter die Anfrage; dessen Datenschutzbestimmungen gelten.</li>
   <li>Für ein optionales Kartenbild werden Kacheln von <code>tile.openstreetmap.org</code> geladen. Die angefragten Kachelkoordinaten lassen eine ungefähre Position erkennen und werden an diesen Server übermittelt. Das Bild kann als E-Mail-Anhang gesendet werden; die Verschlüsselung hängt vom gewählten Verfahren ab. Eine lokale Kopie kann den Klartext und das Bild enthalten.</li>
   <li>Wenn Sie die Wetter-Option aktivieren, werden gerundete Koordinaten (ungefähr 1 km) an <code>api.open-meteo.com</code> übermittelt, um die Vorhersage abzurufen. Es wird kein Konto und kein API-Schlüssel verwendet; IP- und Verbindungsdaten können dennoch anfallen. Diese Option ist standardmäßig deaktiviert und erfordert eine Bestätigung.</li>
@@ -74,7 +74,8 @@
 <h2>7. Benachrichtigungen, Protokolle, Statistik und Backups</h2>
 <ul>
   <li>Benachrichtigungen werden lokal erzeugt. Die App zeigt zusätzlich eine lokale Nutzungsstatistik für die letzten zehn Kalendertage mit Kontodaten, Speichergrößen und Zählerwerten an; diese Statistik wird nicht extern übertragen.</li>
-  <li>Technische Protokolle werden in einer app-privaten Datei gespeichert und bei der Anzeige bereinigt. Sie können technische Metadaten enthalten. Die Datei wird beim ersten Log-Eintrag eines neuen Tages geleert und bei Überschreiten eines Größenlimits gekürzt; sie wird nicht automatisch an Dritte übermittelt. Sie können das Protokoll in der App löschen.</li>
+  <li>Technische Protokolle werden in einer app-privaten Datei gespeichert und bei der Anzeige bereinigt. Sie können technische Metadaten enthalten. Die Datei wird beim ersten Log-Eintrag eines neuen Tages geleert und bei Überschreiten eines Größenlimits gekürzt; sie wird nicht automatisch an Dritte übermittelt. Sie können das Protokoll in der App löschen, markieren und kopieren.</li>
+  <li>PDF-Vorschau, Duplikatgruppierung, Startbildschirm-Widget und Log-Auswahl werden lokal auf Ihrem Gerät verarbeitet und erzeugen keine zusätzliche Datenweitergabe.</li>
   <li>Backups und Exporte werden nur auf Ihre ausdrückliche Aktion erstellt und an dem von Ihnen gewählten Ort gespeichert. Backups sind verschlüsselt; Exporte können je nach Funktion auch unverschlüsselt sein. Deinstallation entfernt app-interne Daten; bereits exportierte Backups, Anhänge oder Dateien können separat verbleiben. Android-Backup-Ausschlüsse verhindern die Übernahme sensibler App-Daten in das System-Backup.</li>
 </ul>
 

@@ -29,9 +29,9 @@
 
 <section lang="de">
 <h1>Cybersecurity – JAEC-Mail-App</h1>
-<p><strong>Stand:</strong> 28.12.2026
+<p><strong>Stand:</strong> 30.12.2026
 <strong>Repository:</strong> <code>/home/marc/mailchat</code><br />
-<strong>App-Version:</strong> 4.0 (<code>versionCode 107</code>, Google Play 107)
+<strong>App-Version:</strong> 4.1 (<code>versionCode 108</code>, Google Play 108)
 <strong>Room-Datenbank:</strong> Version 38
 <strong>Lizenz:</strong> GPL v3<br />
 <strong>Git-Ausgangsstand:</strong> siehe <code>cybersecurity-artifacts.md</code>.</p>
@@ -72,7 +72,7 @@
 <li>Visitenkarten-Scan mit Kontaktimport; Umfrage-/Termin-Weiterleitung auch in der Detail-E-Mail-Ansicht und an neue Adressen ohne Foreign-Key-Fehler.</li>
 <li>OpenAI-HTTP-Antworten mit wiederholten nicht-framing-relevanten Headern werden akzeptiert; doppelte Framing-Header bleiben abgelehnt.</li>
 <li>Pro bekanntem OpenPGP-Schlüssel gibt es in den Einstellungen einen <strong>„Verifizieren“-Button</strong>; der Abschnitt heißt <strong>„Verschlüsselungsfähige Adressen &amp; Verifizieren“</strong>.</li>
-<li>Aktuelle Verifikation: <strong>69/69 Unit-Tests erfolgreich</strong>, Debug-APK, Release-APK und signiertes Release-AAB erfolgreich erstellt.</li>
+<li>Aktuelle Verifikation: <strong>79/79 Unit-Tests erfolgreich</strong>, Debug-APK, Release-APK und signiertes Release-AAB erfolgreich erstellt.</li>
 </ul>
 <h2>2. Prüffelder und Sicherheitsprinzipien</h2>
 <table>
@@ -385,6 +385,12 @@
 <td>SM-S948B: LiteRT-Laufzeit und Modell-Inference noch zu testen</td>
 </tr>
 <tr>
+<td>Version 4.1</td>
+<td><strong>79/79 Tests</strong>; Debug, Release/R8 und signiertes AAB erfolgreich</td>
+<td><code>/media/homemarc/app-debug-4.1.apk</code>; <code>/media/homemarc/app-release-4.1.apk</code>; <code>/media/homemarc/app-release-4.1.aab</code></td>
+<td>SM-S948B: neue Gesten, Widget, PDF-Vorschau, Duplikate und Antwortverbot-Schalter zu testen</td>
+</tr>
+<tr>
 <td>Version 4.0</td>
 <td><strong>69/69 Tests</strong>; Debug, Release/R8 und signiertes AAB erfolgreich</td>
 <td><code>/media/homemarc/app-debug-4.0.apk</code>; <code>/media/homemarc/app-release-4.0.apk</code>; <code>/media/homemarc/app-release-4.0.aab</code></td>
@@ -410,14 +416,14 @@ git diff --check
 </code></pre>
 <p>Ergebnis:</p>
 <ul>
-<li><strong>69 Tests, 69 erfolgreich, 0 Fehler, 0 übersprungen.</strong></li>
+<li><strong>79 Tests, 79 erfolgreich, 0 Fehler, 0 übersprungen.</strong></li>
 <li>LiteRT-LM <strong>0.21.0</strong>; Dependency-Tree bestätigt <code>litert-gpu</code> und <code>litert-ynnpack</code> <strong>2.5.0</strong>. ML Kit GenAI Prompt bleibt <code>1.0.0-beta5</code>.</li>
 <li>Debug- und Release-APK enthalten native Libraries nur unter <code>lib/arm64-v8a</code>; <strong>kein <code>armeabi-v7a</code></strong>.</li>
-<li>Der erneute Build mit <code>--rerun-tasks</code> war erfolgreich. Das Log <code>/media/homemarc/litert-abi-build.log</code> enthält keine D8-, <code>Should never be called</code>- oder Kotlin-Metadatenwarnungen.</li>
-<li>Debug-APK, Release-APK und signiertes Release-AAB wurden erstellt; Google Play ist auf <strong>versionCode 107</strong>.</li>
+<li>Der vollständige 4.1-Build mit Tests, Debug-APK, Release-APK und AAB war erfolgreich. Das aktuelle Log ist <code>/media/homemarc/release-build-4.1.log</code>.</li>
+<li>Debug-APK, Release-APK und signiertes Release-AAB wurden erstellt; Google Play ist auf <strong>versionCode 108</strong>.</li>
 <li>Neue Tests: <code>BackupCryptoTest</code>, <code>TlsSecurityTest</code>, <code>HttpTransportTest</code> (wiederholte nicht-framing-relevante Header und doppelte <code>Content-Length</code>); <code>OpenPgpKeyServiceTest</code> enthält zusätzlich einen Signatur-Roundtrip.</li>
 <li><code>ComposeEmailScreen</code> und Route <code>COMPOSE</code> sind unverändert.</li>
-<li>Room DB-Version ist <strong>38</strong> durch die approved EAS-Migration 37→38; App-Version ist <strong>4.0/107</strong>.</li>
+<li>Room DB-Version ist <strong>38</strong> durch die approved EAS-Migration 37→38; App-Version ist <strong>4.1/108</strong>.</li>
 <li>Testdateien und Testergebnisse wurden nach <code>/media/homemarc</code> kopiert.</li>
 </ul>
 <p>Wichtige neue Testdateien:</p>
@@ -468,16 +474,16 @@ git diff --check
 <ul>
 <li>[x] <code>git diff --check</code> ohne Fehler</li>
 <li>[x] Interaktives 10-Tage-XY-Diagramm mit Parameter-Auswahl/Abwahl und gleichzeitiger Mehrfachanzeige umgesetzt</li>
-<li>[x] Vollständige Unit-Test-Suite: 69/69 erfolgreich</li>
+<li>[x] Vollständige Unit-Test-Suite: 79/79 erfolgreich</li>
 <li>[x] <code>HttpTransportTest</code>: 6/6 erfolgreich, inklusive HTTP-Header-Regressionstests</li>
 <li>[x] „Verifizieren“-Button pro gespeichertem OpenPGP-Schlüssel und umbenannter Einstellungsabschnitt umgesetzt</li>
 <li>[x] <code>assembleDebug</code> erfolgreich</li>
 <li>[x] <code>assembleRelease</code> mit R8 erfolgreich</li>
 <li>[x] <code>bundleRelease</code> und Signierung des Release-AAB erfolgreich</li>
-<li>[x] Erneute Debug-/Release-Builds mit <code>--rerun-tasks</code> erfolgreich; keine D8-/Kotlin-Metadatenwarnungen</li>
+<li>[x] Vollständiger 4.1-Build mit Tests, Debug-/Release-APK und AAB erfolgreich</li>
 <li>[x] LiteRT-LM 0.21.0 und LiteRT 2.5.0 im Dependency-Tree bestätigt</li>
 <li>[x] APK-Inspektion: nur <code>arm64-v8a</code>, kein <code>armeabi-v7a</code></li>
-<li>[x] DB-Version 38 durch EAS-Migration 37→38; App-Version/Google Play auf 4.0/107 gesetzt</li>
+<li>[x] DB-Version 38 durch EAS-Migration 37→38; App-Version/Google Play auf 4.1/108 gesetzt</li>
 <li>[x] S/MIME-Roundtrip, MIME-Anhang, SMTP-Content-Type und Signaturvertrauen durch 4 neue Tests abgesichert</li>
 <li>[x] PKIX-Kettenprüfung, CA-/Pin-Handling sowie Signing-Time-/RFC-3161-/CRL-/OCSP-Logik ergänzt; 4 Trust-Tests erfolgreich</li>
 <li>[x] Secret-Speicher auf direkte Android-Keystore-AES-GCM umgestellt; Migration und Backup-Ausschlüsse ergänzt</li>
@@ -568,6 +574,14 @@ git diff --check
 <li><code>/media/homemarc/encrypted-answers-final-build-3.13.log</code></li>
 <li><code>/media/homemarc/test-results-3.13/</code></li>
 </ul>
+<h2>Version 4.1 (30.12.2026)</h2>
+<p>Seit Version 4.0 wurden folgende Änderungen umgesetzt:</p>
+<ul>
+<li><strong>Chat, Namen und Navigation:</strong> Favoriten-/Wichtig-Leisten mit konsistenten Kontaktnamen und vertikalem Auspinnen; exakte Duplikate werden mit Zähler gruppiert, ohne Datenbankdaten zu löschen. In der Detail-E-Mail öffnen Links→Rechts ältere und Rechts→Links neuere Nachrichten.</li>
+<li><strong>Widget, PDF und Editor:</strong> scrollbares Widget mit Offen/Erledigt-Modus und Nachrichtenklicks; lokale PDF-Vorschau der ersten Seite; HTML-Vorlagen mit Rechtschreibprüfung, Grammatik, KI-Überarbeitung und Übersetzung.</li>
+<li><strong>Zuverlässigkeit und Datenschutz:</strong> Umfrage-/Terminantworten und Abschluss-E-Mails mit Antwortendaten korrigiert; fehlgeschlagene Anhangsabfragen werden persistent übersprungen. Log ist markier-/kopierbar, der Empfänger-Dialog bietet den Antwortverbot-Schalter. Datenschutzerklärung, Disclaimer und Open-Source-Lizenzen wurden geprüft; die App bleibt GPLv3 Open Source, ohne neue externe Datenströme durch die lokalen 4.1-Funktionen.</li>
+</ul>
+<p>Verifikation: 79/79 Unit-Tests, Debug-APK, Release-APK und signiertes AAB erfolgreich; App/Google Play 4.1/108. Gerätetests auf SM-S948B und Live-EAS-Interoperabilität bleiben ausstehend.</p>
 <h2>Version 4.0 (28.12.2026)</h2>
 <p>Seit der letzten Version 3.13 wurden folgende Änderungen umgesetzt:</p>
 <ul>
@@ -593,8 +607,8 @@ git diff --check
 <li><strong>Weitere Änderungen:</strong> Tastatur-Fokus in den Einstellungen, KI-Modell laden, Hindi/Arabisch, „Zitat“ als einmalige Fünferzeilen-Aktion, HTML-Signatur-Editor und alphabetische KI-Sprachen.</li>
 </ul>
 <p>Verifikation: 69/69 Unit-Tests, Debug-APK, Release-APK und signiertes AAB erfolgreich; Room DB ist Version 38; App/Google Play 3.13/106. Gerätetest auf SM-S948B ausstehend.</p>
-<h2>11. Testinventar (69 Tests)</h2>
-<p>Aktueller Report: <strong>69 Tests, 0 Fehler, 0 Errors, 0 Skips</strong>.</p>
+<h2>11. Testinventar (79 Tests)</h2>
+<p>Aktueller Report: <strong>79 Tests, 0 Fehler, 0 Errors, 0 Skips</strong>.</p>
 <ul>
 <li><code>com.mailchat.AppLoggerTest</code> (2): <code>sensitive values are redacted without losing log lines</code>; <code>control characters are removed from a log line</code></li>
 <li><code>com.mailchat.AssistantQueryTest</code> (7): <code>no intent for normal content question</code>; <code>default window is about 90 days</code>; <code>yesterday window is one day back</code>; <code>time window with explicit number</code>; <code>extract keywords removes stopwords and keeps content words</code>; <code>time window last week is about 7 days back</code>; <code>spam intent detected in german question</code></li>
@@ -607,6 +621,9 @@ git diff --check
 <li><code>com.mailchat.LucideIconsTest</code> (1): <code>allLucideVectorsAreValidAndConsistent</code></li>
 <li><code>com.mailchat.SignatureStatusTest</code> (1): <code>signatureUpgradeIsFailClosed</code></li>
 <li><code>com.mailchat.ChatBubbleColorsTest</code> (1): <code>defaultKeepsThemeAndPresetsProvideBothModes</code></li>
+<li><code>com.mailchat.ChatPinningTest</code> (4): swipe cycle, legacy flag normalization, stable pinned order and limits</li>
+<li><code>com.mailchat.PollProcessorTest</code> (3): early poll answers, quoted appointment answers and quoted numeric answers without a local poll</li>
+<li><code>com.mailchat.MessageGroupingTest</code> (3): message-ID grouping, blank-ID content/timestamp matching and separation of different messages</li>
 <li><code>com.mailchat.WidgetColorsTest</code> (1): <code>everyWidgetColorHasAllTransparencyResources</code></li>
 <li><code>com.mailchat.HttpTransportTest</code> (6): <code>invalid content length is rejected</code>; <code>duplicate content length is rejected</code>; <code>local http transport reads content length response</code>; <code>public http is rejected before opening a connection</code>; <code>local http transport accepts repeated non framing headers</code>; <code>local http transport decodes chunked response</code></li>
 <li><code>com.mailchat.NetworkSecurityTest</code> (4): <code>unsafe url components are rejected</code>; <code>local http requires the explicit switch</code>; <code>endpoint validation rejects insecure stored values</code>; <code>https is allowed and public http is never allowed</code></li>

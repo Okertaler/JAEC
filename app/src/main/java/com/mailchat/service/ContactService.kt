@@ -35,12 +35,31 @@ class ContactService @Inject constructor(
     // ---------------------------------------------------------------------------
     // Internal contact-name store (SharedPreferences). Used by the business-card scan to
     // remember a name for an email address that is NOT (yet) in the system address book, so the
-    // app can show it in the chat list / recipient picker. Device-contact names always win; this
-    // store is only a fallback (see getNamesByEmails / getAllContacts).
+    // app can show it in the chat list / recipient picker. A manual rename override wins first;
+    // device-contact names come next, and this store is only a fallback (see getNamesByEmails /
+    // getAllContacts).
     // ---------------------------------------------------------------------------
 
     private fun namePrefs() =
         context.getSharedPreferences("contact_names", Context.MODE_PRIVATE)
+
+    /** Manual chat/contact renames have priority over both address-book and AI-derived names. */
+    private fun overrideNamePrefs() =
+        context.getSharedPreferences("contact_name_overrides", Context.MODE_PRIVATE)
+
+    fun saveContactNameOverride(email: String, name: String) {
+        val key = email.trim().lowercase()
+        val value = name.trim()
+        if (key.isBlank() || value.isBlank() || key.contains(';')) return
+        overrideNamePrefs().edit().putString("name_$key", value).apply()
+        invalidateContactCache()
+    }
+
+    fun getContactNameOverride(email: String): String? {
+        val key = email.trim().lowercase()
+        if (key.isBlank()) return null
+        return overrideNamePrefs().getString("name_$key", null)?.trim()?.takeIf { it.isNotEmpty() }
+    }
 
     /** Remembers [name] for [email] in the internal store (no-op when either is blank). */
     fun saveContactName(email: String, name: String) {
@@ -247,9 +266,10 @@ class ContactService @Inject constructor(
             val map = contactMap()
             emails.mapNotNull { email ->
                 val key = email.lowercase()
-                // Device-contact name wins; fall back to the internally remembered name (from a
-                // business-card scan) when the address book has no name for this address.
-                val name = map[key]?.first?.takeIf { it.isNotBlank() }
+                // A manual chat/contact rename wins over the address book and over AI-derived
+                // Klarnamen. Business-card/internal names remain the next fallback.
+                val name = getContactNameOverride(email)
+                    ?: map[key]?.first?.takeIf { it.isNotBlank() }
                     ?: getInternalName(email)?.takeIf { it.isNotBlank() }
                     ?: return@mapNotNull null
                 key to name
@@ -268,8 +288,17 @@ class ContactService @Inject constructor(
                 }
             }
         }
+        overrideNamePrefs().all.forEach { (k, v) ->
+            if (k.startsWith("name_") && v is String && v.isNotBlank()) {
+                val email = k.removePrefix("name_")
+                if (email.isNotBlank() && !map.containsKey(email)) {
+                    map[email] = Pair(v, null)
+                }
+            }
+        }
         map.entries.map { (email, entry) ->
-            Contact(name = entry.first, email = email, photoUri = getCustomPhotoUri(email) ?: entry.second)
+            val name = getContactNameOverride(email) ?: entry.first
+            Contact(name = name, email = email, photoUri = getCustomPhotoUri(email) ?: entry.second)
         }.sortedBy { it.name.lowercase() }
     }
 

@@ -101,6 +101,7 @@ import com.mailchat.R
 import com.mailchat.data.model.Chat
 import com.mailchat.ui.component.ChatListItem
 import com.mailchat.ui.component.HelpIcon
+import com.mailchat.ui.component.PinnedChatRow
 import com.mailchat.ui.component.SpinningRefreshButton
 import com.mailchat.ui.viewmodel.ChatListViewModel
 import com.mailchat.util.EmailGrouping
@@ -414,11 +415,18 @@ fun ChatListScreen(
                     (uiState.contactNames[chat.participantEmail.lowercase()] ?: "").contains(searchQuery, ignoreCase = true) ||
                     chat.lastMessageBody.contains(searchQuery, ignoreCase = true)
             }
-        }.sortedWith(
-            compareBy<Chat> { if (it.favorite || it.important) 0 else 1 }
-                .thenBy { if (chatListSortAscending) it.lastMessageTimestamp else -it.lastMessageTimestamp }
+        }
+    }
+    val chatSections = remember(filteredChats, chatListSortAscending, showHiddenOnly) {
+        com.mailchat.data.model.sortChatListForOverview(
+            chats = filteredChats,
+            ascending = chatListSortAscending,
+            includePinned = !showHiddenOnly
         )
     }
+    val favoriteChats = chatSections.favorites
+    val importantChats = chatSections.important
+    val overviewChats = chatSections.regular
 
     // Source list for selection actions: in the "Hidden" filter only the hidden
     // chats are selectable, so "select all" / "reverse" / "select last" must not
@@ -491,6 +499,7 @@ fun ChatListScreen(
         floatingActionButton = {
             if (!uiState.selectionMode) {
                 FloatingActionButton(
+                    modifier = Modifier.offset(y = (-72).dp),
                     onClick = {
                         // Load contacts (this screen does not load them on its own) and open
                         // the create/open chat dialog. No email is sent.
@@ -960,10 +969,6 @@ fun ChatListScreen(
                                 }
                             }
                         }
-                        com.mailchat.ui.component.HelpIcon(
-                            title = stringResource(R.string.help_filter_menu_title),
-                            text = stringResource(R.string.help_filter_menu_text)
-                        )
                         }
                         Box {
                             IconButton(onClick = { showAiMenu = true }) {
@@ -1166,10 +1171,39 @@ fun ChatListScreen(
             // refresh button in the top bar). No separate pull indicator is drawn (empty
             // indicator) — the spinning refresh button in the top bar is the only feedback.
             // PullToRefreshBox never offsets the content, so an empty indicator leaves no gap.
+            val onPinnedChatClick: (Chat) -> Unit = { chat ->
+                activeChatId = chat.id
+                SettingsUtils.setActiveChatId(context, chat.id)
+                onChatClick(chat.id)
+            }
+            val onPinnedLongClick: (Chat) -> Unit = { chat ->
+                if (uiState.selectionMode) {
+                    viewModel.exitSelectionMode()
+                } else {
+                    viewModel.enterSelectionMode()
+                    viewModel.toggleChatSelection(chat.id)
+                }
+            }
+            if (!showHiddenOnly && favoriteChats.isNotEmpty()) {
+                PinnedChatRow(
+                    chats = favoriteChats,
+                    accountColors = uiState.accounts.associate { it.id to it.avatarColor },
+                    contactPhotos = uiState.contactPhotos,
+                    contactNames = uiState.contactNames,
+                    selectionMode = uiState.selectionMode,
+                    selectedChatIds = uiState.selectedChatIds,
+                    activeChatId = activeChatId,
+                    onChatClick = onPinnedChatClick,
+                    onLongClick = onPinnedLongClick,
+                    onSelectionToggle = { viewModel.toggleChatSelection(it.id) },
+                    swipeUpToUnpin = false,
+                    onVerticalSwipe = { viewModel.unpinFavoriteChat(it.id) }
+                )
+            }
             PullToRefreshBox(
                 isRefreshing = uiState.isSyncing,
                 onRefresh = { viewModel.syncAll() },
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
                 indicator = {}
             ) {
                 if (uiState.chats.isEmpty() && !uiState.isSyncing) {
@@ -1177,7 +1211,7 @@ fun ChatListScreen(
                         onAddAccount = onAccountSetup,
                         onImportConfig = { emptyImportPicker.launch(arrayOf("*/*")) }
                     )
-                } else if (filteredChats.isEmpty()) {
+                } else if (overviewChats.isEmpty() && favoriteChats.isEmpty() && importantChats.isEmpty()) {
                     Box(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
@@ -1194,7 +1228,7 @@ fun ChatListScreen(
                         contentPadding = PaddingValues(vertical = 8.dp)
                     ) {
                         items(
-                            items = filteredChats,
+                            items = overviewChats,
                             key = { it.id }
                         ) { chat ->
                             val account = uiState.accounts.find { it.id == chat.accountId }
@@ -1223,7 +1257,7 @@ fun ChatListScreen(
                                             } else {
                                                 kotlinx.coroutines.MainScope().launch {
                                                     kotlinx.coroutines.delay(350)
-                                                    viewModel.toggleImportantChat(chat.id)
+                                                    viewModel.cycleChatPinState(chat.id)
                                                 }
                                             }
                                         }
@@ -1310,6 +1344,22 @@ fun ChatListScreen(
                         }
                     }
                 }
+            }
+            if (!showHiddenOnly && importantChats.isNotEmpty()) {
+                PinnedChatRow(
+                    chats = importantChats,
+                    accountColors = uiState.accounts.associate { it.id to it.avatarColor },
+                    contactPhotos = uiState.contactPhotos,
+                    contactNames = uiState.contactNames,
+                    selectionMode = uiState.selectionMode,
+                    selectedChatIds = uiState.selectedChatIds,
+                    activeChatId = activeChatId,
+                    onChatClick = onPinnedChatClick,
+                    onLongClick = onPinnedLongClick,
+                    onSelectionToggle = { viewModel.toggleChatSelection(it.id) },
+                    swipeUpToUnpin = true,
+                    onVerticalSwipe = { viewModel.unpinImportantChat(it.id) }
+                )
             }
         }
     }

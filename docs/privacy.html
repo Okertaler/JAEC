@@ -23,7 +23,7 @@
   24232 Schönkirchen<br>
   E-mail: <a href="mailto:florescu@web.de">florescu@web.de</a><br><br>
   The app “JAEC” is published as a private, non-commercial activity.<br>
-  Date: 28 December 2026, app version 4.0.
+  Date: 30 December 2026, app version 4.1.
 </p>
 
 <h2>1. Principles of data processing</h2>
@@ -44,7 +44,7 @@
 
 <h2>3. Location, maps and weather</h2>
 <ul>
-  <li>The “My Location” and “Where are you?” features use GPS, network location or a last known position only when you enable the feature and grant the required permission. The auto-reply in the background may require the “Allow all the time” permission.</li>
+  <li>The “My Location” and “Where are you?” features use GPS, network location or a last known position only when you enable the feature and grant the required permission. The app does not use <code>ACCESS_BACKGROUND_LOCATION</code>. Background auto-replies use only an already available last known position; if no such position exists, no location reply is sent.</li>
   <li>Map links contain your location and are sent as part of the email to the contact you chose. If you open a link in a browser or maps app, the respective provider receives the request; its privacy policy applies.</li>
   <li>For an optional map image, tiles are loaded from <code>tile.openstreetmap.org</code>. The requested tile coordinates reveal an approximate location and are transmitted to that server. The image can be sent as an email attachment; encryption depends on the selected method. A local copy can contain the plaintext and the image.</li>
   <li>If you enable weather, rounded coordinates (approximately 1 km) are transmitted to <code>api.open-meteo.com</code> to retrieve the forecast. No account or API key is used; IP and connection data may still be visible. This option is disabled by default and requires confirmation.</li>
@@ -74,7 +74,8 @@
 <h2>7. Notifications, logs, statistics and backups</h2>
 <ul>
   <li>Notifications are generated locally. The app also shows local usage statistics for the last ten calendar days with account data, storage sizes and counters; this statistic is not transmitted externally.</li>
-  <li>Technical logs are stored in an app-private file and sanitized when displayed. They can contain technical metadata. The file is cleared on the first log entry of a new day and truncated when a size limit is exceeded; it is not automatically transmitted to third parties. You can delete the log in the app.</li>
+  <li>Technical logs are stored in an app-private file and sanitized when displayed. They can contain technical metadata. The file is cleared on the first log entry of a new day and truncated when a size limit is exceeded; it is not automatically transmitted to third parties. You can delete, select and copy the log in the app.</li>
+  <li>PDF previews, duplicate grouping, the home-screen widget and log selection are processed locally on your device and do not cause any additional data transmission.</li>
   <li>Backups and exports are created only through your explicit action and stored at the location you choose. Backups are encrypted; depending on the function, exports can also be unencrypted. Uninstalling removes app-internal data; exported backups, attachments or files can remain separately. Android backup exclusions prevent sensitive app data from being included in the system backup.</li>
 </ul>
 

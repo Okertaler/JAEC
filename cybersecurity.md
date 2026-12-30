@@ -1,9 +1,9 @@
 <de-DE>
 # Cybersecurity – JAEC-Mail-App
 
-**Stand:** 28.12.2026
+**Stand:** 30.12.2026
 **Repository:** `/home/marc/mailchat`  
-**App-Version:** 4.0 (`versionCode 107`, Google Play 107)
+**App-Version:** 4.1 (`versionCode 108`, Google Play 108)
 **Room-Datenbank:** Version 38
 **Lizenz:** GPL v3  
 **Git-Ausgangsstand:** siehe `cybersecurity-artifacts.md`.
@@ -46,7 +46,7 @@ Aktueller Stand:
 - Visitenkarten-Scan mit Kontaktimport; Umfrage-/Termin-Weiterleitung auch in der Detail-E-Mail-Ansicht und an neue Adressen ohne Foreign-Key-Fehler.
 - OpenAI-HTTP-Antworten mit wiederholten nicht-framing-relevanten Headern werden akzeptiert; doppelte Framing-Header bleiben abgelehnt.
 - Pro bekanntem OpenPGP-Schlüssel gibt es in den Einstellungen einen **„Verifizieren“-Button**; der Abschnitt heißt **„Verschlüsselungsfähige Adressen & Verifizieren“**.
-- Aktuelle Verifikation: **69/69 Unit-Tests erfolgreich**, Debug-APK, Release-APK und signiertes Release-AAB erfolgreich erstellt.
+- Aktuelle Verifikation: **79/79 Unit-Tests erfolgreich**, Debug-APK, Release-APK und signiertes Release-AAB erfolgreich erstellt.
 
 ## 2. Prüffelder und Sicherheitsprinzipien
 
@@ -116,6 +116,7 @@ Aktueller Stand:
 | SQLCipher | 34/34 Tests; Debug und Release erfolgreich; damalige APK mit arm64-v8a/armeabi-v7a | `/media/homemarc/app-debug-sqlcipher.apk`; `/media/homemarc/sqlcipher-report.txt` | Migration, Neustart und Backup auf SM-S948B ausstehend |
 | Aktuelle Kryptographie-Härtung | **41/41 Tests**; Debug und Release mit R8 erfolgreich | `/media/homemarc/app-debug-security-hardening.apk`; `/media/homemarc/security-hardening-report.txt` | SM-S948B ausstehend |
 | LiteRT-LM/ABI und Release | LiteRT-LM 0.21.0; **41/41 Tests**; Debug, Release/R8 und signiertes AAB erfolgreich | `/media/homemarc/app-debug-security-hardening.apk`; `/media/homemarc/app-release-security-hardening.apk`; `/media/homemarc/app-release-security-hardening.aab` | SM-S948B: LiteRT-Laufzeit und Modell-Inference noch zu testen |
+| Version 4.1 | **79/79 Tests**; Debug, Release/R8 und signiertes AAB erfolgreich | `/media/homemarc/app-debug-4.1.apk`; `/media/homemarc/app-release-4.1.apk`; `/media/homemarc/app-release-4.1.aab` | SM-S948B: neue Gesten, Widget, PDF-Vorschau, Duplikate und Antwortverbot-Schalter zu testen |
 | Version 4.0 | **69/69 Tests**; Debug, Release/R8 und signiertes AAB erfolgreich | `/media/homemarc/app-debug-4.0.apk`; `/media/homemarc/app-release-4.0.apk`; `/media/homemarc/app-release-4.0.aab` | SM-S948B: EAS-Konto, Versand/Empfang, MIME-Anhänge und Ping-Direct-Push zu testen |
 | Version 3.13 | **69/69 Tests**; Debug, Release/R8 und signiertes AAB erfolgreich | `/media/homemarc/app-debug-3.13.apk`; `/media/homemarc/app-release-3.13.apk`; `/media/homemarc/app-release-3.13.aab` | SM-S948B: S/MIME-Import/Versand/Empfang, OpenPGP-Anhänge und „Nur signieren“ zu testen |
 
@@ -138,14 +139,14 @@ git diff --check
 
 Ergebnis:
 
-- **69 Tests, 69 erfolgreich, 0 Fehler, 0 übersprungen.**
+- **79 Tests, 79 erfolgreich, 0 Fehler, 0 übersprungen.**
 - LiteRT-LM **0.21.0**; Dependency-Tree bestätigt `litert-gpu` und `litert-ynnpack` **2.5.0**. ML Kit GenAI Prompt bleibt `1.0.0-beta5`.
 - Debug- und Release-APK enthalten native Libraries nur unter `lib/arm64-v8a`; **kein `armeabi-v7a`**.
-- Der erneute Build mit `--rerun-tasks` war erfolgreich. Das Log `/media/homemarc/litert-abi-build.log` enthält keine D8-, `Should never be called`- oder Kotlin-Metadatenwarnungen.
-- Debug-APK, Release-APK und signiertes Release-AAB wurden erstellt; Google Play ist auf **versionCode 107**.
+- Der vollständige 4.1-Build mit Tests, Debug-APK, Release-APK und AAB war erfolgreich. Das aktuelle Log ist `/media/homemarc/release-build-4.1.log`.
+- Debug-APK, Release-APK und signiertes Release-AAB wurden erstellt; Google Play ist auf **versionCode 108**.
 - Neue Tests: `BackupCryptoTest`, `TlsSecurityTest`, `HttpTransportTest` (wiederholte nicht-framing-relevante Header und doppelte `Content-Length`); `OpenPgpKeyServiceTest` enthält zusätzlich einen Signatur-Roundtrip.
 - `ComposeEmailScreen` und Route `COMPOSE` sind unverändert.
-- Room DB-Version ist **38** durch die approved EAS-Migration 37→38; App-Version ist **4.0/107**.
+- Room DB-Version ist **38** durch die approved EAS-Migration 37→38; App-Version ist **4.1/108**.
 - Testdateien und Testergebnisse wurden nach `/media/homemarc` kopiert.
 
 Wichtige neue Testdateien:
@@ -196,16 +197,16 @@ Wichtige neue Testdateien:
 
 - [x] `git diff --check` ohne Fehler
 - [x] Interaktives 10-Tage-XY-Diagramm mit Parameter-Auswahl/Abwahl und gleichzeitiger Mehrfachanzeige umgesetzt
-- [x] Vollständige Unit-Test-Suite: 69/69 erfolgreich
+- [x] Vollständige Unit-Test-Suite: 79/79 erfolgreich
 - [x] `HttpTransportTest`: 6/6 erfolgreich, inklusive HTTP-Header-Regressionstests
 - [x] „Verifizieren“-Button pro gespeichertem OpenPGP-Schlüssel und umbenannter Einstellungsabschnitt umgesetzt
 - [x] `assembleDebug` erfolgreich
 - [x] `assembleRelease` mit R8 erfolgreich
 - [x] `bundleRelease` und Signierung des Release-AAB erfolgreich
-- [x] Erneute Debug-/Release-Builds mit `--rerun-tasks` erfolgreich; keine D8-/Kotlin-Metadatenwarnungen
+- [x] Vollständiger 4.1-Build mit Tests, Debug-/Release-APK und AAB erfolgreich
 - [x] LiteRT-LM 0.21.0 und LiteRT 2.5.0 im Dependency-Tree bestätigt
 - [x] APK-Inspektion: nur `arm64-v8a`, kein `armeabi-v7a`
-- [x] DB-Version 38 durch EAS-Migration 37→38; App-Version/Google Play auf 4.0/107 gesetzt
+- [x] DB-Version 38 durch EAS-Migration 37→38; App-Version/Google Play auf 4.1/108 gesetzt
 - [x] S/MIME-Roundtrip, MIME-Anhang, SMTP-Content-Type und Signaturvertrauen durch 4 neue Tests abgesichert
 - [x] PKIX-Kettenprüfung, CA-/Pin-Handling sowie Signing-Time-/RFC-3161-/CRL-/OCSP-Logik ergänzt; 4 Trust-Tests erfolgreich
 - [x] Secret-Speicher auf direkte Android-Keystore-AES-GCM umgestellt; Migration und Backup-Ausschlüsse ergänzt
@@ -296,6 +297,16 @@ Wichtige neue Testdateien:
 - `/media/homemarc/xy-chart-final-build-3.13.log`
 - `/media/homemarc/encrypted-answers-final-build-3.13.log`
 - `/media/homemarc/test-results-3.13/`
+## Version 4.1 (30.12.2026)
+
+Seit Version 4.0 wurden folgende Änderungen umgesetzt:
+
+- **Chat, Namen und Navigation:** Favoriten-/Wichtig-Leisten mit konsistenten Kontaktnamen und vertikalem Auspinnen; exakte Duplikate werden mit Zähler gruppiert, ohne Datenbankdaten zu löschen. In der Detail-E-Mail öffnen Links→Rechts ältere und Rechts→Links neuere Nachrichten.
+- **Widget, PDF und Editor:** scrollbares Widget mit Offen/Erledigt-Modus und Nachrichtenklicks; lokale PDF-Vorschau der ersten Seite; HTML-Vorlagen mit Rechtschreibprüfung, Grammatik, KI-Überarbeitung und Übersetzung.
+- **Zuverlässigkeit und Datenschutz:** Umfrage-/Terminantworten und Abschluss-E-Mails mit Antwortendaten korrigiert; fehlgeschlagene Anhangsabfragen werden persistent übersprungen. Log ist markier-/kopierbar, der Empfänger-Dialog bietet den Antwortverbot-Schalter. Datenschutzerklärung, Disclaimer und Open-Source-Lizenzen wurden geprüft; die App bleibt GPLv3 Open Source, ohne neue externe Datenströme durch die lokalen 4.1-Funktionen.
+
+Verifikation: 79/79 Unit-Tests, Debug-APK, Release-APK und signiertes AAB erfolgreich; App/Google Play 4.1/108. Gerätetests auf SM-S948B und Live-EAS-Interoperabilität bleiben ausstehend.
+
 ## Version 4.0 (28.12.2026)
 
 Seit der letzten Version 3.13 wurden folgende Änderungen umgesetzt:
@@ -325,9 +336,9 @@ Seit dem letzten GitHub-Commit `0ac8f43` wurden folgende sicherheitsrelevante Ä
 
 Verifikation: 69/69 Unit-Tests, Debug-APK, Release-APK und signiertes AAB erfolgreich; Room DB ist Version 38; App/Google Play 3.13/106. Gerätetest auf SM-S948B ausstehend.
 
-## 11. Testinventar (69 Tests)
+## 11. Testinventar (79 Tests)
 
-Aktueller Report: **69 Tests, 0 Fehler, 0 Errors, 0 Skips**.
+Aktueller Report: **79 Tests, 0 Fehler, 0 Errors, 0 Skips**.
 
 - `com.mailchat.AppLoggerTest` (2): `sensitive values are redacted without losing log lines`; `control characters are removed from a log line`
 - `com.mailchat.AssistantQueryTest` (7): `no intent for normal content question`; `default window is about 90 days`; `yesterday window is one day back`; `time window with explicit number`; `extract keywords removes stopwords and keeps content words`; `time window last week is about 7 days back`; `spam intent detected in german question`
@@ -340,6 +351,9 @@ Aktueller Report: **69 Tests, 0 Fehler, 0 Errors, 0 Skips**.
 - `com.mailchat.LucideIconsTest` (1): `allLucideVectorsAreValidAndConsistent`
 - `com.mailchat.SignatureStatusTest` (1): `signatureUpgradeIsFailClosed`
 - `com.mailchat.ChatBubbleColorsTest` (1): `defaultKeepsThemeAndPresetsProvideBothModes`
+- `com.mailchat.ChatPinningTest` (4): swipe cycle, legacy flag normalization, stable pinned order and limits
+- `com.mailchat.PollProcessorTest` (3): early poll answers, quoted appointment answers and quoted numeric answers without a local poll
+- `com.mailchat.MessageGroupingTest` (3): message-ID grouping, blank-ID content/timestamp matching and separation of different messages
 - `com.mailchat.WidgetColorsTest` (1): `everyWidgetColorHasAllTransparencyResources`
 - `com.mailchat.HttpTransportTest` (6): `invalid content length is rejected`; `duplicate content length is rejected`; `local http transport reads content length response`; `public http is rejected before opening a connection`; `local http transport accepts repeated non framing headers`; `local http transport decodes chunked response`
 - `com.mailchat.NetworkSecurityTest` (4): `unsafe url components are rejected`; `local http requires the explicit switch`; `endpoint validation rejects insecure stored values`; `https is allowed and public http is never allowed`
@@ -358,9 +372,9 @@ Aktueller Report: **69 Tests, 0 Fehler, 0 Errors, 0 Skips**.
 <en-GB>
 # Cybersecurity – JAEC-Mail-App
 
-**Date:** 28 December 2026
+**Date:** 30 December 2026
 **Repository:** `/home/marc/mailchat`  
-**App version:** 4.0 (`versionCode 107`, Google Play 107)
+**App version:** 4.1 (`versionCode 108`, Google Play 108)
 **Room database:** version 38
 **License:** GPL v3  
 **Git baseline:** see `cybersecurity-artifacts.md`.
@@ -403,7 +417,7 @@ Current state:
 - Business-card scanning with contact import; poll/appointment forwarding also in the detail email view and to new addresses without a foreign-key error.
 - OpenAI HTTP responses with repeated non-framing headers are accepted; duplicate framing headers remain rejected.
 - Every known OpenPGP key has a **Verify** button in Settings; the section is named **“Encryption-capable addresses & Verify”**.
-- Current verification: **69/69 unit tests passed**; debug APK, release APK and signed release AAB built successfully.
+- Current verification: **79/79 unit tests passed**; debug APK, release APK and signed release AAB built successfully.
 
 ## 2. Review areas and security principles
 
@@ -473,6 +487,7 @@ Current state:
 | SQLCipher | 34/34 tests; debug and release successful; then APK with arm64-v8a/armeabi-v7a | `/media/homemarc/app-debug-sqlcipher.apk`; `/media/homemarc/sqlcipher-report.txt` | Migration, restart and backup on SM-S948B pending |
 | Current cryptography hardening | **41/41 tests**; debug and release with R8 successful | `/media/homemarc/app-debug-security-hardening.apk`; `/media/homemarc/security-hardening-report.txt` | SM-S948B pending |
 | LiteRT-LM/ABI and release | LiteRT-LM 0.21.0; **41/41 tests**; debug, release/R8 and signed AAB successful | `/media/homemarc/app-debug-security-hardening.apk`; `/media/homemarc/app-release-security-hardening.apk`; `/media/homemarc/app-release-security-hardening.aab` | SM-S948B: LiteRT runtime and model inference still to test |
+| Version 4.1 | **79/79 tests**; debug, release/R8 and signed AAB successful | `/media/homemarc/app-debug-4.1.apk`; `/media/homemarc/app-release-4.1.apk`; `/media/homemarc/app-release-4.1.aab` | SM-S948B: new gestures, widget, PDF preview, duplicate grouping and reply-prohibition switch to test |
 | Version 4.0 | **69/69 tests**; debug, release/R8 and signed AAB successful | `/media/homemarc/app-debug-4.0.apk`; `/media/homemarc/app-release-4.0.apk`; `/media/homemarc/app-release-4.0.aab` | SM-S948B: EAS account, send/receive, MIME attachments and Ping direct push to test |
 | Version 3.13 | **69/69 tests**; debug, release/R8 and signed AAB successful | `/media/homemarc/app-debug-3.13.apk`; `/media/homemarc/app-release-3.13.apk`; `/media/homemarc/app-release-3.13.aab` | SM-S948B: S/MIME import/send/receive, OpenPGP attachments and “sign only” to test |
 
@@ -495,14 +510,14 @@ git diff --check
 
 Result:
 
-- **69 tests, 69 passed, 0 failures, 0 skipped.**
+- **79 tests, 79 passed, 0 failures, 0 skipped.**
 - LiteRT-LM **0.21.0**; dependency tree confirms `litert-gpu` and `litert-ynnpack` **2.5.0**. ML Kit GenAI Prompt remains `1.0.0-beta5`.
 - Debug and release APKs contain native libraries only under `lib/arm64-v8a`; **no `armeabi-v7a`**.
-- The rerun build with `--rerun-tasks` succeeded. `/media/homemarc/litert-abi-build.log` contains no D8, `Should never be called` or Kotlin metadata warnings.
-- Debug APK, release APK and signed release AAB were built; Google Play is at **versionCode 107**.
+- The complete 4.1 build with tests, debug APK, release APK and AAB succeeded. The current log is `/media/homemarc/release-build-4.1.log`.
+- Debug APK, release APK and signed release AAB were built; Google Play is at **versionCode 108**.
 - New tests: `BackupCryptoTest`, `TlsSecurityTest`, `HttpTransportTest` (repeated non-framing headers and duplicate `Content-Length`); `OpenPgpKeyServiceTest` also includes a signature roundtrip.
 - `ComposeEmailScreen` and route `COMPOSE` are unchanged.
-- Room DB version is **38** through the approved EAS migration 37→38; app version is **4.0/107**.
+- Room DB version is **38** through the approved EAS migration 37→38; app version is **4.1/108**.
 - Test files and results were copied to `/media/homemarc`.
 
 Important new test files:
@@ -553,16 +568,16 @@ Important new test files:
 
 - [x] `git diff --check` without errors
 - [x] Interactive ten-day XY chart with parameter selection/deselection and simultaneous multiple-series display implemented
-- [x] Full unit-test suite: 69/69 passed
+- [x] Full unit-test suite: 79/79 passed
 - [x] `HttpTransportTest`: 6/6 passed, including HTTP header regression tests
 - [x] Verify button per stored OpenPGP key and renamed Settings section implemented
 - [x] `assembleDebug` successful
 - [x] `assembleRelease` with R8 successful
 - [x] `bundleRelease` and release AAB signing successful
-- [x] Rerun debug/release builds with `--rerun-tasks` successful; no D8/Kotlin metadata warnings
+- [x] Complete 4.1 build with tests, debug/release APK and AAB successful
 - [x] LiteRT-LM 0.21.0 and LiteRT 2.5.0 confirmed in the dependency tree
 - [x] APK inspection: only `arm64-v8a`, no `armeabi-v7a`
-- [x] DB version 38 through EAS migration 37→38; app/Google Play version set to 4.0/107
+- [x] DB version 38 through EAS migration 37→38; app/Google Play version set to 4.1/108
 - [x] S/MIME roundtrip, MIME attachment, SMTP content type and signature trust covered by 4 new tests
 - [x] PKIX chain validation, CA/pin handling and signing-time/RFC 3161/CRL/OCSP logic added; 4 trust tests passed
 - [x] Secret storage migrated to direct Android Keystore AES-GCM; migration and backup exclusions added
@@ -653,6 +668,16 @@ Important new test files:
 - `/media/homemarc/xy-chart-final-build-3.13.log`
 - `/media/homemarc/encrypted-answers-final-build-3.13.log`
 - `/media/homemarc/test-results-3.13/`
+## Version 4.1 (30 December 2026)
+
+Since version 4.0, the following changes were implemented:
+
+- **Chat, names and navigation:** favorite/important rows with consistent contact names and vertical unpinning; exact duplicates are grouped with a count without deleting database rows. In the full email view, left-to-right opens older mail and right-to-left newer mail.
+- **Widget, PDF and editor:** scrollable widget with open/done modes and message clicks; local first-page PDF preview; HTML templates with spell check, grammar, AI revision and translation.
+- **Reliability and privacy:** poll/appointment answers and closing emails now retain respondent data; failed attachment lookups are skipped persistently. Logs are selectable/copyable and the recipient dialog includes the reply-prohibition switch. Privacy policy, disclaimer and open-source licenses were reviewed; the app remains GPLv3 open source, with no new external data flows from the local 4.1 features.
+
+Verification: 79/79 unit tests, debug APK, release APK and signed AAB successful; app/Google Play 4.1/108. Device tests on SM-S948B and live EAS interoperability remain pending.
+
 ## Version 4.0 (28 December 2026)
 
 Since the previous version 3.13, the following changes were implemented:
@@ -682,9 +707,9 @@ Since the last GitHub commit `0ac8f43`, the following security-relevant changes 
 
 Verification: 69/69 unit tests, debug APK, release APK and signed AAB successful; Room DB is version 38; app/Google Play 3.13/106. Device test on SM-S948B pending.
 
-## 11. Test inventory (69 tests)
+## 11. Test inventory (79 tests)
 
-Current report: **69 tests, 0 failures, 0 errors, 0 skipped**.
+Current report: **79 tests, 0 failures, 0 errors, 0 skipped**.
 
 - `com.mailchat.AppLoggerTest` (2): `sensitive values are redacted without losing log lines`; `control characters are removed from a log line`
 - `com.mailchat.AssistantQueryTest` (7): `no intent for normal content question`; `default window is about 90 days`; `yesterday window is one day back`; `time window with explicit number`; `extract keywords removes stopwords and keeps content words`; `time window last week is about 7 days back`; `spam intent detected in german question`
@@ -697,6 +722,9 @@ Current report: **69 tests, 0 failures, 0 errors, 0 skipped**.
 - `com.mailchat.LucideIconsTest` (1): `allLucideVectorsAreValidAndConsistent`
 - `com.mailchat.SignatureStatusTest` (1): `signatureUpgradeIsFailClosed`
 - `com.mailchat.ChatBubbleColorsTest` (1): `defaultKeepsThemeAndPresetsProvideBothModes`
+- `com.mailchat.ChatPinningTest` (4): swipe cycle, legacy flag normalization, stable pinned order and limits
+- `com.mailchat.PollProcessorTest` (3): early poll answers, quoted appointment answers and quoted numeric answers without a local poll
+- `com.mailchat.MessageGroupingTest` (3): message-ID grouping, blank-ID content/timestamp matching and separation of different messages
 - `com.mailchat.WidgetColorsTest` (1): `everyWidgetColorHasAllTransparencyResources`
 - `com.mailchat.HttpTransportTest` (6): `invalid content length is rejected`; `duplicate content length is rejected`; `local http transport reads content length response`; `public http is rejected before opening a connection`; `local http transport accepts repeated non framing headers`; `local http transport decodes chunked response`
 - `com.mailchat.NetworkSecurityTest` (4): `unsafe url components are rejected`; `local http requires the explicit switch`; `endpoint validation rejects insecure stored values`; `https is allowed and public http is never allowed`

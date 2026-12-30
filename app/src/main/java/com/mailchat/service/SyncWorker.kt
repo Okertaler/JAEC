@@ -275,7 +275,7 @@ class SyncWorker @AssistedInject constructor(
                     // Only remind for polls addressed to this account (not the creator's own).
                     if (poll.creatorEmail.trim().lowercase() == myEmail) continue
                     if (poll.id in sent) continue
-                    val votes = pollRepository.getVotesSync(poll.id, account.id)
+                    val votes = pollRepository.getVotesForPollsAllAccounts(listOf(poll.id))
                     if (votes.any { it.voterEmail.trim().lowercase() == myEmail }) continue
                     NotificationHelper.postPollReminder(
                         context = applicationContext,

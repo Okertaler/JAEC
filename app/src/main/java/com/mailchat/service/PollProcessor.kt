@@ -135,11 +135,37 @@ class PollProcessor @Inject constructor(
             // recipient's per-recipient poll ID, which only exists in the recipient's account).
             val existing = pollRepository.getPoll(marker.pollId, message.accountId)
                 ?: pollRepository.getPollAnyAccount(marker.pollId)
-            return if (existing == null) {
-                createPoll(message, chat, marker.pollId, marker.multi, marker.numberMode, marker.personMode, body)
-            } else {
+            return if (existing != null) {
                 // A reference to an existing poll: a regular-email answer when it has X marks.
                 handleExistingPollReference(message, chat, existing, body)
+            } else {
+                // A reply can arrive before the original poll. Do not turn its quoted, marked
+                // options into a new poll: record the explicit answer under the marker ID instead.
+                val marked = PollFormat.parseXMarkedOptions(body)
+                val checkboxOptions = PollFormat.parseAllCheckboxOptions(body)
+                val indices = PollFormat.matchOptionsToIndices(marked, checkboxOptions)
+                if (indices.isNotEmpty()) {
+                    recordVote(message, chat, marker.pollId, indices)
+                } else if (marker.numberMode) {
+                    val numericOptions = PollFormat.parseNumberBoxOptions(body)
+                        .ifEmpty { PollFormat.parseAllCheckboxOptions(body) }
+                    val hasNumericBoxes = PollFormat.parseNumberBoxOptions(body).isNotEmpty()
+                    // Only a quoted reply (or explicit numeric boxes) is treated as an answer
+                    // here; a subject alone must not turn an original numeric poll into a vote.
+                    val isQuotedReply = body.lineSequence().any { it.trim().startsWith(">") }
+                    val values = if (numericOptions.isNotEmpty() && (hasNumericBoxes || isQuotedReply)) {
+                        PollFormat.parseNumberAnswer(body, numericOptions)
+                    } else {
+                        emptyList()
+                    }
+                    if (values.isNotEmpty() && (hasNumericBoxes || values.any { it != 0.0 })) {
+                        recordVote(message, chat, marker.pollId, values = values)
+                    } else {
+                        createPoll(message, chat, marker.pollId, marker.multi, marker.numberMode, marker.personMode, body)
+                    }
+                } else {
+                    createPoll(message, chat, marker.pollId, marker.multi, marker.numberMode, marker.personMode, body)
+                }
             }
         }
 
@@ -147,11 +173,18 @@ class PollProcessor @Inject constructor(
         AppointmentFormat.parseApptMarker(body)?.let { marker ->
             val existing = pollRepository.getPoll(marker.apptId, message.accountId)
                 ?: pollRepository.getPollAnyAccount(marker.apptId)
-            return if (existing == null) {
-                createAppointment(message, chat, marker, body)
-            } else {
+            return if (existing != null) {
                 // A reference to an existing appointment: a regular-email answer when it has X marks.
                 handleExistingApptReference(message, chat, existing, body)
+            } else {
+                val marked = PollFormat.parseXMarkedOptions(body)
+                val options = PollFormat.parseAllCheckboxOptions(body)
+                val choice = PollFormat.matchOptionsToIndices(marked, options).firstOrNull()
+                if (choice != null) {
+                    recordApptVote(message, chat, marker.apptId, choice, AppointmentFormat.parseApptComment(body))
+                } else {
+                    createAppointment(message, chat, marker, body)
+                }
             }
         }
 
@@ -188,7 +221,10 @@ class PollProcessor @Inject constructor(
             createdAt = message.timestamp
         )
         pollRepository.insertPoll(poll)
-        return updateMessageForPoll(message, pollId, isAnswer = false)
+        val updated = updateMessageForPoll(message, pollId, isAnswer = false)
+        // Votes may have arrived before this poll record (early-answer handling above).
+        checkAutoClose(poll, chat)
+        return updated
     }
 
     // --- Appointment (Termin) creation ---
@@ -228,7 +264,9 @@ class PollProcessor @Inject constructor(
             createdAt = message.timestamp
         )
         pollRepository.insertPoll(poll)
-        return updateMessageForPoll(message, marker.apptId, isAnswer = false)
+        val updated = updateMessageForPoll(message, marker.apptId, isAnswer = false)
+        checkAutoClose(poll, chat)
+        return updated
     }
 
     /**
@@ -244,27 +282,29 @@ class PollProcessor @Inject constructor(
     ): Message {
         // The poll may live in ANOTHER account (the creator's): a recipient's answer references the
         // creator's per-recipient poll-ID, which only exists in the creator's account. Fall back to
-        // a cross-account lookup (same as the poll/appointment marker handling in steps 2/2a) —
-        // otherwise the answer is not recorded and shows up as a stray separate email.
+        // a cross-account lookup (same as the poll/appointment marker handling in steps 2/2a).
         val poll = pollRepository.getPoll(apptId, message.accountId)
             ?: pollRepository.getPollAnyAccount(apptId)
+        if (choice !in 0..2) return message
         if (poll == null) {
+            // An answer can arrive before the original poll (or its poll record can be missing
+            // after a restore). Keep the explicit vote now; the poll view will pick it up as soon
+            // as the poll record exists. Dropping it here permanently loses the respondent.
             com.mailchat.ai.AppLogger.log(
                 context,
-                "APPT-ANSWER: poll NOT FOUND (apptId=$apptId, account=${message.accountId}) — answer NOT recorded"
+                "APPT-ANSWER: poll NOT FOUND (apptId=$apptId, account=${message.accountId}) — vote kept for later aggregation"
             )
-            return message
+        } else {
+            com.mailchat.ai.AppLogger.log(
+                context,
+                "APPT-ANSWER: poll found (id=${poll.id}, account=${poll.accountId}, groupId=${poll.groupId}) — vote recorded"
+            )
         }
-        if (choice !in 0..2) return message
-        com.mailchat.ai.AppLogger.log(
-            context,
-            "APPT-ANSWER: poll found (id=${poll.id}, account=${poll.accountId}, groupId=${poll.groupId}) — vote recorded"
-        )
-        val votePollId = resolveVotePollId(poll, chat)
+        val votePollId = poll?.let { resolveVotePollId(it, chat) } ?: apptId
         val vote = PollVote(
             pollId = votePollId,
             accountId = message.accountId,
-            voterEmail = message.from.trim().lowercase(),
+            voterEmail = voterEmail(message, chat),
             optionIndices = indicesToJson(listOf(choice)),
             values = "[]",
             comment = comment,
@@ -272,8 +312,8 @@ class PollProcessor @Inject constructor(
             answeredAt = message.timestamp
         )
         pollRepository.insertVote(vote)
-        val updated = updateMessageForPoll(message, apptId, isAnswer = true)
-        checkAutoClose(poll, chat)
+        val updated = updateMessageForPoll(message, poll?.id ?: apptId, isAnswer = true)
+        if (poll != null) checkAutoClose(poll, chat)
         return updated
     }
 
@@ -297,7 +337,7 @@ class PollProcessor @Inject constructor(
         val vote = PollVote(
             pollId = votePollId,
             accountId = message.accountId,
-            voterEmail = message.from.trim().lowercase(),
+            voterEmail = voterEmail(message, chat),
             optionIndices = indicesToJson(listOf(choice)),
             values = "[]",
             comment = comment,
@@ -316,27 +356,28 @@ class PollProcessor @Inject constructor(
         message: Message,
         chat: Chat,
         pollId: String,
-        optionIndices: List<Int>,
+        optionIndices: List<Int> = emptyList(),
         values: List<Double> = emptyList()
     ): Message {
         // Cross-account fallback (see recordApptVote): the poll may live in the creator's account.
         val poll = pollRepository.getPoll(pollId, message.accountId)
             ?: pollRepository.getPollAnyAccount(pollId)
-            ?: return message
         if (optionIndices.isEmpty() && values.isEmpty()) return message
-        val votePollId = resolveVotePollId(poll, chat)
+        // Keep explicit answers even when the poll record has not arrived yet. The vote is linked
+        // to the marker ID and is aggregated as soon as that poll is created.
+        val votePollId = poll?.let { resolveVotePollId(it, chat) } ?: pollId
         val vote = PollVote(
             pollId = votePollId,
             accountId = message.accountId,
-            voterEmail = message.from.trim().lowercase(),
+            voterEmail = voterEmail(message, chat),
             optionIndices = indicesToJson(optionIndices),
             values = valuesToJson(values),
             messageId = message.messageId,
             answeredAt = message.timestamp
         )
         pollRepository.insertVote(vote)
-        val updated = updateMessageForPoll(message, pollId, isAnswer = true)
-        checkAutoClose(poll, chat)
+        val updated = updateMessageForPoll(message, poll?.id ?: pollId, isAnswer = true)
+        if (poll != null) checkAutoClose(poll, chat)
         return updated
     }
 
@@ -348,6 +389,9 @@ class PollProcessor @Inject constructor(
     private suspend fun resolveVotePollId(poll: Poll, chat: Chat): String {
         if (poll.groupId.isNotBlank()) return poll.id
         val creatorAccount = findAccountByEmail(poll.creatorEmail) ?: return poll.id
+        // The same per-recipient poll ID is normally present in both accounts. Prefer that direct
+        // match; local chat IDs must never be used to choose a different poll across devices.
+        pollRepository.getPoll(poll.id, creatorAccount.id)?.let { return it.id }
         return pollRepository.getPollsByChatSync(chat.id, creatorAccount.id)
             .firstOrNull { it.recipientEmail.trim().lowercase() == poll.recipientEmail.trim().lowercase() }
             ?.id ?: poll.id
@@ -376,7 +420,7 @@ class PollProcessor @Inject constructor(
         val vote = PollVote(
             pollId = votePollId,
             accountId = message.accountId,
-            voterEmail = message.from.trim().lowercase(),
+            voterEmail = voterEmail(message, chat),
             optionIndices = indicesToJson(indices),
             messageId = message.messageId,
             answeredAt = message.timestamp
@@ -413,7 +457,7 @@ class PollProcessor @Inject constructor(
         val vote = PollVote(
             pollId = resolveVotePollId(poll, chat),
             accountId = message.accountId,
-            voterEmail = message.from.trim().lowercase(),
+            voterEmail = voterEmail(message, chat),
             optionIndices = indicesToJson(indices),
             messageId = message.messageId,
             answeredAt = message.timestamp
@@ -441,7 +485,7 @@ class PollProcessor @Inject constructor(
         val vote = PollVote(
             pollId = resolveVotePollId(poll, chat),
             accountId = message.accountId,
-            voterEmail = message.from.trim().lowercase(),
+            voterEmail = voterEmail(message, chat),
             optionIndices = "[]",
             values = valuesToJson(values),
             messageId = message.messageId,
@@ -471,7 +515,7 @@ class PollProcessor @Inject constructor(
         val vote = PollVote(
             pollId = resolveVotePollId(poll, chat),
             accountId = message.accountId,
-            voterEmail = message.from.trim().lowercase(),
+            voterEmail = voterEmail(message, chat),
             optionIndices = indicesToJson(listOf(choice)),
             values = "[]",
             comment = comment,
@@ -503,15 +547,20 @@ class PollProcessor @Inject constructor(
         val sourcePoll = (if (poll.groupId.isNotBlank()) {
             pollRepository.getPoll(poll.id, creatorAccount.id)
         } else {
-            pollRepository.getPollsByChatSync(chat.id, creatorAccount.id)
-                .firstOrNull { it.recipientEmail.trim().lowercase() == poll.recipientEmail.trim().lowercase() }
-                ?: pollRepository.getPoll(poll.id, creatorAccount.id)
+            // Prefer the shared poll ID. The chat IDs of two devices are not comparable; only use
+            // the legacy chat/recipient fallback when the direct ID lookup has no match.
+            pollRepository.getPoll(poll.id, creatorAccount.id)
+                ?: pollRepository.getPollsByChatSync(chat.id, creatorAccount.id)
+                    .firstOrNull { it.recipientEmail.trim().lowercase() == poll.recipientEmail.trim().lowercase() }
         }) ?: return
         if (sourcePoll.status != Poll.STATUS_OPEN) return
+        // Result recipients and required voters must come from the creator's chat, not from a
+        // recipient-side chat with a different local ID.
+        val sourceChat = chatRepository.getChatById(sourcePoll.chatId) ?: chat
         if (sourcePoll.groupId.isNotBlank()) {
-            checkAutoCloseGroup(sourcePoll, chat, creatorAccount)
+            checkAutoCloseGroup(sourcePoll, sourceChat, creatorAccount)
         } else {
-            checkAutoCloseSingle(sourcePoll, chat)
+            checkAutoCloseSingle(sourcePoll, sourceChat)
         }
     }
 
@@ -592,7 +641,9 @@ class PollProcessor @Inject constructor(
 
     private suspend fun sendResultEmail(poll: Poll, chat: Chat) {
         val account = accountRepository.getAccountById(poll.accountId) ?: return
-        val votes = pollRepository.getVotesSync(poll.id, poll.accountId)
+        // A vote can be stored in the recipient's account while the poll itself belongs to the
+        // creator's account. Include all accounts so the closing email contains every respondent.
+        val votes = pollRepository.getVotesForPollsAllAccounts(listOf(poll.id))
         val isGerman = SettingsUtils.isGermanUi(context)
         val body = buildResultBody(poll, votes, isGerman)
         // Update the poll message in the chat to show the result (the bubble then displays it).
@@ -716,13 +767,29 @@ class PollProcessor @Inject constructor(
         val messages = messageRepository.getMessagesByPollId(pollId)
         for (msg in messages) {
             if (msg.isPollAnswer) continue
-            if (PollFormat.parseResultMarker(msg.bodyFull.ifBlank { msg.body }) != null) continue
+            val existingBody = msg.bodyFull.ifBlank { msg.body }
+            if (PollFormat.parseResultMarker(existingBody) != null ||
+                AppointmentFormat.parseApptResultMarker(existingBody) != null
+            ) continue
             messageRepository.updateMessage(msg.copy(body = asciiResult, bodyFull = asciiResult))
         }
     }
 
     private suspend fun accountEmailFor(accountId: Long): String =
         accountRepository.getAccountById(accountId)?.emailAddress ?: ""
+
+    /** Normalizes the respondent address and provides a safe fallback for locally created mail. */
+    private suspend fun voterEmail(message: Message, chat: Chat): String {
+        val raw = message.from.trim()
+        val address = Regex("<([^>]+)>").find(raw)?.groupValues?.get(1) ?: raw
+        val normalized = EmailGrouping.normalize(address)
+        if (normalized.isNotBlank()) return normalized
+        val accountEmail = accountEmailFor(message.accountId).trim()
+        if (accountEmail.isNotBlank() && !message.isIncoming) {
+            return EmailGrouping.normalize(accountEmail)
+        }
+        return EmailGrouping.normalize(chat.participantEmail.substringBefore(';'))
+    }
 
     /** Finds the local account that belongs to [email] (the creator's account), or null. */
     private suspend fun findAccountByEmail(email: String): EmailAccount? {

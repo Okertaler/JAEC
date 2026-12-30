@@ -24,6 +24,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -179,6 +180,8 @@ fun ChatDetailScreen(
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val aiEnabled = SettingsUtils.getAiEnabled(context)
     var selectedMessage by remember { mutableStateOf<Message?>(null) }
+    var returnToMessageId by remember { mutableStateOf<Long?>(null) }
+    var highlightedMessageId by remember { mutableStateOf<Long?>(null) }
     var messageToDelete by remember { mutableStateOf<Message?>(null) }
     var messageMenuFor by remember { mutableStateOf<Message?>(null) }
     // Message whose details (tags + authentication) are shown in a dialog.
@@ -251,15 +254,21 @@ fun ChatDetailScreen(
     // Full-screen (zoomable) image viewer for images tapped in the chat.
     var fullScreenImage by remember { mutableStateOf<java.io.File?>(null) }
     val openImageFullScreen: (Attachment) -> Unit = { att ->
-        val file = com.mailchat.util.AttachmentUtils.resolveFile(context, att)
-        if (file == null) {
-            android.widget.Toast.makeText(
-                context,
-                context.getString(com.mailchat.R.string.attachment_not_found),
-                android.widget.Toast.LENGTH_SHORT
-            ).show()
+        if (att.fileName.endsWith(".pdf", ignoreCase = true) ||
+            att.mimeType.equals("application/pdf", ignoreCase = true)
+        ) {
+            openAttachmentSmart(att)
         } else {
-            fullScreenImage = file
+            val file = com.mailchat.util.AttachmentUtils.resolveFile(context, att)
+            if (file == null) {
+                android.widget.Toast.makeText(
+                    context,
+                    context.getString(com.mailchat.R.string.attachment_not_found),
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+            } else {
+                fullScreenImage = file
+            }
         }
     }
     // The compose area (bottom bar) is hidden for no-reply chats — either the manual
@@ -353,6 +362,7 @@ fun ChatDetailScreen(
     }
     val lazyListState = rememberLazyListState()
     var previousMessageCount by remember { mutableStateOf(0) }
+    var previousChatId by remember { mutableStateOf<Long?>(null) }
 
     LaunchedEffect(uiState.draftSubject) {
         uiState.draftSubject?.let { draft ->
@@ -416,36 +426,6 @@ fun ChatDetailScreen(
 
     val chatBackgroundImageUri = SettingsUtils.getChatBackgroundImageUri(context)
 
-    // Scroll behaviour: on the initial open, jump directly to the newest unsent message —
-    // either one queued in the offline outbox ("sending…") or a scheduled delayed send
-    // (countdown) — so tapping the chat in the overview lands straight on it. Otherwise it
-    // goes to the newest message. Later updates (a new message sent or received) glide
-    // smoothly to the bottom. The outbox ids and pending sends load from separate flows and
-    // may arrive a moment after the message list; when that happens the initial jump falls
-    // back to the newest message, which is the unsent one anyway.
-    LaunchedEffect(
-        orderedMessages.size,
-        uiState.queuedMessageIds,
-        uiState.pendingSends,
-        chatMessagesSortAscending,
-        chatAppearanceVersion
-    ) {
-        val currentCount = orderedMessages.size
-        if (currentCount > 0 && currentCount > previousMessageCount) {
-            if (previousMessageCount == 0) {
-                val unsentIndex = orderedMessages.indexOfLast {
-                    it.id in uiState.queuedMessageIds || it.id in uiState.pendingSends
-                }
-                val target = if (unsentIndex >= 0) unsentIndex
-                else if (chatMessagesSortAscending) currentCount - 1 else 0
-                lazyListState.scrollToItem(target)
-            } else {
-                lazyListState.animateScrollToItem(if (chatMessagesSortAscending) currentCount - 1 else 0)
-            }
-        }
-        previousMessageCount = currentCount
-    }
-
     // Auto-open a specific message in full view (e.g. from the home-screen widget when
     // configured to open the email detail). We observe BOTH the pending id and the message
     // list: the list may still be loading when the id arrives (cold start), and the id may
@@ -476,10 +456,11 @@ fun ChatDetailScreen(
 
 
 
-    val filteredMessages = remember(orderedMessages, searchQuery) {
-        // Poll answers and result emails are suppressed in the chat: the poll shows its own
-        // result, so there is only ONE entry per poll.
-        var visible = orderedMessages.filter { msg ->
+    val filteredMessageGroups = remember(orderedMessages, searchQuery) {
+        // Collapse exact duplicates first, then apply the existing poll/result visibility rules.
+        var visibleGroups = com.mailchat.util.groupDuplicateMessages(orderedMessages)
+        visibleGroups = visibleGroups.filter { group ->
+            val msg = group.message
             !msg.isPollAnswer &&
                 PollFormat.parseResultMarker(msg.bodyFull.ifBlank { msg.body }) == null &&
                 AppointmentFormat.parseApptResultMarker(msg.bodyFull.ifBlank { msg.body }) == null
@@ -488,7 +469,8 @@ fun ChatDetailScreen(
         // a shared groupId). Show only ONE poll message per group (the first one) so the chat
         // doesn't show the same poll N times.
         val seenGroups = mutableSetOf<String>()
-        visible = visible.filter { msg ->
+        visibleGroups = visibleGroups.filter { group ->
+            val msg = group.message
             val isPollMsg = msg.pollId.isNotBlank() && !msg.isPollAnswer
             if (!isPollMsg) return@filter true
             if (msg.pollId in seenGroups) return@filter false
@@ -496,13 +478,73 @@ fun ChatDetailScreen(
             true
         }
         if (searchQuery.isBlank()) {
-            visible
+            visibleGroups
         } else {
-            visible.filter {
-                it.subject.contains(searchQuery, ignoreCase = true) ||
-                    it.body.contains(searchQuery, ignoreCase = true) ||
-                    it.bodyFull.contains(searchQuery, ignoreCase = true)
+            visibleGroups.filter { group ->
+                val msg = group.message
+                msg.subject.contains(searchQuery, ignoreCase = true) ||
+                    msg.body.contains(searchQuery, ignoreCase = true) ||
+                    msg.bodyFull.contains(searchQuery, ignoreCase = true)
             }
+        }
+    }
+    val filteredMessages = remember(filteredMessageGroups) {
+        filteredMessageGroups.map { it.message }
+    }
+
+    // On opening a chat, jump directly to the last visible bubble. The index is based on the
+    // filtered list (poll answers/result emails can be hidden), not on the raw message count.
+    LaunchedEffect(
+        filteredMessages.size,
+        chatMessagesSortAscending,
+        chatAppearanceVersion,
+        uiState.chat?.id
+    ) {
+        val chatId = uiState.chat?.id
+        if (previousChatId != chatId) {
+            previousChatId = chatId
+            previousMessageCount = 0
+        }
+        val currentCount = filteredMessages.size
+        if (currentCount > 0 && currentCount > previousMessageCount) {
+            val target = if (chatMessagesSortAscending) currentCount - 1 else 0
+            if (previousMessageCount == 0) {
+                lazyListState.scrollToItem(target)
+            } else {
+                lazyListState.animateScrollToItem(target)
+            }
+        }
+        previousMessageCount = currentCount
+    }
+
+    // Returning from FullEmailView (including the widget's message_id path) scrolls to the
+    // corresponding bubble and briefly highlights it. Poll result emails fall back to their
+    // original poll bubble, which is the visible representation in the chat.
+    LaunchedEffect(returnToMessageId, filteredMessages) {
+        val messageId = returnToMessageId ?: return@LaunchedEffect
+        val directIndex = filteredMessages.indexOfFirst { it.id == messageId }
+        if (directIndex < 0 && searchQuery.isNotBlank()) {
+            searchQuery = ""
+            return@LaunchedEffect
+        }
+        val message = uiState.messages.firstOrNull { it.id == messageId }
+        val pollId = message?.pollId
+        val pollIndex = filteredMessages.indexOfLast { it.pollId == pollId && !it.isPollAnswer }
+        val target = when {
+            directIndex >= 0 -> directIndex
+            !pollId.isNullOrBlank() && pollIndex >= 0 -> pollIndex
+            else -> filteredMessages.lastIndex
+        }
+        val targetMessage = filteredMessages.getOrNull(target) ?: run {
+            returnToMessageId = null
+            return@LaunchedEffect
+        }
+        returnToMessageId = null
+        highlightedMessageId = targetMessage.id
+        scope.launch {
+            lazyListState.animateScrollToItem(target)
+            delay(3000)
+            if (highlightedMessageId == targetMessage.id) highlightedMessageId = null
         }
     }
 
@@ -598,6 +640,7 @@ fun ChatDetailScreen(
     }
 
     BackHandler(enabled = selectedMessage != null) {
+        returnToMessageId = selectedMessage?.id
         selectedMessage = null
     }
 
@@ -1965,9 +2008,10 @@ fun ChatDetailScreen(
                         reverseLayout = false
                     ) {
                         items(
-                            items = filteredMessages,
-                            key = { it.id }
-                        ) { message ->
+                            items = filteredMessageGroups,
+                            key = { it.message.id }
+                        ) { group ->
+                            val message = group.message
                             val attachments = uiState.attachmentsByMessage[message.id] ?: emptyList()
                             val dismissState = androidx.compose.material3.rememberSwipeToDismissBoxState(
                                 positionalThreshold = { total -> total * 0.3f },
@@ -2057,6 +2101,16 @@ fun ChatDetailScreen(
                                 Box(modifier = Modifier.weight(1f)) {
                                     ChatBubble(
                                         message = message,
+                                        groupedCount = group.count,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .then(
+                                                if (highlightedMessageId == message.id) {
+                                                    Modifier.background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f))
+                                                } else {
+                                                    Modifier
+                                                }
+                                            ),
                                         attachments = attachments,
                                         onClick = {
                                             if (messageSelectionMode) {
@@ -3461,7 +3515,13 @@ fun ChatDetailScreen(
         } else {
             uiState.chat?.participantEmail ?: ""
         }
-        val msgIndex = uiState.messages.indexOfFirst { it.id == liveMessage.id }
+        val visibleIndex = filteredMessages.indexOfFirst { it.id == liveMessage.id }
+        val navigationMessages = if (visibleIndex >= 0) filteredMessages else uiState.messages
+        val msgIndex = if (visibleIndex >= 0) {
+            visibleIndex
+        } else {
+            uiState.messages.indexOfFirst { it.id == liveMessage.id }
+        }
         FullEmailView(
             message = liveMessage,
             toAddress = toAddress,
@@ -3469,7 +3529,10 @@ fun ChatDetailScreen(
             // All ratings for this message (one per rater), shown in the header as "who rated".
             ratings = ratingsByMessage[liveMessage.messageId].orEmpty(),
             noReply = uiState.chat?.let { EmailGrouping.isNoReply(it) } ?: false,
-            onBack = { selectedMessage = null },
+            onBack = {
+                returnToMessageId = liveMessage.id
+                selectedMessage = null
+            },
             onReplyWithQuote = { msg ->
                 viewModel.replyWithQuote(msg)
                 selectedMessage = null
@@ -3522,11 +3585,11 @@ fun ChatDetailScreen(
             onSaveDecryptedToSent = { msg -> viewModel.saveDecryptedToSent(msg) },
             onOpenAttachment = openAttachmentSmart,
             onPrevious = {
-                if (msgIndex > 0) selectedMessage = uiState.messages[msgIndex - 1]
+                if (msgIndex > 0) selectedMessage = navigationMessages[msgIndex - 1]
             },
             onNext = {
-                if (msgIndex in uiState.messages.indices && msgIndex < uiState.messages.size - 1) {
-                    selectedMessage = uiState.messages[msgIndex + 1]
+                if (msgIndex in navigationMessages.indices && msgIndex < navigationMessages.size - 1) {
+                    selectedMessage = navigationMessages[msgIndex + 1]
                 }
             },
             viewModel = viewModel,
@@ -4238,6 +4301,7 @@ fun ChatDetailScreen(
 
     if (showMembersDialog) {
         val isGroup = EmailGrouping.isGroupKey(uiState.chat?.participantEmail ?: "")
+        val replyProhibited = uiState.chat?.let { EmailGrouping.isNoReply(it) } ?: false
         val currentMembers = uiState.chat?.participantEmail
             ?.split(";")?.filter { it.isNotBlank() } ?: emptyList()
         val myEmail = uiState.accountEmail?.lowercase()
@@ -4564,6 +4628,23 @@ fun ChatDetailScreen(
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary
                     )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { viewModel.setNoReply(!replyProhibited) }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.no_reply_prohibit),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Switch(
+                            checked = replyProhibited,
+                            onCheckedChange = { viewModel.setNoReply(it) }
+                        )
+                    }
                     Spacer(modifier = Modifier.height(4.dp))
                     if (isGroup) {
                         Row(
@@ -7491,6 +7572,28 @@ private fun FullEmailView(
         )
     }
     Scaffold(
+        modifier = Modifier
+            .fillMaxSize()
+            .pointerInput(message.id, onPrevious, onNext) {
+                val threshold = with(density) { 64.dp.toPx() }
+                var totalDrag = 0f
+                detectHorizontalDragGestures(
+                    onDragStart = { totalDrag = 0f },
+                    onHorizontalDrag = { change, dragAmount ->
+                        totalDrag += dragAmount
+                        // Only horizontal movement is consumed; vertical email scrolling remains
+                        // available in both the WebView and the plain-text view.
+                        change.consume()
+                    },
+                    onDragEnd = {
+                        when {
+                            // Left → right: back to older mail. Right → left: forward to newer mail.
+                            totalDrag >= threshold -> onPrevious()
+                            totalDrag <= -threshold -> onNext()
+                        }
+                    }
+                )
+            },
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(

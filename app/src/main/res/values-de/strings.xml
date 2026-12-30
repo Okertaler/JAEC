@@ -47,6 +47,8 @@
     <string name="no_accounts">Keine Konten konfiguriert</string>
     <string name="info">Info</string>
     <string name="app_description">Dialogbasierter E-Mail-Client</string>
+    <string name="default_email_app">Als Standard-E-Mail-App festlegen</string>
+    <string name="default_email_app_desc">Öffnet die Android-Standardeinstellungen. Wähle JAEC dort für mailto-Links aus; Apps können sich nicht selbst als Standard festlegen.</string>
     <string name="add_imap_account">IMAP-Konto hinzufügen</string>
     <string name="edit_account">Konto bearbeiten</string>
     <string name="add_account_button">Konto hinzufügen</string>
@@ -126,7 +128,7 @@
     <string name="help_chats_title">Chats</string>
     <string name="help_chats_text">Jeder Absender erscheint als Chat, so wie du es von Messenger-Apps kennst. Die Blase zeigt den Betreff und die ersten Zeilen der Nachricht. Das erste Bild einer Nachricht wird in ihrer Blase angezeigt.</string>
     <string name="help_full_email_title">Ganze E-Mail</string>
-    <string name="help_full_email_text">Tippe auf eine Chatblase, um die komplette E-Mail mit Absender, Datum, Volltext und Anhängen zu öffnen. Nutze die Buttons in der Leiste oben, um die E-Mail zu drucken, zu teilen oder weiterzuleiten.</string>
+    <string name="help_full_email_text">Tippe auf eine Chatblase, um die komplette E-Mail mit Absender, Datum, Volltext und Anhängen zu öffnen. In der Detailansicht wische von links nach rechts für ältere und von rechts nach links für neuere E-Mails. Nutze die Buttons in der Leiste oben, um die E-Mail zu drucken, zu teilen oder weiterzuleiten.</string>
     <string name="help_smtp_title">SMTP-Server</string>
     <string name="help_smtp_text">Der SMTP-Server wird pro Konto konfiguriert. Wenn kein SMTP-Host für ein Konto eingetragen ist, ist das Senden deaktiviert und in den Einstellungen wird „Kein Senden" in rot angezeigt.</string>
     <string name="help_sync_title">Synchronisation</string>
@@ -148,13 +150,23 @@
     <string name="help_search_title">Suche</string>
     <string name="help_search_text">Nutze das Suchsymbol in der Chat-Übersicht, um Chats nach Name oder Inhalt zu finden. Innerhalb eines Chats kannst du alle Nachrichten der Unterhaltung durchsuchen.</string>
     <string name="help_hidden_title">Ausblenden, Favoriten und löschen</string>
-    <string name="help_hidden_text">Tippe lange auf einen Chat, um ihn auszuwählen. Du kannst Chats ausblenden, bis zu 5 Favoriten markieren (werden immer oben angezeigt) oder Chats samt aller Nachrichten löschen. Um ausgeblendete Chats wieder einzublenden: Filter „Ausgeblendet" aktivieren, Chats auswählen und Bearbeiten → Einblenden nutzen. Ausgeblendete Chats findest du auch unter Einstellungen → Ausgeblendete Chats.</string>
+    <string name="help_hidden_text">Tippe lange auf einen Chat, um ihn auszuwählen. Du kannst Chats ausblenden, bis zu 10 Favoriten (in der fixierten Zeile oben) oder bis zu 10 wichtige Chats (in der fixierten Zeile unten) markieren oder Chats samt aller Nachrichten löschen. Einmal nach rechts wischen setzt „wichtig“, zweimal „Favorit“, dreimal zurück auf neutral. Um ausgeblendete Chats wieder einzublenden: Filter „Ausgeblendet" aktivieren, Chats auswählen und Bearbeiten → Einblenden nutzen. Ausgeblendete Chats findest du auch unter Einstellungen → Ausgeblendete Chats.</string>
     <string name="help_delete_title">Nachrichten-Aktionen</string>
     <string name="help_delete_text">Tippe lange auf eine Chatblase, um die Aktionen der Nachricht zu öffnen: als bearbeitet markieren (grüner Haken), als zu bearbeiten markieren (rote Flagge) oder genau diese Nachricht löschen. Markierte Nachrichten zeigen ein Symbol neben der Uhrzeit.</string>
     <string name="help_message_actions_title">Bearbeitet- und Zu-bearbeiten-Filter</string>
     <string name="help_message_actions_text">In der Chat-Liste findest du in der Kopfleiste zwei Filter-Buttons neben dem Stern: die rote Flagge zeigt nur Chats mit „zu bearbeiten"-Nachrichten, der grüne Haken nur Chats mit bearbeiteten Nachrichten. Die Filter sind untereinander und mit der Suche kombinierbar.</string>
+    <string name="help_pinning_title">Favoriten und wichtige Chats</string>
+    <string name="help_pinning_text">Die Leisten für Favoriten und wichtige Chats zeigen dieselben Kontaktnamen wie die Übersicht. Wische vertikal, um einen Chat aus der Leiste zu entfernen; die Kontaktnamen haben keine horizontale Wischaktion. Die normale Chat-Liste behält ihre Wischaktionen.</string>
+    <string name="help_pdf_preview_title">PDF-Vorschau</string>
+    <string name="help_pdf_preview_text">Bei lokalen, nicht als Spam erkannten PDF-Anhängen zeigt JAEC in der Chatblase eine Vorschau der ersten Seite. Tippe auf die Vorschau oder den Anhang, um das Original-PDF zu öffnen.</string>
+    <string name="help_duplicate_messages_title">Identische Nachrichten</string>
+    <string name="help_duplicate_messages_text">Exakte Duplikate werden in einer Blase mit einem Zähler wie 2× zusammengefasst. Es werden keine Nachrichten gelöscht.</string>
+    <string name="help_detail_navigation_title">Navigation in der Detail-E-Mail</string>
+    <string name="help_detail_navigation_text">In der Detail-E-Mail-Ansicht wische von links nach rechts für ältere E-Mails und von rechts nach links für neuere E-Mails.</string>
+    <string name="help_log_select_title">Log markieren und kopieren</string>
+    <string name="help_log_select_text">Öffne Einstellungen → Log. Du kannst Teile des Logs direkt markieren und kopieren oder mit der Kopieren-Schaltfläche das gesamte Log kopieren.</string>
     <string name="help_swipe_title">Wischgesten</string>
-    <string name="help_swipe_text">Wische nach links über einen Chat oder eine Nachricht, um ihn/sie zu löschen (mit Sicherheitsabfrage). Wische nach rechts über einen Chat, um den Wichtig-Status umzuschalten. Wische im Chat nach rechts über eine Nachricht, um durch die Markierungen zu wechseln: rote Flagge (zu bearbeiten), grüner Haken (bearbeitet) und keine Markierung.</string>
+    <string name="help_swipe_text">Auf normalen Chat-Zeilen löschst du mit Wischen nach links (mit Sicherheitsabfrage); nach rechts wechseln Wichtig, Favorit und neutral. Bei Nachrichten wechselst du nach rechts zwischen roter Flagge (zu bearbeiten), grünem Haken (bearbeitet) und keiner Markierung; nach links wird gelöscht. In der Detail-E-Mail öffnen Links→Rechts ältere und Rechts→Links neuere E-Mails. Favoriten-/Wichtig-Leisten verwenden nur vertikales Wischen zum Auspinnen.</string>
     <string name="help_permissions_title">Berechtigungen</string>
     <string name="help_permissions_text">JAEC nutzt die Kontakte-Berechtigung, um Kontaktfotos in der Chat-Übersicht anzuzeigen und Empfänger vorzuschlagen. Auf Android 13 und neuer wird die Benachrichtigungsberechtigung benötigt, um bei eingehenden E-Mails eine Statusleiste-Benachrichtigung zu zeigen. Beides kannst du in den Systemeinstellungen deines Geräts erteilen oder entziehen.</string>
     <string name="help_group_title">Gruppenchats</string>
@@ -205,7 +217,7 @@
     <string name="refetch_empty_messages">Leere Nachrichten neu laden</string>
     <string name="select_messages_action">Nachrichten auswählen</string>
     <string name="app_log">Log</string>
-    <string name="app_log_desc">App-Log anzeigen</string>
+    <string name="app_log_desc">App-Log anzeigen, markieren und kopieren</string>
     <string name="cybersecurity_title">Cybersicherheit</string>
     <string name="cybersecurity_desc">Verschlüsselung, sichere Speicherung und Schutz deiner E-Mails und Daten.</string>
     <string name="feature_list_title">GitHub JAEC - Feature List</string>
@@ -504,6 +516,7 @@
     <string name="attachment">Anhang</string>
     <string name="ai_apply">Übernehmen</string>
     <string name="ai_reply">KI-Antwort</string>
+    <string name="ai_revise">Mit KI überarbeiten</string>
     <string name="ai_summarize">KI-Zusammenfassung</string>
     <string name="ai_translate">KI-Übersetzen</string>
     <string name="ai_translation">Übersetzung</string>
@@ -572,7 +585,8 @@
     <string name="ai_batch_result">KI: %1$d ok, %2$d fehlgeschlagen (%3$s)</string>
     <string name="ai_batch_done">KI: %1$d Nachrichten verarbeitet</string>
     <string name="ai_summarize_warning">Dauert ca. 30 sec pro E-Mail und kann den Akku belasten.</string>
-    <string name="favorites_limit">Maximal 5 Favoriten erlaubt</string>
+    <string name="favorites_limit">Maximal 10 Favoriten erlaubt</string>
+    <string name="important_limit">Maximal 10 wichtige Chats erlaubt</string>
     <string name="select_emails_to_attach">E-Mails zum Anhängen auswählen</string>
     <string name="today">Heute</string>
     <string name="yesterday">Gestern</string>
@@ -690,7 +704,7 @@
     <string name="help_ai_image_block_title">Bildblockade für Spam</string>
     <string name="help_ai_image_block_text">Für E-Mails, die als Phishing oder ungewollte Werbung klassifiziert wurden, werden Bilder in der Detailansicht standardmäßig blockiert, um Tracking-Pixel und schädliche Inhalte zu verhindern. Newsletter-Bilder werden weiterhin geladen. Du kannst das Laden von Bildern manuell aktivieren, falls nötig.</string>
     <string name="help_version_history_title">Versionsverlauf</string>
-    <string name="help_version_history_text">v4.0 – optionale Exchange-ActiveSync-Konten mit HTTPS-Basic-Auth, E-Mail-Versand/Empfang, MIME-Anhängen und Ping-Direct-Push; S/MIME, vollständige OpenPGP-Schlüsselringe, Nutzungsstatistik, lokalisierte Cybersicherheits-/Feature-Hilfe, sicherere Weiterleitung und direkte Newsletter-Abbestellung\nv3.13 – S/MIME-Business-Verschlüsselung mit PKCS#12-/X.509-Import, PKIX-/CA- und HTTPS-Revocation-Prüfung; Text und Anhänge gemeinsam signiert und verschlüsselt; OpenPGP-Anhänge standardmäßig verschlüsselt; Secrets im Android Keystore; Versandlogik refaktorisiert; „Zitat“, HTML-Signatur-Editor, KI-Modell laden, Hindi/Arabisch, verifizierte Kontakte und Signatur-Badges; OpenPGP-Keystore-Passwort-Fix\nv3.12 – Visitenkarten; SQLCipher; TLS; sichere Backups; Umfrage-Weiterleitung; Fingerprint-Verifizierung\nv3.11 – KI-Bildanalyse im Zeichenfenster (Schrifterkennung + Bildbeschreibung, on-device); ICS-Einladungen annehmen/ablehnen; eigene Wörter für die Rechtschreibprüfung; Schlüsselauswahl bei sicherer Verbindung; Schwedisch/Norwegisch/Dänisch als KI-Übersetzungssprache; Termin-Antworten als saubere Karte mit Umleitung zur Original-Umfrage\nv2.4 – Feld-Hintergrundfarbe (ohne Textmarkierung); KI-Antwort berücksichtigt den Text im Nachrichtenfeld; Nachrichtenfeld wächst mit dem Text (scrollbar); KI-Vorschlag komplett lesbar. Behoben: Statusleiste flackerte beim Tippen\nv2.3 – Text-Formatierung in Antworten (fett, kursiv, unterstreichen, Ausrichtung, Schriftgröße, Schriftart, Listen) als HTML; Widget-Schriftgröße; „Wo bist Du?" mit Wetter; Tags für KI-Suche\nv1.70 – LiteRT-LM (Gemma 4) on-device AI\nv1.69 – Spam-Klassifikation (3 Stufen: Phishing, Ungewollt, Newsletter)\nv1.68 – CC/BCC, Reply All, Komprimieren mit AES-256\nv1.67 – UI-Modernisierung: FAB, Swipe-Gesten, Filter-BottomSheet\nv1.66 – Gruppenchat: Absender-Foto + Name pro E-Mail</string>
+    <string name="help_version_history_text">v4.1 – Favoriten-/Wichtig-Leisten, scrollbares Widget, PDF-Vorschau, HTML-Vorlagen mit KI-Werkzeugen, Duplikatgruppierung, Wischnavigation in der Detail-E-Mail, markierbares Log und Antwortverbot-Schalter\nv4.0 – optionale Exchange-ActiveSync-Konten mit HTTPS-Basic-Auth, E-Mail-Versand/Empfang, MIME-Anhängen und Ping-Direct-Push; S/MIME, vollständige OpenPGP-Schlüsselringe, Nutzungsstatistik, lokalisierte Cybersicherheits-/Feature-Hilfe, sicherere Weiterleitung und direkte Newsletter-Abbestellung\nv3.13 – S/MIME-Business-Verschlüsselung mit PKCS#12-/X.509-Import, PKIX-/CA- und HTTPS-Revocation-Prüfung; Text und Anhänge gemeinsam signiert und verschlüsselt; OpenPGP-Anhänge standardmäßig verschlüsselt; Secrets im Android Keystore; Versandlogik refaktorisiert; „Zitat“, HTML-Signatur-Editor, KI-Modell laden, Hindi/Arabisch, verifizierte Kontakte und Signatur-Badges; OpenPGP-Keystore-Passwort-Fix\nv3.12 – Visitenkarten; SQLCipher; TLS; sichere Backups; Umfrage-Weiterleitung; Fingerprint-Verifizierung\nv3.11 – KI-Bildanalyse im Zeichenfenster (Schrifterkennung + Bildbeschreibung, on-device); ICS-Einladungen annehmen/ablehnen; eigene Wörter für die Rechtschreibprüfung; Schlüsselauswahl bei sicherer Verbindung; Schwedisch/Norwegisch/Dänisch als KI-Übersetzungssprache; Termin-Antworten als saubere Karte mit Umleitung zur Original-Umfrage\nv2.4 – Feld-Hintergrundfarbe (ohne Textmarkierung); KI-Antwort berücksichtigt den Text im Nachrichtenfeld; Nachrichtenfeld wächst mit dem Text (scrollbar); KI-Vorschlag komplett lesbar. Behoben: Statusleiste flackerte beim Tippen\nv2.3 – Text-Formatierung in Antworten (fett, kursiv, unterstreichen, Ausrichtung, Schriftgröße, Schriftart, Listen) als HTML; Widget-Schriftgröße; „Wo bist Du?" mit Wetter; Tags für KI-Suche\nv1.70 – LiteRT-LM (Gemma 4) on-device AI\nv1.69 – Spam-Klassifikation (3 Stufen: Phishing, Ungewollt, Newsletter)\nv1.68 – CC/BCC, Reply All, Komprimieren mit AES-256\nv1.67 – UI-Modernisierung: FAB, Swipe-Gesten, Filter-BottomSheet\nv1.66 – Gruppenchat: Absender-Foto + Name pro E-Mail</string>
     <string name="contact_developer">Entwickler kontaktieren</string>
     <string name="dev_chat_subject">Hilfe Anfrage zu JAEC</string>
     <string name="ai_settings">KI</string>
@@ -703,7 +717,7 @@
     <string name="tag_description">Beschreibung (welche E-Mails gehören hierher)</string>
     <string name="templates">Vorlagen</string>
     <string name="help_templates_title">E-Mail-Vorlagen</string>
-    <string name="help_templates_text">Lege E-Mail-Vorlagen an (Betreff + Text). Der Text kann Serienbrief-Platzhalter wie $NAME, $FIRMA oder $ADRESSE_PRIVAT enthalten — im Vorlagen-Editor kannst du sie über klickbare Platzhalter-Chips direkt an der Cursorposition einfügen. Beim Anwenden einer Vorlage werden die Platzhalter im Verfassen-Feld automatisch aus den Kontaktdaten des Adressbuchs gefüllt (ohne Adressbucheintrag greift der in JAEC angezeigte Kontaktname). Vorlagen erscheinen im Aufklappmenü des Betreff-Felds.</string>
+    <string name="help_templates_text">Lege E-Mail-Vorlagen an (Betreff + HTML-Text) mit Rechtschreibprüfung, Grammatik, KI-Überarbeitung und Übersetzung. Der Text kann Serienbrief-Platzhalter wie $NAME, $FIRMA oder $ADRESSE_PRIVAT enthalten — im Vorlagen-Editor kannst du sie über klickbare Platzhalter-Chips direkt an der Cursorposition einfügen. Beim Anwenden einer Vorlage werden die Platzhalter im Verfassen-Feld automatisch aus den Kontaktdaten des Adressbuchs gefüllt (ohne Adressbucheintrag greift der in JAEC angezeigte Kontaktname). Vorlagen erscheinen im Aufklappmenü des Betreff-Felds.</string>
     <string name="add_template">Vorlage hinzufügen</string>
     <string name="edit_template">Vorlage bearbeiten</string>
     <string name="delete_template">Vorlage löschen</string>
@@ -780,6 +794,15 @@
         <item>Gruppenchats: E-Mails mit mehreren Empfängern werden in einem Chat gesammelt</item>
         <item>Neue E-Mails können an mehrere Empfänger (kommagetrennt) gesendet werden</item>
         <item>Antworten in einem Gruppenchat gehen an alle Mitglieder</item>
+    </string-array>
+    <string-array name="version_4_1_changes">
+        <item>Neu: Favoriten- und Wichtige-Chats mit Kontaktnamen, vertikalem Auspinnen und Gruppierung identischer Nachrichten</item>
+        <item>Neu: scrollbares Startbildschirm-Widget mit Offen/Erledigt-Modus und funktionierenden Nachrichtenklicks</item>
+        <item>Neu: lokale PDF-Vorschau der ersten Seite; ein Tipp öffnet das Original-PDF</item>
+        <item>Verbessert: HTML-Vorlageneditor mit Rechtschreibprüfung, Grammatik, KI-Überarbeitung und Übersetzung</item>
+        <item>Verbessert: Wischnavigation in der Detail-E-Mail, Duplikatgruppierung und markier-/kopierbares Log</item>
+        <item>Verbessert: Antwortverbot-Schalter im Empfänger-Dialog und manuelle Kontaktnamen-Overrides</item>
+        <item>Behoben: Umfrage-/Terminantworten und Abschluss-E-Mails mit Antwortendaten; wiederholte Anhangsabfragen</item>
     </string-array>
     <string-array name="version_4_0_changes">
         <item>Neu: optionale Exchange-ActiveSync-Konten mit HTTPS-Basic-Auth, E-Mail-Versand/Empfang, MIME-Anhängen und EAS-Ping-Direct-Push</item>
@@ -1644,7 +1667,7 @@
     <string name="help_rating_title">Smiley-Bewertung</string>
     <string name="help_rating_text">Tippe auf den gelben „Bewerten"-Chip unter einer Chatblase (oder lange auf die Blase und im Aktionsmenü „Bewerten" antippen), um die E-Mail mit einem Smiley zu bewerten (😄 😂 😭 👍 🚀 💩 😉 ❤️ 👎 😢 😋 😮 🤯). Der Smiley wird unter der E-Mail im Chat angezeigt; nach der Bewertung zeigt der „Bewerten"-Chip das Smiley als Icon. Die Bewertung wird sofort als Klartext-System-E-Mail an den Kontakt (Chat-Partner) gesendet: Der Betreff enthält den Smiley und den ursprünglichen Betreff, der Text verweist auf den ursprünglichen Betreff, Absender und Datum. Smiley oder Chip erneut antippen aktualisiert die Bewertung und sendet eine neue Bewertungs-E-Mail. In Gruppenchats können mehrere Personen dieselbe E-Mail bewerten – Details-Dialog und Volltext-Ansicht zeigen, wer bewertet hat. Auch Notizzettel können bewertet werden – der Smiley wird unter der Notiz angezeigt, es wird aber keine E-Mail gesendet.</string>
     <string name="help_no_reply_title">Antwort-Verbot</string>
-    <string name="help_no_reply_text">Chats mit No-Reply-Absenderadresse (z. B. noreply@…) oder mit manuellem „Antwort-Verbot"-Flag zeigen in Chat-Liste und Chat-Kopfzeile ein Antwort-Verbot-Symbol; der Schreibbereich ist dort ausgeblendet – Antworten und Anhänge sind nicht möglich. Das manuelle Flag wird überall beachtet: Chat-Liste, Chat-Kopfzeile und Quick-Replies (ein blockierter Quick-Reply zeigt einen Hinweis statt zu senden).</string>
+    <string name="help_no_reply_text">Chats mit No-Reply-Absenderadresse (z. B. noreply@…) oder mit manuellem „Antwort-Verbot"-Flag zeigen in Chat-Liste und Chat-Kopfzeile ein Antwort-Verbot-Symbol; der Schreibbereich ist dort ausgeblendet – Antworten und Anhänge sind nicht möglich. Das manuelle Flag wird überall beachtet: Chat-Liste, Chat-Kopfzeile und Quick-Replies (ein blockierter Quick-Reply zeigt einen Hinweis statt zu senden). Du kannst es auch über den Schalter „Antwort-Verbot“ unter „Empfänger-Adresse“ im Empfänger-Dialog setzen.</string>
     <string name="help_watch_reply_title">Smartwatch-Quick-Replies</string>
     <string name="help_watch_reply_text">Eingehende E-Mail-Benachrichtigungen bieten auf Smartwatches (Wear OS / Garmin) eine „Antworten"-Schnellaktion. Ein Tippen öffnet einen Quick-Reply-Bildschirm, auf dem du eine kurze Antwort diktieren oder tippen kannst; sie wird im Hintergrund als Antwort auf die ursprüngliche E-Mail gesendet. Quick-Replies beachten das Antwort-Verbot – bei blockierten Kontakten bleibt ein Hinweis im Chat stehen, statt gesendet zu werden.</string>
     <string name="help_filter_menu_title">Filter-Menü</string>
@@ -1827,6 +1850,10 @@
     <string name="widget_content_mode">Anzeige</string>
     <string name="widget_content_latest">Letzte E-Mails</string>
     <string name="widget_content_unread">Ungelesene E-Mails</string>
+    <string name="widget_content_todo">Zur Bearbeitung offen</string>
+    <string name="widget_content_processed">Erledigt</string>
+    <string name="widget_no_todo_emails">Keine offenen E-Mails</string>
+    <string name="widget_no_processed_emails">Keine erledigten E-Mails</string>
     <string name="widget_font_size">Schriftgröße</string>
     <string name="widget_font_small">Klein</string>
     <string name="widget_font_normal">Normal</string>
@@ -1863,7 +1890,7 @@
     <string name="help_phishing_blacklist_title">Phishing-Blacklist</string>
     <string name="help_phishing_blacklist_text">Wenn du einen Absender als „Phishing" markierst (im Chat oder in der Übersicht), wird die Adresse in einer dauerhaften Blacklist gespeichert. Das überlebt das Löschen des Chats. Jede neue E-Mail von diesem Absender wird sofort als Phishing markiert — auch wenn die KI deaktiviert ist. Wenn du den Absender als „kein Spam" markierst, wird er wieder aus der Blacklist entfernt.</string>
     <string name="help_widget_title">Startbildschirm-Widget</string>
-    <string name="help_widget_text">Füge das JAEC-Widget zu deinem Startbildschirm hinzu (lang drücken → Widgets → JAEC). Es zeigt deine letzten E-Mails (oder nur die ungelesenen — umstellbar in Einstellungen → Startbildschirm-Widget). Das Widget zeigt so viele E-Mails an, wie in seine Höhe passen — vergrößere es, um mehr zu sehen. Die Durchsichtigkeit des Hintergrunds (in Prozent) kannst du ebenfalls in den Einstellungen einstellen. Tippe auf eine E-Mail, um ihren Chat (Standard) oder das E-Mail-Detail zu öffnen. Ein Tippen auf den Widget-Rand holt die App nur in den Vordergrund. Das Widget aktualisiert sich automatisch, wenn neue E-Mails eintreffen.</string>
+    <string name="help_widget_text">Füge das JAEC-Widget zu deinem Startbildschirm hinzu (lang drücken → Widgets → JAEC). Es zeigt deine letzten, ungelesenen, offenen oder erledigten E-Mails (umstellbar in Einstellungen → Startbildschirm-Widget). Der aktuelle Modus steht in der Widget-Kopfzeile; offene E-Mails haben eine rote Flagge, erledigte einen grünen Haken. Die Widget-Liste ist scrollbar; vergrößere das Widget, um mehr Einträge zu sehen. Die Durchsichtigkeit des Hintergrunds (in Prozent) kannst du ebenfalls in den Einstellungen einstellen. Tippe auf eine E-Mail, um ihren Chat (Standard) oder das E-Mail-Detail zu öffnen. Ein Tippen auf den Widget-Rand holt die App nur in den Vordergrund. Das Widget aktualisiert sich automatisch, wenn neue E-Mails eintreffen.</string>
     <!-- PDF-Export ("Als PDF speichern") -->
     <string name="save_as_pdf">Als PDF speichern</string>
     <string name="pdf_export_mode_title">PDF speichern — Verschlüsselung</string>

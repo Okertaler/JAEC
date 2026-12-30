@@ -432,6 +432,14 @@ object PollFormat {
             .distinct()
             .toList()
 
+    /** Option labels from numeric answer lines such as "[5] Option 1". */
+    fun parseNumberBoxOptions(body: String): List<String> =
+        body.lineSequence()
+            .mapNotNull { NUMBER_BOX_LINE.find(it) }
+            .map { it.groupValues[2].trim() }
+            .distinct()
+            .toList()
+
     /**
      * Returns the option texts that are marked with X in the body (used to parse answers from
      * regular email programs, where the user X's out the options in the quoted poll). Two formats

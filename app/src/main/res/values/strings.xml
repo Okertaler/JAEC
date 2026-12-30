@@ -47,6 +47,8 @@
     <string name="no_accounts">No accounts configured</string>
     <string name="info">Info</string>
     <string name="app_description">Dialog-based email client</string>
+    <string name="default_email_app">Set as default email app</string>
+    <string name="default_email_app_desc">Opens Android’s default-app settings. Select JAEC there for mailto links; Android does not allow apps to set themselves as default.</string>
     <string name="add_imap_account">Add IMAP account</string>
     <string name="edit_account">Edit account</string>
     <string name="add_account_button">Add account</string>
@@ -126,7 +128,7 @@
     <string name="help_chats_title">Chats</string>
     <string name="help_chats_text">Each sender appears as a chat, like you know from messenger apps. The bubble shows the subject and the first lines of the message. The first image of a message is shown in its bubble.</string>
     <string name="help_full_email_title">Full email</string>
-    <string name="help_full_email_text">Tap any chat bubble to open the complete email with sender, date, full text and attachments. Use the top bar buttons to print, share or forward the email.</string>
+    <string name="help_full_email_text">Tap any chat bubble to open the complete email with sender, date, full text and attachments. In the full email view, swipe left to right for older emails and right to left for newer emails. Use the top bar buttons to print, share or forward the email.</string>
     <string name="help_smtp_title">SMTP server</string>
     <string name="help_smtp_text">The SMTP server is configured per account. If no SMTP host is set for an account, sending is disabled and "No sending" is shown in red in the settings.</string>
     <string name="help_sync_title">Sync</string>
@@ -148,13 +150,23 @@
     <string name="help_search_title">Search</string>
     <string name="help_search_text">Use the search icon in the chat list to find chats by name or content. Inside a chat you can search all messages of the conversation.</string>
     <string name="help_hidden_title">Hide, favorites and delete</string>
-    <string name="help_hidden_text">Long-press a chat to select it. You can hide chats, mark up to 5 favorites (always shown at the top) or delete chats including all their messages. To show hidden chats again: enable the Hidden filter, select the chats and use Edit → Show. Hidden chats can also be found in Settings → Hidden chats.</string>
+    <string name="help_hidden_text">Long-press a chat to select it. You can hide chats, mark up to 10 favorites (shown in the fixed top row) or up to 10 important chats (shown in the fixed bottom row), or delete chats including all their messages. Swipe right once for important, twice for favorite, and three times to return to neutral. To show hidden chats again: enable the Hidden filter, select the chats and use Edit → Show. Hidden chats can also be found in Settings → Hidden chats.</string>
     <string name="help_delete_title">Message actions</string>
     <string name="help_delete_text">Long-press a chat bubble to open its actions: mark the message as processed (green check), mark it as to-do (red flag) or delete that single message. Marked messages show an icon next to the timestamp.</string>
     <string name="help_message_actions_title">Processed and to-do filters</string>
     <string name="help_message_actions_text">In the chat list top bar you find two filter buttons next to the star: the red flag shows only chats that contain to-do messages, the green check only chats with processed messages. Filters can be combined with each other and with search.</string>
+    <string name="help_pinning_title">Favorites and important chats</string>
+    <string name="help_pinning_text">The favorite and important rows show the same contact names as the overview. Swipe vertically to remove a chat from a row; contact names have no horizontal swipe action. The normal chat list keeps its swipe actions.</string>
+    <string name="help_pdf_preview_title">PDF preview</string>
+    <string name="help_pdf_preview_text">For local, non-spam PDF attachments, JAEC shows a preview of the first page in the chat bubble. Tap the preview or attachment to open the original PDF.</string>
+    <string name="help_duplicate_messages_title">Identical messages</string>
+    <string name="help_duplicate_messages_text">Exact duplicate messages are grouped into one bubble with a count such as 2×. No messages are deleted.</string>
+    <string name="help_detail_navigation_title">Navigate in the full email</string>
+    <string name="help_detail_navigation_text">In the full email view, swipe left to right to go back to older emails, and right to left to go forward to newer emails.</string>
+    <string name="help_log_select_title">Select and copy the log</string>
+    <string name="help_log_select_text">Open Settings → Log. You can mark and copy parts of the log directly or use the Copy button to copy the complete log.</string>
     <string name="help_swipe_title">Swipe gestures</string>
-    <string name="help_swipe_text">Swipe left on a chat or message to delete it (a confirmation dialog appears first). Swipe right on a chat to toggle its important status. Swipe right on a message inside a chat to cycle through: red flag (to-do), green check (processed) and no marking.</string>
+    <string name="help_swipe_text">On normal chat rows, swipe left to delete (with confirmation) and right to cycle important, favorite and neutral. On messages, swipe right to cycle red flag (to-do), green check (processed) and no marking; swipe left to delete. In the full email view, left to right opens older mail and right to left newer mail. Favorite/important rows use vertical swipe only for unpinning.</string>
     <string name="help_permissions_title">Permissions</string>
     <string name="help_permissions_text">JAEC uses the contacts permission to show contact photos in the chat list and to suggest recipients. On Android 13 and newer the notification permission is needed to show a status bar notification for incoming emails. You can grant or revoke both in the system settings of your device.</string>
     <string name="help_group_title">Group chats</string>
@@ -205,7 +217,7 @@
     <string name="refetch_empty_messages">Re-fetch empty messages</string>
     <string name="select_messages_action">Select messages</string>
     <string name="app_log">Log</string>
-    <string name="app_log_desc">View app log</string>
+    <string name="app_log_desc">View, select and copy the app log</string>
     <string name="cybersecurity_title">Cybersecurity</string>
     <string name="cybersecurity_desc">Encryption, secure storage and protection for your emails and data.</string>
     <string name="feature_list_title">GitHub JAEC - Feature List</string>
@@ -504,6 +516,7 @@
     <string name="attachment">Attachment</string>
     <string name="ai_apply">Apply</string>
     <string name="ai_reply">AI reply</string>
+    <string name="ai_revise">Revise with AI</string>
     <string name="ai_summarize">AI summary</string>
     <string name="ai_translate">Translate</string>
     <string name="ai_translation">Translation</string>
@@ -572,7 +585,8 @@
     <string name="ai_batch_result">AI: %1$d ok, %2$d failed (%3$s)</string>
     <string name="ai_batch_done">AI: %1$d messages processed</string>
     <string name="ai_summarize_warning">This takes approx. 30 seconds per email and may drain the battery.</string>
-    <string name="favorites_limit">Max. 5 favorites allowed</string>
+    <string name="favorites_limit">Max. 10 favorites allowed</string>
+    <string name="important_limit">Max. 10 important chats allowed</string>
     <string name="select_emails_to_attach">Select emails to attach</string>
     <string name="today">Today</string>
     <string name="yesterday">Yesterday</string>
@@ -690,7 +704,7 @@
     <string name="help_ai_image_block_title">Image Blocking for Spam</string>
     <string name="help_ai_image_block_text">For emails classified as phishing or unwanted ads, images are blocked by default in the detail view to protect against tracking pixels and malicious content. Newsletter images are still loaded. You can manually enable image loading if needed.</string>
     <string name="help_version_history_title">Versionsverlauf</string>
-    <string name="help_version_history_text">v4.0 – optional Exchange ActiveSync with HTTPS Basic Auth, email send/receive, MIME attachments and Ping direct push; S/MIME, complete OpenPGP key rings, usage statistics, localized cybersecurity/feature help, safer forwarding and direct newsletter unsubscribe\nv3.13 – S/MIME business encryption with PKCS#12/X.509 import, PKIX/CA and HTTPS revocation checks; text and attachments signed and encrypted together; OpenPGP attachments encrypted by default; secrets in Android Keystore; sending logic refactored; one-shot quotes, HTML signature editor, AI model loading, Hindi/Arabic, verified contacts and signature badges; OpenPGP Keystore passphrase fix\nv3.12 – business card scanning; SQLCipher; TLS; secure backups; poll forwarding; fingerprint verification\nv3.11 – AI image analysis in the drawing window (handwriting recognition + image description, on-device); accept/decline ICS invitations; custom words for spell check; key selection in secure connection; Swedish/Norwegian/Danish as AI translation language; appointment answers as a clean card with redirect to the original poll\nv2.4 – Feld-Hintergrundfarbe (ohne Textmarkierung); KI-Antwort berücksichtigt den Text im Nachrichtenfeld; Nachrichtenfeld wächst mit dem Text (scrollbar); KI-Vorschlag komplett lesbar. Behoben: Statusleiste flackerte beim Tippen\nv2.3 – Text-Formatierung in Antworten (fett, kursiv, unterstreichen, Ausrichtung, Schriftgröße, Schriftart, Listen) als HTML; Widget-Schriftgröße; „Wo bist Du?" mit Wetter; Tags für KI-Suche\nv1.70 – LiteRT-LM (Gemma 4) on-device AI\nv1.69 – Spam-Klassifikation (3 Stufen: Phishing, Ungewollt, Newsletter)\nv1.68 – CC/BCC, Reply All, Komprimieren mit AES-256\nv1.67 – UI-Modernisierung: FAB, Swipe-Gesten, Filter-BottomSheet\nv1.66 – Gruppenchat: Absender-Foto + Name pro E-Mail</string>
+    <string name="help_version_history_text">v4.1 – favorite/important rows, scrollable widget, PDF previews, HTML templates with AI tools, duplicate grouping, full-email swipe navigation, selectable logs and reply-prohibition switch\nv4.0 – optional Exchange ActiveSync with HTTPS Basic Auth, email send/receive, MIME attachments and Ping direct push; S/MIME, complete OpenPGP key rings, usage statistics, localized cybersecurity/feature help, safer forwarding and direct newsletter unsubscribe\nv3.13 – S/MIME business encryption with PKCS#12/X.509 import, PKIX/CA and HTTPS revocation checks; text and attachments signed and encrypted together; OpenPGP attachments encrypted by default; secrets in Android Keystore; sending logic refactored; one-shot quotes, HTML signature editor, AI model loading, Hindi/Arabic, verified contacts and signature badges; OpenPGP Keystore passphrase fix\nv3.12 – business card scanning; SQLCipher; TLS; secure backups; poll forwarding; fingerprint verification\nv3.11 – AI image analysis in the drawing window (handwriting recognition + image description, on-device); accept/decline ICS invitations; custom words for spell check; key selection in secure connection; Swedish/Norwegian/Danish as AI translation language; appointment answers as a clean card with redirect to the original poll\nv2.4 – Feld-Hintergrundfarbe (ohne Textmarkierung); KI-Antwort berücksichtigt den Text im Nachrichtenfeld; Nachrichtenfeld wächst mit dem Text (scrollbar); KI-Vorschlag komplett lesbar. Behoben: Statusleiste flackerte beim Tippen\nv2.3 – Text-Formatierung in Antworten (fett, kursiv, unterstreichen, Ausrichtung, Schriftgröße, Schriftart, Listen) als HTML; Widget-Schriftgröße; „Wo bist Du?" mit Wetter; Tags für KI-Suche\nv1.70 – LiteRT-LM (Gemma 4) on-device AI\nv1.69 – Spam-Klassifikation (3 Stufen: Phishing, Ungewollt, Newsletter)\nv1.68 – CC/BCC, Reply All, Komprimieren mit AES-256\nv1.67 – UI-Modernisierung: FAB, Swipe-Gesten, Filter-BottomSheet\nv1.66 – Gruppenchat: Absender-Foto + Name pro E-Mail</string>
     <string name="contact_developer">Contact Developer</string>
     <string name="dev_chat_subject">Help Request for JAEC</string>
     <string name="ai_settings">AI</string>
@@ -703,7 +717,7 @@
     <string name="tag_description">Description (what kind of emails belong here)</string>
     <string name="templates">Templates</string>
     <string name="help_templates_title">Email Templates</string>
-    <string name="help_templates_text">Create email templates (subject + body). The body can use mail-merge placeholders such as $NAME, $FIRMA or $ADRESSE_PRIVAT — in the template editor you can insert them at the cursor position via clickable placeholder chips. When you apply a template, the placeholders are filled automatically from the contact\'s address-book data in the compose field (without an address-book entry, the contact name shown in JAEC is used). Templates appear in the drop-down menu of the subject field.</string>
+    <string name="help_templates_text">Create email templates (subject + HTML body) with spell check, grammar, AI revision and translation. The body can use mail-merge placeholders such as $NAME, $FIRMA or $ADRESSE_PRIVAT — in the template editor you can insert them at the cursor position via clickable placeholder chips. When you apply a template, the placeholders are filled automatically from the contact\'s address-book data in the compose field (without an address-book entry, the contact name shown in JAEC is used). Templates appear in the drop-down menu of the subject field.</string>
     <string name="add_template">Add Template</string>
     <string name="edit_template">Edit Template</string>
     <string name="delete_template">Delete Template</string>
@@ -780,6 +794,15 @@
         <item>Group chats: emails with multiple recipients are collected in one chat</item>
         <item>New emails can be sent to multiple recipients (comma separated)</item>
         <item>Replies in a group chat are sent to all members</item>
+    </string-array>
+    <string-array name="version_4_1_changes">
+        <item>New: favorite and important chat rows with contact names, vertical unpin and duplicate-message grouping</item>
+        <item>New: scrollable home-screen widget with open/done modes and working message clicks</item>
+        <item>New: local first-page PDF previews; tapping opens the original PDF</item>
+        <item>Improved: HTML template editor with spell check, grammar, AI revision and translation</item>
+        <item>Improved: full-email swipe navigation, duplicate grouping and selectable/copyable logs</item>
+        <item>Improved: recipient-dialog reply prohibition and manual contact-name overrides</item>
+        <item>Fixed: poll/appointment answers and closing emails with respondent data; repeated attachment lookups</item>
     </string-array>
     <string-array name="version_4_0_changes">
         <item>New: optional Exchange ActiveSync accounts with HTTPS Basic Auth, email send/receive, MIME attachments and EAS Ping direct push</item>
@@ -1644,7 +1667,7 @@
     <string name="help_rating_title">Smiley Rating</string>
     <string name="help_rating_text">Tap the yellow "Rate" chip below a chat bubble (or long-press the bubble and tap "Rate" in its action menu) to rate the email with a smiley (😄 😂 😭 👍 🚀 💩 😉 ❤️ 👎 😢 😋 😮 🤯). The smiley is shown below the email in the chat; after rating, the "Rate" chip shows the smiley as its icon. The rating is sent immediately as a plain-text system email to the contact (chat partner): the subject carries the smiley and the original subject, and the body references the original subject, sender and date. Tapping the smiley or the chip again updates the rating and sends a new rating email. In group chats several people can rate the same email – the details dialog and the full email view show who rated it. Sticky notes can be rated too — the smiley is shown below the note, but no email is sent.</string>
     <string name="help_no_reply_title">Reply prohibition</string>
-    <string name="help_no_reply_text">Chats with a no-reply sender address (e.g. noreply@…) or with the manual \"no reply\" flag show a reply-prohibition icon in the chat list and chat header, and the compose area is hidden — replies and attachments are not possible there. The manual flag is honored everywhere: chat list, chat header and quick replies (a blocked quick reply shows a note instead of sending).</string>
+    <string name="help_no_reply_text">Chats with a no-reply sender address (e.g. noreply@…) or with the manual \"no reply\" flag show a reply-prohibition icon in the chat list and chat header, and the compose area is hidden — replies and attachments are not possible there. The manual flag is honored everywhere: chat list, chat header and quick replies (a blocked quick reply shows a note instead of sending). You can also toggle it with the “Prohibit reply” switch under “Recipient address” in the recipient dialog.</string>
     <string name="help_watch_reply_title">Smartwatch quick replies</string>
     <string name="help_watch_reply_text">Incoming email notifications offer a \"Reply\" quick action on smartwatches (Wear OS / Garmin). Tapping it opens a quick-reply screen where you can dictate or type a short answer; it is sent in the background as a reply to the original email. Quick replies respect the reply-prohibition flag — for blocked contacts a note is left in the chat instead of sending.</string>
     <string name="help_filter_menu_title">Filter Menu</string>
@@ -1827,6 +1850,10 @@
     <string name="widget_content_mode">Show</string>
     <string name="widget_content_latest">Latest emails</string>
     <string name="widget_content_unread">Unread emails</string>
+    <string name="widget_content_todo">Open for editing</string>
+    <string name="widget_content_processed">Completed</string>
+    <string name="widget_no_todo_emails">No open emails</string>
+    <string name="widget_no_processed_emails">No completed emails</string>
     <string name="widget_font_size">Font size</string>
     <string name="widget_font_small">Small</string>
     <string name="widget_font_normal">Normal</string>
@@ -1863,7 +1890,7 @@
     <string name="help_phishing_blacklist_title">Phishing blacklist</string>
     <string name="help_phishing_blacklist_text">When you mark a sender as "phishing" (in the chat or in the overview), the address is stored in a permanent blacklist. This survives deleting the chat. Any new email from that sender is flagged as phishing immediately — even if the AI is disabled. Marking the sender as "not spam" removes it from the blacklist again.</string>
     <string name="help_widget_title">Home-screen widget</string>
-    <string name="help_widget_text">Add the JAEC widget to your home screen (long-press → Widgets → JAEC). It shows your latest emails (or only the unread ones — switchable in Settings → Home-screen widget). The widget shows as many emails as fit into its height — resize it to show more or fewer. You can also adjust the background transparency (in percent) in the settings. Tap an email to open its chat (default) or the email detail. Tapping the widget header only brings the app to the foreground. The widget updates automatically when new emails arrive.</string>
+    <string name="help_widget_text">Add the JAEC widget to your home screen (long-press → Widgets → JAEC). It shows your latest, unread, open-for-editing or completed emails (switchable in Settings → Home-screen widget). The current mode is shown in the widget header; open emails have a red flag and completed emails a green check. The widget list is scrollable; resize the widget to show more or fewer entries. You can also adjust the background transparency (in percent) in the settings. Tap an email to open its chat (default) or the email detail. Tapping the widget header only brings the app to the foreground. The widget updates automatically when new emails arrive.</string>
     <!-- PDF export ("Save as PDF") -->
     <string name="save_as_pdf">Save as PDF</string>
     <string name="pdf_export_mode_title">Save PDF — encryption</string>
