@@ -103,7 +103,9 @@ fun RichTextEditor(
     // In-app spell check (red wavy underlines + suggestion popup), independent of the IME.
     // The WebView's JS side extracts word tokens; the Kotlin SpellCheckEngine checks them
     // against the bundled dictionaries and sends the misspelled indices back for marking.
-    spellCheck: Boolean = false
+    spellCheck: Boolean = false,
+    /** Optional actions rendered at the start of the built-in formatting toolbar. */
+    toolbarLeadingContent: @Composable () -> Unit = {}
 ) {
     val darkTheme = androidx.compose.foundation.isSystemInDarkTheme()
 
@@ -180,7 +182,10 @@ fun RichTextEditor(
             .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(4.dp))
     ) {
         if (showToolbar) {
-            RichTextToolbar(controller = controller)
+            RichTextToolbar(
+                controller = controller,
+                leadingContent = toolbarLeadingContent
+            )
             HorizontalDivider()
         }
         // The editable area (WebView). Stretches to the content height (min 220dp); the

@@ -2,17 +2,17 @@
 
 Vollständige Funktionsübersicht nach Funktionsbereich sortiert.
 
-**Aktuelle App-Version:** 4.1 (`versionCode 108`).
+**Aktuelle App-Version:** 4.2 (`versionCode 109`).
 
-## Highlights der Version 4.1
+## Highlights der Version 4.2
 
-- Favoriten- und Wichtige-Chats zeigen dieselben Kontaktnamen wie die Übersicht; vertikales Auspinnen ohne horizontale Namensgeste.
-- Scrollbares Startbildschirm-Widget mit Offen/Erledigt-Modus und funktionierenden Nachrichtenklicks.
-- Lokale PDF-Vorschau der ersten Seite für nicht als Spam erkannte PDFs; ein Tipp öffnet das Original.
-- HTML-Vorlageneditor mit Rechtschreibprüfung, Grammatik, KI-Überarbeitung und Übersetzung.
-- Exakte Duplikate werden mit Zähler gruppiert; Wischnavigation in der Detail-E-Mail und markier-/kopierbares Log.
-- Antwortverbot-Schalter im Empfänger-Dialog und manuelle Kontaktnamen-Overrides.
-- Umfrage-/Terminantworten und Abschluss-E-Mails behalten Antwortendaten; wiederholte fehlgeschlagene Anhangsabfragen werden vermieden.
+- Serienbrief für ausgewählte Chats/Gruppen mit Vorlagen, HTML-Editor, Anhängen, gesendeten Kopien und direkt an der Cursorposition eingefügten Platzhaltern.
+- Serienbrief-Formatierungsleiste mit KI-Antwort, Grammatik und Audioaufzeichnung; KI-Betreff-Vorschlag in der Betreffzeile.
+- KI-Antworten mit Ton-Auswahl und Annehmen-Vorschau; formell verwendet `$NACHNAME` des Empfängers, persönlich `$VORNAME`, Signatur die Namen des Absenderkontos.
+- Sprachnachrichten-Transkript on-device oder per API, zitierter Text und pinkes Mikrofon-Tag ohne zusätzliches KI-Zusammenfassen.
+- Lesebestätigungen und Room-Datenbank Version 39; übersichtliche zweispaltige Detailtabelle.
+- Fehlende Schlüssel/Zertifikate senden Klartext ohne Warnung; bei vorhandenem Schlüssel und tatsächlichem Verschlüsselungsfehler weiterhin Bestätigung.
+- Countdown beim verzögerten Senden, Compose-Layout, Quick-Reply-Anhänge und Chat-Navigation verbessert.
 
 ## E-Mail & Synchronisation
 
@@ -96,6 +96,8 @@ Vollständige Funktionsübersicht nach Funktionsbereich sortiert.
 ## Rich-Text-Formatierung (Antworten)
 
 - Formatierungswerkzeugleiste im Compose-Overlay (oben, zweite Reihe) mit Komprimieren-/Mikrofon-/KI-Antwort-Symbolen am Anfang
+- Serienbrief-Formatierungsleiste zusätzlich mit KI-Antwort, Grammatik und Audioaufzeichnung; KI-Betreff in der Betreffzeile
+- Serienbrief-Platzhalter-Chips fügen den exakten `$...`-Token direkt an der Editor-Cursorposition ein
 - Fett, kursiv, unterstrichen
 - Textfarben- und Hervorhebungsfarbpaletten (Hintergrund)
 - Ausrichtung (links/zentriert/rechts)
@@ -121,6 +123,8 @@ Vollständige Funktionsübersicht nach Funktionsbereich sortiert.
 - Phishing-Wahrscheinlichkeit (Mindestschwelle 40 %)
 - KI-Zusammenfassung pro Nachricht (5 Zeilen, in deiner Sprache)
 - KI-Antwort (formeller/lockerer Ton, eigener Betreff, folgt der Richtung/Absicht des bereits im Nachrichtenfeld vorhandenen Texts, z. B. bleibt eine Absage eine Absage)
+- KI-Antwort-Vorschau und ausdrückliche Übernahme; formell `$NACHNAME`, persönlich `$VORNAME`, Signatur mit den Namen des Absenderkontos
+- Sprachnachrichten-Transkript on-device oder per API, zitierter Text und pinkes Mikrofon-Tag; kein zusätzliches KI-Zusammenfassen
 - KI-Echtnamenextraktion
 - KI-Klassifikation eigener Tags (mit Absender-/Betreffkontext)
 - KI-Terminerfassung
@@ -147,7 +151,9 @@ Vollständige Funktionsübersicht nach Funktionsbereich sortiert.
 - Legacy-Format MAILCHAT_ENC: nur Entschlüsselung für ältere App-Versionen; keine neuen Legacy-Versände
 - OpenPGP-Anhänge werden standardmäßig für jeden Empfänger verschlüsselt
 - S/MIME mit PKCS#12-/X.509-Import, Signaturen und AES-256-CMS für das vollständige MIME-Paket einschließlich Anhängen
-- „Nur signieren“ bleibt vollständig unverschlüsselt, einschließlich Anhängen, und scheitert ohne Verschlüsselungs-Fallback
+- „Nur signieren" bleibt vollständig unverschlüsselt, einschließlich Anhängen, und scheitert ohne Verschlüsselungs-Fallback
+- Fehlende Empfänger-Schlüssel/Zertifikate senden Klartext ohne Unverschlüsselt-Warnung; bei vorhandenem Schlüssel und tatsächlichem Verschlüsselungsfehler ist eine Bestätigung erforderlich
+- Lesebestätigungen (Anfrage und automatisches Senden) mit Room-Datenbank Version 39
 - Private Schlüssel und Secrets sind mit Android Keystore AES-256-GCM geschützt
 - SQLCipher 4.22.0 schützt die Room-Datenbank; bestehende Datenbanken werden ohne destruktiven Datenverlust migriert
 - Verschlüsseltes Konfigurations-Backup (AES-256-GCM + PBKDF2)
@@ -178,6 +184,7 @@ Vollständige Funktionsübersicht nach Funktionsbereich sortiert.
 - Dateigrößenanzeige
 - Anhänge öffnen (Office, PDF, Bilder usw.)
 - Kameraaufnahme (auf 800 px komprimiert)
+- Audioaufzeichnung in normalem Compose und Serienbrief, mit On-Device-/API-Transkriptionsoptionen
 - Kontakt als .vcf anhängen
 - Mein Standort (OSM-/Google-/Apple-Maps-Links)
 - Bildkomprimierung beim Versand
@@ -199,7 +206,7 @@ Vollständige Funktionsübersicht nach Funktionsbereich sortiert.
 - Backup und Wiederherstellung
 - Konfigurations-Export/Import
 - Versionshistorie
-- Hilfebildschirm
+- Hilfebildschirm mit neuen Abschnitten zu Serienbrief, Transkript, Lesebestätigungen und Missing-Key sowie kontextbezogenen Hilfe-Icons
 - Aktive Chat-Auswahl
 
 ## UI & UX

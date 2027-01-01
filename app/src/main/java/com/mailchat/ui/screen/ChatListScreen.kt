@@ -122,6 +122,7 @@ fun ChatListScreen(
     onHelp: () -> Unit = {},
     onAssistant: () -> Unit = {},
     onComposeNewEmail: () -> Unit = {},
+    onMailMerge: (List<Long>) -> Unit = {},
     onToggleSplit: (() -> Unit)? = null,
     splitActive: Boolean = false,
     modifier: Modifier = Modifier,
@@ -594,6 +595,20 @@ fun ChatListScreen(
                                     onDismissRequest = { showEditSheet = false }
                                 ) {
                                     DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.mail_merge)) },
+                                        leadingIcon = {
+                                            Icon(LucideIcons.Mail, contentDescription = null)
+                                        },
+                                        onClick = {
+                                            showEditSheet = false
+                                            val chatIds = selectionSourceChats
+                                                .filter { it.id in uiState.selectedChatIds }
+                                                .map { it.id }
+                                            if (chatIds.isNotEmpty()) onMailMerge(chatIds)
+                                        }
+                                    )
+                                    androidx.compose.material3.HorizontalDivider()
+                                    DropdownMenuItem(
                                         text = { Text(stringResource(if (allSelected) R.string.deselect_all else R.string.select_all)) },
                                         leadingIcon = { Icon(if (allSelected) LucideIcons.Square else LucideIcons.CheckCheck, contentDescription = null) },
                                         onClick = { viewModel.toggleSelectAllChats(selectionSourceChats) }
@@ -687,7 +702,11 @@ fun ChatListScreen(
                         // Tapping it smoothly scrolls the list to the newest unread chat.
                         if (uiState.chats.any { it.unreadCount > 0 }) {
                             ComicNewButton(onClick = {
-                                val idx = filteredChats.indexOfFirst { it.unreadCount > 0 }
+                                // LazyColumn renders overviewChats (sorted by the overview
+                                // section order), not filteredChats. Using the latter index can
+                                // scroll to a different chat or to a position hidden by the
+                                // pinned rows.
+                                val idx = overviewChats.indexOfFirst { it.unreadCount > 0 }
                                 if (idx >= 0) {
                                     listScope.launch {
                                         // Slow, smooth slide to the newest unread chat. We step through

@@ -65,4 +65,19 @@ class MessageGroupingTest {
         assertEquals(3, groups.size)
         assertEquals(listOf(1, 1, 1), groups.map { it.count })
     }
+
+    @Test
+    fun pendingSendIsNotHiddenByDuplicateGrouping() {
+        val groups = groupDuplicateMessages(
+            messages = listOf(
+                message(1L, messageId = "same-message"),
+                message(2L, messageId = "same-message")
+            ),
+            pendingMessageIds = setOf(2L)
+        )
+
+        assertEquals(2, groups.size)
+        assertEquals(2L, groups.single { it.message.id == 2L }.message.id)
+        assertEquals(1, groups.single { it.message.id == 2L }.count)
+    }
 }

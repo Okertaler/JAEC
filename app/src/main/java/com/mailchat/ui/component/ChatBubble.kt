@@ -114,11 +114,17 @@ fun ChatBubble(
         message.customTag.split(",").map { it.trim() }.firstOrNull { it.isNotBlank() } ?: ""
     }
     val isPgpKeyEmail = remember(message.bodyFull) { message.bodyFull.contains("MAILCHAT_PGP:") }
+    val transcriptionText = remember(message.transcription) {
+        com.mailchat.util.EmailStatusText.quotedTranscription(message.transcription)
+    }
     // Sticky notes always show their own text — never an AI summary (they are local notes,
-    // not emails, and must not be summarized).
-    val hasAiSummary = !message.isStickyNote && message.summary.isNotBlank()
+    // not emails, and must not be summarized). Voice transcripts use their quoted text instead
+    // of an additional AI summary.
+    val hasAiSummary = !message.isStickyNote && transcriptionText.isEmpty() && message.summary.isNotBlank()
     val displayBody = if (isPgpKeyEmail) {
         stringResource(com.mailchat.R.string.pgp_key_received)
+    } else if (transcriptionText.isNotEmpty()) {
+        transcriptionText
     } else if (hasAiSummary) {
         message.summary.normalizeWhitespace()
     } else {
@@ -276,7 +282,7 @@ fun ChatBubble(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier
                         .align(if (isOutgoing) Alignment.End else Alignment.Start)
-                        .then(if (message.isSpam || message.summary.isNotBlank() || firstTag.isNotBlank() || isEncrypted || message.isStickyNote || authVerified) Modifier.padding(bottom = 2.dp) else Modifier)
+                        .then(if (message.isSpam || message.summary.isNotBlank() || transcriptionText.isNotEmpty() || firstTag.isNotBlank() || isEncrypted || message.isStickyNote || authVerified) Modifier.padding(bottom = 2.dp) else Modifier)
                 ) {
                     // Sticky note (Notizzettel): local note, never sent as an email.
                     if (message.isStickyNote) {
@@ -319,6 +325,43 @@ fun ChatBubble(
                             )
                         }
                     }
+                    // Pink microphone tag: marks a message whose audio was transcribed by AI.
+                    if (transcriptionText.isNotEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(Color(0xFFE91E63))
+                                .then(onShowDetails?.let { fn -> Modifier.clickable { fn.invoke() } } ?: Modifier)
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = LucideIcons.Mic,
+                                    contentDescription = stringResource(R.string.ai_transcribed),
+                                    modifier = Modifier.size(10.dp),
+                                    tint = Color.White
+                                )
+                                Spacer(modifier = Modifier.width(3.dp))
+                                Text(
+                                    text = stringResource(R.string.ai_transcribed_short),
+                                    style = chatTextStyle(MaterialTheme.typography.labelSmall),
+                                    color = Color.White
+                                )
+                            }
+                        }
+                    }
+                    // A green double check is shown only after an actual MDN "displayed" or
+                    // "processed" receipt; a requested receipt alone never gets a green check.
+                    if (isOutgoing && message.readReceiptStatus == com.mailchat.util.ReadReceipt.STATUS_READ) {
+                        Icon(
+                            imageVector = LucideIcons.CheckCheck,
+                            contentDescription = stringResource(R.string.read_receipt_read),
+                            tint = Color(0xFF4CAF50),
+                            modifier = Modifier
+                                .size(14.dp)
+                                .then(onShowDetails?.let { fn -> Modifier.clickable { fn.invoke() } } ?: Modifier)
+                        )
+                    }
                     // Signature status badge (incoming messages that were signed + encrypted).
                     // Only set for incoming mail, so this naturally limits the badge to those.
                     // Only OpenPGP's UNVERIFIED status may be upgraded after explicit contact
@@ -354,16 +397,20 @@ fun ChatBubble(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
                                     imageVector = sigIcon,
-                                    contentDescription = null,
+                                    contentDescription = if (sigStatus == "TRUSTED") {
+                                        stringResource(R.string.sig_verified)
+                                    } else null,
                                     modifier = Modifier.size(10.dp),
                                     tint = Color.White
                                 )
-                                Spacer(modifier = Modifier.width(3.dp))
-                                Text(
-                                    text = sigLabel,
-                                    style = chatTextStyle(MaterialTheme.typography.labelSmall),
-                                    color = Color.White
-                                )
+                                if (sigStatus != "TRUSTED") {
+                                    Spacer(modifier = Modifier.width(3.dp))
+                                    Text(
+                                        text = sigLabel,
+                                        style = chatTextStyle(MaterialTheme.typography.labelSmall),
+                                        color = Color.White
+                                    )
+                                }
                             }
                         }
                     }
@@ -428,7 +475,7 @@ fun ChatBubble(
                         }
                     }
                     // No "AI" badge for sticky notes (they are never summarized).
-                    if (!message.isStickyNote && message.summary.isNotBlank()) {
+                    if (!message.isStickyNote && transcriptionText.isEmpty() && message.summary.isNotBlank()) {
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(4.dp))
@@ -437,10 +484,11 @@ fun ChatBubble(
                                 .then(onShowDetails?.let { fn -> Modifier.clickable { fn.invoke() } } ?: Modifier)
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
-                            Text(
-                                text = "AI",
-                                style = chatTextStyle(MaterialTheme.typography.labelSmall),
-                                color = Color.White
+                            Icon(
+                                imageVector = LucideIcons.Bot,
+                                contentDescription = stringResource(R.string.ai_summarize),
+                                modifier = Modifier.size(12.dp),
+                                tint = Color.White
                             )
                         }
                     }

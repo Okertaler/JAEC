@@ -114,6 +114,7 @@ class SyncEngine @Inject constructor(
         account: EmailAccount,
         fetchedMsg: FetchedMessage
     ): NotificationHelper.NewEmailInfo? {
+        if (ReadReceiptProcessor.process(context, messageRepository, fetchedMsg)) return null
         // Rating system emails (sent by this app to the chat partner) are not stored in the app:
         // no chat, no message, no notification, no AI processing and no auto-reply. They stay in
         // the mailbox and can be read in a regular email client (e.g. Thunderbird). Instead of
@@ -212,7 +213,7 @@ class SyncEngine @Inject constructor(
         // in SharedPreferences, survives chat deletion).
         val blacklisted = fetchedMsg.isIncoming &&
             SettingsUtils.isPhishingBlacklisted(context, fetchedMsg.message.from)
-        val message = fetchedMsg.message.copy(
+        var message = fetchedMsg.message.copy(
             chatId = chat.id,
             accountId = account.id,
             isSpam = if (blacklisted) true else fetchedMsg.message.isSpam,
@@ -235,13 +236,17 @@ class SyncEngine @Inject constructor(
             android.util.Log.w("MailchatSync", "poll processing failed", e)
         }
         if (fetchedMsg.isIncoming) {
+            val previousTranscription = message.transcription
+            message = VoiceTranscriptionService.process(context, message, fetchedMsg.attachments)
+            if (message.transcription != previousTranscription) messageRepository.updateMessage(message)
             // Polls (and poll answers) get no AI tagging/spam detection — at most the
             // encryption symbol is shown (driven by isEncrypted, not by the AI).
             if (SettingsUtils.getAiEnabled(context) && SettingsUtils.getAiAutoProcess(context) && !isPollMsg) {
                 try {
                     com.mailchat.util.AiEngine.configureAndInitialize(context)
                     val updatedMsg = com.mailchat.util.AiMessageProcessor.processMessage(context, message)
-                    messageRepository.updateMessage(updatedMsg.copy(id = dbMessageId))
+                    message = updatedMsg.copy(id = dbMessageId)
+                    messageRepository.updateMessage(message)
                 } catch (e: Exception) {
                     android.util.Log.w("MailchatSync", "ai auto-process failed", e)
                 }
@@ -297,7 +302,7 @@ class SyncEngine @Inject constructor(
                 chatId = chat.id,
                 sender = fetchedMsg.message.from,
                 subject = fetchedMsg.message.subject,
-                preview = fetchedMsg.message.body.take(200),
+                preview = com.mailchat.util.EmailStatusText.preview(context, message),
                 timestamp = fetchedMsg.message.timestamp
             )
         } else null

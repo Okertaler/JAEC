@@ -14,7 +14,7 @@
       }
     },
     "address": "https://okertaler.github.io/JAEC/fdroid-repo",
-    "timestamp": 1798621461173,
+    "timestamp": 1798814775687,
     "categories": {
       "Internet": {
         "name": {
@@ -26,12 +26,12 @@
   "packages": {
     "de.florescu.mailchat": {
       "metadata": {
-        "added": 1798621461173,
+        "added": 1798814775687,
         "categories": [
           "Internet"
         ],
         "issueTracker": "https://github.com/Okertaler/JAEC/issues",
-        "lastUpdated": 1798621461173,
+        "lastUpdated": 1798814775687,
         "license": "GPL-3.0-only",
         "sourceCode": "https://github.com/Okertaler/JAEC",
         "webSite": "https://github.com/Okertaler/JAEC",
@@ -48,16 +48,16 @@
         }
       },
       "versions": {
-        "8b4d6e7d8021649df81d278b186838665b9ae217d353530f8962656ae76c7a41": {
-          "added": 1798621461173,
+        "8c8a296777f5f3a164398178db7bddd12882b345227035ba8db19144e2bb8f2e": {
+          "added": 1798814775687,
           "file": {
-            "name": "/de.florescu.mailchat_108.apk",
-            "sha256": "8b4d6e7d8021649df81d278b186838665b9ae217d353530f8962656ae76c7a41",
-            "size": 37648824
+            "name": "/de.florescu.mailchat_109.apk",
+            "sha256": "8c8a296777f5f3a164398178db7bddd12882b345227035ba8db19144e2bb8f2e",
+            "size": 37949713
           },
           "manifest": {
-            "versionName": "4.1",
-            "versionCode": 108,
+            "versionName": "4.2",
+            "versionCode": 109,
             "usesSdk": {
               "minSdkVersion": 26,
               "targetSdkVersion": 36

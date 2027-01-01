@@ -44,4 +44,7 @@ dependencies {
     // Used as the preferred on-device backend when available (e.g. AICore Developer Preview
     // devices); LiteRT-LM (GPU) remains the universal fallback.
     implementation("com.google.mlkit:genai-prompt:1.0.0-beta5")
+    // On-device transcription of recorded audio files (MP3/WAV/FLAC/M4A/OGG).
+    // This is separate from the Prompt API, which currently exposes text/image parts only.
+    implementation("com.google.mlkit:genai-speech-recognition:1.0.0-beta1")
 }

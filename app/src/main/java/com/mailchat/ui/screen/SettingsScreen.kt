@@ -339,6 +339,9 @@ fun SettingsScreen(
     var spellCheckEnabled by remember { mutableStateOf(SettingsUtils.getSpellCheckEnabled(context)) }
     var aiAutoProcess by remember { mutableStateOf(SettingsUtils.getAiAutoProcess(context)) }
     var aiAutoRealNames by remember { mutableStateOf(SettingsUtils.getAiAutoRealNames(context)) }
+    var voiceTranscriptionEnabled by remember { mutableStateOf(SettingsUtils.isVoiceTranscriptionEnabled(context)) }
+    var readReceiptRequestEnabled by remember { mutableStateOf(SettingsUtils.isReadReceiptRequestEnabled(context)) }
+    var readReceiptAutoSendEnabled by remember { mutableStateOf(SettingsUtils.isReadReceiptAutoSendEnabled(context)) }
     var quickRepliesEnabled by remember { mutableStateOf(SettingsUtils.getQuickRepliesEnabled(context)) }
     var showAiWarning by remember { mutableStateOf(false) }
     var showAiLog by remember { mutableStateOf(false) }
@@ -700,6 +703,52 @@ fun SettingsScreen(
                     TextButton(onClick = { showDelayedSendDropdown = true }) {
                         Text(delayedSendLabels[delayedSendMode] ?: stringResource(R.string.delayed_send_off))
                     }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+            ListItem(
+                headlineContent = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.read_receipt_request_setting))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        com.mailchat.ui.component.HelpIcon(
+                            title = stringResource(R.string.help_read_receipts_title),
+                            text = stringResource(R.string.help_read_receipts_text)
+                        )
+                    }
+                },
+                supportingContent = { Text(stringResource(R.string.read_receipt_request_setting_desc)) },
+                trailingContent = {
+                    androidx.compose.material3.Switch(
+                        checked = readReceiptRequestEnabled,
+                        onCheckedChange = {
+                            readReceiptRequestEnabled = it
+                            SettingsUtils.setReadReceiptRequestEnabled(context, it)
+                        }
+                    )
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+            ListItem(
+                headlineContent = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.read_receipt_auto_setting))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        com.mailchat.ui.component.HelpIcon(
+                            title = stringResource(R.string.help_read_receipts_title),
+                            text = stringResource(R.string.help_read_receipts_text)
+                        )
+                    }
+                },
+                supportingContent = { Text(stringResource(R.string.read_receipt_auto_setting_desc)) },
+                trailingContent = {
+                    androidx.compose.material3.Switch(
+                        checked = readReceiptAutoSendEnabled,
+                        onCheckedChange = {
+                            readReceiptAutoSendEnabled = it
+                            SettingsUtils.setReadReceiptAutoSendEnabled(context, it)
+                        }
+                    )
                 },
                 modifier = Modifier.fillMaxWidth()
             )
@@ -1284,6 +1333,30 @@ fun SettingsScreen(
                             onCheckedChange = {
                                 aiAutoRealNames = it
                                 SettingsUtils.setAiAutoRealNames(context, it)
+                            }
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                ListItem(
+                    headlineContent = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.ai_voice_transcription_setting))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            com.mailchat.ui.component.HelpIcon(
+                                title = stringResource(R.string.help_voice_transcription_title),
+                                text = stringResource(R.string.help_voice_transcription_text)
+                            )
+                        }
+                    },
+                    supportingContent = { Text(stringResource(R.string.ai_voice_transcription_setting_desc)) },
+                    trailingContent = {
+                        androidx.compose.material3.Switch(
+                            checked = voiceTranscriptionEnabled,
+                            onCheckedChange = {
+                                voiceTranscriptionEnabled = it
+                                SettingsUtils.setVoiceTranscriptionEnabled(context, it)
                             }
                         )
                     },

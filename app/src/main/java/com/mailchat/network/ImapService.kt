@@ -47,7 +47,9 @@ data class FetchedMessage(
     // X-MailChat-Rating-From header). Empty ("") when the sender's app version did not send it.
     val ratingFrom: String = "",
     /** Transient transport metadata; not stored in Room. */
-    val encryptionMethod: String = ""
+    val encryptionMethod: String = "",
+    /** Incoming RFC 3798 read receipt, if this message is one. */
+    val readReceipt: com.mailchat.util.ReadReceipt.Received? = null
 )
 
 data class FetchResult(
@@ -1149,6 +1151,11 @@ class ImapService @Inject constructor(
             // marks their presence as "unverified"; only a trusted server integration may create
             // a positive status. "" = unknown/outgoing mail.
             val authStatus = if (isIncoming) com.mailchat.util.EmailAuth.parse(mail) else ""
+            val readReceipt = runCatching { com.mailchat.util.ReadReceipt.parse(mail) }.getOrNull()
+            val readReceiptRequested = runCatching {
+                com.mailchat.util.ReadReceipt.requestedBy(mail) ||
+                    com.mailchat.util.ReadReceipt.requestedBy(sourceMail)
+            }.getOrDefault(false)
 
             val message = Message(
                 from = normalizedFrom,
@@ -1164,7 +1171,9 @@ class ImapService @Inject constructor(
                 signatureStatus = signatureStatus,
                 authStatus = authStatus,
                 listUnsubscribe = listUnsubscribeHeader,
-                listId = listIdHeader
+                listId = listIdHeader,
+                readReceiptRequested = readReceiptRequested,
+                readReceiptStatus = if (readReceiptRequested) com.mailchat.util.ReadReceipt.STATUS_REQUESTED else ""
             )
 
             val toRecipients = (mail.getRecipients(javax.mail.Message.RecipientType.TO) ?: emptyArray())
@@ -1184,7 +1193,8 @@ class ImapService @Inject constructor(
                 ratingValue = ratingValueHeader,
                 ratingRef = ratingRefHeader,
                 ratingFrom = ratingFromHeader,
-                encryptionMethod = encryptionMethod
+                encryptionMethod = encryptionMethod,
+                readReceipt = readReceipt
             )
         } catch (e: Exception) {
             null

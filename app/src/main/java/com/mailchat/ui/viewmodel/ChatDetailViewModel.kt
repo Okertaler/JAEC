@@ -16,6 +16,8 @@ import com.mailchat.network.SmtpService
 import com.mailchat.service.ContactService
 import com.mailchat.service.Contact
 import com.mailchat.util.AppointmentFormat
+import com.mailchat.util.AiReplyDraft
+import com.mailchat.util.AiReplyFormatter
 import com.mailchat.util.EmailGrouping
 import com.mailchat.util.PollFormat
 import com.mailchat.util.SettingsUtils
@@ -69,6 +71,8 @@ data class ChatDetailUiState(
     val accountColors: List<Int> = emptyList(),
     val quoteEnabled: Boolean = false,
     val aiSuggestion: String = "",
+    /** Generated reply awaiting explicit confirmation in the preview dialog. */
+    val aiReplyDraft: AiReplyDraft? = null,
     val aiError: String = "",
     val isGeneratingSuggestion: Boolean = false,
     val isTranslating: Boolean = false,
@@ -262,9 +266,13 @@ class ChatDetailViewModel @Inject constructor(
         // Delayed sends: keep the countdown state in sync and clean up the local chat copy
         // when a scheduled send is sent, fails or is stopped by the user.
         viewModelScope.launch {
-            com.mailchat.util.DelayedSendManager.pending.collect {
-                val mine = com.mailchat.util.DelayedSendManager.pendingForChat(chatId)
-                    .values.associateBy { it.localMessageId }
+            com.mailchat.util.DelayedSendManager.pending.collect { pending ->
+                // Use the emitted snapshot instead of reading the mutable manager map again.
+                // This keeps the countdown in sync even when several sends change in quick
+                // succession.
+                val mine = pending.values
+                    .filter { it.chatId == chatId }
+                    .associateBy { it.localMessageId }
                 _uiState.update { it.copy(pendingSends = mine) }
             }
         }
@@ -593,7 +601,14 @@ class ChatDetailViewModel @Inject constructor(
                         // poll link / note color) when an encrypted PGP/MIME message is repaired.
                         rating = msg.rating,
                         pollId = msg.pollId,
-                        stickyNoteColor = msg.stickyNoteColor
+                        stickyNoteColor = msg.stickyNoteColor,
+                        readReceiptRequested = msg.readReceiptRequested,
+                        readReceiptStatus = msg.readReceiptStatus,
+                        readReceiptAt = msg.readReceiptAt,
+                        readReceiptBy = msg.readReceiptBy,
+                        readReceiptSentAt = msg.readReceiptSentAt,
+                        transcription = msg.transcription,
+                        transcriptionLanguage = msg.transcriptionLanguage
                     )
                     messageRepository.updateMessage(updated)
                     messageRepository.deleteAttachmentsByMessage(msg.id)
@@ -741,12 +756,30 @@ class ChatDetailViewModel @Inject constructor(
             // so their \Seen flag can be synchronized to the IMAP server (two-way sync: the
             // message shows as read in other clients, e.g. Thunderbird, too).
             val chat = chatRepository.getChatById(chatId)
-            val toSync = if (chat != null) {
+            val unreadIncoming = if (chat != null) {
                 messageRepository.getMessagesByChatSync(chatId)
-                    .filter { it.isIncoming && !it.isRead && it.messageId.isNotBlank() && !it.isStickyNote }
-                    .map { it.messageId }
+                    .filter { it.isIncoming && !it.isRead && !it.isStickyNote }
             } else emptyList()
+            val toSync = unreadIncoming.filter { it.messageId.isNotBlank() }.map { it.messageId }
+            val toReceipt = unreadIncoming.filter { it.messageId.isNotBlank() && it.readReceiptRequested }
             messageRepository.markAllRead(chatId)
+            if (toReceipt.isNotEmpty() && com.mailchat.util.SettingsUtils.isReadReceiptAutoSendEnabled(appContext)) {
+                val account = chat?.let { accountRepository.getAccountById(it.accountId) }
+                if (account != null) {
+                    for (msg in toReceipt) {
+                        val sent = com.mailchat.service.ReadReceiptService.sendReadReceipt(
+                            appContext, smtpService, account, msg
+                        )
+                        messageRepository.updateMessage(
+                            msg.copy(
+                                isRead = true,
+                                readReceiptSentAt = if (sent) System.currentTimeMillis() else msg.readReceiptSentAt,
+                                readReceiptStatus = if (sent) msg.readReceiptStatus else com.mailchat.util.ReadReceipt.STATUS_FAILED
+                            )
+                        )
+                    }
+                }
+            }
             if (toSync.isNotEmpty()) {
                 chat?.let { c ->
                     val account = accountRepository.getAccountById(c.accountId)
@@ -775,7 +808,7 @@ class ChatDetailViewModel @Inject constructor(
                         chatId = msg.chatId,
                         sender = msg.from,
                         subject = msg.subject,
-                        preview = msg.body,
+                        preview = com.mailchat.util.EmailStatusText.preview(appContext, msg),
                         timestamp = msg.timestamp
                     )
                 }
@@ -916,9 +949,24 @@ class ChatDetailViewModel @Inject constructor(
     fun markMessagesAsRead(messageIds: List<Long>) {
         viewModelScope.launch {
             val messages = _uiState.value.messages.filter { it.id in messageIds }
+            val account = _uiState.value.chat?.let { accountRepository.getAccountById(it.accountId) }
             for (msg in messages) {
                 if (!msg.isRead) {
-                    messageRepository.updateMessage(msg.copy(isRead = true))
+                    val receiptAttempted = account != null && msg.readReceiptRequested &&
+                        com.mailchat.util.SettingsUtils.isReadReceiptAutoSendEnabled(appContext)
+                    val receiptSent = if (receiptAttempted) {
+                        com.mailchat.service.ReadReceiptService.sendReadReceipt(appContext, smtpService, account, msg)
+                    } else false
+                    messageRepository.updateMessage(
+                        msg.copy(
+                            isRead = true,
+                            readReceiptSentAt = if (receiptSent) System.currentTimeMillis() else msg.readReceiptSentAt,
+                            readReceiptStatus = when {
+                                receiptSent || !msg.readReceiptRequested || !receiptAttempted -> msg.readReceiptStatus
+                                else -> com.mailchat.util.ReadReceipt.STATUS_FAILED
+                            }
+                        )
+                    )
                 }
             }
             val remaining = messageRepository.getMessagesByChatSync(chatId)
@@ -1217,6 +1265,16 @@ class ChatDetailViewModel @Inject constructor(
         scheduleDraftSave()
     }
 
+    /** Applies a one-tap quick reply as a fresh, text-only reply. Recorded voice files and other
+     * compose attachments must not be sent accidentally with the quick reply. */
+    fun applyQuickReply(reply: String) {
+        _uiState.update { state ->
+            val text = if (state.composeText.isBlank()) reply else "${state.composeText}\n\n$reply"
+            state.copy(composeText = text, composeAttachments = emptyList(), sendError = null)
+        }
+        scheduleDraftSave()
+    }
+
     /**
      * Called when the compose field gains or loses focus. When the field gains focus (and the
      * quick-replies feature is enabled in Settings → AI), one-tap reply chips for the latest
@@ -1325,9 +1383,65 @@ class ChatDetailViewModel @Inject constructor(
         _uiState.update { it.copy(aiSuggestion = "", aiError = "") }
     }
 
+    /** Applies the confirmed AI reply to the compose fields. */
+    fun acceptAiReplyDraft() {
+        val draft = _uiState.value.aiReplyDraft ?: return
+        onSubjectChange(draft.subject)
+        onComposeTextChange(draft.body)
+        _uiState.update { it.copy(aiReplyDraft = null, aiSuggestion = "") }
+    }
+
+    /** Discards the generated reply without changing the existing compose text. */
+    fun dismissAiReplyDraft() {
+        _uiState.update { it.copy(aiReplyDraft = null, aiSuggestion = "") }
+    }
+
+    private suspend fun aiReplyContactDetails(
+        email: String,
+        fallbackName: String?
+    ): com.mailchat.service.ContactDetails {
+        val details = contactService.getContactDetails(email)
+            ?: com.mailchat.service.ContactDetails(
+                displayName = fallbackName.orEmpty(),
+                email = email
+            )
+        return AiReplyFormatter.withNameFallback(details)
+    }
+
+    private suspend fun aiReplySenderDetails(chat: Chat?): com.mailchat.service.ContactDetails {
+        val account = chat?.let { senderAccountFor(it) } ?: return com.mailchat.service.ContactDetails()
+        val details = contactService.getContactDetails(account.emailAddress)
+            ?: com.mailchat.service.ContactDetails(
+                displayName = account.displayName,
+                email = account.emailAddress
+            )
+        return AiReplyFormatter.withNameFallback(details)
+    }
+
+    private fun aiReplyRecipientEmail(state: ChatDetailUiState, explicitEmail: String? = null): String {
+        val chat = state.chat
+        val chatRecipient = chat?.participantEmail
+            ?.split(";")
+            ?.map { it.trim() }
+            ?.firstOrNull { it.isNotBlank() && it.lowercase() != state.accountEmail?.lowercase() }
+        return explicitEmail?.takeIf { it.isNotBlank() }
+            ?: state.selectedRecipient?.takeIf { it.isNotBlank() }
+            ?: chatRecipient
+            ?: chat?.participantEmail.orEmpty()
+    }
+
+    private fun aiReplyFallbackName(state: ChatDetailUiState, email: String): String {
+        return state.contactNames[email.lowercase()]?.takeIf { it.isNotBlank() }
+            ?: state.contactName?.takeIf { it.isNotBlank() }
+            ?: state.chat?.let { chat -> chat.participantName.takeIf { it != chat.participantEmail } }
+            ?: email
+    }
+
     fun generateReplySuggestion(subjectHint: String, tone: String = "informal") {
         viewModelScope.launch {
-            _uiState.update { it.copy(aiError = "", aiSuggestion = "", isGeneratingSuggestion = true) }
+            _uiState.update {
+                it.copy(aiError = "", aiSuggestion = "", aiReplyDraft = null, isGeneratingSuggestion = true)
+            }
             try {
                 val engineOk = com.mailchat.util.AiEngine.configureAndInitialize(appContext)
                 if (!engineOk) {
@@ -1345,16 +1459,16 @@ class ChatDetailViewModel @Inject constructor(
                 // "Translate" action), not the app UI language.
                 val language = com.mailchat.util.SettingsUtils.getTranslationLanguage(appContext)
                 val subject = subjectHint.ifBlank { state.messages.lastOrNull()?.subject ?: "" }
-                val account = chat?.let { accountRepository.getAccountById(it.accountId) }
-                val senderName = account?.emailAddress ?: ""
-                val recipientName = state.contactName
-                    ?: chat?.participantName?.takeIf { it != chat.participantEmail }
-                    ?: chat?.participantEmail
-                    ?: ""
-
                 val replyTarget = state.replyTargetMessageId?.let { id ->
                     state.messages.firstOrNull { it.id == id }
                 }
+                val recipientEmail = aiReplyRecipientEmail(
+                    state,
+                    explicitEmail = if (replyTarget?.isIncoming == true) replyTarget.from else null
+                )
+                val recipientName = aiReplyFallbackName(state, recipientEmail)
+                val account = chat?.let { senderAccountFor(it) }
+                val senderName = account?.emailAddress ?: ""
 
                 val result = if (replyTarget != null) {
                     val emailText = replyTarget.bodyFull.ifBlank { replyTarget.body }
@@ -1379,16 +1493,40 @@ class ChatDetailViewModel @Inject constructor(
                         .trim()
                         .take(1000)
                     try {
-                        com.mailchat.ai.GeminiService.suggestReply(lastMessages, prevWords, language, subject, senderName, recipientName, draft)
+                        com.mailchat.ai.GeminiService.suggestReply(
+                            lastMessages, prevWords, language, subject, senderName, recipientName, draft, tone
+                        )
                     } catch (e: IllegalStateException) {
                         throw e
                     } catch (e: Exception) {
                         ""
                     }
                 }
+                if (result.isBlank()) {
+                    _uiState.update {
+                        it.copy(
+                            aiError = appContext.getString(com.mailchat.R.string.assistant_model_missing),
+                            isGeneratingSuggestion = false
+                        )
+                    }
+                    return@launch
+                }
+                val recipientDetails = aiReplyContactDetails(recipientEmail, recipientName)
+                val senderDetails = aiReplySenderDetails(chat)
+                val parsed = AiReplyFormatter.parse(result, subject)
+                val body = AiReplyFormatter.formatBody(
+                    generatedBody = parsed.body,
+                    tone = tone,
+                    recipient = recipientDetails,
+                    sender = senderDetails,
+                    language = language
+                )
                 _uiState.update {
-                    if (result.isNotBlank()) it.copy(aiSuggestion = result, isGeneratingSuggestion = false)
-                    else it.copy(aiError = appContext.getString(com.mailchat.R.string.assistant_model_missing), isGeneratingSuggestion = false)
+                    it.copy(
+                        aiReplyDraft = AiReplyDraft(parsed.subject, body),
+                        aiSuggestion = "",
+                        isGeneratingSuggestion = false
+                    )
                 }
             } catch (e: IllegalStateException) {
                 _uiState.update { it.copy(aiError = appContext.getString(com.mailchat.R.string.assistant_model_missing), isGeneratingSuggestion = false) }
@@ -1774,7 +1912,9 @@ class ChatDetailViewModel @Inject constructor(
 
     fun generateMessageReply(message: Message, tone: String) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isGeneratingSuggestion = true, aiError = "") }
+            _uiState.update {
+                it.copy(isGeneratingSuggestion = true, aiError = "", aiReplyDraft = null, aiSuggestion = "")
+            }
             try {
                 com.mailchat.util.AiEngine.configureAndInitialize(appContext)
                 if (!com.mailchat.ai.GeminiService.isEngineReady()) {
@@ -1784,17 +1924,42 @@ class ChatDetailViewModel @Inject constructor(
                 val lang = com.mailchat.util.SettingsUtils.getTranslationLanguage(appContext)
                 val emailText = message.bodyFull.ifBlank { message.body }
                     .stripHtml().normalizeWhitespace().take(3000)
-                val draft = _uiState.value.composeText
+                val state = _uiState.value
+                val draft = state.composeText
                 val result = com.mailchat.ai.GeminiService.suggestEmailReply(emailText, draft, tone, lang, message.subject)
-                val prefix = if (lang == "de") "Aw: " else "Re: "
-                val subject = result.substringAfter("SUBJECT:").substringBefore("\n").trim()
-                    .ifBlank { prefix + message.subject }
-                val body = result.substringAfter("BODY:").trim()
-                if (body.isNotBlank()) {
-                    onSubjectChange(subject)
-                    onComposeTextChange(body)
+                if (result.isBlank()) {
+                    _uiState.update {
+                        it.copy(
+                            isGeneratingSuggestion = false,
+                            aiError = appContext.getString(com.mailchat.R.string.assistant_model_missing)
+                        )
+                    }
+                    return@launch
                 }
-                _uiState.update { it.copy(isGeneratingSuggestion = false) }
+                val prefix = if (lang == "de") "Aw: " else "Re: "
+                val parsed = AiReplyFormatter.parse(result, prefix + message.subject)
+                val recipientEmail = aiReplyRecipientEmail(
+                    state,
+                    explicitEmail = if (message.isIncoming) message.from else null
+                )
+                val recipientName = aiReplyFallbackName(state, recipientEmail)
+                val recipientDetails = aiReplyContactDetails(recipientEmail, recipientName)
+                val senderDetails = aiReplySenderDetails(state.chat)
+                val body = AiReplyFormatter.formatBody(
+                    generatedBody = parsed.body,
+                    tone = tone,
+                    recipient = recipientDetails,
+                    sender = senderDetails,
+                    language = lang
+                )
+                // Do not change the compose fields yet. The screen shows this draft and applies
+                // it only after the user explicitly accepts it.
+                _uiState.update {
+                    it.copy(
+                        aiReplyDraft = AiReplyDraft(parsed.subject, body),
+                        isGeneratingSuggestion = false
+                    )
+                }
             } catch (e: IllegalStateException) {
                 _uiState.update { it.copy(isGeneratingSuggestion = false, aiError = appContext.getString(com.mailchat.R.string.assistant_model_missing)) }
             } catch (e: Exception) {
@@ -2796,6 +2961,9 @@ class ChatDetailViewModel @Inject constructor(
                 !baseSubject.startsWith("Fw:", ignoreCase = true)
             ) "Re: $baseSubject" else baseSubject
             val extraHeaders = mutableMapOf<String, String>()
+            if (com.mailchat.util.SettingsUtils.isReadReceiptRequestEnabled(appContext)) {
+                extraHeaders.putAll(com.mailchat.util.ReadReceipt.requestHeaders(account.emailAddress))
+            }
             if (latestIncoming != null && latestIncoming.messageId.isNotBlank()) {
                 extraHeaders["In-Reply-To"] = latestIncoming.messageId
                 extraHeaders["References"] = latestIncoming.messageId
@@ -2922,7 +3090,11 @@ class ChatDetailViewModel @Inject constructor(
                         isRead = true,
                         isIncoming = false,
                         messageId = "",
-                        isEncrypted = isEncryptedMsg
+                        isEncrypted = isEncryptedMsg,
+                        readReceiptRequested = com.mailchat.util.ReadReceipt.requestedFromHeaders(extraHeaders),
+                        readReceiptStatus = if (com.mailchat.util.ReadReceipt.requestedFromHeaders(extraHeaders)) {
+                            com.mailchat.util.ReadReceipt.STATUS_REQUESTED
+                        } else ""
                     )
                     val pendingLocalId = messageRepository.insertMessage(pendingMessage)
                     insertComposeAttachments(pendingLocalId, state.composeAttachments)
@@ -3017,7 +3189,11 @@ class ChatDetailViewModel @Inject constructor(
                     isRead = true,
                     isIncoming = false,
                     messageId = sentMessageId,
-                    isEncrypted = isEncryptedMsg
+                    isEncrypted = isEncryptedMsg,
+                    readReceiptRequested = com.mailchat.util.ReadReceipt.requestedFromHeaders(extraHeaders),
+                    readReceiptStatus = if (com.mailchat.util.ReadReceipt.requestedFromHeaders(extraHeaders)) {
+                        com.mailchat.util.ReadReceipt.STATUS_REQUESTED
+                    } else ""
                 )
                 val messageId = messageRepository.insertMessage(message)
                 val imageExtensions = listOf(".jpg", ".jpeg", ".png", ".gif", ".webp")
@@ -3120,7 +3296,11 @@ class ChatDetailViewModel @Inject constructor(
             isRead = true,
             isIncoming = false,
             messageId = "",
-            isEncrypted = isEncrypted
+            isEncrypted = isEncrypted,
+            readReceiptRequested = com.mailchat.util.ReadReceipt.requestedFromHeaders(extraHeaders),
+            readReceiptStatus = if (com.mailchat.util.ReadReceipt.requestedFromHeaders(extraHeaders)) {
+                com.mailchat.util.ReadReceipt.STATUS_REQUESTED
+            } else ""
         )
         val localId = messageRepository.insertMessage(pendingMessage)
         insertComposeAttachments(localId, _uiState.value.composeAttachments)
@@ -3289,9 +3469,10 @@ class ChatDetailViewModel @Inject constructor(
      * receiver. Sticky notes are rated locally only (no email).
      *
      * The rating is persisted on the message (shown below the message in the chat) and the local
-     * message list is refreshed so the smiley appears immediately.
+     * message list is refreshed so the smiley appears immediately. [forceUnencrypted] is only used
+     * after the explicit encryption-error confirmation dialog; there is no silent plaintext fallback.
      */
-    fun rateMessage(message: Message, rating: String) {
+    fun rateMessage(message: Message, rating: String, forceUnencrypted: Boolean = false) {
         if (!com.mailchat.util.EmailRating.isValid(rating)) return
         viewModelScope.launch {
             val state = _uiState.value
@@ -3367,6 +3548,14 @@ class ChatDetailViewModel @Inject constructor(
                     appendLine("--")
                     appendLine(appContext.getString(com.mailchat.R.string.rating_email_footer))
                 }
+                // Rating headers must be part of the prepared outgoing message. In particular,
+                // S/MIME needs them during CMS creation instead of only after encryption.
+                val ratingHeaders = mutableMapOf(
+                    "X-MailChat-Rating" to "1",
+                    "X-MailChat-Rating-Value" to com.mailchat.util.EmailRating.ALL.indexOf(rating).toString(),
+                    "X-MailChat-Rating-Ref" to message.messageId,
+                    "X-MailChat-Rating-From" to account.emailAddress
+                )
                 try {
                     val enc = com.mailchat.crypto.EncryptionHelper.encryptForRecipients(
                         context = appContext,
@@ -3376,26 +3565,11 @@ class ChatDetailViewModel @Inject constructor(
                         chatEncrypted = chat.isEncrypted,
                         subject = subject,
                         accountEmail = account.emailAddress,
-                        account = account
+                        account = account,
+                        forceUnencrypted = forceUnencrypted,
+                        extraHeaders = ratingHeaders
                     )
-                    // X-MailChat-Rating marks the email as a rating system email: the sync does
-                    // not store it, so it does not clutter the chat (but stays readable in
-                    // Thunderbird / other mail clients). These headers are deliberately kept
-                    // outside the encrypted body (and are also copied to the outer S/MIME message)
-                    // so the recipient can apply the rating after decryption:
-                    //  - X-MailChat-Rating-Value: index of the smiley in EmailRating.ALL
-                    //    (ASCII-safe, avoids non-ASCII header-encoding issues).
-                    //  - X-MailChat-Rating-Ref: Message-ID of the rated message, used to find
-                    //    the matching local message on the recipient side.
-                    val extraHeaders = mutableMapOf(
-                        "X-MailChat-Rating" to "1",
-                        "X-MailChat-Rating-Value" to com.mailchat.util.EmailRating.ALL.indexOf(rating).toString(),
-                        "X-MailChat-Rating-Ref" to message.messageId,
-                        // Who rated: lets the recipient store the rating per rater (group
-                        // chats: several people can rate the same message).
-                        "X-MailChat-Rating-From" to account.emailAddress
-                    )
-                    extraHeaders.putAll(enc.headers)
+                    val extraHeaders = enc.headers.toMutableMap()
                     smtpService.sendEmail(
                         account = account,
                         to = ratingRecipient,
@@ -3413,6 +3587,15 @@ class ChatDetailViewModel @Inject constructor(
                         appContext.getString(com.mailchat.R.string.rating_sent, rating),
                         android.widget.Toast.LENGTH_SHORT
                     ).show()
+                } catch (e: com.mailchat.crypto.EncryptionHelper.EncryptionFailed) {
+                    // Never silently fall back to plaintext. The existing confirmation dialog
+                    // explicitly asks before retrying this rating email unencrypted.
+                    encryptionErrorRetry = { rateMessage(message, rating, forceUnencrypted = true) }
+                    _uiState.update { it.copy(encryptionErrorDialog = e.message) }
+                    com.mailchat.ai.AppLogger.log(
+                        appContext,
+                        "rateMessage: encryption failed; plaintext requires confirmation (${e.javaClass.simpleName}): ${e.message}"
+                    )
                 } catch (e: Exception) {
                     com.mailchat.ai.AppLogger.log(
                         appContext,

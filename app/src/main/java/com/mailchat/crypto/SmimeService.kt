@@ -43,6 +43,10 @@ object SmimeService {
         val signerFingerprint: String = ""
     )
 
+    /** A recipient certificate is absent; this is different from an invalid certificate. */
+    class MissingRecipientCertificate(email: String) :
+        IllegalStateException("No S/MIME certificate for $email")
+
     fun ensureProvider() {
         if (Security.getProvider("BC") == null) Security.addProvider(BouncyCastleProvider())
     }
@@ -85,7 +89,7 @@ object SmimeService {
                 identity.certificate
             } else {
                 SmimeKeyService.getPeerCertificate(context, email)
-                    ?: throw IllegalStateException("No S/MIME certificate for $email")
+                    ?: throw MissingRecipientCertificate(email)
             }.also { it.checkValidity() }
         }.toMutableList()
         // The sender must also be a CMS decryption recipient. Otherwise a sent encrypted answer

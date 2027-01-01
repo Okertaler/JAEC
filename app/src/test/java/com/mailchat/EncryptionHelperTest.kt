@@ -76,20 +76,60 @@ class EncryptionHelperTest {
     }
 
     @Test
-    fun missingRecipientKeyRemainsFailClosedByDefault() = runBlocking {
-        val error = runCatching {
-            EncryptionHelper.prepare(
-                contextWithoutKeys(),
-                OutgoingMessage(
-                    recipients = listOf("recipient@example.org"),
-                    subject = "Subject",
-                    body = "Body"
-                )
-            )
-        }.exceptionOrNull()
+    fun legacyWrapperForceUnencryptedPreservesRatingHeaders() = runBlocking {
+        val ratingHeaders = mapOf(
+            "X-MailChat-Rating" to "1",
+            "X-MailChat-Rating-Value" to "0",
+            "X-MailChat-Rating-Ref" to "original-message-id",
+            "X-MailChat-Rating-From" to "sender@example.org"
+        )
+        val result = EncryptionHelper.encryptForRecipients(
+            context = mock(Context::class.java),
+            body = "Body",
+            recipients = listOf("recipient@example.org"),
+            isGroupChat = false,
+            chatEncrypted = true,
+            forceUnencrypted = true,
+            subject = "Subject",
+            extraHeaders = ratingHeaders
+        )
 
-        assertTrue(error is EncryptionHelper.EncryptionFailed)
-        assertTrue((error as EncryptionHelper.EncryptionFailed).missingRecipientKeys)
+        assertEquals("Body", result.body)
+        assertEquals(ratingHeaders, result.headers)
+        assertFalse(result.isEncrypted)
+    }
+
+    @Test
+    fun missingRecipientKeyUsesPlaintextWithoutWarning() = runBlocking {
+        val headers = mapOf("X-MailChat-Rating" to "1")
+        val result = EncryptionHelper.encryptForRecipients(
+            context = contextWithoutKeys(),
+            body = "Rating body",
+            recipients = listOf("recipient@example.org"),
+            isGroupChat = false,
+            chatEncrypted = true,
+            extraHeaders = headers
+        )
+
+        assertEquals("Rating body", result.body)
+        assertEquals(headers, result.headers)
+        assertFalse(result.isEncrypted)
+    }
+
+    @Test
+    fun missingRecipientKeyUsesPlaintextByDefault() = runBlocking {
+        val prepared = EncryptionHelper.prepare(
+            contextWithoutKeys(),
+            OutgoingMessage(
+                recipients = listOf("recipient@example.org"),
+                subject = "Subject",
+                body = "Body"
+            )
+        )
+
+        assertEquals("Body", prepared.body)
+        assertEquals(OutgoingEncryptionMethod.PLAIN, prepared.method)
+        assertFalse(prepared.isEncrypted)
     }
 
     @Test

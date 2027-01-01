@@ -29,10 +29,10 @@
 
 <section lang="en">
 <h1>Cybersecurity – JAEC-Mail-App</h1>
-<p><strong>Date:</strong> 30 December 2026
+<p><strong>Date:</strong> 1 January 2027
 <strong>Repository:</strong> <code>/home/marc/mailchat</code><br />
-<strong>App version:</strong> 4.1 (<code>versionCode 108</code>, Google Play 108)
-<strong>Room database:</strong> version 38
+<strong>App version:</strong> 4.2 (<code>versionCode 109</code>, Google Play 109)
+<strong>Room database:</strong> version 39
 <strong>License:</strong> GPL v3<br />
 <strong>Git baseline:</strong> see <code>cybersecurity-artifacts.md</code>.</p>
 <blockquote>
@@ -46,7 +46,7 @@
 <li>OpenPGP with BouncyCastle 1.87; X25519/X448 support and a complete BouncyCastle provider for <code>AESWrap</code>.</li>
 <li>S/MIME with BouncyCastle 1.87: PKCS#12/X.509 import, signatures and AES-256-CMS for the complete MIME entity; PKIX chain validation, signing time/RFC 3161 and HTTPS CRL/OCSP for <code>TRUSTED</code>.</li>
 <li>Legacy <code>MAILCHAT_ENC</code> sending removed; legacy decryption remains available for existing messages.</li>
-<li>New messages use the selected OpenPGP or S/MIME method and keys/certificates <strong>for every recipient</strong>. OpenPGP attachments are encrypted by default. Missing keys or failures abort the send or require an explicitly confirmed unencrypted retry. Exception: an explicitly initiated forward with no public key for any recipient is sent unencrypted, including attachments; a present key with an encryption failure still produces a warning.</li>
+<li>New messages use the selected OpenPGP or S/MIME method and keys/certificates <strong>for every recipient</strong>. OpenPGP attachments are encrypted by default. <strong>Missing keys/certificates result in plaintext without an additional unencrypted warning.</strong> If a key/certificate exists but encryption actually fails, a confirmation dialog appears before an unencrypted retry.</li>
 <li>Send, reply, forward, QuickReply and auto-reply flows share <code>OutgoingMessage</code> and <code>EncryptionHelper.prepare</code>; subject, attachments, headers and SMTP format are handled as one prepared message. Settings are encapsulated in <code>EncryptionSettings.kt</code> for method selection, S/MIME certificates and behavior.</li>
 <li>Settings → Encryption provides two independently expandable menus for OpenPGP and S/MIME. Both key stores remain available; only the active sending method is marked with ✓.</li>
 <li>General → Custom words: The long word list is collapsed by default; the title, word count and arrow toggle it, while adding words remains directly available.</li>
@@ -58,7 +58,7 @@
 <li>Info → GitHub JAEC - Feature List: before Usage statistics; also separate German and English HTML documents with automatic language selection and offline fallback.</li>
 <li>Compose status errors: Every JAEC error displayed as a compose status message is also written to the app log.</li>
 <li>Exchange ActiveSync (EAS) as an optional account type for own Exchange servers: Basic Auth only over HTTPS, email send/receive and direct push via EAS <code>Ping</code>; the existing IMAP/SMTP path remains unchanged. Room migration 37→38.</li>
-<li>Detail-email forwarding: The recipient explicitly chosen in the forward dialog is passed directly to SMTP. If no recipient has a public key, the message is sent unencrypted, including attachments; a present key with an encryption failure still produces a warning.</li>
+<li>Detail-email forwarding: The recipient explicitly chosen in the forward dialog is passed directly to SMTP. Missing keys/certificates result in plaintext without an additional warning; a present key with an actual encryption failure requires confirmation.</li>
 <li>Newsletter unsubscribe: A <code>mailto:</code> entry from <code>List-Unsubscribe</code> is sent directly with the current account, without compose and without encryption; <code>https:</code> entries continue to open the browser.</li>
 <li>Info → Usage statistics: per-account analysis for the last 10 calendar days with account usage, storage, spam/phishing/ads/newsletter counts and received/sent emails.</li>
 <li>Info → Usage statistics: interactive ten-day XY chart with independently selectable parameter chips and simultaneous display of multiple series; storage values are shown as separate toggleable bars because bytes and message counts use different units.</li>
@@ -72,7 +72,10 @@
 <li>Business-card scanning with contact import; poll/appointment forwarding also in the detail email view and to new addresses without a foreign-key error.</li>
 <li>OpenAI HTTP responses with repeated non-framing headers are accepted; duplicate framing headers remain rejected.</li>
 <li>Every known OpenPGP key has a <strong>Verify</strong> button in Settings; the section is named <strong>“Encryption-capable addresses &amp; Verify”</strong>.</li>
-<li>Current verification: <strong>79/79 unit tests passed</strong>; debug APK, release APK and signed release AAB built successfully.</li>
+<li><strong>Mail merge:</strong> separate sent message per chat/group with templates, HTML editor, attachments, sent copies and placeholders inserted directly at the editor cursor; formatting toolbar with AI reply, grammar, audio and AI subject.</li>
+<li><strong>AI reply:</strong> tone selection and acceptance preview; formal <code>$NACHNAME</code>, personal <code>$VORNAME</code>, sender-account signature names; duplicate greeting/signature/placeholder lines are cleaned up.</li>
+<li><strong>Voice messages and receipts:</strong> on-device/API transcription with quoted text and pink microphone tag without an additional AI summary; read receipts and Room database version 39.</li>
+<li>Current verification: <strong>104/104 unit tests passed</strong>; debug APK, release APK and signed release AAB built successfully.</li>
 </ul>
 <h2>2. Review areas and security principles</h2>
 <table>
@@ -232,7 +235,7 @@
 <tr>
 <td>OpenPGP/sending</td>
 <td>Outdated RSA tags, legacy fallback, incomplete group encryption, subject fallback</td>
-<td>New identities use <code>RSA_GENERAL</code>; legacy sending removed; every recipient needs a key; subject fail-closed; QuickReply/auto-reply/location without plaintext fallback; attachments encrypted by default</td>
+<td>New identities use <code>RSA_GENERAL</code>; legacy sending removed; missing recipient keys/certificates send plaintext without a warning; a present key with an actual failure requires confirmation; attachments encrypted by default</td>
 <td>OpenPGP encryption, X25519 and signature roundtrips passed; same-name attachment test passed</td>
 </tr>
 <tr>
@@ -385,6 +388,12 @@
 <td>SM-S948B: LiteRT runtime and model inference still to test</td>
 </tr>
 <tr>
+<td>Version 4.2</td>
+<td><strong>104/104 tests</strong>; debug, release/R8 and signed AAB successful</td>
+<td><code>/media/homemarc/app-debug-4.2.apk</code>; <code>/media/homemarc/app-release-4.2.apk</code>; <code>/media/homemarc/app-release-4.2.aab</code></td>
+<td>SM-S948B: mail merge, AI actions, transcription, receipts and missing-key behavior to test</td>
+</tr>
+<tr>
 <td>Version 4.1</td>
 <td><strong>79/79 tests</strong>; debug, release/R8 and signed AAB successful</td>
 <td><code>/media/homemarc/app-debug-4.1.apk</code>; <code>/media/homemarc/app-release-4.1.apk</code>; <code>/media/homemarc/app-release-4.1.aab</code></td>
@@ -416,14 +425,14 @@ git diff --check
 </code></pre>
 <p>Result:</p>
 <ul>
-<li><strong>79 tests, 79 passed, 0 failures, 0 skipped.</strong></li>
+<li><strong>104 tests, 104 passed, 0 failures, 0 skipped.</strong></li>
 <li>LiteRT-LM <strong>0.21.0</strong>; dependency tree confirms <code>litert-gpu</code> and <code>litert-ynnpack</code> <strong>2.5.0</strong>. ML Kit GenAI Prompt remains <code>1.0.0-beta5</code>.</li>
 <li>Debug and release APKs contain native libraries only under <code>lib/arm64-v8a</code>; <strong>no <code>armeabi-v7a</code></strong>.</li>
-<li>The complete 4.1 build with tests, debug APK, release APK and AAB succeeded. The current log is <code>/media/homemarc/release-build-4.1.log</code>.</li>
-<li>Debug APK, release APK and signed release AAB were built; Google Play is at <strong>versionCode 108</strong>.</li>
-<li>New tests: <code>BackupCryptoTest</code>, <code>TlsSecurityTest</code>, <code>HttpTransportTest</code> (repeated non-framing headers and duplicate <code>Content-Length</code>); <code>OpenPgpKeyServiceTest</code> also includes a signature roundtrip.</li>
+<li>The complete 4.2 build with tests, debug APK, release APK and AAB succeeded. The current log is <code>/media/homemarc/release-build-4.2.log</code>.</li>
+<li>Debug APK, release APK and signed release AAB were built; Google Play is at <strong>versionCode 109</strong>.</li>
+<li>New tests since 4.1: <code>AiMessageProcessorTest</code>, <code>AiReplyFormatterTest</code>, <code>EmailStatusTextTest</code>, <code>MailMergeUtilsTest</code> and <code>ReadReceiptTest</code>; <code>EncryptionHelperTest</code> and <code>MessageGroupingTest</code> were extended for the new missing-key and pending-send rules.</li>
 <li><code>ComposeEmailScreen</code> and route <code>COMPOSE</code> are unchanged.</li>
-<li>Room DB version is <strong>38</strong> through the approved EAS migration 37→38; app version is <strong>4.1/108</strong>.</li>
+<li>Room DB version is <strong>39</strong> through the approved receipt/transcript migration 38→39; app version is <strong>4.2/109</strong>.</li>
 <li>Test files and results were copied to <code>/media/homemarc</code>.</li>
 </ul>
 <p>Important new test files:</p>
@@ -474,16 +483,16 @@ git diff --check
 <ul>
 <li>[x] <code>git diff --check</code> without errors</li>
 <li>[x] Interactive ten-day XY chart with parameter selection/deselection and simultaneous multiple-series display implemented</li>
-<li>[x] Full unit-test suite: 79/79 passed</li>
+<li>[x] Full unit-test suite: 104/104 passed</li>
 <li>[x] <code>HttpTransportTest</code>: 6/6 passed, including HTTP header regression tests</li>
 <li>[x] Verify button per stored OpenPGP key and renamed Settings section implemented</li>
 <li>[x] <code>assembleDebug</code> successful</li>
 <li>[x] <code>assembleRelease</code> with R8 successful</li>
 <li>[x] <code>bundleRelease</code> and release AAB signing successful</li>
-<li>[x] Complete 4.1 build with tests, debug/release APK and AAB successful</li>
+<li>[x] Complete 4.2 build with tests, debug/release APK and AAB successful</li>
 <li>[x] LiteRT-LM 0.21.0 and LiteRT 2.5.0 confirmed in the dependency tree</li>
 <li>[x] APK inspection: only <code>arm64-v8a</code>, no <code>armeabi-v7a</code></li>
-<li>[x] DB version 38 through EAS migration 37→38; app/Google Play version set to 4.1/108</li>
+<li>[x] DB version 39 through receipt/transcript migration 38→39; app/Google Play version set to 4.2/109</li>
 <li>[x] S/MIME roundtrip, MIME attachment, SMTP content type and signature trust covered by 4 new tests</li>
 <li>[x] PKIX chain validation, CA/pin handling and signing-time/RFC 3161/CRL/OCSP logic added; 4 trust tests passed</li>
 <li>[x] Secret storage migrated to direct Android Keystore AES-GCM; migration and backup exclusions added</li>
@@ -492,7 +501,7 @@ git diff --check
 <li>[x] OpenPGP attachment encryption centralized; same-name collision fixed</li>
 <li>[x] “Sign only” implemented fail-closed without encryption fallback and with unencrypted attachments</li>
 <li>[x] <code>ComposeEmailScreen</code> and route <code>COMPOSE</code> unchanged</li>
-<li>[x] Version history, bilingual <code>cybersecurity.md</code>, <code>version.md</code>, <code>PLAY_STORE.md</code> and help texts updated</li>
+<li>[x] Version history, bilingual <code>cybersecurity.md</code>, <code>FEATURES.md</code>/<code>FEATURES_DE.md</code>, <code>version.md</code>, <code>PLAY_STORE.md</code> and help texts/icons updated for 4.2</li>
 <li>[x] Completion reports and test artifacts copied to <code>/media/homemarc</code></li>
 <li>[ ] Perform device test on SM-S948B</li>
 <li>[ ] Confirm residual risks in review</li>
@@ -574,6 +583,16 @@ git diff --check
 <li><code>/media/homemarc/encrypted-answers-final-build-3.13.log</code></li>
 <li><code>/media/homemarc/test-results-3.13/</code></li>
 </ul>
+<h2>Version 4.2 (1 January 2027)</h2>
+<p>Changes since version 4.1:</p>
+<ul>
+<li><strong>Mail merge:</strong> a separate sent message per chat/group with templates, HTML editor, attachments and the chat's own account; <code>$...</code> placeholders are clickable and inserted directly at the editor cursor. Formatting toolbar with AI reply, grammar, audio recording and AI subject.</li>
+<li><strong>AI reply:</strong> tone selection and an acceptance dialog before applying the text; formal replies use the recipient's <code>$NACHNAME</code>, personal replies <code>$VORNAME</code>, and signatures use the sender account names. Duplicate greeting/signature/placeholder lines are cleaned up.</li>
+<li><strong>Voice messages and receipts:</strong> on-device/API transcription with quoted text and pink microphone tag without an additional AI summary; read receipts and Room migration 38→39.</li>
+<li><strong>Security and UI:</strong> missing keys/certificates now send plaintext without a warning; a present key with an actual encryption failure still requires confirmation. Details table, AI robot icon, signature badge, compose layout and delayed-send countdown were corrected.</li>
+<li><strong>Documentation and privacy:</strong> version history, bilingual cybersecurity/feature documentation, Play Store texts and help texts/icons were updated. Privacy policy, disclaimer and open-source licenses were reviewed; ML Kit GenAI packages are correctly listed under ML Kit Terms of Service.</li>
+</ul>
+<p>Verification: 104/104 unit tests, debug APK, release APK and signed AAB successful; app/Google Play 4.2/109. Device tests on SM-S948B and live API/EAS interoperability remain pending.</p>
 <h2>Version 4.1 (30 December 2026)</h2>
 <p>Since version 4.0, the following changes were implemented:</p>
 <ul>
@@ -607,14 +626,14 @@ git diff --check
 <li><strong>Other changes:</strong> Settings keyboard focus, load AI models, Hindi/Arabic, one-shot five-line “Zitat” quotes, HTML signature editor and alphabetically sorted AI languages.</li>
 </ul>
 <p>Verification: 69/69 unit tests, debug APK, release APK and signed AAB successful; Room DB is version 38; app/Google Play 3.13/106. Device test on SM-S948B pending.</p>
-<h2>11. Test inventory (79 tests)</h2>
-<p>Current report: <strong>79 tests, 0 failures, 0 errors, 0 skipped</strong>.</p>
+<h2>11. Test inventory (104 tests)</h2>
+<p>Current report: <strong>104 tests, 0 failures, 0 errors, 0 skipped</strong>.</p>
 <ul>
 <li><code>com.mailchat.AppLoggerTest</code> (2): <code>sensitive values are redacted without losing log lines</code>; <code>control characters are removed from a log line</code></li>
 <li><code>com.mailchat.AssistantQueryTest</code> (7): <code>no intent for normal content question</code>; <code>default window is about 90 days</code>; <code>yesterday window is one day back</code>; <code>time window with explicit number</code>; <code>extract keywords removes stopwords and keeps content words</code>; <code>time window last week is about 7 days back</code>; <code>spam intent detected in german question</code></li>
 <li><code>com.mailchat.CidImageParsingTest</code> (1): <code>parse email and verify cid image extraction plus replacement</code></li>
 <li><code>com.mailchat.EmailAuthTest</code> (3): <code>legacy compact results are not treated as verified</code>; <code>message supplied authentication headers are not trusted</code>; <code>only explicit server status can be verified</code></li>
-<li><code>com.mailchat.EncryptionHelperTest</code> (4): <code>forceUnencryptedPreservesCompleteMessage</code>; <code>legacyWrapperDoesNotReportPlaintextSubjectAsEncrypted</code>; <code>missingRecipientKeyRemainsFailClosedByDefault</code>; <code>explicitForwardWithoutRecipientKeySendsPlaintextWithAttachments</code></li>
+<li><code>com.mailchat.EncryptionHelperTest</code> (6): <code>forceUnencryptedPreservesCompleteMessage</code>; <code>legacyWrapperDoesNotReportPlaintextSubjectAsEncrypted</code>; <code>legacyWrapperForceUnencryptedPreservesRatingHeaders</code>; <code>missingRecipientKeyUsesPlaintextWithoutWarning</code>; <code>missingRecipientKeyUsesPlaintextByDefault</code>; <code>explicitForwardWithoutRecipientKeySendsPlaintextWithAttachments</code></li>
 <li><code>com.mailchat.NewsletterUnsubscribeTest</code> (3): <code>parsesMailtoWithDefaultSubject</code>; <code>decodesSubjectAndBodyFromMailtoQuery</code>; <code>rejectsOtherSchemesMultipleRecipientsAndInjectedSubject</code></li>
 <li><code>com.mailchat.WbxmlTest</code> (3): <code>textAndPageSwitchRoundTrip</code>; <code>opaqueMimeDataRoundTrip</code>; <code>leavesExposesApplicationDataFields</code></li>
 <li><code>com.mailchat.EasClientTest</code> (4): <code>syncBootstrapsAndParsesAddedMessage</code>; <code>sendMailWrapsMimeAsOpaqueData</code>; <code>fetchItemParsesMimeBodyAndAttachmentMetadata</code>; <code>pingReturnsChangedFolder</code></li>
@@ -623,7 +642,7 @@ git diff --check
 <li><code>com.mailchat.ChatBubbleColorsTest</code> (1): <code>defaultKeepsThemeAndPresetsProvideBothModes</code></li>
 <li><code>com.mailchat.ChatPinningTest</code> (4): swipe cycle, legacy flag normalization, stable pinned order and limits</li>
 <li><code>com.mailchat.PollProcessorTest</code> (3): early poll answers, quoted appointment answers and quoted numeric answers without a local poll</li>
-<li><code>com.mailchat.MessageGroupingTest</code> (3): message-ID grouping, blank-ID content/timestamp matching and separation of different messages</li>
+<li><code>com.mailchat.MessageGroupingTest</code> (4): message-ID grouping, blank-ID content/timestamp matching, separation of different messages and pending-send separation</li>
 <li><code>com.mailchat.WidgetColorsTest</code> (1): <code>everyWidgetColorHasAllTransparencyResources</code></li>
 <li><code>com.mailchat.HttpTransportTest</code> (6): <code>invalid content length is rejected</code>; <code>duplicate content length is rejected</code>; <code>local http transport reads content length response</code>; <code>public http is rejected before opening a connection</code>; <code>local http transport accepts repeated non framing headers</code>; <code>local http transport decodes chunked response</code></li>
 <li><code>com.mailchat.NetworkSecurityTest</code> (4): <code>unsafe url components are rejected</code>; <code>local http requires the explicit switch</code>; <code>endpoint validation rejects insecure stored values</code>; <code>https is allowed and public http is never allowed</code></li>
@@ -637,6 +656,14 @@ git diff --check
 <li><code>com.mailchat.ZipSecurityTest</code> (3): <code>backup entries are allowlisted</code>; <code>archive filenames cannot contain paths</code>; <code>zip slip and prefix siblings are rejected</code></li>
 <li><code>com.mailchat.network.TlsSecurityTest</code> (1): <code>protocolsAreModernAndNeverEmpty</code></li>
 <li><code>com.mailchat.util.BackupCryptoTest</code> (3): <code>legacyFormatRemainsReadable</code>; <code>truncatedHeaderIsRejected</code>; <code>currentFormatRoundTripAndWrongPassword</code></li>
+</ul>
+<h3>New tests since version 4.1</h3>
+<ul>
+<li><code>com.mailchat.AiMessageProcessorTest</code> (3): AI processing and short/long-text rules</li>
+<li><code>com.mailchat.AiReplyFormatterTest</code> (5): SUBJECT/BODY parsing, formal/personal tones, sender signature and duplicate-placeholder cleanup</li>
+<li><code>com.mailchat.EmailStatusTextTest</code> (6): status previews and quoted transcripts</li>
+<li><code>com.mailchat.MailMergeUtilsTest</code> (4): recipient resolution for one-to-one chats, groups and empty participants</li>
+<li><code>com.mailchat.ReadReceiptTest</code> (4): receipt headers, status and processing</li>
 </ul>
 </section>
 

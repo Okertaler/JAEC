@@ -61,6 +61,74 @@ object OpenAiService {
         }
     }
 
+    /** Transcribes an audio file through an OpenAI-compatible audio transcription endpoint. */
+    suspend fun transcribeAudio(
+        endpoint: String,
+        apiKey: String,
+        model: String,
+        audioFile: java.io.File,
+        allowLocalHttp: Boolean = false
+    ): String = withContext(Dispatchers.IO) {
+        try {
+            val trimmedEndpoint = endpoint.trim().trimEnd('/')
+            val trimmedModel = model.trim()
+            val trimmedKey = apiKey.trim()
+            require(trimmedModel.isNotBlank()) { "Audio model is not configured" }
+            if (trimmedKey.any { it == '\r' || it == '\n' }) {
+                throw IllegalArgumentException("Invalid API key")
+            }
+            val requestUri = NetworkSecurity.validateHttpUrl(
+                "$trimmedEndpoint/audio/transcriptions",
+                allowLocalHttp
+            ) ?: throw IllegalArgumentException("Invalid or insecure AI endpoint")
+            val boundary = "----MailchatAudio-${System.nanoTime()}"
+            val mimeType = java.net.URLConnection.guessContentTypeFromName(audioFile.name)
+                ?.takeIf { it.startsWith("audio/") } ?: "application/octet-stream"
+            val safeFileName = audioFile.name.replace(Regex("[\\r\\n\"]"), "_")
+            val body = java.io.ByteArrayOutputStream().use { output ->
+                fun field(name: String, value: String) {
+                    output.write(
+                        "--$boundary\r\nContent-Disposition: form-data; name=\"$name\"\r\n\r\n$value\r\n"
+                            .toByteArray(Charsets.UTF_8)
+                    )
+                }
+                field("model", trimmedModel)
+                field("response_format", "json")
+                output.write(
+                    ("--$boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"$safeFileName\"\r\n" +
+                        "Content-Type: $mimeType\r\n\r\n").toByteArray(Charsets.UTF_8)
+                )
+                output.write(audioFile.readBytes())
+                output.write("\r\n--$boundary--\r\n".toByteArray(Charsets.UTF_8))
+                output.toByteArray()
+            }
+            val headers = mutableMapOf(
+                "Accept" to "application/json",
+                "Content-Type" to "multipart/form-data; boundary=$boundary"
+            )
+            if (trimmedKey.isNotBlank()) headers["Authorization"] = "Bearer $trimmedKey"
+            log("Request: ${NetworkSecurity.logSafeUrl(requestUri)}")
+            val response = HttpTransport.execute(
+                uri = requestUri,
+                method = "POST",
+                headers = headers,
+                body = body,
+                allowLocalHttp = allowLocalHttp,
+                connectTimeoutMs = 60000,
+                readTimeoutMs = 180000,
+                maxResponseBytes = 10 * 1024 * 1024
+            )
+            log("Response code: ${response.statusCode}")
+            if (response.statusCode != 200) throw Exception("HTTP ${response.statusCode}")
+            val json = JSONObject(String(response.body, Charsets.UTF_8))
+            json.optString("text").trim().ifBlank { throw Exception("Empty transcription") }
+        } catch (e: Exception) {
+            // Never log audio contents, response bodies, API keys or user-specific URLs.
+            log("FAILED: ${e.javaClass.simpleName}")
+            throw e
+        }
+    }
+
     /**
      * Loads the list of available models from an OpenAI-compatible endpoint
      * (GET /models). Returns the model IDs sorted alphabetically. Used by the

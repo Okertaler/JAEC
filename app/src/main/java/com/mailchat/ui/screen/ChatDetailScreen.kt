@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -456,9 +457,13 @@ fun ChatDetailScreen(
 
 
 
-    val filteredMessageGroups = remember(orderedMessages, searchQuery) {
+    val filteredMessageGroups = remember(orderedMessages, searchQuery, uiState.pendingSends) {
         // Collapse exact duplicates first, then apply the existing poll/result visibility rules.
-        var visibleGroups = com.mailchat.util.groupDuplicateMessages(orderedMessages)
+        // Pending sends stay separate so their countdown cannot be hidden by duplicate grouping.
+        var visibleGroups = com.mailchat.util.groupDuplicateMessages(
+            orderedMessages,
+            pendingMessageIds = uiState.pendingSends.keys
+        )
         visibleGroups = visibleGroups.filter { group ->
             val msg = group.message
             !msg.isPollAnswer &&
@@ -1233,9 +1238,16 @@ fun ChatDetailScreen(
         },
         bottomBar = {
             if (!isNoReply && !hasPhishing) {
-                // imePadding: push the whole bottom bar (input field) up by the keyboard
-                // height so the input stays visible when the on-screen keyboard is open.
-                Column(modifier = Modifier.fillMaxWidth().imePadding()) {
+                // Keep the complete compose area (subject, message field and action buttons)
+                // clear of the system navigation bar. The additional 15.dp bottom padding
+                // provides the requested gap; imePadding still moves it above the keyboard.
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .imePadding()
+                        .navigationBarsPadding()
+                        .padding(bottom = 15.dp)
+                ) {
                 if (uiState.aiSuggestion.isNotBlank()) {
                         Row(
                             modifier = Modifier
@@ -1609,10 +1621,7 @@ fun ChatDetailScreen(
                         uiState.quickReplies.forEach { reply ->
                             Surface(
                                 onClick = {
-                                    viewModel.onComposeTextChange(
-                                        if (uiState.composeText.isBlank()) reply
-                                        else "${uiState.composeText}\n\n$reply"
-                                    )
+                                    viewModel.applyQuickReply(reply)
                                 },
                                 shape = RoundedCornerShape(16.dp),
                                 color = MaterialTheme.colorScheme.primaryContainer
@@ -2688,7 +2697,7 @@ fun ChatDetailScreen(
         }
         if (msg.isEncrypted) tags.add(stringResource(R.string.secure_encrypted))
         val effectiveSignatureStatus = resolveSignatureStatus(msg, verifiedContactKeyCreated)
-        if (effectiveSignatureStatus.isNotBlank()) {
+        if (effectiveSignatureStatus.isNotBlank() && effectiveSignatureStatus != "TRUSTED") {
             tags.add(
                 when (effectiveSignatureStatus) {
                     "TRUSTED" -> stringResource(R.string.sig_verified)
@@ -2699,7 +2708,7 @@ fun ChatDetailScreen(
                 }
             )
         }
-        if (!msg.isStickyNote && msg.summary.isNotBlank()) tags.add("AI")
+        if (!msg.isStickyNote && msg.transcription.isBlank() && msg.summary.isNotBlank()) tags.add("🤖")
         if (msg.customTag.isNotBlank()) tags.add(msg.customTag)
         if (msg.isStickyNote) tags.add(stringResource(R.string.sticky_note_not_sent))
         // Authentication status: message-supplied headers are never a trust decision. Only an
@@ -2726,6 +2735,13 @@ fun ChatDetailScreen(
         // the compose size warning).
         val msgAttachments = uiState.attachmentsByMessage[msg.id] ?: emptyList()
         val msgSize = msg.bodyFull.toByteArray().size.toLong() + msgAttachments.sumOf { it.sizeBytes }
+        val readReceiptLabel = when (msg.readReceiptStatus) {
+            com.mailchat.util.ReadReceipt.STATUS_READ -> stringResource(R.string.read_receipt_read)
+            com.mailchat.util.ReadReceipt.STATUS_DECLINED -> stringResource(R.string.read_receipt_declined)
+            com.mailchat.util.ReadReceipt.STATUS_FAILED -> stringResource(R.string.read_receipt_failed)
+            com.mailchat.util.ReadReceipt.STATUS_UNKNOWN -> stringResource(R.string.read_receipt_unknown)
+            else -> stringResource(R.string.read_receipt_requested)
+        }
         AlertDialog(
             onDismissRequest = { detailsMessage = null },
             title = {
@@ -2739,12 +2755,17 @@ fun ChatDetailScreen(
                 }
             },
             text = {
-                Column(
+                DetailTable(
                     modifier = Modifier
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
                 ) {
-                    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f))
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                    ) {
                         Text(
                             text = stringResource(R.string.details_from),
                             style = MaterialTheme.typography.bodyMedium,
@@ -2757,7 +2778,12 @@ fun ChatDetailScreen(
                         )
                     }
                     if (!recipient.isNullOrBlank()) {
-                        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                        Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f))
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                    ) {
                             Text(
                                 text = stringResource(R.string.details_to),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -2770,7 +2796,29 @@ fun ChatDetailScreen(
                             )
                         }
                     }
-                    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f))
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.details_subject),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.width(110.dp)
+                        )
+                        Text(
+                            text = msg.subject.ifBlank { "—" },
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f))
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                    ) {
                         Text(
                             text = stringResource(R.string.details_date),
                             style = MaterialTheme.typography.bodyMedium,
@@ -2783,7 +2831,12 @@ fun ChatDetailScreen(
                         )
                     }
                     if (msg.cc.isNotBlank()) {
-                        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                        Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f))
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                    ) {
                             Text(
                                 text = stringResource(R.string.details_cc),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -2797,7 +2850,12 @@ fun ChatDetailScreen(
                         }
                     }
                     if (msg.bcc.isNotBlank()) {
-                        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                        Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f))
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                    ) {
                             Text(
                                 text = stringResource(R.string.details_bcc),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -2810,7 +2868,12 @@ fun ChatDetailScreen(
                             )
                         }
                     }
-                    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f))
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                    ) {
                         Text(
                             text = stringResource(R.string.details_size),
                             style = MaterialTheme.typography.bodyMedium,
@@ -2822,7 +2885,12 @@ fun ChatDetailScreen(
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
-                    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f))
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                    ) {
                         Text(
                             text = stringResource(R.string.details_encryption),
                             style = MaterialTheme.typography.bodyMedium,
@@ -2837,10 +2905,97 @@ fun ChatDetailScreen(
                             color = if (msg.isEncrypted) Color(0xFF4CAF50) else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                    if (msg.readReceiptRequested || msg.readReceiptStatus.isNotBlank()) {
+                        Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f))
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                    ) {
+                            Text(
+                                text = stringResource(R.string.details_read_receipt),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.width(110.dp)
+                            )
+                            Text(
+                                text = readReceiptLabel,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (msg.readReceiptStatus == com.mailchat.util.ReadReceipt.STATUS_READ) {
+                                    Color(0xFF4CAF50)
+                                } else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        if (msg.readReceiptAt > 0) {
+                            Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f))
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                    ) {
+                                Text(
+                                    text = stringResource(R.string.details_read_receipt_at),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.width(110.dp)
+                                )
+                                Text(
+                                    text = buildString {
+                                        append(DateUtils.formatFull(msg.readReceiptAt))
+                                        if (msg.readReceiptBy.isNotBlank()) append(" · ").append(msg.readReceiptBy)
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
+                        }
+                        if (msg.readReceiptSentAt > 0) {
+                            Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f))
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                    ) {
+                                Text(
+                                    text = stringResource(R.string.details_read_receipt_sent),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.width(110.dp)
+                                )
+                                Text(
+                                    text = DateUtils.formatFull(msg.readReceiptSentAt),
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
+                        }
+                    }
+                    if (msg.transcription.isNotBlank()) {
+                        Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f))
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                    ) {
+                            Text(
+                                text = stringResource(R.string.details_transcription),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.width(110.dp)
+                            )
+                            Text(
+                                text = com.mailchat.util.EmailStatusText.quotedTranscription(msg.transcription),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                    }
                     // Verification key: the sender's key fingerprint (first 4 characters), shown
                     // when a key is known for the sender.
                     if (senderFpShort.isNotBlank()) {
-                        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                        Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f))
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                    ) {
                             Text(
                                 text = stringResource(R.string.verification_key),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -2854,7 +3009,12 @@ fun ChatDetailScreen(
                         }
                     }
                     if (msg.isSpam) {
-                        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                        Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f))
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                    ) {
                             Text(
                                 text = stringResource(R.string.details_spam),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -2873,7 +3033,12 @@ fun ChatDetailScreen(
                         }
                     }
                     if (msgAttachments.isNotEmpty()) {
-                        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                        Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f))
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                    ) {
                             Text(
                                 text = stringResource(R.string.details_attachments),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -2931,6 +3096,34 @@ fun ChatDetailScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = authColor
                     )
+                    if (effectiveSignatureStatus == "TRUSTED") {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f))
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(R.string.details_verification),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.width(110.dp)
+                            )
+                            Icon(
+                                imageVector = LucideIcons.CircleCheck,
+                                contentDescription = stringResource(R.string.sig_manually_verified),
+                                modifier = Modifier.size(16.dp),
+                                tint = Color(0xFF4CAF50)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.sig_manually_verified),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Color(0xFF4CAF50)
+                            )
+                        }
+                    }
                     // Verification key: the sender's key fingerprint (first 4 characters), shown
                     // when a key is known for the sender.
                     if (senderFpShort.isNotBlank()) {
@@ -4206,6 +4399,48 @@ fun ChatDetailScreen(
                     viewModel.generateReplySuggestion(selectedSubject, "informal")
                 }) {
                     Text(stringResource(R.string.ai_reply_informal))
+                }
+            }
+        )
+    }
+
+    uiState.aiReplyDraft?.let { draft ->
+        AlertDialog(
+            onDismissRequest = { viewModel.dismissAiReplyDraft() },
+            title = { Text(stringResource(R.string.ai_reply_preview_title)) },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = 400.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    Text(
+                        text = stringResource(R.string.subject),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(text = draft.subject, style = MaterialTheme.typography.bodyMedium)
+                    Spacer(modifier = Modifier.height(12.dp))
+                    HorizontalDivider()
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = stringResource(R.string.ai_reply_preview_body),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(text = draft.body, style = MaterialTheme.typography.bodyMedium)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { viewModel.acceptAiReplyDraft() }) {
+                    Text(stringResource(R.string.ai_reply_accept))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.dismissAiReplyDraft() }) {
+                    Text(stringResource(R.string.cancel))
                 }
             }
         )
@@ -9348,6 +9583,46 @@ private fun openContactAddOrEdit(context: android.content.Context, email: String
     try {
         context.startActivity(intent)
     } catch (_: Exception) {
+    }
+}
+
+/** Two-column table used by the email details dialog. */
+@Composable
+private fun DetailTable(
+    modifier: Modifier = Modifier,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant,
+                shape = RoundedCornerShape(8.dp)
+            )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.primaryContainer)
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.details_field),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.width(110.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = stringResource(R.string.details_value),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        HorizontalDivider()
+        content()
     }
 }
 

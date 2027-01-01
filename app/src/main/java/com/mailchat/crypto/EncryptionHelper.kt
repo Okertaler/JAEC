@@ -202,9 +202,9 @@ object EncryptionHelper {
     }
 
     /**
-     * Prepares one complete outgoing message. This is the single entry point for normal sends,
-     * replies, forwards and background replies. No plaintext fallback is possible after an
-     * encryption failure; [OutgoingMessage.forceUnencrypted] is an explicit user decision.
+     * Prepares one complete outgoing message. If no recipient public key/certificate exists,
+     * the original message is sent in plaintext without an unencrypted warning. If a key exists
+     * but encryption fails, [EncryptionFailed] is raised so the caller can ask for confirmation.
      */
     suspend fun prepare(
         context: Context,
@@ -224,10 +224,21 @@ object EncryptionHelper {
         }
         if (!message.shouldEncrypt) return plain(message)
 
-        return if (SettingsUtils.getEncryptionMethod(context) == SettingsUtils.ENCRYPTION_SMIME) {
-            prepareSmime(context, message)
-        } else {
-            prepareOpenPgp(context, message)
+        return try {
+            if (SettingsUtils.getEncryptionMethod(context) == SettingsUtils.ENCRYPTION_SMIME) {
+                prepareSmime(context, message)
+            } else {
+                prepareOpenPgp(context, message)
+            }
+        } catch (e: EncryptionFailed) {
+            if (e.missingRecipientKeys) {
+                AppLogger.log(
+                    context,
+                    "EncryptionHelper: no recipient public key/certificate; sending plaintext without warning"
+                )
+                return plain(message)
+            }
+            throw e
         }
     }
 
@@ -271,7 +282,11 @@ object EncryptionHelper {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            throw EncryptionFailed("S/MIME: ${e.message}", Operation.SMIME)
+            throw EncryptionFailed(
+                message = "S/MIME: ${e.message}",
+                operation = Operation.SMIME,
+                missingRecipientKeys = e is SmimeService.MissingRecipientCertificate
+            )
         }
     }
 
@@ -301,16 +316,6 @@ object EncryptionHelper {
                 method = OutgoingEncryptionMethod.OPENPGP
             )
         } catch (e: EncryptionFailed) {
-            if (message.allowPlaintextWithoutRecipientKey && e.missingRecipientKeys) {
-                // Explicit forward only: there is no recipient key to encrypt for, so send the
-                // original body and attachments in plaintext without showing an error dialog.
-                // A present key that fails during encryption still follows the warning path.
-                AppLogger.log(
-                    context,
-                    "EncryptionHelper: no recipient public key; explicit forward sent without encryption"
-                )
-                return plain(message)
-            }
             throw e
         } catch (e: CancellationException) {
             throw e
@@ -332,7 +337,8 @@ object EncryptionHelper {
         forceUnencrypted: Boolean = false,
         subject: String? = null,
         accountEmail: String? = null,
-        account: EmailAccount? = null
+        account: EmailAccount? = null,
+        extraHeaders: Map<String, String> = emptyMap()
     ): Result {
         val prepared = prepare(
             context,
@@ -345,7 +351,8 @@ object EncryptionHelper {
                 bodyFormat = BodyFormat.PLAIN,
                 mimeBodyFormat = BodyFormat.PLAIN,
                 shouldEncrypt = if (isGroupChat) chatEncrypted else true,
-                forceUnencrypted = forceUnencrypted
+                forceUnencrypted = forceUnencrypted,
+                extraHeaders = extraHeaders
             )
         )
         return Result(

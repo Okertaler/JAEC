@@ -332,7 +332,7 @@ class MainActivity : FragmentActivity() {
                             chatId = msg.chatId,
                             sender = msg.from,
                             subject = msg.subject,
-                            preview = msg.body,
+                            preview = com.mailchat.util.EmailStatusText.preview(applicationContext, msg),
                             timestamp = msg.timestamp
                         )
                     }

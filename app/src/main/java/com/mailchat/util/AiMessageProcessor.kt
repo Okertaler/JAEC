@@ -20,44 +20,52 @@ object AiMessageProcessor {
      *
      * @param forceSummary when true a summary is generated even for short messages (explicit
      *                     user request); otherwise a summary is generated only when the message
-     *                     is long enough (at least 5 non-blank lines).
+     *                     has more than 5 non-blank lines. Short messages stay readable in full.
      */
     suspend fun processMessage(context: Context, message: Message, forceSummary: Boolean = false): Message {
         // Sticky notes (Notizzettel) are local notes, never sent as an email — no AI
         // processing at all (no spam classification, no tags, no summary).
         if (message.isStickyNote) return message
-        // Phishing blacklist: a blacklisted sender is always phishing — skip AI classification
-        // so the manual decision is never overridden.
-        if (message.isIncoming && SettingsUtils.isPhishingBlacklisted(context, message.from)) {
-            return message.copy(isSpam = true, spamCategory = "phishing")
-        }
-        val originalFull = message.bodyFull.ifBlank { message.body }
-        if (originalFull.isBlank()) return message
+        // The manual phishing decision remains authoritative, but custom-tag detection still runs.
+        val blacklisted = message.isIncoming && SettingsUtils.isPhishingBlacklisted(context, message.from)
+        // Classification needs text even for a voice-only or subject-only email. The body remains
+        // the preferred input; subject and sender are fallbacks, never a reason to skip checks.
+        val classificationText = classificationInput(message)
+        if (classificationText.isBlank()) return message
         // The summary is written in the configured AI translation language — the SAME target
         // language as the one-tap "Translate" action — so both share one setting. Falls back to
         // the app UI language when nothing was configured (see getTranslationLanguage).
         val lang = SettingsUtils.getTranslationLanguage(context)
 
-        // Spam classification: heuristic + AI (the heuristic can force "phishing").
+        // Spam classification: heuristic + AI (the heuristic can force "phishing"). This runs for
+        // short messages too; only the summary has a line-count threshold.
         val senderDomain = SpamHeuristics.extractDomain(message.from)
-        val linkDomains = SpamHeuristics.extractLinkDomains(originalFull)
-        val heuristicPhishing = SpamHeuristics.isLikelyPhishing(originalFull, senderDomain, linkDomains)
-        val aiSpamCategory = GeminiService.classifySpamCategory(originalFull, senderDomain, linkDomains)
-        val spamCategory = if (heuristicPhishing && aiSpamCategory == "phishing") "phishing" else aiSpamCategory
+        val linkDomains = SpamHeuristics.extractLinkDomains(classificationText)
+        val heuristicPhishing = !blacklisted &&
+            SpamHeuristics.isLikelyPhishing(classificationText, senderDomain, linkDomains)
+        val aiSpamCategory = if (blacklisted) "phishing" else
+            GeminiService.classifySpamCategory(classificationText, senderDomain, linkDomains)
+        val spamCategory = if (blacklisted || (heuristicPhishing && aiSpamCategory == "phishing")) {
+            "phishing"
+        } else aiSpamCategory
 
-        // Custom tag detection (sender and subject as additional context).
+        // Custom tag detection (sender and subject as additional context). It is deliberately
+        // independent of whether a summary will be generated.
         val customTags = SettingsUtils.getCustomTags(context).filter { it.name.isNotBlank() }
         val customTag = GeminiService.classifyCustomTag(
-            originalFull,
+            classificationText,
             customTags.map { it.name to it.description },
             message.from,
             message.subject
         )
 
-        // Summary: only when the message is long enough (at least 5 non-blank lines) or explicitly requested.
-        val plainLines = originalFull.stripHtml().normalizeWhitespace().lines().count { it.isNotBlank() }
-        val shouldSummarize = forceSummary || plainLines >= 5
-        val newSummary = if (shouldSummarize) GeminiService.summarize(originalFull, lang) else ""
+        // Summary: only when the message has more than five non-blank lines or was explicitly
+        // requested. Messages with at most five lines remain complete in status previews.
+        val summaryInput = message.bodyFull.ifBlank { message.body }
+        val plainLines = EmailStatusText.nonBlankLineCount(summaryInput)
+        val shouldSummarize = summaryInput.isNotBlank() &&
+            (forceSummary || plainLines > EmailStatusText.SHORT_MESSAGE_MAX_LINES)
+        val newSummary = if (shouldSummarize) GeminiService.summarize(summaryInput, lang) else ""
         val summary = if (newSummary.isNotBlank()) newSummary else message.summary
 
         return message.copy(
@@ -68,6 +76,10 @@ object AiMessageProcessor {
             customTag = customTag
         )
     }
+
+    /** Text used for spam and custom-tag classification, including subject-only/voice-only mail. */
+    internal fun classificationInput(message: Message): String =
+        message.bodyFull.ifBlank { message.body }.ifBlank { message.subject }.ifBlank { message.from }
 
     /**
      * Creates a display name (Klarnamen) for [chat] if it doesn't have one yet (i.e. the chat name

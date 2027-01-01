@@ -23,7 +23,7 @@
   24232 Schönkirchen<br>
   E-Mail: <a href="mailto:florescu@web.de">florescu@web.de</a><br><br>
   Die App „JAEC“ wird in privater, nicht-gewerblicher Tätigkeit veröffentlicht.<br>
-  Stand: 30.12.2026, App-Version 4.1.
+  Stand: 01.01.2027, App-Version 4.2.
 </p>
 
 <h2>1. Grundsätze der Datenverarbeitung</h2>
@@ -39,7 +39,7 @@
   <li>Sie richten eigene Konten ein. Bei IMAP/SMTP werden die Zugangsdaten und E-Mail-Daten für Synchronisation und Versand an Ihren Provider übertragen. Bei optionalem Exchange ActiveSync (EAS) erfolgt Basic Auth ausschließlich über HTTPS an Ihren konfigurierten Exchange-Endpunkt; auch dort werden Zugangsdaten und E-Mail-Daten für Abruf, Versand und Ping verarbeitet.</li>
   <li>Verarbeitet werden insbesondere Kontodaten, E-Mail-Adressen, Absender, Empfänger, Betreff, Header, Nachrichtentexte und Anhänge. Der Provider und die Empfänger verarbeiten diese Daten im Rahmen des E-Mail-Dienstes; ihre Datenschutzbestimmungen gelten zusätzlich.</li>
   <li>Wenn Sie die optionale Server-Ermittlung (Autoconfig) aktivieren, fragt die App HTTPS-Endpunkte Ihrer Provider-Domain ab, um IMAP-/SMTP-Serverdaten zu ermitteln. In der Anfrage wird die Domain verwendet; Passwort und vollständige E-Mail-Adresse werden nicht zur Ermittlung übermittelt. Wie bei jedem Netzwerkzugriff können IP- und Verbindungsdaten sichtbar sein. Diese Option ist standardmäßig deaktiviert.</li>
-  <li>Nachrichten und Anhänge werden lokal in der durch SQLCipher geschützten Datenbank beziehungsweise im app-privaten Speicher abgelegt. Ob eine ausgehende Nachricht verschlüsselt ist, hängt vom gewählten OpenPGP-/S/MIME-Verfahren und den verfügbaren Schlüsseln ab. Unverschlüsselte E-Mails sowie ausdrücklich zugelassene Ausnahmen können Klartext enthalten; normaler Versand bricht bei Verschlüsselungsfehlern ab, statt stillschweigend auf Klartext umzuschalten.</li>
+  <li>Nachrichten und Anhänge werden lokal in der durch SQLCipher geschützten Datenbank beziehungsweise im app-privaten Speicher abgelegt. Ob eine ausgehende Nachricht verschlüsselt ist, hängt vom gewählten OpenPGP-/S/MIME-Verfahren und den verfügbaren Schlüsseln ab. Wenn kein öffentlicher Schlüssel beziehungsweise Zertifikat eines Empfängers vorhanden ist, wird ohne zusätzliche Unverschlüsselt-Warnung Klartext gesendet. Ist ein Schlüssel beziehungsweise Zertifikat vorhanden, aber die Verschlüsselung schlägt fehl, erscheint vor einem unverschlüsselten Retry ein Bestätigungsdialog.</li>
 </ul>
 
 <h2>3. Standort, Karten und Wetter</h2>
@@ -59,15 +59,15 @@
 
 <h2>5. KI-Funktionen</h2>
 <ul>
-  <li>Der Standard ist die lokale Verarbeitung auf Ihrem Gerät, einschließlich der Funktionen über LiteRT/AICore. Beim einmaligen Modell-Download werden Dateien von <code>huggingface.co</code> geladen. E-Mail-Inhalte werden für den Download nicht verwendet; IP- und Verbindungsdaten können wie bei jedem HTTPS-Abruf anfallen.</li>
-  <li>Zusammenfassungen, Klassifizierungen, Antwortvorschläge und der Assistent verarbeiten im lokalen Modus Daten aus Ihrer lokalen Datenbank. Dabei werden keine E-Mail-Inhalte an einen Cloud-Dienst gesendet.</li>
-  <li>Wenn Sie optional einen OpenAI-kompatiblen Endpunkt konfigurieren und die KI aktivieren, werden die für die jeweilige Funktion benötigten Texte – einschließlich E-Mail-Inhalten – an diesen Endpunkt gesendet. Je nach Funktion können auch Bilder oder andere Anhänge verarbeitet werden. Der gewählte Anbieter ist für seine eigene Verarbeitung verantwortlich; dessen Datenschutzbestimmungen gelten für diese Übermittlung.</li>
+  <li>Der Standard ist die lokale Verarbeitung auf Ihrem Gerät, einschließlich der Funktionen über LiteRT/AICore und der On-Device-Spracherkennung für Audiodateien. Beim einmaligen Modell-Download werden Dateien von <code>huggingface.co</code> geladen. E-Mail-Inhalte und Audiodateien werden für den Download nicht verwendet; IP- und Verbindungsdaten können wie bei jedem HTTPS-Abruf anfallen.</li>
+  <li>Zusammenfassungen, Klassifizierungen, Antwortvorschläge, der Assistent und das On-Device-Transkript verarbeiten im lokalen Modus Daten aus Ihrer lokalen Datenbank. Dabei werden keine E-Mail-Inhalte oder Audiodateien an einen Cloud-Dienst gesendet. Transkripte werden zitiert angezeigt, ohne eine zusätzliche KI-Zusammenfassung zu erzeugen.</li>
+  <li>Wenn Sie optional einen OpenAI-kompatiblen Endpunkt konfigurieren und die KI aktivieren, werden die für die jeweilige Funktion benötigten Texte – einschließlich E-Mail-Inhalten – an diesen Endpunkt gesendet. Je nach Funktion können auch Bilder oder andere Anhänge verarbeitet werden. Im API-Modus wird für die Sprachnachrichten-Transkription auch die Audiodatei an den konfigurierten Provider gesendet. Der gewählte Anbieter ist für seine eigene Verarbeitung verantwortlich; dessen Datenschutzbestimmungen gelten für diese Übermittlung.</li>
 </ul>
 
 <h2>6. Kontakte, Kamera, Mikrofon, Speicher und NFC</h2>
 <ul>
   <li>Kontakte werden zur Anzeige und Empfängerauswahl lokal gelesen. Für den Import von Visitenkarten kann außerdem <code>WRITE_CONTACTS</code> verwendet werden, um einen Kontakt im System-Adressbuch anzulegen. Kontaktdaten oder Fotos können als Anhang an den ausdrücklich gewählten Empfänger gesendet werden.</li>
-  <li>Kamera- und Mikrofonaufnahmen werden lokal gespeichert und nur für den von Ihnen ausgelösten Versand als Anhang an Empfänger und E-Mail-Provider übermittelt. Auf Android 8/9 kann für das Speichern von Zeichnungen zusätzlich der Speicherzugriff erforderlich sein.</li>
+  <li>Kamera- und Mikrofonaufnahmen werden lokal gespeichert und nur für den von Ihnen ausgelösten Versand als Anhang an Empfänger und E-Mail-Provider übermittelt. Die On-Device-Transkription bleibt lokal; nur im ausdrücklich gewählten API-Modus wird Audio an den konfigurierten Provider übertragen. Auf Android 8/9 kann für das Speichern von Zeichnungen zusätzlich der Speicherzugriff erforderlich sein.</li>
   <li>Der NFC-Schlüsselaustausch erfolgt direkt zwischen zwei Geräten ohne Zwischenserver.</li>
 </ul>
 
@@ -75,7 +75,7 @@
 <ul>
   <li>Benachrichtigungen werden lokal erzeugt. Die App zeigt zusätzlich eine lokale Nutzungsstatistik für die letzten zehn Kalendertage mit Kontodaten, Speichergrößen und Zählerwerten an; diese Statistik wird nicht extern übertragen.</li>
   <li>Technische Protokolle werden in einer app-privaten Datei gespeichert und bei der Anzeige bereinigt. Sie können technische Metadaten enthalten. Die Datei wird beim ersten Log-Eintrag eines neuen Tages geleert und bei Überschreiten eines Größenlimits gekürzt; sie wird nicht automatisch an Dritte übermittelt. Sie können das Protokoll in der App löschen, markieren und kopieren.</li>
-  <li>PDF-Vorschau, Duplikatgruppierung, Startbildschirm-Widget und Log-Auswahl werden lokal auf Ihrem Gerät verarbeitet und erzeugen keine zusätzliche Datenweitergabe.</li>
+  <li>PDF-Vorschau, Duplikatgruppierung, Startbildschirm-Widget, Log-Auswahl, Serienbrief und On-Device-Transkript werden lokal auf Ihrem Gerät verarbeitet und erzeugen keine zusätzliche Datenweitergabe.</li>
   <li>Backups und Exporte werden nur auf Ihre ausdrückliche Aktion erstellt und an dem von Ihnen gewählten Ort gespeichert. Backups sind verschlüsselt; Exporte können je nach Funktion auch unverschlüsselt sein. Deinstallation entfernt app-interne Daten; bereits exportierte Backups, Anhänge oder Dateien können separat verbleiben. Android-Backup-Ausschlüsse verhindern die Übernahme sensibler App-Daten in das System-Backup.</li>
 </ul>
 

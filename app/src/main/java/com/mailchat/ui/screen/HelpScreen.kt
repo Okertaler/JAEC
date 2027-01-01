@@ -126,6 +126,10 @@ fun HelpScreen(
                 text = stringResource(R.string.help_templates_text)
             )
             HelpSection(
+                title = stringResource(R.string.help_mail_merge_title),
+                text = stringResource(R.string.help_mail_merge_text)
+            )
+            HelpSection(
                 title = stringResource(R.string.help_spell_check_title),
                 text = stringResource(R.string.help_spell_check_text)
             )
@@ -148,6 +152,10 @@ fun HelpScreen(
             HelpSection(
                 title = stringResource(R.string.help_delayed_send_title),
                 text = stringResource(R.string.help_delayed_send_text)
+            )
+            HelpSection(
+                title = stringResource(R.string.help_read_receipts_title),
+                text = stringResource(R.string.help_read_receipts_text)
             )
             HelpSection(
                 title = stringResource(R.string.help_embedded_images_title),
@@ -179,6 +187,10 @@ fun HelpScreen(
             HelpSection(
                 title = stringResource(R.string.help_secure_title),
                 text = stringResource(R.string.help_secure_text)
+            )
+            HelpSection(
+                title = stringResource(R.string.help_missing_key_title),
+                text = stringResource(R.string.help_missing_key_text)
             )
             HelpSection(
                 title = stringResource(R.string.smime_help_title),
@@ -269,6 +281,10 @@ fun HelpScreen(
             HelpSection(
                 title = stringResource(R.string.help_ai_reply_title),
                 text = stringResource(R.string.help_ai_reply_text)
+            )
+            HelpSection(
+                title = stringResource(R.string.help_voice_transcription_title),
+                text = stringResource(R.string.help_voice_transcription_text)
             )
             HelpSection(
                 title = stringResource(R.string.help_ai_spam_title),

@@ -59,6 +59,51 @@ object MimeMessageFactory {
         }
     }
 
+    /** Creates an RFC 3798 disposition-notification report for a read receipt. */
+    fun createReadReceipt(
+        session: Session = Session.getInstance(Properties()),
+        account: EmailAccount,
+        to: String,
+        subject: String,
+        originalMessageId: String,
+        readerEmail: String,
+        disposition: String = "displayed",
+        extraHeaders: Map<String, String> = emptyMap()
+    ): MimeMessage {
+        val normalizedId = originalMessageId.trim().let { if (it.startsWith("<")) it else "<$it>" }
+        val message = create(
+            session = session,
+            account = account,
+            to = to,
+            subject = subject,
+            body = "",
+            extraHeaders = extraHeaders + mapOf("X-MailChat-Read-Receipt" to "report")
+        )
+        val report = MimeMultipart("report")
+        val humanPart = MimeBodyPart().apply {
+            setContent("The email was read.", "text/plain; charset=UTF-8")
+        }
+        val notificationPart = MimeBodyPart().apply {
+            setContent(
+                buildString {
+                    appendLine("Reporting-UA: JAEC-Mailchat")
+                    appendLine("Original-Recipient: rfc822; $readerEmail")
+                    appendLine("Final-Recipient: rfc822; $readerEmail")
+                    appendLine("Original-Message-ID: $normalizedId")
+                    appendLine("Disposition: $disposition")
+                },
+                "message/disposition-notification"
+            )
+        }
+        report.addBodyPart(humanPart)
+        report.addBodyPart(notificationPart)
+        message.setContent(report)
+        message.saveChanges()
+        // Transport.send() may call saveChanges() again; keep the report parameter explicit.
+        message.setHeader("Content-Type", "multipart/report; report-type=disposition-notification")
+        return message
+    }
+
     /** Creates the outer S/MIME message from an already encrypted CMS DER value. */
     fun createSmime(
         session: Session = Session.getInstance(Properties()),

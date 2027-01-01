@@ -615,6 +615,23 @@ PHOTOBOX: <x1,y1,x2,y2 — the bounding box around the person's photo or the com
         )
     }
 
+    /** Transcribes audio through the configured API provider and translates it to the requested language. */
+    suspend fun transcribeAudio(audioFile: File, targetLanguage: String): String = withContext(Dispatchers.IO) {
+        if (!isApiProvider()) {
+            throw IllegalStateException("Audio transcription requires an audio-capable AI API provider")
+        }
+        val transcript = OpenAiService.transcribeAudio(
+            endpoint = openAiEndpoint,
+            apiKey = openAiApiKey,
+            model = openAiModel,
+            audioFile = audioFile,
+            allowLocalHttp = allowLocalHttp
+        )
+        if (targetLanguage.isBlank()) return@withContext transcript
+        val translated = translate(transcript, targetLanguage)
+        translated.ifBlank { throw IllegalStateException("Audio translation returned an empty result") }
+    }
+
     suspend fun summarize(text: String, targetLanguage: String): String = withContext(Dispatchers.IO) {
         // Same language set as translate(): the summary uses the configured AI translation
         // language, so it must cover every language offered in Settings.
@@ -854,7 +871,7 @@ Regeln:
         generate(prompt, systemPrompt, maxOutputToken = 800, maxChars = maxChars.coerceAtMost(MAX_PROMPT_CHARS_ASSISTANT))
     }
 
-    suspend fun suggestReply(context: String, previousWords: List<String>, language: String = "system", subject: String = "", senderName: String = "", recipientName: String = "", draftText: String = ""): String = withContext(Dispatchers.IO) {
+    suspend fun suggestReply(context: String, previousWords: List<String>, language: String = "system", subject: String = "", senderName: String = "", recipientName: String = "", draftText: String = "", tone: String = "informal"): String = withContext(Dispatchers.IO) {
         // Same language set as translate(): AI replies follow the configured translation language.
         val langInstruction = when (language) {
             "de" -> "Respond in German."
@@ -897,7 +914,15 @@ Regeln:
                 "There is no conversation yet. Suggest a short reply (1-2 sentences). "
             else -> "Based on the conversation context, suggest a short reply (1-2 sentences). "
         }
-        val prompt = "$baseInstruction$langInstruction $wordsPrompt $namesPrompt $draftInstruction\n\n$subjectPrompt$context"
+        val toneInstruction = if (tone == "formal") {
+            "Use a formal, professional tone."
+        } else {
+            "Use a personal, friendly tone."
+        }
+        // Callers decide whether to add a salutation/signature themselves. Keep the model's
+        // output complete so template and mail-merge editors also receive a usable reply.
+        val formattingInstruction = "Return the complete reply text."
+        val prompt = "$baseInstruction$langInstruction $toneInstruction $formattingInstruction $wordsPrompt $namesPrompt $draftInstruction\n\n$subjectPrompt$context"
         generate(prompt)
     }
 
@@ -932,12 +957,19 @@ Regeln:
         } else {
             "Write personally and friendly, addressing the recipient with the informal you (\"Du\" in German)."
         }
+        val formattingInstruction = if (tone == "formal") {
+            "Return only the reply body in BODY, without a salutation or signature. The app adds them separately: " +
+                "the recipient greeting uses the contact placeholder \$NACHNAME and the sender signature uses \$VORNAME and \$NACHNAME."
+        } else {
+            "Return only the reply body in BODY, without a salutation or signature. The app adds them separately: " +
+                "the recipient greeting uses the contact placeholder \$VORNAME and the sender signature uses \$VORNAME and \$NACHNAME."
+        }
         val draftInstruction = if (draftText.isNotBlank()) {
             "The user already wrote this text in the reply field. Follow its direction and intent " +
                 "(e.g. if it declines, refuses or asks something, keep that) and expand it into a " +
                 "complete, well-formulated reply:\n$draftText\n\n"
         } else ""
-        val prompt = "Write a complete reply to this email. $langInstruction $toneInstruction\n" +
+        val prompt = "Write a complete reply to this email. $langInstruction $toneInstruction $formattingInstruction\n" +
             "Original subject: $originalSubject\n" +
             "$draftInstruction" +
             "Email:\n$emailText\n\n" +

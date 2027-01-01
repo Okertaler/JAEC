@@ -39,6 +39,12 @@ data class SyncProgress(
     val total: Int
 )
 
+/** Progress of a sequential mail-merge send. */
+data class MailMergeProgress(
+    val completed: Int,
+    val total: Int
+)
+
 /**
  * Result of a business-card scan: the data the AI read from the card plus [photo] — the cropped
  * person-photo/logo of the card (or the full card image as a fallback) that should become the
@@ -64,6 +70,9 @@ data class ChatListUiState(
     val isSendingNewEmail: Boolean = false,
     val newEmailError: String? = null,
     val encryptionErrorDialog: String? = null,
+    val isMailMergeSending: Boolean = false,
+    val mailMergeProgress: MailMergeProgress? = null,
+    val mailMergeError: String? = null,
     /** One-shot: the id of a chat that was just created/opened via the "+" button. The screen
      *  navigates to it and then clears it via [ChatListViewModel.clearCreatedChatId]. */
     val createdChatId: Long? = null,
@@ -124,6 +133,16 @@ class ChatListViewModel @Inject constructor(
     )
 
     private var lastNewEmailParams: NewEmailParams? = null
+
+    private data class MailMergeParams(
+        val chatIds: List<Long>,
+        val subject: String,
+        val body: String,
+        val attachments: List<File>,
+        val onComplete: (Int, String?) -> Unit
+    )
+
+    private var pendingMailMerge: MailMergeParams? = null
 
     // Job of the running AI batch processing (so the "AI in use" banner can stop it).
     private var aiProcessingJob: kotlinx.coroutines.Job? = null
@@ -394,6 +413,7 @@ class ChatListViewModel @Inject constructor(
         account: EmailAccount,
         fetchedMsg: com.mailchat.network.FetchedMessage
     ): NotificationHelper.NewEmailInfo? {
+        if (com.mailchat.service.ReadReceiptProcessor.process(appContext, messageRepository, fetchedMsg)) return null
         // Rating system emails are invisible in the app, but the rating they carry must still be
         // applied to the referenced local message — same as the background SyncEngine path. Without
         // this, a rating fetched during a foreground sync was silently dropped.
@@ -495,7 +515,7 @@ class ChatListViewModel @Inject constructor(
         // AI is disabled. This decision persists (SharedPreferences) and survives chat deletion.
         val blacklisted = fetchedMsg.isIncoming &&
             com.mailchat.util.SettingsUtils.isPhishingBlacklisted(appContext, fetchedMsg.message.from)
-        val message = fetchedMsg.message.copy(
+        var message = fetchedMsg.message.copy(
             chatId = chat.id,
             accountId = account.id,
             subject = msgSubject,
@@ -511,6 +531,13 @@ class ChatListViewModel @Inject constructor(
             messageRepository.insertAttachment(
                 attachment.copy(messageId = dbMessageId)
             )
+        }
+        if (fetchedMsg.isIncoming) {
+            val previousTranscription = message.transcription
+            message = com.mailchat.service.VoiceTranscriptionService.process(
+                appContext, message, fetchedMsg.attachments
+            )
+            if (message.transcription != previousTranscription) messageRepository.updateMessage(message)
         }
         // Polls (Umfragen): detect a poll or a poll answer and record it. Poll answers are
         // suppressed in the chat, so they must not trigger a notification either.
@@ -529,7 +556,9 @@ class ChatListViewModel @Inject constructor(
         // Polls (and poll answers) get no AI tagging/spam detection — at most the encryption
         // symbol is shown (driven by isEncrypted, not by the AI).
         if (SettingsUtils.getAiEnabled(appContext) && SettingsUtils.getAiAutoProcess(appContext) && isNewIncoming && !isPollMsg) {
-            processMessageWithAi(message.copy(id = dbMessageId))
+            // Complete AI processing before creating the notification so a watch can use the
+            // summary immediately instead of receiving the unsummarized body.
+            message = processMessageWithAi(message.copy(id = dbMessageId))
         }
         // Automatically create a display name (Klarnamen) for a new sender (controlled by a
         // separate switch, so it also runs when auto-summarize is off).
@@ -570,21 +599,21 @@ class ChatListViewModel @Inject constructor(
                 chatId = chat.id,
                 sender = fetchedMsg.message.from,
                 subject = fetchedMsg.message.subject,
-                preview = msgBody.take(200),
+                preview = com.mailchat.util.EmailStatusText.preview(appContext, message.copy(id = dbMessageId)),
                 timestamp = fetchedMsg.message.timestamp
             )
         } else null
     }
 
-    private fun processMessageWithAi(message: Message) {
-        viewModelScope.launch {
-            try {
-                com.mailchat.util.AiEngine.configureAndInitialize(appContext)
-                val updated = com.mailchat.util.AiMessageProcessor.processMessage(appContext, message)
-                messageRepository.updateMessage(updated)
-            } catch (e: Exception) {
-                android.util.Log.e("MailchatAI", "processMessageWithAi failed: ${e.message}")
-            }
+    private suspend fun processMessageWithAi(message: Message): Message {
+        return try {
+            com.mailchat.util.AiEngine.configureAndInitialize(appContext)
+            val updated = com.mailchat.util.AiMessageProcessor.processMessage(appContext, message)
+            messageRepository.updateMessage(updated)
+            updated
+        } catch (e: Exception) {
+            android.util.Log.e("MailchatAI", "processMessageWithAi failed: ${e.message}")
+            message
         }
     }
 
@@ -622,10 +651,13 @@ class ChatListViewModel @Inject constructor(
         forceUnencrypted: Boolean = false,
         attachments: List<File> = emptyList(),
         cc: String = "",
-        bcc: String = ""
+        bcc: String = "",
+        onComplete: ((Long?, String?) -> Unit)? = null,
+        targetChatId: Long? = null
     ) {
-        viewModelScope.launch {
+        val sendJob = viewModelScope.launch {
             lastNewEmailParams = NewEmailParams(to, subject, body, groupName, accountId, attachments, cc, bcc)
+            _uiState.update { it.copy(createdChatId = null, newEmailError = null) }
             val account = if (accountId > 0) {
                 accountRepository.getAccountById(accountId)
             } else {
@@ -638,7 +670,7 @@ class ChatListViewModel @Inject constructor(
             if (to.isBlank() || (body.isBlank())) {
                 return@launch
             }
-            _uiState.update { it.copy(isSendingNewEmail = true, newEmailError = null) }
+            _uiState.update { it.copy(isSendingNewEmail = true, newEmailError = null, createdChatId = null) }
             try {
                 if (account.passwordEncrypted.isBlank()) {
                     _uiState.update { it.copy(isSendingNewEmail = false, newEmailError = "Password not set for account ${account.emailAddress}. Please re-enter your password in Settings.") }
@@ -663,6 +695,9 @@ class ChatListViewModel @Inject constructor(
                 var isEncryptedMsg = false
                 var smimeEncrypted = false
                 val extraHeaders = mutableMapOf<String, String>()
+                if (SettingsUtils.isReadReceiptRequestEnabled(appContext)) {
+                    extraHeaders.putAll(com.mailchat.util.ReadReceipt.requestHeaders(account.emailAddress))
+                }
 
                 try {
                     val prepared = com.mailchat.crypto.EncryptionHelper.prepare(
@@ -716,7 +751,7 @@ class ChatListViewModel @Inject constructor(
                     queueOfflineNewEmail(
                         account, recipients, finalSubject, finalBody, subject, body,
                         originalAttachments, sendAttachments, cc, bcc, groupName,
-                        extraHeaders, isEncryptedMsg
+                        extraHeaders, isEncryptedMsg, targetChatId = targetChatId
                     )
                     return@launch
                 }
@@ -740,13 +775,15 @@ class ChatListViewModel @Inject constructor(
                         queueOfflineNewEmail(
                             account, recipients, finalSubject, finalBody, subject, body,
                             originalAttachments, sendAttachments, cc, bcc, groupName,
-                            extraHeaders, isEncryptedMsg
+                            extraHeaders, isEncryptedMsg, targetChatId = targetChatId
                         )
                         return@launch
                     }
                     throw e
                 }
-                val chat = getOrCreateChatForNewEmail(recipients, account, subject, body, groupName)
+                val chat = getOrCreateChatForNewEmail(
+                    recipients, account, subject, body, groupName, targetChatId = targetChatId
+                )
                 val message = Message(
                     chatId = chat.id,
                     accountId = account.id,
@@ -758,7 +795,11 @@ class ChatListViewModel @Inject constructor(
                     isRead = true,
                     isIncoming = false,
                     messageId = sentMessageId,
-                    isEncrypted = isEncryptedMsg
+                    isEncrypted = isEncryptedMsg,
+                    readReceiptRequested = com.mailchat.util.ReadReceipt.requestedFromHeaders(extraHeaders),
+                    readReceiptStatus = if (com.mailchat.util.ReadReceipt.requestedFromHeaders(extraHeaders)) {
+                        com.mailchat.util.ReadReceipt.STATUS_REQUESTED
+                    } else ""
                 )
                 val newMessageId = messageRepository.insertMessage(message)
                 // Save the original (unencrypted) attachments to the local message so they
@@ -810,10 +851,20 @@ class ChatListViewModel @Inject constructor(
                         }
                     }
                 }
-                _uiState.update { it.copy(isSendingNewEmail = false) }
+                // Publish the chat id so ComposeEmailScreen can open the sent message directly.
+                _uiState.update { it.copy(isSendingNewEmail = false, createdChatId = chat.id) }
             } catch (e: Exception) {
                 _uiState.update { it.copy(isSendingNewEmail = false, newEmailError = e.message) }
             }
+        }
+        sendJob.invokeOnCompletion {
+            val state = _uiState.value
+            val error = state.newEmailError
+                ?: state.encryptionErrorDialog?.let { "Encryption failed" }
+                ?: if (state.createdChatId == null) "Send failed" else null
+            try {
+                onComplete?.invoke(state.createdChatId, error)
+            } catch (_: Exception) {}
         }
     }
 
@@ -836,9 +887,12 @@ class ChatListViewModel @Inject constructor(
         bcc: String,
         groupName: String,
         extraHeaders: Map<String, String>,
-        isEncrypted: Boolean
+        isEncrypted: Boolean,
+        targetChatId: Long? = null
     ) {
-        val chat = getOrCreateChatForNewEmail(recipients, account, displaySubject, displayBody, groupName)
+        val chat = getOrCreateChatForNewEmail(
+            recipients, account, displaySubject, displayBody, groupName, targetChatId = targetChatId
+        )
         val message = Message(
             chatId = chat.id,
             accountId = account.id,
@@ -850,7 +904,11 @@ class ChatListViewModel @Inject constructor(
             isRead = true,
             isIncoming = false,
             messageId = "",
-            isEncrypted = isEncrypted
+            isEncrypted = isEncrypted,
+            readReceiptRequested = com.mailchat.util.ReadReceipt.requestedFromHeaders(extraHeaders),
+            readReceiptStatus = if (com.mailchat.util.ReadReceipt.requestedFromHeaders(extraHeaders)) {
+                com.mailchat.util.ReadReceipt.STATUS_REQUESTED
+            } else ""
         )
         val newMessageId = messageRepository.insertMessage(message)
         // Save the original (unencrypted) attachments to the local message so they show up
@@ -900,7 +958,7 @@ class ChatListViewModel @Inject constructor(
             finalAttachments = sendAttachments,
             isEncrypted = isEncrypted
         )
-        _uiState.update { it.copy(isSendingNewEmail = false) }
+        _uiState.update { it.copy(isSendingNewEmail = false, createdChatId = chat.id) }
     }
 
     fun retrySendNewEmailUnencrypted() {
@@ -915,6 +973,149 @@ class ChatListViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Sends one individual email per selected chat/group. Each send uses the chat's own account
+     * and the existing new-email path, so the sent copy is stored in that same chat. The batch
+     * stops on the first failure; encryption confirmation is never bypassed.
+     */
+    fun sendMailMerge(
+        chatIds: List<Long>,
+        subject: String,
+        body: String,
+        attachments: List<File> = emptyList(),
+        onComplete: (Int, String?) -> Unit = { _, _ -> },
+        forceUnencryptedFirst: Boolean = false
+    ) {
+        viewModelScope.launch {
+            val ids = chatIds.distinct()
+            if (ids.isEmpty()) {
+                val error = "No chats selected"
+                _uiState.update { it.copy(mailMergeError = error) }
+                onComplete(0, error)
+                return@launch
+            }
+            if (!forceUnencryptedFirst) {
+                pendingMailMerge = MailMergeParams(ids, subject, body, attachments, onComplete)
+            }
+            _uiState.update {
+                it.copy(
+                    isMailMergeSending = true,
+                    mailMergeProgress = MailMergeProgress(0, ids.size),
+                    mailMergeError = null,
+                    newEmailError = null
+                )
+            }
+            var sent = 0
+            var failure: String? = null
+            for ((index, chatId) in ids.withIndex()) {
+                val chat = chatRepository.getChatById(chatId)
+                if (chat == null) {
+                    failure = "Chat not found: $chatId"
+                    break
+                }
+                val account = accountRepository.getAccountById(chat.accountId)
+                if (account == null) {
+                    failure = "No account configured for chat ${chat.participantName}"
+                    break
+                }
+                val recipients = mailMergeRecipients(chat, account)
+                if (recipients.isEmpty()) {
+                    failure = "No recipients for chat ${chat.participantName}"
+                    break
+                }
+                val contactEmail = recipients.first()
+                val details = if (EmailGrouping.isGroupKey(chat.participantEmail)) {
+                    mailMergeFallbackDetails(chat, chat.participantEmail)
+                } else {
+                    try {
+                        contactService.getContactDetails(contactEmail)
+                    } catch (_: Exception) {
+                        null
+                    } ?: mailMergeFallbackDetails(chat, contactEmail)
+                }
+                val mergedSubject = com.mailchat.util.TemplateMerge.merge(subject, details)
+                val mergedBody = com.mailchat.util.TemplateMerge.merge(body, details)
+                val result = kotlinx.coroutines.CompletableDeferred<Pair<Long?, String?>>()
+                sendNewEmail(
+                    to = recipients.joinToString(","),
+                    subject = mergedSubject,
+                    body = mergedBody,
+                    groupName = if (EmailGrouping.isGroupKey(chat.participantEmail)) chat.participantName else "",
+                    accountId = account.id,
+                    attachments = attachments,
+                    forceUnencrypted = forceUnencryptedFirst && index == 0,
+                    onComplete = { sentChatId, error -> result.complete(sentChatId to error) },
+                    targetChatId = chat.id
+                )
+                val (sentChatId, error) = result.await()
+                if (error != null || sentChatId == null) {
+                    failure = error ?: "Send failed"
+                    pendingMailMerge = if (failure == "Encryption failed") {
+                        MailMergeParams(ids.drop(index), subject, body, attachments, onComplete)
+                    } else {
+                        null
+                    }
+                    break
+                }
+                sent++
+                _uiState.update { it.copy(mailMergeProgress = MailMergeProgress(sent, ids.size)) }
+            }
+            if (failure != "Encryption failed") pendingMailMerge = null
+            _uiState.update {
+                it.copy(
+                    isMailMergeSending = false,
+                    mailMergeError = failure,
+                    createdChatId = null
+                )
+            }
+            try {
+                onComplete(sent, failure)
+            } catch (_: Exception) {}
+        }
+    }
+
+    private fun mailMergeRecipients(chat: Chat, account: EmailAccount): List<String> =
+        com.mailchat.util.MailMergeUtils.recipients(chat, account.emailAddress)
+
+    private fun mailMergeFallbackDetails(chat: Chat, email: String): com.mailchat.service.ContactDetails {
+        val contactName = _uiState.value.contactNames[email.lowercase()]?.takeIf { it.isNotBlank() }
+        val name = if (EmailGrouping.isGroupKey(chat.participantEmail)) {
+            chat.participantName
+        } else {
+            contactName ?: chat.participantName
+        }
+        return com.mailchat.service.ContactDetails(
+            displayName = name.ifBlank { email },
+            email = email
+        )
+    }
+
+    /** Retries only the remaining mail-merge recipients after explicit user confirmation. */
+    fun retryMailMergeUnencrypted() {
+        val pending = pendingMailMerge ?: return
+        _uiState.update { it.copy(encryptionErrorDialog = null, mailMergeError = null) }
+        sendMailMerge(
+            chatIds = pending.chatIds,
+            subject = pending.subject,
+            body = pending.body,
+            attachments = pending.attachments,
+            onComplete = pending.onComplete,
+            forceUnencryptedFirst = true
+        )
+    }
+
+    /** Aborts a pending mail-merge retry after the user chooses not to send unencrypted. */
+    fun cancelMailMerge() {
+        pendingMailMerge = null
+        _uiState.update {
+            it.copy(
+                encryptionErrorDialog = null,
+                mailMergeError = null,
+                isMailMergeSending = false
+            )
+        }
+    }
+
     fun dismissEncryptionErrorDialog() {
         _uiState.update { it.copy(encryptionErrorDialog = null) }
     }
@@ -925,8 +1126,16 @@ class ChatListViewModel @Inject constructor(
         @Suppress("UNUSED_PARAMETER") subject: String,
         body: String,
         groupName: String = "",
-        encrypted: Boolean = false
+        encrypted: Boolean = false,
+        targetChatId: Long? = null
     ): Chat {
+        if (targetChatId != null) {
+            val target = chatRepository.getChatById(targetChatId)
+            if (target == null || target.accountId != account.id) {
+                throw IllegalArgumentException("Target chat not found for this account")
+            }
+            return target
+        }
         val isGroup = recipients.size > 1
         val members = (listOf(EmailGrouping.normalize(account.emailAddress)) + recipients).distinct()
         val chatEmail = if (isGroup) members.sorted().joinToString(";") else recipients.first()
@@ -1395,7 +1604,7 @@ class ChatListViewModel @Inject constructor(
                     chatId = msg.chatId,
                     sender = msg.from,
                     subject = msg.subject,
-                    preview = msg.body,
+                    preview = com.mailchat.util.EmailStatusText.preview(appContext, msg),
                     timestamp = msg.timestamp
                 )
             }

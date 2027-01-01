@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -66,6 +68,8 @@ fun ComposeEmailScreen(
     subject: String,
     body: String,
     onBack: () -> Unit,
+    /** Called after a successful send so the new sent message can be opened in its chat. */
+    onSent: (Long) -> Unit = { onBack() },
     viewModel: ChatListViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -122,7 +126,9 @@ fun ComposeEmailScreen(
         } else if (wasSending) {
             wasSending = false
             if (uiState.newEmailError == null) {
-                onBack()
+                val sentChatId = uiState.createdChatId
+                viewModel.clearCreatedChatId()
+                if (sentChatId != null) onSent(sentChatId) else onBack()
             }
         }
     }
@@ -143,6 +149,9 @@ fun ComposeEmailScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                // Shrink the scrollable viewport when the soft keyboard opens. This keeps the
+                // message field and send button above the keyboard instead of hiding them.
+                .imePadding()
                 .padding(16.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -301,7 +310,7 @@ fun ComposeEmailScreen(
                 label = { Text(stringResource(R.string.compose_body)) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f, fill = false)
+                    .heightIn(min = 120.dp)
             )
             if (shareUri != null) {
                 Row(

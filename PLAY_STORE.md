@@ -21,14 +21,14 @@ JAEC – Just Another Email Client – but it's a chat client.
 
 In der Play Console unter **Release → What's new** eintragen.
 
-### Englisch (324 Zeichen)
+### Englisch
 ```
-Version 4.1 – New: favorite/important rows with contact names, scrollable widget, local PDF previews and HTML templates with AI tools; exact duplicates are grouped. Improved: full-email swipe navigation, selectable logs, reply-prohibition switch and contact-name overrides; poll/appointment answers and closing emails fixed.
+Version 4.2 – New: mail merge with templates, attachments and placeholders inserted directly into the message; AI reply confirmation, grammar, audio recording and subject suggestions. New: voice-message transcripts, read receipts and a details table. Improved: missing-key handling, delayed-send countdown, compose layout and help.
 ```
 
-### Deutsch (358 Zeichen)
+### Deutsch
 ```
-Version 4.1 – Neu: Favoriten-/Wichtig-Leisten mit Kontaktnamen, scrollbares Widget, lokale PDF-Vorschau und HTML-Vorlagen mit KI-Funktionen; identische Nachrichten werden gruppiert. Verbessert: Wischnavigation in der Detail-E-Mail, kopierbares Log, Antwortverbot-Schalter und Kontaktnamen-Overrides; Umfrage-/Terminantworten und Abschluss-E-Mails korrigiert.
+Version 4.2 – Neu: Serienbrief mit Vorlagen, Anhängen und direkt einfügbaren Platzhaltern; KI-Antwort mit Bestätigung, Grammatik, Audio und Betreff-Vorschlag. Neu: Sprachnachrichten-Transkript, Lesebestätigungen und Detailtabelle. Verbessert: Missing-Key-Regel, Countdown, Compose-Layout und Hilfe.
 ```
 
 > Hinweis: In der Play Console unter **Release → What's new** wird der Text **ohne** die `<de-DE>`/`<en-GB>`-Tags eingetragen (die Tags sind nur für `version.md` im Repo). Pro Sprache ein eigener Eintrag, jeweils ≤ 500 Zeichen.
@@ -64,8 +64,8 @@ JAEC turns your inbox into private, chat-style conversations — with OpenPGP an
 
 🤖 ALL AI FEATURES
 • 5-line summaries, spam/phishing/unwanted detection with probability scores.
-• Custom tags, formal/informal reply suggestions, quick replies and subject suggestions.
-• Grammar check and translation into many languages (including Hindi and Arabic).
+• Custom tags, formal/informal reply suggestions with acceptance preview, quick replies and subject suggestions.
+• Voice-message transcription on-device or via API, grammar check and translation into many languages (including Hindi and Arabic).
 • Real-name, appointment and task/follow-up detection with reminders.
 • Business card scanning with contact import, AI assistant (chat with your data).
 • Image analysis in the drawing window: handwriting recognition and image description.
@@ -73,6 +73,8 @@ JAEC turns your inbox into private, chat-style conversations — with OpenPGP an
 
 💬 EMAIL AS CHATS
 • Conversations instead of a flat list; group chats, quick replies, voice messages and attachments.
+• Mail merge with templates, attachments, sent copies and directly insertable placeholders.
+• Read receipts and a clear two-column email details table.
 • Rich text formatting as clean HTML; sticky notes in four colors (never sent).
 • Delayed send with countdown and stop; smart auto-replies with location, map and weather.
 • Polls and appointment polls with graphical results and calendar integration.
@@ -81,6 +83,7 @@ JAEC turns your inbox into private, chat-style conversations — with OpenPGP an
 • OpenPGP key management, optional keyserver lookup and verified contacts.
 • S/MIME business encryption: PKCS#12/X.509 import; text and attachments are signed and encrypted together; PKIX/CA, signing-time and HTTPS revocation checks.
 • TLS hostname verification for mail and AI endpoints.
+• Missing recipient keys send plaintext without a warning; actual encryption failures with a present key require confirmation.
 • AES-256-GCM backups, device lock and screenshot/screen-recording blocking.
 
 📱 MORE FEATURES
@@ -109,8 +112,8 @@ JAEC verwandelt dein Postfach in private, chatartige Gespräche — mit OpenPGP-
 
 🤖 ALLE KI-FUNKTIONEN
 • Zusammenfassungen (5 Zeilen), Spam-/Phishing-/Ungewollt-Erkennung mit Wahrscheinlichkeitswerten.
-• Eigene Tags, Antwortvorschläge (formell/locker), Quick-Replies und Betreff-Vorschläge.
-• Grammatikprüfung und Übersetzung in viele Sprachen (inkl. Hindi und Arabisch).
+• Eigene Tags, Antwortvorschläge (formell/locker) mit Annehmen-Vorschau, Quick-Replies und Betreff-Vorschläge.
+• Sprachnachrichten-Transkript on-device oder per API, Grammatikprüfung und Übersetzung in viele Sprachen (inkl. Hindi und Arabisch).
 • Echte Namen, Termin- und Aufgaben-Erkennung mit Follow-ups/Erinnerungen.
 • Visitenkarten scannen mit Kontaktimport, KI-Assistent (Chat mit deinen Daten).
 • Bildanalyse im Zeichnungsfenster: Erkennung von Handschrift und Bildbeschreibung.
@@ -118,6 +121,8 @@ JAEC verwandelt dein Postfach in private, chatartige Gespräche — mit OpenPGP-
 
 💬 E-MAIL ALS CHATS
 • Gespräche statt flacher Liste; Gruppenchats, Quick-Replies, Sprachnachrichten und Anhänge.
+• Serienbrief mit Vorlagen, Anhängen, gesendeten Kopien und direkt einfügbaren Platzhaltern.
+• Lesebestätigungen und übersichtliche zweispaltige E-Mail-Detailtabelle.
 • Text-Formatierung als sauberes HTML; Notizzettel in vier Farben (nie gesendet).
 • Verzögertes Senden mit Countdown und Stopp; clevere Auto-Antworten mit Standort, Karte und Wetter.
 • Umfragen und Terminabfragen mit graphischem Ergebnis und Kalender-Integration.
@@ -126,6 +131,7 @@ JAEC verwandelt dein Postfach in private, chatartige Gespräche — mit OpenPGP-
 • OpenPGP-Schlüsselverwaltung, optionaler Key-Server-Lookup und verifizierte Kontakte.
 • S/MIME-Business-Verschlüsselung: PKCS#12-/X.509-Import; Text und Anhänge werden gemeinsam signiert und verschlüsselt; PKIX-/CA-, Signing-Time- und HTTPS-Revocation-Prüfung.
 • TLS-Hostnamenprüfung für Mail- und KI-Endpunkte.
+• Fehlende Empfänger-Schlüssel senden Klartext ohne Warnung; tatsächliche Verschlüsselungsfehler mit vorhandenem Schlüssel erfordern eine Bestätigung.
 • AES-256-GCM-Backups, Gerätesperre und Screenshot-/Bildschirmaufnahme-Sperre.
 
 📱 MEHR FUNKTIONEN
@@ -154,7 +160,7 @@ In der Console unter **App Information → Data safety**. Wichtige Punkte für J
 | **Messages (Nachrichten)** | ✅ Ja | Lokal gespeichert; für Sync/Versand an Provider und Empfänger übermittelt |
 | **Location (Standort)** | ✅ Ja | Nur nach Aktivierung/Berechtigung; Karten-Links an den Kontakt, gerundete Koordinaten optional an open-meteo, Kachelkoordinaten optional an OpenStreetMap |
 | **Photos/Videos (Kamera)** | ✅ Ja | Lokal; als Anhang an den gewählten Empfänger und Provider |
-| **Audio (Mikrofon)** | ✅ Ja | Lokal; als Anhang an den gewählten Empfänger und Provider |
+| **Audio (Mikrofon)** | ✅ Ja | Lokal gespeichert; als Anhang an den gewählten Empfänger und Provider. On-Device-Transkript bleibt lokal; im API-Modus wird Audio an den konfigurierten Provider gesendet |
 | **Device IDs** | ❌ Nein | Keine Android-Geräte-ID zur Analyse oder Werbung |
 | **Usage data / Diagnostics** | Lokal | Lokale Nutzungsstatistik und Protokolle; keine externe Analyse oder Crash-Reporter |
 
@@ -166,6 +172,7 @@ In der Console unter **App Information → Data safety**. Wichtige Punkte für J
 | **Standort-Koordinaten** | open-meteo.com (nur bei aktiver Wetter-Option) | Wetter-Vorhersage |
 | **Standort-Kacheln (ungefähre Position)** | tile.openstreetmap.org (nur bei Kartenbild) | Kartenbild-Erstellung |
 | **E-Mail-Inhalt (optional)** | Eigener OpenAI-Endpunkt (nur wenn konfiguriert) | KI-Verarbeitung |
+| **Audio für Sprachnachrichten-Transkript (optional)** | Eigener API-Endpunkt (nur im API-Modus) | On-Device-Spracherkennung bleibt lokal |
 | **Domain für Autoconfig** | Eigener E-Mail-Provider (optional) | Server-Ermittlung |
 | **Netzwerk-/IP-Daten** | huggingface.co, okertaler.github.io und Zertifikats-OCSP/CRL-Endpunkte | Modell-Download, Dokumentation und Zertifikatsprüfung |
 | **Standort in Karten-Links** | Gewählter Empfänger; beim Öffnen auch der jeweilige Kartenanbieter | Standortfreigabe |
@@ -178,7 +185,7 @@ In der Console unter **App Information → Data safety**. Wichtige Punkte für J
 - **Löschung:** App-interne Daten können über die App oder durch Deinstallation gelöscht werden; Kopien bei Providern, Empfängern und externen Diensten sowie bereits exportierte Dateien können separat verbleiben.
 - **Kinder:** App ist **nicht** an Kinder gerichtet (E-Mail-App, Altersfreigabe 12+/16+ je nach KI/Standort).
 
-> ⚠️ **Wichtig:** Optionale Dienste wie OpenAI-Endpunkt, open-meteo, OpenStreetMap und keys.openpgp.org werden nur nach der jeweiligen Aktivierung genutzt. Modell-Downloads und das Laden der Online-Dokumentation können zusätzliche Netzwerkzugriffe verursachen. PDF-Vorschau, Duplikatgruppierung, Widget und Log-Auswahl werden lokal verarbeitet und erzeugen keine zusätzliche Datenweitergabe.
+> ⚠️ **Wichtig:** Optionale Dienste wie OpenAI-Endpunkt, open-meteo, OpenStreetMap und keys.openpgp.org werden nur nach der jeweiligen Aktivierung genutzt. Modell-Downloads und das Laden der Online-Dokumentation können zusätzliche Netzwerkzugriffe verursachen. PDF-Vorschau, Duplikatgruppierung, Widget, Log-Auswahl, Serienbrief und On-Device-Transkript werden lokal verarbeitet; nur der ausdrücklich gewählte API-Modus überträgt Audio/Text an den konfigurierten Provider.
 
 ---
 
@@ -263,10 +270,10 @@ Die Play Console verlangt eine **öffentliche Privacy-Policy-URL**.
 - ✅ Release-AAB: `app/build/outputs/bundle/release/app-release.aab` (signiert)
 - ✅ Source: `https://github.com/Okertaler/JAEC` (Open Source, GPLv3)
 - ✅ Legal-Dokumente: in der App + `legal/`-Ordner
-- ✅ Google-Play-Release vorbereitet: Version 4.1, versionCode 108 (targetSdk 36 / Android 16)
-- ✅ Release-APK über GitHub Pages/F-Droid: `https://okertaler.github.io/JAEC/fdroid-repo/de.florescu.mailchat_108.apk`
-- ✅ Release-AAB: `/media/homemarc/app-release-4.1.aab`
-- ✅ Release-APK: `/media/homemarc/app-release-4.1.apk`
+- ✅ Google-Play-Release vorbereitet: Version 4.2, versionCode 109 (targetSdk 36 / Android 16)
+- ✅ Release-APK über GitHub Pages/F-Droid: `https://okertaler.github.io/JAEC/fdroid-repo/de.florescu.mailchat_109.apk`
+- ✅ Release-AAB: `/media/homemarc/app-release-4.2.aab`
+- ✅ Release-APK: `/media/homemarc/app-release-4.2.apk`
 
 ---
 
@@ -295,7 +302,7 @@ Die App verwendet auf Wunsch des Nutzers die Position für Karten-Links in einer
 
 ### 10.3 App-Qualität (Frist: Februar 2027)
 Grenzwerte für Arbeitsspeicher- und Code-Optimierung einhalten. Aktuelles AAB:
-19,3 MB (R8-Minification + Resource-Shrinking aktiv) — im grünen Bereich.
+30,7 MB dezimal (R8-Minification + Resource-Shrinking aktiv) — im grünen Bereich.
 Kein sofortiges Handeln, aber beobachten.
 
 ### 10.4 Japan (Frist: 01.12.2026) — nicht relevant

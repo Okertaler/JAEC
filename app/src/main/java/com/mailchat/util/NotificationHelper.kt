@@ -15,6 +15,7 @@ object NotificationHelper {
     private const val CHANNEL_ID = "new_emails"
     private const val SYNC_CHANNEL_ID = "sync_status"
     private const val POLL_CHANNEL_ID = "poll_reminders"
+    private const val READ_RECEIPT_CHANNEL_ID = "read_receipts"
     private const val SYNC_ERROR_NOTIFICATION_ID = 4712
     // Fixed ID for the "N new emails" summary notification, so repeated summaries replace each
     // other instead of stacking up in the notification shade.
@@ -51,10 +52,16 @@ object NotificationHelper {
             context.getString(R.string.poll_reminder_channel_name),
             NotificationManager.IMPORTANCE_DEFAULT
         )
+        val readReceiptChannel = NotificationChannel(
+            READ_RECEIPT_CHANNEL_ID,
+            context.getString(R.string.read_receipt_channel_name),
+            NotificationManager.IMPORTANCE_DEFAULT
+        )
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.createNotificationChannel(channel)
         manager.createNotificationChannel(syncChannel)
         manager.createNotificationChannel(pollChannel)
+        manager.createNotificationChannel(readReceiptChannel)
     }
 
     /**
@@ -117,6 +124,44 @@ object NotificationHelper {
         manager.notify(SYNC_ERROR_NOTIFICATION_ID, notification)
     }
 
+    /** Notifies the sender when an MDN read receipt arrives for one of their outgoing emails. */
+    fun postReadReceipt(context: Context, chatId: Long, subject: String, status: String) {
+        // Sync can run without MainActivity having created the channels yet.
+        createChannel(context)
+        val title = when (status) {
+            com.mailchat.util.ReadReceipt.STATUS_READ -> context.getString(R.string.read_receipt_read)
+            com.mailchat.util.ReadReceipt.STATUS_DECLINED -> context.getString(R.string.read_receipt_declined)
+            com.mailchat.util.ReadReceipt.STATUS_FAILED -> context.getString(R.string.read_receipt_failed)
+            else -> context.getString(R.string.read_receipt_unknown)
+        }
+        val intent = InternalIntents.protect(
+            context,
+            Intent(context, MainActivity::class.java).apply {
+                action = Intent.ACTION_VIEW
+                putExtra("chat_id", chatId)
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+        )
+        val notificationId = 900_000_000 + (chatId.toInt() and 0x0fffffff)
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            notificationId,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val text = if (subject.isBlank()) title else "$title: $subject"
+        val notification = NotificationCompat.Builder(context, READ_RECEIPT_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
+            .build()
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        manager.notify(notificationId, notification)
+    }
+
     fun postNewEmail(
         context: Context,
         chatId: Long,
@@ -147,8 +192,8 @@ object NotificationHelper {
             builder.setContentTitle(context.getString(R.string.notification_masked_title))
         } else {
             builder.setContentTitle(sender)
-                .setContentText(subject.ifBlank { preview })
-                .setStyle(NotificationCompat.BigTextStyle().bigText(preview))
+                .setContentText(preview.ifBlank { subject })
+                .setStyle(NotificationCompat.BigTextStyle().bigText(preview.ifBlank { subject }))
         }
         // Quick-reply action: a standard notification reply (RemoteInput). This is the platform
         // mechanism used by Wear OS and Garmin notification replies — the watch shows the usual
@@ -284,8 +329,8 @@ object NotificationHelper {
             // Privacy mode off: show the most recent senders/subjects in the collapsed + expanded view.
             val sorted = emails.sortedByDescending { it.timestamp }
             val lineFor = { e: NewEmailInfo ->
-                val subj = e.subject.ifBlank { e.preview.take(60) }
-                "${e.sender}: $subj"
+                val statusText = e.preview.ifBlank { e.subject }.take(60)
+                "${e.sender}: $statusText"
             }
             val bigText = sorted.take(5).joinToString("\n") { lineFor(it) }
             builder.setContentText(lineFor(sorted.first()))

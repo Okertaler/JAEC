@@ -23,7 +23,7 @@
   24232 Schönkirchen<br>
   E-mail: <a href="mailto:florescu@web.de">florescu@web.de</a><br><br>
   The app “JAEC” is published as a private, non-commercial activity.<br>
-  Date: 30 December 2026, app version 4.1.
+  Date: 1 January 2027, app version 4.2.
 </p>
 
 <h2>1. Principles of data processing</h2>
@@ -39,7 +39,7 @@
   <li>You configure your own accounts. With IMAP/SMTP, credentials and email data are transmitted to your provider for synchronization and sending. With optional Exchange ActiveSync (EAS), Basic Auth is used only over HTTPS to your configured Exchange endpoint; credentials and email data are also processed there for retrieval, sending and Ping.</li>
   <li>Processing includes account data, email addresses, senders, recipients, subjects, headers, message bodies and attachments. The provider and recipients process this data as part of the email service; their privacy policies also apply.</li>
   <li>If you enable optional server discovery (Autoconfig), the app requests HTTPS endpoints on your provider's domain to determine IMAP/SMTP server settings. The domain is used in the request; the password and full email address are not transmitted for discovery. As with any network request, IP and connection data may be visible. This option is disabled by default.</li>
-  <li>Messages and attachments are stored locally in the SQLCipher-protected database or in app-private storage. Whether an outgoing message is encrypted depends on the selected OpenPGP/S/MIME method and available keys. Unencrypted emails and explicitly permitted exceptions can contain plaintext; normal sending aborts after an encryption failure instead of silently switching to plaintext.</li>
+  <li>Messages and attachments are stored locally in the SQLCipher-protected database or in app-private storage. Whether an outgoing message is encrypted depends on the selected OpenPGP/S/MIME method and available keys. If no recipient public key/certificate exists, plaintext is sent without an additional unencrypted warning. If a key/certificate exists but encryption fails, a confirmation dialog is shown before an unencrypted retry.</li>
 </ul>
 
 <h2>3. Location, maps and weather</h2>
@@ -59,15 +59,15 @@
 
 <h2>5. AI features</h2>
 <ul>
-  <li>Local processing on your device, including LiteRT/AICore, is the default. Model files are downloaded once from <code>huggingface.co</code>. Email content is not used for the download; IP and connection data may be visible as with any HTTPS request.</li>
-  <li>In local mode, summaries, classifications, reply suggestions and the assistant process data from your local database. Email content is not sent to a cloud service for this processing.</li>
-  <li>If you optionally configure an OpenAI-compatible endpoint and enable AI, the text required for the function, including email content, is sent to that endpoint. Depending on the function, images or other attachments may also be processed. The chosen provider is responsible for its own processing; its privacy policy applies to this transmission.</li>
+  <li>Local processing on your device, including LiteRT/AICore and on-device speech recognition for audio files, is the default. Model files are downloaded once from <code>huggingface.co</code>. Email content and audio files are not used for the download; IP and connection data may be visible as with any HTTPS request.</li>
+  <li>In local mode, summaries, classifications, reply suggestions, the assistant and on-device transcription process data from your local database. Email content and audio files are not sent to a cloud service for this processing. Transcripts are shown as quoted text without an additional AI summary.</li>
+  <li>If you optionally configure an OpenAI-compatible endpoint and enable AI, the text required for the function, including email content, is sent to that endpoint. Depending on the function, images or other attachments may also be processed. In API mode, voice-message transcription also sends the audio file to the configured provider. The chosen provider is responsible for its own processing; its privacy policy applies to this transmission.</li>
 </ul>
 
 <h2>6. Contacts, camera, microphone, storage and NFC</h2>
 <ul>
   <li>Contacts are read locally for display and recipient selection. Contact import from a business card can also use <code>WRITE_CONTACTS</code> to create a contact in the system address book. Contact data or photos can be sent as an attachment to the recipient you explicitly chose.</li>
-  <li>Camera and microphone recordings are stored locally and transmitted only for the sending action you initiated, as attachments to the recipient and email provider. On Android 8/9, storage access may additionally be required to save drawings.</li>
+  <li>Camera and microphone recordings are stored locally and transmitted only for the sending action you initiated, as attachments to the recipient and email provider. On-device transcription remains local; only in the explicitly selected API mode is audio transmitted to the configured provider. On Android 8/9, storage access may additionally be required to save drawings.</li>
   <li>NFC key exchange takes place directly between two devices without an intermediary server.</li>
 </ul>
 
@@ -75,7 +75,7 @@
 <ul>
   <li>Notifications are generated locally. The app also shows local usage statistics for the last ten calendar days with account data, storage sizes and counters; this statistic is not transmitted externally.</li>
   <li>Technical logs are stored in an app-private file and sanitized when displayed. They can contain technical metadata. The file is cleared on the first log entry of a new day and truncated when a size limit is exceeded; it is not automatically transmitted to third parties. You can delete, select and copy the log in the app.</li>
-  <li>PDF previews, duplicate grouping, the home-screen widget and log selection are processed locally on your device and do not cause any additional data transmission.</li>
+  <li>PDF previews, duplicate grouping, the home-screen widget, log selection, mail merge and on-device transcription are processed locally on your device and do not cause any additional data transmission.</li>
   <li>Backups and exports are created only through your explicit action and stored at the location you choose. Backups are encrypted; depending on the function, exports can also be unencrypted. Uninstalling removes app-internal data; exported backups, attachments or files can remain separately. Android backup exclusions prevent sensitive app data from being included in the system backup.</li>
 </ul>
 

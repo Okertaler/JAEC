@@ -122,24 +122,37 @@ class SmtpService @Inject constructor(
         )
 
         val isSmime = extraHeaders["X-MailChat-Encryption"]?.equals("S/MIME", ignoreCase = true) == true
+        val isReadReceipt = extraHeaders["X-MailChat-Read-Receipt"]?.equals("report", ignoreCase = true) == true
         if (isSmime && attachments.isNotEmpty()) {
             throw IllegalArgumentException("S/MIME attachments must be encrypted before sending")
         }
-        val message = if (isSmime) {
-            // The body contains base64-encoded DER from SmimeService. No plaintext or original
-            // attachment can leak through this path.
-            MimeMessageFactory.createSmime(
+        val message = when {
+            isSmime -> {
+                // The body contains base64-encoded DER from SmimeService. No plaintext or original
+                // attachment can leak through this path.
+                MimeMessageFactory.createSmime(
+                    session = session,
+                    account = account,
+                    to = to,
+                    subject = subject,
+                    encryptedDer = java.util.Base64.getDecoder().decode(body),
+                    extraHeaders = extraHeaders,
+                    cc = cc,
+                    bcc = bcc
+                )
+            }
+            isReadReceipt -> MimeMessageFactory.createReadReceipt(
                 session = session,
                 account = account,
                 to = to,
                 subject = subject,
-                encryptedDer = java.util.Base64.getDecoder().decode(body),
-                extraHeaders = extraHeaders,
-                cc = cc,
-                bcc = bcc
+                originalMessageId = extraHeaders["In-Reply-To"]
+                    ?: extraHeaders["X-MailChat-Original-Message-ID"]
+                    ?: "",
+                readerEmail = account.emailAddress,
+                extraHeaders = extraHeaders
             )
-        } else {
-            MimeMessageFactory.create(
+            else -> MimeMessageFactory.create(
                 session = session,
                 account = account,
                 to = to,
@@ -154,6 +167,9 @@ class SmtpService @Inject constructor(
         }
 
         message.saveChanges()
+        if (isReadReceipt && !isSmime) {
+            message.setHeader("Content-Type", "multipart/report; report-type=disposition-notification")
+        }
         if (isSmime) {
             // saveChanges() may update data-handler headers; restore the S/MIME parameters.
             message.setHeader(

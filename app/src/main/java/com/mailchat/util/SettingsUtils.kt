@@ -541,6 +541,36 @@ object SettingsUtils {
             .apply()
     }
 
+    /** Request a standard read receipt for newly composed outgoing emails. Off by default. */
+    fun isReadReceiptRequestEnabled(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean("read_receipt_request", false)
+
+    fun setReadReceiptRequestEnabled(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putBoolean("read_receipt_request", enabled).apply()
+    }
+
+    /** Automatically answer incoming messages that explicitly requested a read receipt. */
+    fun isReadReceiptAutoSendEnabled(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean("read_receipt_auto_send", false)
+
+    fun setReadReceiptAutoSendEnabled(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putBoolean("read_receipt_auto_send", enabled).apply()
+    }
+
+    /** Optional AI transcription of incoming audio messages, in the AI translation language. */
+    fun isVoiceTranscriptionEnabled(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean("ai_voice_transcription", false)
+
+    fun setVoiceTranscriptionEnabled(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putBoolean("ai_voice_transcription", enabled).apply()
+    }
+
     /**
      * When enabled, one-tap quick-reply chips are generated automatically while the user types in
      * the compose field (see [com.mailchat.ui.viewmodel.ChatDetailViewModel]). The chips suggest

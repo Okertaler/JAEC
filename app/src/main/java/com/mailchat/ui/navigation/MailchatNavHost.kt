@@ -45,6 +45,7 @@ import com.mailchat.ui.screen.HelpScreen
 import com.mailchat.ui.screen.LegalScreen
 import com.mailchat.ui.screen.HiddenChatsScreen
 import com.mailchat.ui.screen.ComposeEmailScreen
+import com.mailchat.ui.screen.MailMergeScreen
 import com.mailchat.ui.screen.SettingsScreen
 import com.mailchat.ui.screen.VersionHistoryScreen
 import com.mailchat.ui.component.LucideIcons
@@ -60,6 +61,7 @@ object Routes {
     const val HELP = "help"
     const val ASSISTANT = "assistant"
     const val COMPOSE = "compose"
+    const val MAIL_MERGE = "mail_merge"
     const val CUSTOM_TAGS = "custom_tags"
     const val LEGAL = "legal/{doc}"
 
@@ -79,6 +81,11 @@ object ComposeDataStore {
     var pending: PendingCompose? = null
     var pendingShareUri: android.net.Uri? = null
     var pendingShareMimeType: String? = null
+}
+
+/** Selected chat ids for the overview's mail-merge composer. */
+object MailMergeDataStore {
+    var chatIds: List<Long> = emptyList()
 }
 
 /**
@@ -185,6 +192,10 @@ fun MailchatNavHost(
                             ComposeDataStore.pending = PendingCompose(recipient = "", subject = "", body = "")
                             navController.navigate(Routes.COMPOSE)
                         },
+                        onMailMerge = { chatIds ->
+                            MailMergeDataStore.chatIds = chatIds
+                            navController.navigate(Routes.MAIL_MERGE)
+                        },
                         onToggleSplit = { SplitModeStore.setSplit(false) },
                         splitActive = true
                     )
@@ -241,6 +252,10 @@ fun MailchatNavHost(
                     onComposeNewEmail = {
                         ComposeDataStore.pending = PendingCompose(recipient = "", subject = "", body = "")
                         navController.navigate(Routes.COMPOSE)
+                    },
+                    onMailMerge = { chatIds ->
+                        MailMergeDataStore.chatIds = chatIds
+                        navController.navigate(Routes.MAIL_MERGE)
                     },
                     onToggleSplit = if (isWide) ({ SplitModeStore.setSplit(true) }) else null,
                     splitActive = false
@@ -323,6 +338,15 @@ fun MailchatNavHost(
                 onSettings = { navController.navigate(Routes.SETTINGS) }
             )
         }
+        composable(Routes.MAIL_MERGE) {
+            MailMergeScreen(
+                chatIds = MailMergeDataStore.chatIds,
+                onBack = {
+                    MailMergeDataStore.chatIds = emptyList()
+                    navController.popBackStack()
+                }
+            )
+        }
         composable(Routes.COMPOSE) {
             val composeData = ComposeDataStore.pending
             ComposeEmailScreen(
@@ -332,6 +356,11 @@ fun MailchatNavHost(
                 onBack = {
                     ComposeDataStore.pending = null
                     navController.popBackStack()
+                },
+                onSent = { chatId ->
+                    ComposeDataStore.pending = null
+                    navController.popBackStack()
+                    navController.navigate(Routes.chatDetail(chatId))
                 }
             )
         }

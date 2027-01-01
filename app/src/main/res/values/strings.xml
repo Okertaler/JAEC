@@ -573,6 +573,9 @@
     <string name="ai_reply_tone_question">How should the AI reply?</string>
     <string name="ai_reply_formal">Formal (you)</string>
     <string name="ai_reply_informal">Personal (you)</string>
+    <string name="ai_reply_preview_title">Review AI reply</string>
+    <string name="ai_reply_preview_body">Message</string>
+    <string name="ai_reply_accept">Accept</string>
     <string name="clear_text">Clear text</string>
     <string name="ai_generating">AI is working…</string>
     <string name="quote_toggle">Include quote</string>
@@ -644,6 +647,7 @@
     <string name="help_category_other">Other topics</string>
     <string name="voice_record">Hold to record</string>
     <string name="voice_recording">Recording…</string>
+    <string name="stop_recording">Stop recording</string>
     <string name="share">Share</string>
     <string name="forward">Forward</string>
     <string name="forward_attachments_hint">%d attachment(s) will be forwarded</string>
@@ -680,7 +684,7 @@
     <string name="help_add_contact_title">Add/edit contact</string>
     <string name="help_add_contact_text">Use \"Add/edit contact\" in the \"Select recipient\" dialog to save a recipient in the Android contacts app — or to edit the existing contact. Saved contacts then show their photo and name in the chat list and chat header.</string>
     <string name="help_ai_reply_title">AI reply</string>
-    <string name="help_ai_reply_text">The AI button (magic wand in the chat button field) opens a function menu with AI reply, AI appointment, AI tasks &amp; to-dos, grammar check and AI translate. \"AI reply\" writes a reply: you choose between a formal or a personal tone. The AI creates a fitting subject and uses any text already in the reply field as a starting point.</string>
+    <string name="help_ai_reply_text">The AI button (magic wand in the chat button field) opens a function menu with AI reply, AI appointment, AI tasks &amp; to-dos, grammar check and AI translate. \"AI reply\" writes a reply: you choose between a formal or a personal tone. An acceptance dialog then appears before the text is applied. Formal replies use the recipient\'s $NACHNAME, personal replies $VORNAME; the signature uses the sender account names. Duplicate placeholder lines are removed.</string>
     <string name="help_two_pane_title">Two-pane view</string>
     <string name="help_two_pane_text">In landscape mode and on tablets the screen is split: the chat list is shown on the left and the selected chat on the right. In portrait mode on a phone the usual single-screen navigation is used. On large displays, the split-view button in the top bar collapses or expands the two-pane layout.</string>
     <string name="help_mask_notifications_title">Mask notifications</string>
@@ -704,7 +708,7 @@
     <string name="help_ai_image_block_title">Image Blocking for Spam</string>
     <string name="help_ai_image_block_text">For emails classified as phishing or unwanted ads, images are blocked by default in the detail view to protect against tracking pixels and malicious content. Newsletter images are still loaded. You can manually enable image loading if needed.</string>
     <string name="help_version_history_title">Versionsverlauf</string>
-    <string name="help_version_history_text">v4.1 – favorite/important rows, scrollable widget, PDF previews, HTML templates with AI tools, duplicate grouping, full-email swipe navigation, selectable logs and reply-prohibition switch\nv4.0 – optional Exchange ActiveSync with HTTPS Basic Auth, email send/receive, MIME attachments and Ping direct push; S/MIME, complete OpenPGP key rings, usage statistics, localized cybersecurity/feature help, safer forwarding and direct newsletter unsubscribe\nv3.13 – S/MIME business encryption with PKCS#12/X.509 import, PKIX/CA and HTTPS revocation checks; text and attachments signed and encrypted together; OpenPGP attachments encrypted by default; secrets in Android Keystore; sending logic refactored; one-shot quotes, HTML signature editor, AI model loading, Hindi/Arabic, verified contacts and signature badges; OpenPGP Keystore passphrase fix\nv3.12 – business card scanning; SQLCipher; TLS; secure backups; poll forwarding; fingerprint verification\nv3.11 – AI image analysis in the drawing window (handwriting recognition + image description, on-device); accept/decline ICS invitations; custom words for spell check; key selection in secure connection; Swedish/Norwegian/Danish as AI translation language; appointment answers as a clean card with redirect to the original poll\nv2.4 – Feld-Hintergrundfarbe (ohne Textmarkierung); KI-Antwort berücksichtigt den Text im Nachrichtenfeld; Nachrichtenfeld wächst mit dem Text (scrollbar); KI-Vorschlag komplett lesbar. Behoben: Statusleiste flackerte beim Tippen\nv2.3 – Text-Formatierung in Antworten (fett, kursiv, unterstreichen, Ausrichtung, Schriftgröße, Schriftart, Listen) als HTML; Widget-Schriftgröße; „Wo bist Du?" mit Wetter; Tags für KI-Suche\nv1.70 – LiteRT-LM (Gemma 4) on-device AI\nv1.69 – Spam-Klassifikation (3 Stufen: Phishing, Ungewollt, Newsletter)\nv1.68 – CC/BCC, Reply All, Komprimieren mit AES-256\nv1.67 – UI-Modernisierung: FAB, Swipe-Gesten, Filter-BottomSheet\nv1.66 – Gruppenchat: Absender-Foto + Name pro E-Mail</string>
+    <string name="help_version_history_text">v4.2 – mail merge with directly insertable placeholders, AI reply/grammar/audio/subject, voice-message transcripts, read receipts, details table and missing-key improvements\nv4.1 – favorite/important rows, scrollable widget, PDF previews, HTML templates with AI tools, duplicate grouping, full-email swipe navigation, selectable logs and reply-prohibition switch\nv4.0 – optional Exchange ActiveSync with HTTPS Basic Auth, email send/receive, MIME attachments and Ping direct push; S/MIME, complete OpenPGP key rings, usage statistics, localized cybersecurity/feature help, safer forwarding and direct newsletter unsubscribe\nv3.13 – S/MIME business encryption with PKCS#12/X.509 import, PKIX/CA and HTTPS revocation checks; text and attachments signed and encrypted together; OpenPGP attachments encrypted by default; secrets in Android Keystore; sending logic refactored; one-shot quotes, HTML signature editor, AI model loading, Hindi/Arabic, verified contacts and signature badges; OpenPGP Keystore passphrase fix\nv3.12 – business card scanning; SQLCipher; TLS; secure backups; poll forwarding; fingerprint verification\nv3.11 – AI image analysis in the drawing window (handwriting recognition + image description, on-device); accept/decline ICS invitations; custom words for spell check; key selection in secure connection; Swedish/Norwegian/Danish as AI translation language; appointment answers as a clean card with redirect to the original poll\nv2.4 – Feld-Hintergrundfarbe (ohne Textmarkierung); KI-Antwort berücksichtigt den Text im Nachrichtenfeld; Nachrichtenfeld wächst mit dem Text (scrollbar); KI-Vorschlag komplett lesbar. Behoben: Statusleiste flackerte beim Tippen\nv2.3 – Text-Formatierung in Antworten (fett, kursiv, unterstreichen, Ausrichtung, Schriftgröße, Schriftart, Listen) als HTML; Widget-Schriftgröße; „Wo bist Du?" mit Wetter; Tags für KI-Suche\nv1.70 – LiteRT-LM (Gemma 4) on-device AI\nv1.69 – Spam-Klassifikation (3 Stufen: Phishing, Ungewollt, Newsletter)\nv1.68 – CC/BCC, Reply All, Komprimieren mit AES-256\nv1.67 – UI-Modernisierung: FAB, Swipe-Gesten, Filter-BottomSheet\nv1.66 – Gruppenchat: Absender-Foto + Name pro E-Mail</string>
     <string name="contact_developer">Contact Developer</string>
     <string name="dev_chat_subject">Help Request for JAEC</string>
     <string name="ai_settings">AI</string>
@@ -760,6 +764,8 @@
     <string name="ai_auto_real_names">Auto-create display names</string>
     <string name="ai_auto_real_names_desc">When a new sender appears, the AI creates a display name (e.g. \"max.mustermann@firma.de\" → \"Max Mustermann\") automatically.</string>
     <string name="ai_auto_process_warning">Increased battery usage!</string>
+    <string name="ai_voice_transcription_setting">Transcribe voice messages</string>
+    <string name="ai_voice_transcription_setting_desc">Transcribe incoming audio messages into the AI translation language. On-device uses local ML Kit speech recognition; API mode sends audio to the configured provider. The transcript appears as quoted text with a pink microphone tag, without an additional AI summary.</string>
     <string name="ai_on">On</string>
     <string name="ai_off">Off</string>
     <string name="ai_model">AI Model</string>
@@ -794,6 +800,15 @@
         <item>Group chats: emails with multiple recipients are collected in one chat</item>
         <item>New emails can be sent to multiple recipients (comma separated)</item>
         <item>Replies in a group chat are sent to all members</item>
+    </string-array>
+    <string-array name="version_4_2_changes">
+        <item>New: mail merge with templates, HTML editor, attachments, sent copies and placeholders inserted directly into the message</item>
+        <item>New: AI reply with tone selection and acceptance dialog, grammar, audio recording and AI subject in mail merge</item>
+        <item>New: voice-message transcription on-device or via API, pink microphone tag and no additional AI summary</item>
+        <item>New: read receipts and Room database version 39</item>
+        <item>New: details table, robot icon for AI and signature badge only with a check mark</item>
+        <item>Improved: missing-key rule – plaintext without warning when no key exists; confirmation when a key exists and encryption fails</item>
+        <item>Improved: delayed-send countdown, compose layout, quick-reply attachments and chat navigation</item>
     </string-array>
     <string-array name="version_4_1_changes">
         <item>New: favorite and important chat rows with contact names, vertical unpin and duplicate-message grouping</item>
@@ -1655,7 +1670,7 @@
     <string name="lock_prompt_app_desc">Unlock to open JAEC.</string>
     <string name="secure_nfc_setting">NFC Key Exchange</string>
     <string name="secure_qr_setting">QR Code Key Exchange</string>
-    <string name="help_secure_text">JAEC uses standard OpenPGP (RFC 4880) encryption via BouncyCastle. Once a key is available, the message body, attachments and (optionally) the subject are encrypted end-to-end. Contacts with an OpenPGP key show a green lock on their photo, contacts with the legacy JAEC key show a blue lock.\n\nSetup in 3 steps:\n1) Generate your key (section \"Your key\").\n2) Make your key discoverable: publish it to keys.openpgp.org, or exchange it directly with the contact (section \"Contacts\").\n3) Verify: call the recipient and compare the short fingerprints.\n\nEach section has its own help icon (i) with details.</string>
+    <string name="help_secure_text">JAEC uses standard OpenPGP (RFC 4880) encryption via BouncyCastle. Once a key is available, the message body, attachments and (optionally) the subject are encrypted end-to-end. Contacts with an OpenPGP key show a green lock on their photo, contacts with the legacy JAEC key show a blue lock.\n\nSetup in 3 steps:\n1) Generate your key (section \"Your key\").\n2) Make your key discoverable: publish it to keys.openpgp.org, or exchange it directly with the contact (section \"Contacts\").\n3) Verify: call the recipient and compare the short fingerprints.\n\nEach section has its own help icon (i) with details.\n\nMissing keys/certificates: If no recipient public key or S/MIME certificate exists, plaintext is sent without an additional warning. If a key/certificate exists and encryption actually fails, a confirmation dialog appears before an unencrypted retry.</string>
     <string name="help_secure_key_text">Generate: Creates your personal OpenPGP key (select your account). The private key never leaves your device, and its passphrase is stored encrypted in the Android Keystore.\n\nDelete: Removes the private key from this device (e.g. in case of compromise). Warning: you will have to share your public key with all contacts again, and messages encrypted after deletion can no longer be decrypted.\n\nExport: Saves the private key as a .asc file with a passphrase of your choice (backup / transfer to another device). Leave the passphrase empty to export without protection.\n\nImport: Restores a private key from a .asc file (e.g. from a backup or another device) and replaces the current key. You need the passphrase of the exported file.\n\nNote: restoring your identity from a backup only works on the same device (the Keystore key is device-specific).</string>
     <string name="help_secure_directory_text">Automatic key check: When sending, JAEC checks whether the recipient\'s published key on keys.openpgp.org differs from the stored key. It never automatically imports or replaces a key. Import a new or changed key explicitly and confirm its full fingerprint through a trusted channel.\n\nPublish: Uploads your public key to keys.openpgp.org so others can find it by your email address. A verification email is sent to your address.\n\nDelete: Removes your key from keys.openpgp.org (it stays on your device).</string>
     <string name="help_secure_behavior_text">Also encrypt subject: The subject is encrypted with the recipient\'s key. Only JAEC users with the matching private key can read it; other email clients see an encrypted subject.\n\nSign only, don\'t encrypt: Outgoing emails get an OpenPGP cleartext signature instead of being encrypted – the text stays readable, but recipients can verify it really came from you. Incoming signed emails are checked automatically; the green badge appears only after the sender fingerprint has been confirmed (✓/✗ badge).\n\nDecrypted copy in mailbox: After sending, the encrypted email in the Sent folder is replaced with the decrypted version, so you can read it with all your email clients. Optionally, incoming encrypted emails are also replaced in the Inbox (the original encrypted message is removed). The recipient always receives the encrypted version.</string>
@@ -1770,6 +1785,26 @@
     <string name="key_delete_success">Your public key was deleted from keys.openpgp.org.</string>
     <string name="key_delete_failed">Could not delete key from keys.openpgp.org. Check your connection and try again.</string>
     <string name="compose_new_email">New Email</string>
+    <string name="mail_merge">Mail merge</string>
+    <string name="mail_merge_desc">Write to the selected chats and groups individually</string>
+    <string name="mail_merge_templates">Template</string>
+    <string name="mail_merge_no_templates">No templates available</string>
+    <string name="mail_merge_selected_chats">Recipients</string>
+    <string name="mail_merge_send">Send mail merge</string>
+    <string name="mail_merge_sending">Sending mail merge … %1$d/%2$d</string>
+    <string name="mail_merge_success">Mail merge sent to %1$d chats</string>
+    <string name="mail_merge_no_chats">No chats selected</string>
+    <string name="mail_merge_template_hint">Placeholders such as $NAME are replaced for each contact or group.</string>
+    <string name="mail_merge_placeholders">Available placeholders</string>
+    <string name="mail_merge_placeholders_hint">Tap a placeholder to insert it at the cursor in the message text.</string>
+    <string name="help_mail_merge_title">Mail merge</string>
+    <string name="help_mail_merge_text">Mail merge sends a separate message for each selected chat or group using that chat\'s account. Templates, the HTML editor and attachments are supported. Tap a $ placeholder to insert it directly at the editor cursor. The formatting toolbar provides AI reply, grammar and audio recording; the subject can be suggested by AI. Sent copies appear in the respective chat or group.</string>
+    <string name="help_voice_transcription_title">Voice-message transcription</string>
+    <string name="help_voice_transcription_text">On-device uses local ML Kit speech recognition and does not send audio to a cloud service. In API mode, audio is sent to the configured provider. The transcript appears as quoted text with a pink microphone tag; no additional AI summary is generated.</string>
+    <string name="help_read_receipts_title">Read receipts</string>
+    <string name="help_read_receipts_text">You can request read receipts for new emails and optionally send them automatically when a sender explicitly requests one. Status and time are stored locally in Room database version 39 and shown in the email details.</string>
+    <string name="help_missing_key_title">Missing keys and certificates</string>
+    <string name="help_missing_key_text">If no recipient public key or S/MIME certificate exists, plaintext is sent without an additional unencrypted warning. If a key/certificate exists but encryption fails, a confirmation dialog appears before an unencrypted retry.</string>
     <string name="compose_to">To</string>
     <string name="compose_subject">Subject</string>
     <string name="compose_body">Message</string>
@@ -1814,6 +1849,7 @@
     <string name="help_secure_nfc">Tap your phone against the contact\'s phone to exchange keys via NFC.</string>
     <string name="help_secure_email">Send your public key to the contact via email, or paste their key here.</string>
     <string name="sig_verified">Signature</string>
+    <string name="sig_manually_verified">manually verified</string>
     <string name="sig_unverified">Verify</string>
     <string name="sig_invalid">Invalid signature</string>
     <string name="sig_not_signed">Not signed</string>
@@ -1823,7 +1859,29 @@
     <string name="auth_verified">Authenticated</string>
     <string name="verified_contact">Verified contact</string>
     <string name="auth_unknown">Unknown</string>
+    <string name="read_receipt_channel_name">Read receipts</string>
+    <string name="read_receipt_channel_desc">Notifications when an email read receipt arrives</string>
+    <string name="read_receipt_read">Read receipt received</string>
+    <string name="read_receipt_declined">Read receipt declined</string>
+    <string name="read_receipt_failed">Read receipt failed</string>
+    <string name="read_receipt_unknown">Read receipt status unknown</string>
+    <string name="read_receipt_requested">Read receipt requested</string>
+    <string name="read_receipt_subject">Read: %1$s</string>
+    <string name="details_read_receipt">Read receipt</string>
+    <string name="details_read_receipt_at">Receipt date</string>
+    <string name="details_read_receipt_sent">Receipt sent</string>
+    <string name="details_transcription">AI transcript</string>
+    <string name="ai_transcribed">AI transcribed</string>
+    <string name="ai_transcribed_short">AI</string>
+    <string name="read_receipt_request_setting">Request read receipts</string>
+    <string name="read_receipt_request_setting_desc">Add a standard read-receipt request to newly composed emails.</string>
+    <string name="read_receipt_auto_setting">Automatically send read receipts</string>
+    <string name="read_receipt_auto_setting_desc">When an incoming email explicitly requests a receipt, send one after it is read.</string>
     <string name="message_details">Details</string>
+    <string name="details_field">Field</string>
+    <string name="details_value">Value</string>
+    <string name="details_subject">Subject</string>
+    <string name="details_verification">Verification</string>
     <string name="details_from">From</string>
     <string name="details_date">Date</string>
     <string name="details_cc">Cc</string>

@@ -1,6 +1,6 @@
 <de-DE>
-Version 4.1 – Neu: Favoriten-/Wichtig-Leisten mit Kontaktnamen, scrollbares Widget, lokale PDF-Vorschau und HTML-Vorlagen mit KI-Funktionen; identische Nachrichten werden gruppiert. Verbessert: Wischnavigation in der Detail-E-Mail, kopierbares Log, Antwortverbot-Schalter und Kontaktnamen-Overrides; Umfrage-/Terminantworten und Abschluss-E-Mails korrigiert.
+Version 4.2 – Neu: Serienbrief mit Vorlagen, Anhängen und direkt einfügbaren Platzhaltern; KI-Antwort mit Bestätigung, Grammatik, Audio und Betreff-Vorschlag. Neu: Sprachnachrichten-Transkript, Lesebestätigungen und Detailtabelle. Verbessert: Missing-Key-Regel, Countdown, Compose-Layout und Hilfe.
 </de-DE>
 <en-GB>
-Version 4.1 – New: favorite/important rows with contact names, scrollable widget, local PDF previews and HTML templates with AI tools; exact duplicates are grouped. Improved: full-email swipe navigation, selectable logs, reply-prohibition switch and contact-name overrides; poll/appointment answers and closing emails fixed.
+Version 4.2 – New: mail merge with templates, attachments and placeholders inserted directly into the message; AI reply confirmation, grammar, audio recording and subject suggestions. New: voice-message transcripts, read receipts and a details table. Improved: missing-key handling, delayed-send countdown, compose layout and help.
 </en-GB>

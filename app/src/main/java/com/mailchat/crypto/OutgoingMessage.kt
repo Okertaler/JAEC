@@ -34,9 +34,9 @@ data class OutgoingMessage(
     /** Only for optional attachments in auto-replies: omit them if OpenPGP cannot encrypt them. */
     val dropAttachmentsOnEncryptionFailure: Boolean = false,
     /**
-     * Explicit forward flows may send plaintext when no recipient public key exists. This is
-     * deliberately opt-in: sign-only, automatic replies and all other sends remain fail-closed.
-     * A present but unusable/incomplete recipient key still raises an encryption error.
+     * Legacy compatibility flag. Missing recipient keys now always use plaintext without an
+     * unencrypted warning. A present but unusable/incomplete recipient key still raises an
+     * encryption error so the caller can request confirmation.
      */
     val allowPlaintextWithoutRecipientKey: Boolean = false
 ) {

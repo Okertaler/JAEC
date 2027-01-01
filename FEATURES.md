@@ -2,17 +2,17 @@
 
 Complete feature list sorted by function category.
 
-**Current app version:** 4.1 (`versionCode 108`).
+**Current app version:** 4.2 (`versionCode 109`).
 
-## Version 4.1 highlights
+## Version 4.2 highlights
 
-- Favorite and important chat rows show the same contact names as the overview; vertical swipe unpins without horizontal name gestures.
-- Scrollable home-screen widget with open/done modes and working message clicks.
-- Local first-page PDF previews for non-spam PDFs; tapping opens the original document.
-- HTML template editor with spell check, grammar, AI revision and translation.
-- Exact duplicate messages are grouped with a count; full-email swipe navigation and selectable/copyable logs.
-- Reply-prohibition switch in the recipient dialog and manual contact-name overrides.
-- Poll/appointment answers and closing emails now retain respondent data; repeated failed attachment lookups are avoided.
+- Mail merge for selected chats/groups with templates, HTML editor, attachments, sent copies and placeholders inserted directly at the editor cursor.
+- Mail-merge formatting toolbar with AI reply, grammar check and audio recording; AI subject suggestion in the subject row.
+- AI replies now require tone selection and an acceptance preview; formal replies use the recipient family name, personal replies the given name, and signatures use the sender account names.
+- Voice messages can be transcribed on-device or through an API provider; quoted transcripts and a pink microphone tag are shown without an additional AI summary.
+- Read receipts and Room database version 39; email details are presented as a clear two-column table.
+- Missing keys now send plaintext without a warning; a present key with an actual encryption failure still requires confirmation.
+- Delayed-send countdown, compose layout, quick-reply attachment handling and chat navigation were improved.
 
 ## Email & Sync
 
@@ -96,6 +96,8 @@ Complete feature list sorted by function category.
 ## Rich Text Formatting (Replies)
 
 - Formatting toolbar in the compose overlay (top, second row) with compress / mic / AI-answer icons at the start
+- Mail-merge toolbar additionally provides AI reply, grammar check and audio recording; AI subject suggestion is in the subject row
+- Mail-merge placeholder chips insert the exact `$...` token directly at the editor cursor
 - Bold, italic, underline
 - Text color and highlight (background) color palettes
 - Alignment (left / center / right)
@@ -121,6 +123,8 @@ Complete feature list sorted by function category.
 - Phishing probability (min 40% threshold)
 - AI summary per message (5 lines, in your language)
 - AI reply (formal/informal tone, own subject, follows the direction/intent of the text already in the message field, e.g. a refusal stays a refusal)
+- AI reply preview and explicit acceptance; formal replies use `$NACHNAME`, personal replies `$VORNAME`, and signatures use the sender account names
+- Voice-message transcription on-device or through an API provider, with quoted transcript and pink microphone tag; no additional AI summary
 - AI real name extraction
 - AI custom tag classification (with sender/subject context)
 - AI appointment extraction
@@ -148,6 +152,8 @@ Complete feature list sorted by function category.
 - OpenPGP attachments are encrypted by default for every recipient
 - S/MIME with PKCS#12/X.509 import, signatures and AES-256-CMS for the complete MIME package, including attachments
 - “Sign only” remains completely unencrypted, including attachments, and fails closed without an encryption fallback
+- Missing recipient keys/certificates send plaintext without an unencrypted warning; a present key with an actual encryption failure requires confirmation
+- Read receipts (request and automatic sending) with Room database version 39
 - Private keys and secrets are protected with Android Keystore AES-256-GCM
 - SQLCipher 4.22.0 protects the Room database; existing databases are migrated without destructive data loss
 - Encrypted config backup (AES-256-GCM + PBKDF2)
@@ -178,6 +184,7 @@ Complete feature list sorted by function category.
 - File size display
 - Open attachments (Office, PDF, images, etc.)
 - Camera capture (compressed to 800px)
+- Audio recording in normal compose and mail merge, with on-device/API transcription options
 - Attach contact as .vcf
 - My location (OSM/Google/Apple map links)
 - Image compression on send
@@ -199,7 +206,7 @@ Complete feature list sorted by function category.
 - Backup and restore
 - Config export/import
 - Version history
-- Help screen
+- Help screen with new mail-merge, transcription, read-receipt and missing-key sections plus contextual help icons
 - Active chat selection
 
 ## UI & UX

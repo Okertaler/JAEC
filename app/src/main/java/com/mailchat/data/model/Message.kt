@@ -92,5 +92,18 @@ data class Message(
      */
     val listUnsubscribe: String = "",
     /** The List-Id header (the mailing list's identifier, "" = unknown). */
-    val listId: String = ""
+    val listId: String = "",
+    /** True when this message asked the recipient for a read receipt. */
+    val readReceiptRequested: Boolean = false,
+    /** "requested", "read", "declined", "failed" or "" when no receipt was requested. */
+    val readReceiptStatus: String = "",
+    /** Timestamp of the received read receipt, or 0 when none has arrived. */
+    val readReceiptAt: Long = 0,
+    /** Address that returned the read receipt. */
+    val readReceiptBy: String = "",
+    /** Timestamp of an automatically sent read receipt, or 0 when none was sent. */
+    val readReceiptSentAt: Long = 0,
+    /** Optional AI transcription of an audio attachment, in [transcriptionLanguage]. */
+    val transcription: String = "",
+    val transcriptionLanguage: String = ""
 )

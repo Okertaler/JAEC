@@ -14,10 +14,21 @@ data class MessageGroup(
  * A non-empty Message-ID is the strongest identity. For messages without one, the complete
  * content and timestamp are required, so a later email with the same text is not hidden.
  */
-fun groupDuplicateMessages(messages: List<Message>): List<MessageGroup> {
+fun groupDuplicateMessages(
+    messages: List<Message>,
+    pendingMessageIds: Set<Long> = emptySet()
+): List<MessageGroup> {
     val groups = linkedMapOf<String, MutableList<Message>>()
     for (message in messages) {
-        groups.getOrPut(duplicateKey(message)) { mutableListOf() }.add(message)
+        // A delayed send must remain a separate, visible bubble so its countdown and stop
+        // button cannot be hidden by an identical stored message. Once the send finishes,
+        // the pending id is removed and normal duplicate grouping resumes.
+        val key = if (message.id in pendingMessageIds) {
+            "pending:${message.id}"
+        } else {
+            duplicateKey(message)
+        }
+        groups.getOrPut(key) { mutableListOf() }.add(message)
     }
     return groups.values.map { group ->
         MessageGroup(message = group.first(), count = group.size)
