@@ -3,10 +3,18 @@ package com.mailchat.ui.viewmodel
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.mailchat.data.model.Chat
+import com.mailchat.data.model.EmailAccount
 import com.mailchat.data.model.Message
+import com.mailchat.data.repository.AccountRepository
+import com.mailchat.data.repository.ChatRepository
 import com.mailchat.data.repository.MessageRepository
+import com.mailchat.service.ContactDetails
+import com.mailchat.service.ContactService
 import com.mailchat.util.AssistantQuery
 import com.mailchat.util.AiEngine
+import com.mailchat.util.AiReplyFormatter
+import com.mailchat.util.EmailGrouping
 import com.mailchat.util.SettingsUtils
 import com.mailchat.util.normalizeWhitespace
 import com.mailchat.util.stripHtml
@@ -15,9 +23,36 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+enum class AssistantTimeRange {
+    ALL,
+    LAST_24_HOURS,
+    LAST_7_DAYS,
+    LAST_30_DAYS;
+
+    fun since(now: Long): Long = when (this) {
+        ALL -> 0L
+        LAST_24_HOURS -> now - 24L * 60L * 60L * 1000L
+        LAST_7_DAYS -> now - 7L * 24L * 60L * 60L * 1000L
+        LAST_30_DAYS -> now - 30L * 24L * 60L * 60L * 1000L
+    }
+}
+
+data class AssistantSearchScope(
+    val timeRange: AssistantTimeRange = AssistantTimeRange.ALL,
+    val accountId: Long? = null,
+    val chatId: Long? = null
+)
+
+data class AssistantReplyDraft(
+    val recipient: String,
+    val subject: String,
+    val body: String
+)
 
 data class AssistantTurn(
     val isUser: Boolean,
@@ -29,25 +64,73 @@ data class AssistantUiState(
     val turns: List<AssistantTurn> = emptyList(),
     val isProcessing: Boolean = false,
     val statusMessage: String? = null,
-    val error: String? = null
+    val error: String? = null,
+    val scope: AssistantSearchScope = AssistantSearchScope(),
+    val lastSearchScope: AssistantSearchScope = AssistantSearchScope(),
+    val lastSearchCount: Int = 0,
+    val hasSearched: Boolean = false,
+    val accounts: List<EmailAccount> = emptyList(),
+    val chats: List<Chat> = emptyList(),
+    val excludedAccountIds: Set<Long> = emptySet(),
+    val followUps: List<com.mailchat.ai.GeminiService.FollowUp> = emptyList(),
+    val followUpSourceId: Long? = null,
+    val isDetectingFollowUps: Boolean = false,
+    val replyDraft: AssistantReplyDraft? = null,
+    val isCreatingReply: Boolean = false,
+    val notice: String? = null
 )
 
 @HiltViewModel
 class AssistantViewModel @Inject constructor(
     private val messageRepository: MessageRepository,
+    private val chatRepository: ChatRepository,
+    private val accountRepository: AccountRepository,
+    private val contactService: ContactService,
     @ApplicationContext private val appContext: Context
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AssistantUiState())
     val uiState: StateFlow<AssistantUiState> = _uiState.asStateFlow()
 
-    fun ask(question: String) {
+    init {
+        _uiState.update {
+            it.copy(
+                excludedAccountIds = SettingsUtils.getAssistantExcludedAccountIds(appContext)
+            )
+        }
+        viewModelScope.launch {
+            val accounts = accountRepository.getAllAccounts().first()
+            val chats = chatRepository.getAllChats().first()
+            _uiState.update { it.copy(accounts = accounts, chats = chats) }
+        }
+    }
+
+    fun ask(
+        question: String,
+        scope: AssistantSearchScope = _uiState.value.scope
+    ) {
         val q = question.trim()
         if (q.isBlank() || _uiState.value.isProcessing) return
-        _uiState.update { it.copy(turns = it.turns + AssistantTurn(isUser = true, text = q), isProcessing = true, error = null) }
+        _uiState.update {
+            it.copy(
+                turns = it.turns + AssistantTurn(isUser = true, text = q),
+                isProcessing = true,
+                error = null,
+                scope = scope,
+                hasSearched = false,
+                replyDraft = null
+            )
+        }
         viewModelScope.launch {
             try {
-                val since = AssistantQuery.sinceTimestamp(q)
+                val now = System.currentTimeMillis()
+                val scopeSince = scope.timeRange.since(now)
+                // An explicit time in the question narrows the selected scope. Without one,
+                // defaultSince keeps the chosen scope instead of the legacy 90-day default.
+                val since = maxOf(
+                    scopeSince,
+                    AssistantQuery.sinceTimestamp(q, now, defaultSince = scopeSince)
+                )
                 val keywords = AssistantQuery.extractKeywords(q)
                 val intents = com.mailchat.util.AssistantQuery.detectIntents(q)
                 // Internal (on-device) models: compact, deterministic pipeline. Emails are
@@ -56,15 +139,28 @@ class AssistantViewModel @Inject constructor(
                 // snippets, no SQL/schema prompt noise. Keeps small-model prompts short and
                 // focused, so overview questions ("all emails of the last 24h") work reliably.
                 val isOnDevice = SettingsUtils.getAiProvider(appContext) == SettingsUtils.AI_PROVIDER_ON_DEVICE
+                val excludedAccountIds = _uiState.value.excludedAccountIds
+                suspend fun searchMessages(query: String, limit: Int): List<Message> =
+                    messageRepository.searchAllFiltered(
+                        query, since, limit, scope.accountId, scope.chatId, excludedAccountIds
+                    ).filter { it.accountId !in excludedAccountIds }
+                suspend fun recentMessages(limit: Int): List<Message> =
+                    messageRepository.getRecentMessagesFiltered(
+                        since, limit, scope.accountId, scope.chatId, excludedAccountIds
+                    ).filter { it.accountId !in excludedAccountIds }
+                suspend fun flaggedMessages(limit: Int): List<Message> =
+                    messageRepository.getFlaggedMessagesFiltered(
+                        since, limit, scope.accountId, scope.chatId, excludedAccountIds
+                    ).filter { it.accountId !in excludedAccountIds }
 
                 val top: List<Message>
                 val allHits: List<Message>
                 if (isOnDevice) {
                     val pool = mutableListOf<Message>()
                     val seenIds = mutableSetOf<Long>()
-                    // Meta-Fragen (Spam/ToDo-Markierungen) zuerst: passende Messages holen - ohne Zeitlimit
+                    // Meta-Fragen (Spam/ToDo-Markierungen) zuerst im ausgewählten Zeitraum.
                     if (intents.isNotEmpty()) {
-                        messageRepository.getFlaggedMessages(0L, 60).forEach { m ->
+                        flaggedMessages(60).forEach { m ->
                             val relevant = (intents.contains("spam") && m.isSpam) || (intents.contains("todo") && m.isTodo)
                             if (relevant && seenIds.add(m.id)) pool.add(m)
                         }
@@ -74,42 +170,57 @@ class AssistantViewModel @Inject constructor(
                     // Fuellwoerter wie "letzten" trueten an.
                     val strongKw = if (AssistantQuery.isOverviewQuestion(q)) emptyList() else keywords.filter { it.length >= 5 }
                     for (kw in strongKw) {
-                        messageRepository.searchAll(kw, since, 10).forEach { m ->
+                        searchMessages(kw, 10).forEach { m ->
                             if (seenIds.add(m.id)) pool.add(m)
                         }
                     }
                     // Uebersichts-Frage oder keine Keyword-Treffer:
                     // alle E-Mails des Zeitfensters per SQL vorauswaehlen.
                     if (pool.isEmpty()) {
-                        messageRepository.getRecentMessages(since, 30).forEach { m ->
+                        recentMessages(30).forEach { m ->
                             if (seenIds.add(m.id)) pool.add(m)
                         }
                     }
+                    // On-device semantic ranking uses the existing local embedding model when
+                    // it is downloaded. Keep the candidate pool small to avoid a large batch
+                    // on phones; keyword/recent results remain the fallback.
+                    if (intents.isEmpty() && pool.isNotEmpty() &&
+                        com.mailchat.ai.EmbeddingService.isAvailable(appContext)
+                    ) {
+                        val ranked = semanticRank(
+                            q, pool, since, scope, excludedAccountIds, maxCandidates = 60
+                        )
+                        if (ranked != null) {
+                            pool.clear()
+                            pool.addAll(ranked)
+                        }
+                    }
                     allHits = pool
-                    top = pool.sortedByDescending { it.timestamp }.take(30)
+                    // Keep semantic ranking order; keyword/recent queries already return newest first.
+                    top = pool.take(30)
                 } else {
                     val retrieved = mutableListOf<Message>()
                     val seen = mutableSetOf<Long>()
                     if (intents.isNotEmpty()) {
-                        messageRepository.getFlaggedMessages(0L, 60).forEach { m ->
+                        flaggedMessages(60).forEach { m ->
                             val relevant = (intents.contains("spam") && m.isSpam) || (intents.contains("todo") && m.isTodo)
                             if (relevant && seen.add(m.id)) retrieved.add(m)
                         }
                     }
                     for (kw in keywords) {
-                        messageRepository.searchAll(kw, since, 8).forEach { m ->
+                        searchMessages(kw, 8).forEach { m ->
                             if (seen.add(m.id)) retrieved.add(m)
                         }
                     }
                     var semanticUsed = false
                     val topRaw = if (intents.isEmpty() && com.mailchat.ai.EmbeddingService.isAvailable(appContext)) {
-                        val ranked = semanticRank(q, retrieved, since)
+                        val ranked = semanticRank(q, retrieved, since, scope, excludedAccountIds)
                         if (ranked != null) {
                             semanticUsed = true
                             ranked
                         } else {
                             if (retrieved.isEmpty()) {
-                                messageRepository.searchAll("", System.currentTimeMillis() - 30L * 24 * 60 * 60 * 1000, 15).forEach { m ->
+                                searchMessages("", 15).forEach { m ->
                                     if (seen.add(m.id)) retrieved.add(m)
                                 }
                             }
@@ -134,8 +245,30 @@ class AssistantViewModel @Inject constructor(
                     } else topRaw
                     allHits = retrieved
                 }
-                // Keine relevanten Datenbanktreffer: trotzdem antworten, dann aus eigenem Wissen des Modells
-                val hasContext = top.isNotEmpty()
+                _uiState.update {
+                    it.copy(
+                        hasSearched = true,
+                        lastSearchScope = scope,
+                        lastSearchCount = allHits.size
+                    )
+                }
+                // On-device models must not invent an answer from general model knowledge when
+                // the local database has no relevant context. Cloud models may still use their
+                // read-only SQL fallback below. Meta questions use a deterministic summary block.
+                if (top.isEmpty() && intents.isEmpty() && isOnDevice) {
+                    val answer = appContext.getString(com.mailchat.R.string.assistant_no_context)
+                    _uiState.update {
+                        it.copy(
+                            turns = it.turns + AssistantTurn(isUser = false, text = answer),
+                            isProcessing = false,
+                            statusMessage = null
+                        )
+                    }
+                    return@launch
+                }
+                // Meta questions still have a deterministic spam/todo summary even when no
+                // messages were found, so include that block in the model context.
+                val hasContext = top.isNotEmpty() || intents.isNotEmpty()
 
                 val modelId = SettingsUtils.getAiModel(appContext)
                 val ctxTokens = com.mailchat.ai.GeminiService.getAssistantContextTokens(modelId)
@@ -165,19 +298,20 @@ class AssistantViewModel @Inject constructor(
                     }
                 } else ""
 
+                val useCompactSummaries = isOnDevice && AssistantQuery.isOverviewQuestion(q)
                 val contextBlock = buildString {
                     if (summaryBlock.isNotBlank()) append(summaryBlock).append('\n')
-                    // On-device: only the (short) summary of each email — small models get
-                    // confused by long body snippets. Fall back to a short snippet when no
-                    // summary exists, so the email is not lost entirely.
+                    // Overview questions stay compact. For concrete questions, use more of the
+                    // actual message text (within the configured prompt budget) instead of only
+                    // a 150-character snippet.
                     var budget = if (isOnDevice) promptCap - 4000 else promptCap - 8000
                     for (m in top) {
-                        val content = if (isOnDevice) {
+                        val fullText = m.bodyFull.stripHtml().normalizeWhitespace()
+                        val content = if (useCompactSummaries) {
                             val summary = m.summary.stripHtml().normalizeWhitespace().trim()
-                            if (summary.isNotBlank()) summary.take(400)
-                            else m.bodyFull.stripHtml().normalizeWhitespace().take(150)
+                            if (summary.isNotBlank()) summary.take(400) else fullText.take(300)
                         } else {
-                            m.bodyFull.stripHtml().normalizeWhitespace().take(800)
+                            fullText.take(800)
                         }
                         val flags = if (isOnDevice) "" else buildString {
                             if (m.isSpam) append(" | FLAG: ALS SPAM MARKIERT (${m.spamCategory.ifBlank { "spam" }})")
@@ -219,8 +353,14 @@ class AssistantViewModel @Inject constructor(
                 // single read-only SQL query against the local database (contact names, counts,
                 // lists, ...). On-device models get NO schema/SQL prompt block — their emails
                 // were already pre-selected via SQL above, so they just answer from the context.
-                val dataAccess = if (isOnDevice) "" else com.mailchat.util.AssistantSql.promptBlock(System.currentTimeMillis())
-                val first = com.mailchat.ai.GeminiService.askWithContext(q, contextBlock, historyBlock, hasContext, promptCap, dataAccess = dataAccess, allowSql = !isOnDevice)
+                val sqlAllowed = !isOnDevice && scope.accountId == null && scope.chatId == null &&
+                    excludedAccountIds.isEmpty()
+                val dataAccess = if (sqlAllowed) {
+                    com.mailchat.util.AssistantSql.promptBlock(System.currentTimeMillis())
+                } else {
+                    ""
+                }
+                val first = com.mailchat.ai.GeminiService.askWithContext(q, contextBlock, historyBlock, hasContext, promptCap, dataAccess = dataAccess, allowSql = sqlAllowed)
                 val answer: String
                 if (first.trim().startsWith("SQL:", ignoreCase = true)) {
                     _uiState.update { it.copy(statusMessage = appContext.getString(com.mailchat.R.string.assistant_querying_db)) }
@@ -251,6 +391,269 @@ class AssistantViewModel @Inject constructor(
         }
     }
 
+    fun setTimeRange(timeRange: AssistantTimeRange) {
+        _uiState.update { state ->
+            state.copy(scope = state.scope.copy(timeRange = timeRange))
+        }
+    }
+
+    fun setAccountFilter(accountId: Long?) {
+        _uiState.update { state ->
+            val chatId = state.scope.chatId?.let { id ->
+                state.chats.firstOrNull {
+                    it.id == id && (accountId == null || it.accountId == accountId)
+                }?.id
+            }
+            state.copy(scope = state.scope.copy(accountId = accountId, chatId = chatId))
+        }
+    }
+
+    fun setChatFilter(chatId: Long?) {
+        _uiState.update { state ->
+            val chat = state.chats.firstOrNull { it.id == chatId }
+            state.copy(
+                scope = state.scope.copy(
+                    chatId = chatId,
+                    accountId = chat?.accountId ?: state.scope.accountId
+                )
+            )
+        }
+    }
+
+    fun setExcludedAccountIds(accountIds: Set<Long>) {
+        SettingsUtils.setAssistantExcludedAccountIds(appContext, accountIds)
+        _uiState.update { it.copy(excludedAccountIds = accountIds) }
+    }
+
+    /** Reuses the existing AI follow-up/task extraction for one assistant source. */
+    fun detectFollowUps(message: Message) {
+        if (_uiState.value.isDetectingFollowUps) return
+        _uiState.update {
+            it.copy(
+                isDetectingFollowUps = true,
+                followUps = emptyList(),
+                followUpSourceId = message.id,
+                error = null,
+                notice = null
+            )
+        }
+        viewModelScope.launch {
+            try {
+                val engineOk = AiEngine.configureAndInitialize(appContext)
+                if (!engineOk || !com.mailchat.ai.GeminiService.isEngineReady()) {
+                    throw IllegalStateException("No model")
+                }
+                val language = com.mailchat.util.LanguageUtils.getLanguage(appContext)
+                val text = message.bodyFull.ifBlank { message.body }
+                val result = com.mailchat.ai.GeminiService.extractFollowUps(text, language)
+                _uiState.update {
+                    it.copy(
+                        followUps = result,
+                        followUpSourceId = if (result.isEmpty()) null else message.id,
+                        isDetectingFollowUps = false,
+                        notice = if (result.isEmpty()) {
+                            appContext.getString(com.mailchat.R.string.follow_ups_none)
+                        } else {
+                            appContext.getString(com.mailchat.R.string.follow_ups_found, result.size)
+                        }
+                    )
+                }
+            } catch (e: IllegalStateException) {
+                _uiState.update {
+                    it.copy(
+                        isDetectingFollowUps = false,
+                        error = appContext.getString(com.mailchat.R.string.assistant_model_missing)
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isDetectingFollowUps = false,
+                        error = e.message ?: appContext.getString(com.mailchat.R.string.assistant_followup_error)
+                    )
+                }
+            }
+        }
+    }
+
+    fun clearFollowUps() {
+        _uiState.update { it.copy(followUps = emptyList(), followUpSourceId = null) }
+    }
+
+    /** Opens the system calendar with a pre-filled event; the user confirms it there. */
+    fun createFollowUpReminder(followUp: com.mailchat.ai.GeminiService.FollowUp) {
+        val description = buildString {
+            if (followUp.date.isNotBlank()) append("🗓 ").append(followUp.date)
+            if (followUp.time.isNotBlank()) {
+                if (isNotEmpty()) append(' ')
+                append("🕐 ").append(followUp.time)
+            }
+        }
+        val intent = android.content.Intent(android.content.Intent.ACTION_INSERT).apply {
+            data = android.net.Uri.parse("content://com.android.calendar/events")
+            putExtra("title", followUp.text)
+            if (description.isNotEmpty()) putExtra("description", description)
+            addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        try {
+            appContext.startActivity(intent)
+        } catch (_: Exception) {
+            _uiState.update { it.copy(error = appContext.getString(com.mailchat.R.string.assistant_calendar_error)) }
+        }
+    }
+
+    /** Shares the detected task with an installed tasks/to-do app. */
+    fun shareFollowUpToTasks(followUp: com.mailchat.ai.GeminiService.FollowUp) {
+        val text = buildString {
+            append(followUp.text)
+            if (followUp.date.isNotBlank()) append(" · ").append(followUp.date)
+            if (followUp.time.isNotBlank()) append(" · ").append(followUp.time)
+        }
+        val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(android.content.Intent.EXTRA_TEXT, text)
+        }
+        val chooser = android.content.Intent.createChooser(
+            intent,
+            appContext.getString(com.mailchat.R.string.follow_up_to_tasks)
+        ).apply { addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK) }
+        try {
+            appContext.startActivity(chooser)
+        } catch (_: Exception) {
+            _uiState.update { it.copy(error = appContext.getString(com.mailchat.R.string.assistant_tasks_error)) }
+        }
+    }
+
+    fun clearReplyDraft() {
+        _uiState.update { it.copy(replyDraft = null) }
+    }
+
+    fun clearNotice() {
+        _uiState.update { it.copy(notice = null) }
+    }
+
+    /** Creates a reviewable reply draft for one assistant source; nothing is sent automatically. */
+    fun createReplyDraft(message: Message) {
+        if (_uiState.value.isCreatingReply) return
+        _uiState.update {
+            it.copy(isCreatingReply = true, error = null, replyDraft = null, notice = null)
+        }
+        viewModelScope.launch {
+            try {
+                val engineOk = AiEngine.configureAndInitialize(appContext)
+                if (!engineOk || !com.mailchat.ai.GeminiService.isEngineReady()) {
+                    throw IllegalStateException("No model")
+                }
+                val language = SettingsUtils.getTranslationLanguage(appContext)
+                val tone = "informal"
+                val emailText = message.bodyFull.ifBlank { message.body }
+                    .stripHtml().normalizeWhitespace().take(3000)
+                val result = com.mailchat.ai.GeminiService.suggestEmailReply(
+                    emailText,
+                    "",
+                    tone,
+                    language,
+                    message.subject
+                )
+                if (result.isBlank()) throw IllegalStateException("No model")
+                val parsed = AiReplyFormatter.parse(result, message.subject)
+                val account = accountRepository.getAccountById(message.accountId)
+                val recipient = replyRecipient(message, account?.emailAddress.orEmpty())
+                if (recipient.isBlank()) {
+                    throw IllegalArgumentException(
+                        appContext.getString(com.mailchat.R.string.assistant_no_recipient)
+                    )
+                }
+                val recipientDetails = contactDetails(
+                    recipient.substringBefore(","),
+                    message.from
+                )
+                val senderDetails = account?.let {
+                    contactDetails(it.emailAddress, it.displayName)
+                } ?: ContactDetails()
+                val body = AiReplyFormatter.formatBody(
+                    generatedBody = parsed.body,
+                    tone = tone,
+                    recipient = recipientDetails,
+                    sender = senderDetails,
+                    language = language
+                )
+                _uiState.update {
+                    it.copy(
+                        replyDraft = AssistantReplyDraft(recipient, parsed.subject, body),
+                        isCreatingReply = false
+                    )
+                }
+            } catch (e: IllegalStateException) {
+                _uiState.update {
+                    it.copy(
+                        isCreatingReply = false,
+                        error = appContext.getString(com.mailchat.R.string.assistant_model_missing)
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isCreatingReply = false,
+                        error = e.message ?: appContext.getString(com.mailchat.R.string.assistant_reply_error)
+                    )
+                }
+            }
+        }
+    }
+
+    /** Applies a confirmed TODO change and keeps the source cards in sync. */
+    fun setMessageTodo(message: Message, isTodo: Boolean) {
+        viewModelScope.launch {
+            try {
+                val updated = message.copy(isTodo = isTodo)
+                messageRepository.updateMessage(updated)
+                _uiState.update { state ->
+                    state.copy(
+                        turns = state.turns.map { turn ->
+                            turn.copy(
+                                sources = turn.sources.map { source ->
+                                    if (source.id == updated.id) updated else source
+                                }
+                            )
+                        },
+                        notice = appContext.getString(
+                            if (isTodo) {
+                                com.mailchat.R.string.assistant_todo_added
+                            } else {
+                                com.mailchat.R.string.assistant_todo_removed
+                            }
+                        )
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(error = e.message ?: appContext.getString(com.mailchat.R.string.assistant_todo_error))
+                }
+            }
+        }
+    }
+
+    private suspend fun replyRecipient(message: Message, ownEmail: String): String {
+        if (message.isIncoming) return message.from
+        val chat = chatRepository.getChatById(message.chatId) ?: return ""
+        val own = EmailGrouping.normalize(ownEmail)
+        val recipients = chat.participantEmail.split(";")
+            .map { EmailGrouping.normalize(it) }
+            .filter { it.isNotBlank() && (own.isBlank() || it != own) }
+            .distinct()
+        return recipients.joinToString(",").ifBlank { chat.participantEmail }
+    }
+
+    private suspend fun contactDetails(email: String, fallbackName: String): ContactDetails {
+        val details = try {
+            contactService.getContactDetails(email)
+        } catch (_: Exception) {
+            null
+        } ?: ContactDetails(displayName = fallbackName, email = email)
+        return AiReplyFormatter.withNameFallback(details)
+    }
+
     fun clearError() {
         _uiState.update { it.copy(error = null) }
     }
@@ -261,12 +664,26 @@ class AssistantViewModel @Inject constructor(
     }
 
     /** Semantische Suche: Einbettungen cached, Frage gegen Kandidaten ranken. */
-    private suspend fun semanticRank(question: String, keywordHits: List<Message>, since: Long): List<Message>? {
+    private suspend fun semanticRank(
+        question: String,
+        keywordHits: List<Message>,
+        since: Long,
+        scope: AssistantSearchScope = AssistantSearchScope(),
+        excludedAccountIds: Set<Long> = emptySet(),
+        maxCandidates: Int = 150
+    ): List<Message>? {
         try {
-            val pool = (keywordHits + messageRepository.searchAll("", since, 100))
+            val pool = (keywordHits + messageRepository.searchAllFiltered(
+                "", since, maxCandidates, scope.accountId, scope.chatId, excludedAccountIds
+            ))
                 .distinctBy { it.id }
+                .filter {
+                    it.accountId !in excludedAccountIds &&
+                        (scope.accountId == null || it.accountId == scope.accountId) &&
+                        (scope.chatId == null || it.chatId == scope.chatId)
+                }
                 .sortedByDescending { it.timestamp }
-                .take(150)
+                .take(maxCandidates)
             if (pool.isEmpty()) return null
 
             val cached = messageRepository.getEmbeddingsByMessageIds(pool.map { it.id }).associateBy { it.messageId }

@@ -15,11 +15,17 @@ object AttachmentUtils {
     fun resolveFile(context: Context, attachment: Attachment): File? {
         val original = File(attachment.uri)
         if (isShareableFile(context, original)) return original
-        val attDir = File(context.filesDir, "attachments")
-        if (attDir.exists()) {
-            val searchName = attachment.fileName.ifBlank { attachment.contentId }
-            if (searchName.isNotBlank()) {
-                val found = attDir.listFiles()?.firstOrNull {
+        val searchName = attachment.fileName.ifBlank { attachment.contentId }
+        if (searchName.isNotBlank()) {
+            val attachmentDirs = listOf(
+                File(context.filesDir, "attachments"),
+                // Legacy poll images were stored here before they were moved to the standard
+                // attachments directory. Keep them readable after an update/restore.
+                File(context.filesDir, "poll_images"),
+                File(context.filesDir, "compose_attachments")
+            )
+            for (directory in attachmentDirs) {
+                val found = directory.listFiles()?.firstOrNull {
                     it.name.endsWith(searchName) && isShareableFile(context, it)
                 }
                 if (found != null) return found
@@ -32,6 +38,7 @@ object AttachmentUtils {
     fun isShareableFile(context: Context, file: File): Boolean {
         val roots = listOf(
             File(context.filesDir, "attachments"),
+            File(context.filesDir, "poll_images"),
             File(context.filesDir, "compose_attachments"),
             File(context.cacheDir, "zip_extract"),
             File(context.cacheDir, "camera"),

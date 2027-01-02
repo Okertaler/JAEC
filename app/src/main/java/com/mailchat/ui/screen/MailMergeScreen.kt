@@ -50,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -57,6 +58,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.core.content.ContextCompat
 import com.mailchat.R
+import com.mailchat.ui.component.AiReplyOptionsDialog
 import com.mailchat.ui.component.HelpIcon
 import com.mailchat.ui.component.LucideIcons
 import com.mailchat.ui.component.RichTextEditor
@@ -66,6 +68,7 @@ import com.mailchat.util.AiReplyDraft
 import com.mailchat.util.AiReplyFormatter
 import com.mailchat.util.AttachmentUtils
 import com.mailchat.util.EmailGrouping
+import com.mailchat.util.MailMergeUtils
 import com.mailchat.util.SettingsUtils
 import com.mailchat.util.TemplateMerge
 import com.mailchat.util.VoiceRecorder
@@ -90,8 +93,40 @@ fun MailMergeScreen(
     var showTemplateMenu by remember { mutableStateOf(false) }
     var subject by remember { mutableStateOf("") }
     var body by remember { mutableStateOf("") }
+    var additionalEmails by remember { mutableStateOf("") }
+    var additionalEmailError by remember { mutableStateOf("") }
+    var contactPickerOpen by remember { mutableStateOf(false) }
+    var additionalFieldFocused by remember { mutableStateOf(false) }
+    var additionalSuggestionsOpen by remember { mutableStateOf(false) }
+    var additionalSuggestionsSuppressed by remember { mutableStateOf(false) }
     val editorController = remember { RichTextEditorController() }
     var pickedFiles by remember { mutableStateOf<List<File>>(emptyList()) }
+    val additionalRecipients = remember(additionalEmails) {
+        MailMergeUtils.parseAdditionalRecipients(additionalEmails)
+    }
+    val additionalToken = remember(additionalEmails) {
+        additionalEmails.split(Regex("[,;]")).last().trim()
+    }
+    val additionalSuggestions = remember(additionalEmails, uiState.contacts) {
+        if (additionalToken.length < 2) {
+            emptyList()
+        } else {
+            uiState.contacts
+                .filter { contact ->
+                    contact.email.isNotBlank() &&
+                        (contact.email.contains(additionalToken, ignoreCase = true) ||
+                            contact.name.contains(additionalToken, ignoreCase = true))
+                }
+                .distinctBy { it.email.lowercase() }
+                .take(5)
+        }
+    }
+    val showAdditionalSuggestions = additionalFieldFocused && additionalSuggestionsOpen &&
+        !additionalSuggestionsSuppressed && additionalSuggestions.isNotEmpty()
+
+    LaunchedEffect(Unit) {
+        viewModel.loadContacts()
+    }
 
     val scope = rememberCoroutineScope()
     var aiBusy by remember { mutableStateOf(false) }
@@ -152,7 +187,7 @@ fun MailMergeScreen(
         }
     }
 
-    fun requestAiReply(tone: String) {
+    fun requestAiReply(tone: String, length: String, address: String) {
         showAiToneDialog = false
         runMailMergeAi(
             action = { draft ->
@@ -164,7 +199,9 @@ fun MailMergeScreen(
                     senderName = "",
                     recipientName = selectedChats.joinToString(", ") { it.participantName },
                     draftText = draft,
-                    tone = tone
+                    tone = tone,
+                    length = length,
+                    address = address
                 )
             },
             onResult = { result ->
@@ -252,6 +289,36 @@ fun MailMergeScreen(
         }
     }
 
+    fun addAdditionalRecipient(email: String, replaceLastToken: Boolean = false) {
+        val clean = email.trim()
+        if (clean.isBlank()) return
+        val existing = MailMergeUtils.parseAdditionalRecipients(additionalEmails)
+        if (existing.any { it.equals(clean, ignoreCase = true) }) {
+            additionalEmailError = ""
+            additionalSuggestionsOpen = false
+            additionalSuggestionsSuppressed = true
+            return
+        }
+        val lastSeparator = additionalEmails.indexOfLast { it == ',' || it == ';' }
+        val currentToken = additionalToken
+        val shouldReplace = replaceLastToken || currentToken.isBlank() || !currentToken.contains("@")
+        val prefix = when {
+            shouldReplace && lastSeparator >= 0 -> additionalEmails.substring(0, lastSeparator + 1)
+            shouldReplace -> ""
+            else -> additionalEmails
+        }
+        val separator = when {
+            prefix.isBlank() -> ""
+            prefix.trimEnd().endsWith(",") || prefix.trimEnd().endsWith(";") ->
+                if (prefix.endsWith(" ")) "" else " "
+            else -> ", "
+        }
+        additionalEmails = prefix + separator + clean
+        additionalEmailError = ""
+        additionalSuggestionsOpen = false
+        additionalSuggestionsSuppressed = true
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -322,6 +389,94 @@ fun MailMergeScreen(
                         }
                     }
                 }
+            }
+
+            Box {
+                OutlinedTextField(
+                    value = additionalEmails,
+                    onValueChange = {
+                        additionalEmails = it
+                        additionalEmailError = ""
+                        additionalSuggestionsSuppressed = false
+                        additionalSuggestionsOpen = true
+                    },
+                    label = { Text(stringResource(R.string.mail_merge_additional_recipients)) },
+                    placeholder = { Text(stringResource(R.string.mail_merge_additional_recipients_hint)) },
+                    singleLine = false,
+                    maxLines = 3,
+                    isError = additionalEmailError.isNotBlank(),
+                    supportingText = {
+                        if (additionalEmailError.isNotBlank()) {
+                            Text(additionalEmailError, color = MaterialTheme.colorScheme.error)
+                        } else {
+                            Text(
+                                stringResource(R.string.mail_merge_additional_recipients_help),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    },
+                    trailingIcon = {
+                        IconButton(onClick = {
+                            additionalSuggestionsOpen = false
+                            contactPickerOpen = true
+                        }) {
+                            Icon(
+                                imageVector = LucideIcons.User,
+                                contentDescription = stringResource(R.string.select_contact),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onFocusChanged { focusState ->
+                            additionalFieldFocused = focusState.isFocused
+                            if (focusState.isFocused) {
+                                additionalSuggestionsOpen = true
+                                additionalSuggestionsSuppressed = false
+                            } else {
+                                additionalSuggestionsOpen = false
+                            }
+                        }
+                )
+                if (showAdditionalSuggestions) {
+                    DropdownMenu(
+                        expanded = showAdditionalSuggestions,
+                        onDismissRequest = { additionalSuggestionsOpen = false }
+                    ) {
+                        additionalSuggestions.forEach { contact ->
+                            DropdownMenuItem(
+                                text = {
+                                    Column {
+                                        Text(
+                                            text = contact.name.ifBlank { contact.email },
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
+                                        Text(
+                                            text = contact.email,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                },
+                                onClick = {
+                                    addAdditionalRecipient(contact.email, replaceLastToken = true)
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+            if (contactPickerOpen) {
+                com.mailchat.ui.component.ContactPickerDialog(
+                    contacts = uiState.contacts.filter { it.email.isNotBlank() },
+                    onSelect = { contact ->
+                        addAdditionalRecipient(contact.email)
+                        contactPickerOpen = false
+                    },
+                    onDismiss = { contactPickerOpen = false }
+                )
             }
 
             Box {
@@ -521,12 +676,28 @@ fun MailMergeScreen(
 
             Button(
                 onClick = {
-                    if (selectedChats.isEmpty() || body.isBlank()) return@Button
+                    if (body.isBlank()) return@Button
+                    val invalidRecipient = additionalEmails.split(",", ";")
+                        .map { it.trim() }
+                        .firstOrNull {
+                            it.isNotBlank() &&
+                                !android.util.Patterns.EMAIL_ADDRESS.matcher(it).matches()
+                        }
+                    if (invalidRecipient != null) {
+                        additionalEmailError = context.getString(
+                            R.string.mail_merge_invalid_recipient,
+                            invalidRecipient
+                        )
+                        return@Button
+                    }
+                    if (selectedChats.isEmpty() && additionalRecipients.isEmpty()) return@Button
+                    additionalEmailError = ""
                     viewModel.sendMailMerge(
                         chatIds = selectedChats.map { it.id },
                         subject = subject,
                         body = body,
                         attachments = pickedFiles,
+                        additionalRecipients = additionalRecipients,
                         onComplete = { count, error ->
                             if (error == null) {
                                 android.widget.Toast.makeText(
@@ -539,7 +710,8 @@ fun MailMergeScreen(
                         }
                     )
                 },
-                enabled = !uiState.isMailMergeSending && selectedChats.isNotEmpty() && body.isNotBlank(),
+                enabled = !uiState.isMailMergeSending && body.isNotBlank() &&
+                    (selectedChats.isNotEmpty() || additionalRecipients.isNotEmpty()),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 if (uiState.isMailMergeSending) {
@@ -559,20 +731,9 @@ fun MailMergeScreen(
     }
 
     if (showAiToneDialog) {
-        AlertDialog(
-            onDismissRequest = { showAiToneDialog = false },
-            title = { Text(stringResource(R.string.ai_reply)) },
-            text = { Text(stringResource(R.string.ai_reply_tone_question)) },
-            confirmButton = {
-                TextButton(onClick = { requestAiReply("formal") }) {
-                    Text(stringResource(R.string.ai_reply_formal))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { requestAiReply("informal") }) {
-                    Text(stringResource(R.string.ai_reply_informal))
-                }
-            }
+        AiReplyOptionsDialog(
+            onDismiss = { showAiToneDialog = false },
+            onConfirm = { length, tone, address -> requestAiReply(tone, length, address) }
         )
     }
 

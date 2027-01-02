@@ -2,7 +2,17 @@
 
 Vollständige Funktionsübersicht nach Funktionsbereich sortiert.
 
-**Aktuelle App-Version:** 4.2 (`versionCode 109`).
+**Aktuelle App-Version:** 4.3 (`versionCode 110`).
+
+## Highlights der Version 4.3
+
+- Checklisten als E-Mail mit Listenpunkten, Durchstreichung, Kommentaren und Protokoll pro Punkt; ein-/ausklappbare Bereiche, allgemeine Anhänge und Abschluss bei erledigten Punkten.
+- Umfragen mit Zwischenergebnissen für Empfänger, ohne die Umfrage zu schließen; Bilder und PDFs als Mosaik.
+- Hintergrund-/Textfarbe per Palette mit HSV-Feinjustierung und frei wählbare Schriftgröße für Umfragen, Termine und Listen.
+- Recyceln alter E-Mails, Umfragen, Termine und Listen als Vorlage ohne alte Antworten; neuer Options-/Listenpunkt erhält automatisch Fokus.
+- Externe Streichlisten, auch ohne Marker oder mit Unicode/HTML formatiert, werden zuverlässig zugeordnet.
+- KI-Antwort mit Länge, getrennter Ansprache und Ton; zusätzliche Serienbrief-Empfänger und Assistenten-Filter.
+- Room-Datenbank Version 40 und Google Play versionCode 110.
 
 ## Highlights der Version 4.2
 

@@ -29,10 +29,10 @@
 
 <section lang="en">
 <h1>Cybersecurity – JAEC-Mail-App</h1>
-<p><strong>Date:</strong> 1 January 2027
+<p><strong>Date:</strong> 2 January 2027
 <strong>Repository:</strong> <code>/home/marc/mailchat</code><br />
-<strong>App version:</strong> 4.2 (<code>versionCode 109</code>, Google Play 109)
-<strong>Room database:</strong> version 39
+<strong>App version:</strong> 4.3 (<code>versionCode 110</code>, Google Play 110)
+<strong>Room database:</strong> version 40
 <strong>License:</strong> GPL v3<br />
 <strong>Git baseline:</strong> see <code>cybersecurity-artifacts.md</code>.</p>
 <blockquote>
@@ -583,6 +583,16 @@ git diff --check
 <li><code>/media/homemarc/encrypted-answers-final-build-3.13.log</code></li>
 <li><code>/media/homemarc/test-results-3.13/</code></li>
 </ul>
+<h2>Version 4.3 (2 January 2027)</h2>
+<p>Changes since version 4.2:</p>
+<ul>
+<li><strong>Checklists and polls:</strong> checklist emails with items, per-item comments and audit logs, collapsible sections, general attachments and completion when all items are done. Poll interim results can be sent to recipients without closing the poll; images and PDFs are shown as a mosaic.</li>
+<li><strong>Appearance and editor:</strong> background/text colors via a palette with HSV fine adjustment and freely selectable font size for polls, appointments and lists. New option and list-item fields automatically receive focus.</li>
+<li><strong>Recycle and external answers:</strong> old emails, polls, appointments and lists can be reused as templates without old answers. External strikethrough lists are recognized even without markers and with HTML, CSS or Unicode formatting.</li>
+<li><strong>AI, mail merge and assistant:</strong> AI reply length, separate address and tone; additional mail-merge recipients and assistant filters.</li>
+<li><strong>Security and documentation:</strong> attachment paths, FileProvider and backup were corrected; Room migration 39→40. Privacy policy, disclaimer and open-source licenses were reviewed; no new dependencies were added since 4.2.</li>
+</ul>
+<p>Verification: 130/130 unit tests, debug APK, release APK and signed AAB successful; app/Google Play 4.3/110. Artifacts: <code>/media/homemarc/app-debug-4.3.apk</code>, <code>/media/homemarc/app-release-4.3.apk</code>, <code>/media/homemarc/app-release-4.3.aab</code>. Device tests and live API/EAS interoperability remain pending.</p>
 <h2>Version 4.2 (1 January 2027)</h2>
 <p>Changes since version 4.1:</p>
 <ul>

@@ -49,6 +49,7 @@ object PollFormat {
     // recipient can render the SAME result view as the creator (aggregated counts / person
     // table + who has voted).
     private val RESULT_MARKER = Regex("\\[\\[poll-result:([A-Za-z0-9_-]+)(?::([A-Za-z0-9+/=]+))?\\]\\]")
+    private val INTERIM_RESULT_MARKER = Regex("\\[\\[poll-interim-result:([A-Za-z0-9_-]+)(?::([A-Za-z0-9+/=]+))?\\]\\]")
     // A checkbox line: "[ ] text", "[x] text" or "[ x] text" (also matches quoted "> [x] text").
     // The box may contain a space and/or an x — users often write "[ x]" when answering in a
     // regular email program (keeping the original space and adding the x).
@@ -150,7 +151,8 @@ object PollFormat {
         options: List<String>,
         selected: List<Int>,
         pollId: String,
-        noReplyHint: String = ""
+        noReplyHint: String = "",
+        comment: String = ""
     ): String =
         buildString {
             for (i in options.indices) {
@@ -159,6 +161,13 @@ object PollFormat {
             }
             append('\n')
             if (noReplyHint.isNotBlank()) append(noReplyHint).append('\n')
+            val trimmedComment = comment.trim()
+            if (trimmedComment.startsWith("[[checklist-comments:")) {
+                // Checklist item comments are machine-readable and must remain intact.
+                append(trimmedComment).append('\n')
+            } else if (trimmedComment.isNotBlank()) {
+                append("Kommentar: ").append(trimmedComment.replace("]]", "] ]")).append('\n')
+            }
             append("[[poll-answer:").append(pollId).append(':')
                 .append(selected.joinToString(",")).append("]]")
         }
@@ -171,7 +180,8 @@ object PollFormat {
         options: List<String>,
         values: List<Double>,
         pollId: String,
-        noReplyHint: String = ""
+        noReplyHint: String = "",
+        comment: String = ""
     ): String =
         buildString {
             for (i in options.indices) {
@@ -180,6 +190,13 @@ object PollFormat {
             }
             append('\n')
             if (noReplyHint.isNotBlank()) append(noReplyHint).append('\n')
+            val trimmedComment = comment.trim()
+            if (trimmedComment.startsWith("[[checklist-comments:")) {
+                // Checklist item comments are machine-readable and must remain intact.
+                append(trimmedComment).append('\n')
+            } else if (trimmedComment.isNotBlank()) {
+                append("Kommentar: ").append(trimmedComment.replace("]]", "] ]")).append('\n')
+            }
             append("[[poll-answer-num:").append(pollId).append(':')
                 .append(values.joinToString(",") { fmtNum(it) }).append("]]")
         }
@@ -329,6 +346,10 @@ object PollFormat {
     /** Extracts the result marker (poll id) from a body, or null. */
     fun parseResultMarker(body: String): String? = RESULT_MARKER.find(body)?.groupValues?.get(1)
 
+    /** Extracts an interim result marker without closing the poll. */
+    fun parseInterimResultMarker(body: String): String? =
+        INTERIM_RESULT_MARKER.find(body)?.groupValues?.get(1)
+
     /**
      * Builds the result marker for a result email. When [data] is given, the structured result
      * is appended as a base64 JSON payload (so the recipient's result view matches the
@@ -344,9 +365,26 @@ object PollFormat {
         return "[[poll-result:$pollId$payload]]"
     }
 
+    /** Builds a result snapshot that recipients can display without closing the poll. */
+    fun buildInterimResultMarker(pollId: String, data: PollResultData? = null): String {
+        val payload = data?.let {
+            ":" + android.util.Base64.encodeToString(
+                resultDataToJson(it).toByteArray(Charsets.UTF_8),
+                android.util.Base64.NO_WRAP
+            )
+        } ?: ""
+        return "[[poll-interim-result:$pollId$payload]]"
+    }
+
     /** Extracts the structured result from a result email body, or null (legacy marker). */
-    fun parseResultData(body: String): PollResultData? {
-        val m = RESULT_MARKER.find(body) ?: return null
+    fun parseResultData(body: String): PollResultData? = parseResultData(body, RESULT_MARKER)
+
+    /** Extracts structured interim results without changing the poll status. */
+    fun parseInterimResultData(body: String): PollResultData? =
+        parseResultData(body, INTERIM_RESULT_MARKER)
+
+    private fun parseResultData(body: String, marker: Regex): PollResultData? {
+        val m = marker.find(body) ?: return null
         val payload = m.groupValues[2]
         if (payload.isBlank()) return null
         return try {
@@ -465,11 +503,17 @@ object PollFormat {
     fun matchOptionsToIndices(markedTexts: List<String>, options: List<String>): List<Int> {
         val result = mutableListOf<Int>()
         for (text in markedTexts) {
-            val idx = options.indexOfFirst { it.trim().equals(text, ignoreCase = true) }
+            val normalized = normalizeOptionText(text)
+            val idx = options.indexOfFirst {
+                normalizeOptionText(it).equals(normalized, ignoreCase = true)
+            }
             if (idx >= 0 && idx !in result) result.add(idx)
         }
         return result
     }
+
+    private fun normalizeOptionText(text: String): String =
+        text.trim().replace(Regex("\\s+"), " ")
 
     /**
      * Parses a numeric answer from a regular email reply (e.g. Thunderbird).

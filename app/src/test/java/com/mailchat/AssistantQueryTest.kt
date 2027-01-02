@@ -59,4 +59,23 @@ class AssistantQueryTest {
         val days = (now - since) / (24L * 60 * 60 * 1000)
         assertTrue("days=$days", days in 0..2)
     }
+
+    @Test
+    fun `custom default window is used without explicit time`() {
+        val now = System.currentTimeMillis()
+        val defaultSince = now - 7L * 24L * 60L * 60L * 1000L
+        assertEquals(
+            defaultSince,
+            AssistantQuery.sinceTimestamp("Zeig mir Rechnungen", now, defaultSince)
+        )
+    }
+
+    @Test
+    fun `explicit time still overrides custom default`() {
+        val now = System.currentTimeMillis()
+        val defaultSince = now - 30L * 24L * 60L * 60L * 1000L
+        val since = AssistantQuery.sinceTimestamp("was gab es gestern", now, defaultSince)
+        val days = (now - since) / (24L * 60 * 60 * 1000)
+        assertTrue("days=$days", days in 0..2)
+    }
 }

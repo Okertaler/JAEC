@@ -4,26 +4,48 @@ Diese Datei enthält dynamische Commit- und Prüfsummeninformationen. Sie wird n
 
 ## Deutsch
 
-**Git-Ausgangsstand:** `13a9de1` (Version 4.1, letzter gepushteter Stand)
+**Git-Ausgangsstand vor 4.3:** `3c907b51ab3d7acc6dd27d2c79f7a95f1fa819ef` (Version 4.2, letzter gepushteter Stand)
+
+**Aktuelle Version:** 4.3 (`versionCode 110`), Room-Datenbank 40
 
 ### Aktuelle Artefakt-Prüfsummen
 
 ```text
-15b33b487deb8d6b314fa7718f1b77ee57b7529b02a40a5caa2eaf5c977d76aa  /media/homemarc/app-debug-4.2.apk
-8c8a296777f5f3a164398178db7bddd12882b345227035ba8db19144e2bb8f2e  /media/homemarc/app-release-4.2.apk
-719360608be3dfc1893c20659b86e4617a42ccfd198a14a83dc7e2d86f8a1108  /media/homemarc/app-release-4.2.aab
-8c8a296777f5f3a164398178db7bddd12882b345227035ba8db19144e2bb8f2e  docs/fdroid-repo/de.florescu.mailchat_109.apk
+87ad2380238313c5abb8ab04db11cdfc7fa673f60418846a43df9c529aa443a9  /media/homemarc/app-debug-4.3.apk
+80ce5810205e6b29eb749b0aee5fba6ffaad988526422d73bbc9cbaba9b50edf  /media/homemarc/app-release-4.3.apk
+031f2cb01e1be56a859efc2e57ecc05e739a4be67cae1156386532298afd190f  /media/homemarc/app-release-4.3.aab
+80ce5810205e6b29eb749b0aee5fba6ffaad988526422d73bbc9cbaba9b50edf  docs/fdroid-repo/de.florescu.mailchat_110.apk
 ```
+
+### Build- und Testnachweise
+
+- `/media/homemarc/tests-4.3.log`
+- `/media/homemarc/debug-build-4.3.log`
+- `/media/homemarc/release-apk-4.3.log`
+- `/media/homemarc/release-aab-4.3.log`
+- `/media/homemarc/test-results-4.3/`
+- `/media/homemarc/test-files-4.3/`
 
 ## English
 
-**Git baseline:** `13a9de1` (version 4.1, last pushed baseline)
+**Git baseline before 4.3:** `3c907b51ab3d7acc6dd27d2c79f7a95f1fa819ef` (version 4.2, last pushed baseline)
+
+**Current version:** 4.3 (`versionCode 110`), Room database 40
 
 ### Current artifact checksums
 
 ```text
-15b33b487deb8d6b314fa7718f1b77ee57b7529b02a40a5caa2eaf5c977d76aa  /media/homemarc/app-debug-4.2.apk
-8c8a296777f5f3a164398178db7bddd12882b345227035ba8db19144e2bb8f2e  /media/homemarc/app-release-4.2.apk
-719360608be3dfc1893c20659b86e4617a42ccfd198a14a83dc7e2d86f8a1108  /media/homemarc/app-release-4.2.aab
-8c8a296777f5f3a164398178db7bddd12882b345227035ba8db19144e2bb8f2e  docs/fdroid-repo/de.florescu.mailchat_109.apk
+87ad2380238313c5abb8ab04db11cdfc7fa673f60418846a43df9c529aa443a9  /media/homemarc/app-debug-4.3.apk
+80ce5810205e6b29eb749b0aee5fba6ffaad988526422d73bbc9cbaba9b50edf  /media/homemarc/app-release-4.3.apk
+031f2cb01e1be56a859efc2e57ecc05e739a4be67cae1156386532298afd190f  /media/homemarc/app-release-4.3.aab
+80ce5810205e6b29eb749b0aee5fba6ffaad988526422d73bbc9cbaba9b50edf  docs/fdroid-repo/de.florescu.mailchat_110.apk
 ```
+
+### Build and test evidence
+
+- `/media/homemarc/tests-4.3.log`
+- `/media/homemarc/debug-build-4.3.log`
+- `/media/homemarc/release-apk-4.3.log`
+- `/media/homemarc/release-aab-4.3.log`
+- `/media/homemarc/test-results-4.3/`
+- `/media/homemarc/test-files-4.3/`

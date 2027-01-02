@@ -984,10 +984,40 @@ class ChatListViewModel @Inject constructor(
         body: String,
         attachments: List<File> = emptyList(),
         onComplete: (Int, String?) -> Unit = { _, _ -> },
-        forceUnencryptedFirst: Boolean = false
+        forceUnencryptedFirst: Boolean = false,
+        additionalRecipients: List<String> = emptyList()
     ) {
         viewModelScope.launch {
-            val ids = chatIds.distinct()
+            val selectedIds = chatIds.distinct()
+            val additional = additionalRecipients
+                .flatMap { com.mailchat.util.MailMergeUtils.parseAdditionalRecipients(it) }
+                .distinct()
+            // Additional addresses use the first selected chat's account when available,
+            // otherwise the first configured account. Each address gets its own chat; an
+            // existing one-to-one chat is reused instead of duplicated.
+            val additionalAccount = if (additional.isNotEmpty()) {
+                selectedIds.mapNotNull { chatRepository.getChatById(it) }
+                    .firstOrNull()
+                    ?.let { accountRepository.getAccountById(it.accountId) }
+                    ?: accountRepository.getAllAccounts().first().firstOrNull()
+            } else {
+                null
+            }
+            if (additional.isNotEmpty() && additionalAccount == null) {
+                val error = "No account configured"
+                _uiState.update { it.copy(mailMergeError = error) }
+                onComplete(0, error)
+                return@launch
+            }
+            val additionalChatIds = additional.map { email ->
+                getOrCreateChatForNewEmail(
+                    recipients = listOf(email),
+                    account = additionalAccount!!,
+                    subject = subject,
+                    body = body
+                ).id
+            }
+            val ids = (selectedIds + additionalChatIds).distinct()
             if (ids.isEmpty()) {
                 val error = "No chats selected"
                 _uiState.update { it.copy(mailMergeError = error) }

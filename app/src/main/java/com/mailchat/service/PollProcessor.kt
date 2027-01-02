@@ -12,8 +12,10 @@ import com.mailchat.data.repository.MessageRepository
 import com.mailchat.data.repository.PollRepository
 import com.mailchat.network.SmtpService
 import com.mailchat.util.AppointmentFormat
+import com.mailchat.util.ChecklistFormat
 import com.mailchat.util.EmailGrouping
 import com.mailchat.util.PollFormat
+import com.mailchat.util.PollAppearance
 import com.mailchat.util.SettingsUtils
 import com.mailchat.util.stripHtml
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -61,6 +63,12 @@ class PollProcessor @Inject constructor(
         // prefixes used by regular email programs (e.g. Thunderbird) so the checkbox lines and
         // the quoted poll marker are recognized.
         val body = if (rawBody.contains("<")) rawBody.stripHtml() else rawBody
+
+        // Interim results are snapshots only: link them to the poll for the result view, but never
+        // close the poll or replace the original poll message.
+        PollFormat.parseInterimResultMarker(body)?.let { resultId ->
+            return updateMessageForPoll(message, resultId, isAnswer = false)
+        }
 
         // 0. Result email (sent when a poll closes): mark it as a poll message so it gets no
         // AI tagging/spam detection, but don't create a poll or record a vote. The marker carries
@@ -129,6 +137,31 @@ class PollProcessor @Inject constructor(
             return recordVote(message, chat, answer.pollId, answer.optionIndices)
         }
 
+        // 1c. Checklist email: create a checklist record instead of a voting poll. Answers still
+        // use the existing poll-answer markers and therefore keep comments/audit data. Keep the
+        // raw HTML as well: stripping it would discard Thunderbird's strikethrough formatting.
+        val checklistMarker = ChecklistFormat.parseMarker(rawBody) ?: ChecklistFormat.parseMarker(body)
+        checklistMarker?.let { marker ->
+            val existing = pollRepository.getPoll(marker.checklistId, message.accountId)
+                ?: pollRepository.getPollAnyAccount(marker.checklistId)
+            return if (existing != null) {
+                handleExistingPollReference(message, chat, existing, body, rawBody)
+            } else {
+                // A reply can arrive before the original checklist. If it contains completed
+                // options, record the answer instead of creating a duplicate checklist.
+                val data = ChecklistFormat.parseBody(body)
+                val options = data?.options ?: PollFormat.parseAllCheckboxOptions(body)
+                val marked = completedOptions(body, rawBody, checklist = true)
+                val indices = PollFormat.matchOptionsToIndices(marked, options)
+                val comments = ChecklistFormat.parseComments(body) ?: ChecklistFormat.parseComments(rawBody)
+                if (indices.isNotEmpty() || comments != null) {
+                    recordVote(message, chat, marker.checklistId, indices)
+                } else {
+                    createChecklist(message, chat, marker, body)
+                }
+            }
+        }
+
         // 2. Poll marker present.
         PollFormat.parsePollMarker(body)?.let { marker ->
             // Try the current account first, then all accounts (Thunderbird replies carry the
@@ -189,7 +222,7 @@ class PollProcessor @Inject constructor(
         }
 
         // 3. No markers: a markerless regular-email answer (X marks + the chat's single open poll).
-        return handleMarkerlessAnswer(message, chat, body)
+        return handleMarkerlessAnswer(message, chat, body, rawBody)
     }
 
     // --- Poll creation ---
@@ -218,13 +251,43 @@ class PollProcessor @Inject constructor(
             creatorEmail = if (message.isIncoming) message.from else accountEmailFor(message.accountId),
             pollMessageId = message.messageId,
             status = Poll.STATUS_OPEN,
-            createdAt = message.timestamp
+            createdAt = message.timestamp,
+            appearance = PollAppearance.fromBody(body)?.toJson().orEmpty()
         )
         pollRepository.insertPoll(poll)
         val updated = updateMessageForPoll(message, pollId, isAnswer = false)
         // Votes may have arrived before this poll record (early-answer handling above).
         checkAutoClose(poll, chat)
         return updated
+    }
+
+    /** Creates the local checklist record from a received checklist email. */
+    private suspend fun createChecklist(
+        message: Message,
+        chat: Chat,
+        marker: ChecklistFormat.Marker,
+        body: String
+    ): Message {
+        val data = ChecklistFormat.parseBody(body)
+        val options = data?.options ?: PollFormat.parseAllCheckboxOptions(body)
+        if (options.isEmpty()) return message
+        val poll = Poll(
+            id = marker.checklistId,
+            accountId = message.accountId,
+            chatId = chat.id,
+            groupId = marker.groupId,
+            title = data?.title ?: message.subject,
+            question = data?.question ?: "",
+            options = PollFormat.optionsToJson(options),
+            multi = true,
+            creatorEmail = if (message.isIncoming) message.from else accountEmailFor(message.accountId),
+            pollMessageId = message.messageId,
+            status = Poll.STATUS_OPEN,
+            createdAt = message.timestamp,
+            appearance = PollAppearance.fromBody(body)?.toJson().orEmpty()
+        )
+        pollRepository.insertPoll(poll)
+        return updateMessageForPoll(message, marker.checklistId, isAnswer = false)
     }
 
     // --- Appointment (Termin) creation ---
@@ -261,7 +324,8 @@ class PollProcessor @Inject constructor(
             creatorEmail = if (message.isIncoming) message.from else accountEmailFor(message.accountId),
             pollMessageId = message.messageId,
             status = Poll.STATUS_OPEN,
-            createdAt = message.timestamp
+            createdAt = message.timestamp,
+            appearance = PollAppearance.fromBody(body)?.toJson().orEmpty()
         )
         pollRepository.insertPoll(poll)
         val updated = updateMessageForPoll(message, marker.apptId, isAnswer = false)
@@ -362,7 +426,12 @@ class PollProcessor @Inject constructor(
         // Cross-account fallback (see recordApptVote): the poll may live in the creator's account.
         val poll = pollRepository.getPoll(pollId, message.accountId)
             ?: pollRepository.getPollAnyAccount(pollId)
-        if (optionIndices.isEmpty() && values.isEmpty()) return message
+        val rawMessageBody = message.bodyFull.ifBlank { message.body }
+        val commentBody = if (rawMessageBody.contains("<")) rawMessageBody.stripHtml() else rawMessageBody
+        val checklistComments = ChecklistFormat.parseComments(commentBody)
+        // A checklist marker may contain comments without a completed option. Ordinary poll
+        // answers still require at least one option or numeric value.
+        if (optionIndices.isEmpty() && values.isEmpty() && checklistComments == null) return message
         // Keep explicit answers even when the poll record has not arrived yet. The vote is linked
         // to the marker ID and is aggregated as soon as that poll is created.
         val votePollId = poll?.let { resolveVotePollId(it, chat) } ?: pollId
@@ -372,6 +441,8 @@ class PollProcessor @Inject constructor(
             voterEmail = voterEmail(message, chat),
             optionIndices = indicesToJson(optionIndices),
             values = valuesToJson(values),
+            comment = checklistComments?.let { ChecklistFormat.buildCommentsMarker(it) }
+                ?: AppointmentFormat.parseApptComment(commentBody),
             messageId = message.messageId,
             answeredAt = message.timestamp
         )
@@ -405,23 +476,32 @@ class PollProcessor @Inject constructor(
         message: Message,
         chat: Chat,
         poll: Poll,
-        body: String
+        body: String,
+        rawBody: String = body
     ): Message {
         // Numeric poll: parse the numbers from the reply (e.g. "Option = 5", "Option (5)", "Option 5").
         if (poll.numberMode) {
             return recordNumberVoteFromBody(message, chat, poll, body) ?: message
         }
-        val marked = PollFormat.parseXMarkedOptions(body)
-        if (marked.isEmpty()) return message // just a reference (e.g. a forwarded poll), no vote
+        val isChecklist = poll.groupId.startsWith(ChecklistFormat.GROUP_PREFIX) ||
+            ChecklistFormat.parseMarker(rawBody) != null
+        val marked = completedOptions(body, rawBody, isChecklist)
+        val checklistComments = if (isChecklist) {
+            ChecklistFormat.parseComments(body) ?: ChecklistFormat.parseComments(rawBody)
+        } else {
+            null
+        }
+        if (marked.isEmpty() && checklistComments == null) return message
         val options = parseOptions(poll.options)
         val indices = PollFormat.matchOptionsToIndices(marked, options)
-        if (indices.isEmpty()) return message
+        if (indices.isEmpty() && checklistComments == null) return message
         val votePollId = resolveVotePollId(poll, chat)
         val vote = PollVote(
             pollId = votePollId,
             accountId = message.accountId,
             voterEmail = voterEmail(message, chat),
             optionIndices = indicesToJson(indices),
+            comment = commentFromBody(body),
             messageId = message.messageId,
             answeredAt = message.timestamp
         )
@@ -435,12 +515,20 @@ class PollProcessor @Inject constructor(
      * No markers at all: match the reply against the chat's single open poll — X marks (checkbox
      * poll) or numbers next to the options (numeric poll).
      */
-    private suspend fun handleMarkerlessAnswer(message: Message, chat: Chat, body: String): Message {
+    private suspend fun handleMarkerlessAnswer(
+        message: Message,
+        chat: Chat,
+        body: String,
+        rawBody: String = body
+    ): Message {
         if (!message.isIncoming) return message
         val openPolls = pollRepository.getPollsByChatSync(chat.id, message.accountId)
             .filter { it.status == Poll.STATUS_OPEN }
-        if (openPolls.size != 1) return message
-        val poll = openPolls[0]
+        val poll = if (openPolls.size == 1) {
+            openPolls[0]
+        } else {
+            findMarkerlessChecklist(openPolls, message, chat, body, rawBody) ?: return message
+        }
         // Appointment (Termin): X mark on Ja/Nein/Vielleicht + optional "Kommentar:" line.
         if (poll.appointmentMode) {
             return handleMarkerlessApptAnswer(message, chat, poll, body)
@@ -449,16 +537,23 @@ class PollProcessor @Inject constructor(
         if (poll.numberMode) {
             return recordNumberVoteFromBody(message, chat, poll, body) ?: message
         }
-        val marked = PollFormat.parseXMarkedOptions(body)
-        if (marked.isEmpty()) return message
+        val isChecklist = poll.groupId.startsWith(ChecklistFormat.GROUP_PREFIX)
+        val marked = completedOptions(body, rawBody, isChecklist)
+        val checklistComments = if (isChecklist) {
+            ChecklistFormat.parseComments(body) ?: ChecklistFormat.parseComments(rawBody)
+        } else {
+            null
+        }
+        if (marked.isEmpty() && checklistComments == null) return message
         val options = parseOptions(poll.options)
         val indices = PollFormat.matchOptionsToIndices(marked, options)
-        if (indices.isEmpty()) return message
+        if (indices.isEmpty() && checklistComments == null) return message
         val vote = PollVote(
             pollId = resolveVotePollId(poll, chat),
             accountId = message.accountId,
             voterEmail = voterEmail(message, chat),
             optionIndices = indicesToJson(indices),
+            comment = commentFromBody(body),
             messageId = message.messageId,
             answeredAt = message.timestamp
         )
@@ -466,6 +561,39 @@ class PollProcessor @Inject constructor(
         val updated = updateMessageForPoll(message, poll.id, isAnswer = true)
         checkAutoClose(poll, chat)
         return updated
+    }
+
+    /** Finds one unambiguous checklist when a markerless reply belongs to a multi-poll group. */
+    private suspend fun findMarkerlessChecklist(
+        openPolls: List<Poll>,
+        message: Message,
+        chat: Chat,
+        body: String,
+        rawBody: String
+    ): Poll? {
+        val marked = completedOptions(body, rawBody, checklist = true)
+        if (marked.isEmpty()) return null
+        val matches = openPolls.filter { it.groupId.startsWith(ChecklistFormat.GROUP_PREFIX) }
+            .filter { poll ->
+                PollFormat.matchOptionsToIndices(marked, parseOptions(poll.options)).isNotEmpty()
+            }
+        if (matches.map { it.groupId }.distinct().size != 1) return null
+
+        // If several per-recipient records belong to the same group, prefer the respondent's own
+        // record. Otherwise any record in that group can aggregate the vote.
+        val voter = voterEmail(message, chat)
+        matches.firstOrNull {
+            it.recipientEmail.trim().equals(voter, ignoreCase = true)
+        }?.let { return it }
+
+        // Titles provide a safe fallback when two checklists have identical options.
+        val subject = message.subject.trim()
+            .removePrefix("Re:").trim()
+            .removePrefix("AW:").trim()
+        val titled = matches.filter { poll ->
+            poll.title.equals(subject, ignoreCase = true) || subject.endsWith(poll.title, true)
+        }
+        return titled.singleOrNull() ?: matches.singleOrNull()
     }
 
     /**
@@ -488,6 +616,7 @@ class PollProcessor @Inject constructor(
             voterEmail = voterEmail(message, chat),
             optionIndices = "[]",
             values = valuesToJson(values),
+            comment = commentFromBody(body),
             messageId = message.messageId,
             answeredAt = message.timestamp
         )
@@ -639,23 +768,52 @@ class PollProcessor @Inject constructor(
         return true
     }
 
-    private suspend fun sendResultEmail(poll: Poll, chat: Chat) {
+    /** Sends a result snapshot without closing the poll or replacing its original message. */
+    suspend fun sendInterimResult(poll: Poll, chat: Chat) {
+        if (poll.status != Poll.STATUS_OPEN) return
+        sendResultEmail(poll, chat, interim = true)
+    }
+
+    /** Sends interim snapshots for all open polls in a group. */
+    suspend fun sendInterimResults(polls: List<Poll>, chat: Chat) {
+        val openPolls = polls.filter { it.status == Poll.STATUS_OPEN }
+        if (openPolls.isEmpty()) return
+        sendGroupResultEmails(openPolls, chat, interim = true)
+    }
+
+    private suspend fun sendResultEmail(poll: Poll, chat: Chat, interim: Boolean = false) {
         val account = accountRepository.getAccountById(poll.accountId) ?: return
         // A vote can be stored in the recipient's account while the poll itself belongs to the
         // creator's account. Include all accounts so the closing email contains every respondent.
         val votes = pollRepository.getVotesForPollsAllAccounts(listOf(poll.id))
         val isGerman = SettingsUtils.isGermanUi(context)
-        val body = buildResultBody(poll, votes, isGerman)
+        val body = PollAppearance.appendToBody(
+            buildResultBody(poll, votes, isGerman),
+            PollAppearance.fromJson(poll.appearance)
+        )
         // Update the poll message in the chat to show the result (the bubble then displays it).
         // The poll message carries pollId = poll.id.
-        updatePollMessageBody(poll.id, body)
+        if (!interim) updatePollMessageBody(poll.id, body)
         // The result marker keeps the email part of the poll flow (no AI tagging/spam) in
         // MailChat; regular email programs just see a short line at the end. The marker also
         // carries the structured result so the recipient's result view matches the creator's.
-        val marker = buildResultMarkerFor(poll, votes, requiredVoters(chat, poll.creatorEmail).toList(), isGerman)
+        val marker = if (interim) {
+            PollFormat.buildInterimResultMarker(
+                poll.id,
+                buildResultData(poll, votes, requiredVoters(chat, poll.creatorEmail).toList())
+            )
+        } else {
+            buildResultMarkerFor(poll, votes, requiredVoters(chat, poll.creatorEmail).toList(), isGerman)
+        }
         // The "do not reply" hint is added to the EMAIL only (not the in-app chat bubble).
         val bodyWithMarker = body + "\n" + noReplyHint(isGerman) + "\n" + marker
-        val subject = (if (poll.appointmentMode) "📅" else "📊") + " ${poll.title} — " + (if (isGerman) "Ergebnis" else "Result")
+        val resultLabel = if (interim) {
+            if (isGerman) "Zwischenergebnis" else "Interim result"
+        } else {
+            if (isGerman) "Ergebnis" else "Result"
+        }
+        val subject = (if (poll.appointmentMode) "📅" else if (poll.groupId.startsWith(ChecklistFormat.GROUP_PREFIX)) "✅" else "📊") +
+            " ${poll.title} — $resultLabel"
         val recipient = if (EmailGrouping.isGroupKey(chat.participantEmail)) {
             chat.participantEmail.split(";")
                 .map { it.trim() }
@@ -672,7 +830,9 @@ class PollProcessor @Inject constructor(
             val enc = com.mailchat.crypto.EncryptionHelper.encryptForRecipients(
                 context, bodyWithMarker, recipients, isGroupChat, chat.isEncrypted, subject = subject, accountEmail = account.emailAddress, account = account
             )
-            val extraHeaders = mutableMapOf("X-MailChat-Poll-Result" to poll.id)
+            val extraHeaders = mutableMapOf(
+                (if (interim) "X-MailChat-Poll-Interim-Result" else "X-MailChat-Poll-Result") to poll.id
+            )
             extraHeaders.putAll(enc.headers)
             smtpService.sendEmail(
                 account = account,
@@ -696,18 +856,27 @@ class PollProcessor @Inject constructor(
      * aggregated across ALL per-recipient poll-IDs and ALL accounts (all votes counted, not
      * deduped).
      */
-    private suspend fun sendGroupResultEmails(polls: List<Poll>, chat: Chat) {
+    private suspend fun sendGroupResultEmails(polls: List<Poll>, chat: Chat, interim: Boolean = false) {
         val account = accountRepository.getAccountById(polls.first().accountId) ?: return
         // Aggregate votes across all accounts for all per-recipient poll-IDs.
         // Bar chart: sum ALL votes from all respondents (not deduped).
         // Person table: deduped votes show the last answer per voter (one row per person).
         val allVotes = pollRepository.getVotesForPollsAllAccounts(polls.map { it.id })
         val isGerman = SettingsUtils.isGermanUi(context)
-        val body = buildResultBody(polls.first(), allVotes, isGerman)
-        val subject = (if (polls.first().appointmentMode) "📅" else "📊") + " ${polls.first().title} — " + (if (isGerman) "Ergebnis" else "Result")
+        val body = PollAppearance.appendToBody(
+            buildResultBody(polls.first(), allVotes, isGerman),
+            PollAppearance.fromJson(polls.first().appearance)
+        )
+        val resultLabel = if (interim) {
+            if (isGerman) "Zwischenergebnis" else "Interim result"
+        } else {
+            if (isGerman) "Ergebnis" else "Result"
+        }
+        val subject = (if (polls.first().appointmentMode) "📅" else if (polls.first().groupId.startsWith(ChecklistFormat.GROUP_PREFIX)) "✅" else "📊") +
+            " ${polls.first().title} — $resultLabel"
         // Update the poll message(s) in the chat to show the result (the bubble then displays it).
         // The creator's poll messages carry pollId = groupId.
-        updatePollMessageBody(polls.first().groupId, body)
+        if (!interim) updatePollMessageBody(polls.first().groupId, body)
         for (poll in polls) {
             val recipient = poll.recipientEmail
             if (recipient.isBlank()) continue
@@ -721,14 +890,23 @@ class PollProcessor @Inject constructor(
             // The result marker carries the per-recipient poll-ID (closes the recipient's copy)
             // plus the structured result (so the recipient's result view matches the creator's).
             // The "do not reply" hint is added to the EMAIL only (not the in-app chat bubble).
-            val marker = buildResultMarkerFor(poll, allVotes, polls.map { it.recipientEmail }, isGerman)
+            val marker = if (interim) {
+                PollFormat.buildInterimResultMarker(
+                    poll.id,
+                    buildResultData(polls.first(), allVotes, polls.map { it.recipientEmail })
+                )
+            } else {
+                buildResultMarkerFor(poll, allVotes, polls.map { it.recipientEmail }, isGerman)
+            }
             val bodyWithMarker = body + "\n" + noReplyHint(isGerman) + "\n" + marker
             try {
                 val isGroupChat = EmailGrouping.isGroupKey(chat.participantEmail)
                 val enc = com.mailchat.crypto.EncryptionHelper.encryptForRecipients(
                     context, bodyWithMarker, listOf(recipient), isGroupChat, chat.isEncrypted, subject = subject, accountEmail = account.emailAddress, account = account
                 )
-                val extraHeaders = mutableMapOf("X-MailChat-Poll-Result" to poll.id)
+                val extraHeaders = mutableMapOf(
+                (if (interim) "X-MailChat-Poll-Interim-Result" else "X-MailChat-Poll-Result") to poll.id
+            )
                 extraHeaders.putAll(enc.headers)
                 smtpService.sendEmail(
                     account = account,
@@ -747,6 +925,19 @@ class PollProcessor @Inject constructor(
     }
 
     // --- Helpers ---
+
+    private fun commentFromBody(body: String): String {
+        val plain = if (body.contains("<")) body.stripHtml() else body
+        return ChecklistFormat.parseComments(plain)?.let { ChecklistFormat.buildCommentsMarker(it) }
+            ?: AppointmentFormat.parseApptComment(plain)
+    }
+
+    /** Combines MailChat/Thunderbird X marks with checklist strikethrough answers. */
+    private fun completedOptions(body: String, rawBody: String, checklist: Boolean): List<String> {
+        val marked = PollFormat.parseXMarkedOptions(body).toMutableList()
+        if (checklist) marked += ChecklistFormat.parseStruckThroughOptions(rawBody)
+        return marked.distinct()
+    }
 
     private suspend fun updateMessageForPoll(message: Message, pollId: String, isAnswer: Boolean): Message {
         if (message.id <= 0) return message
@@ -837,7 +1028,60 @@ class PollProcessor @Inject constructor(
     private fun noReplyHint(isGerman: Boolean): String =
         if (isGerman) "⚠️ Nicht antworten!" else "⚠️ Do not reply!"
 
+    private fun buildChecklistResultBody(
+        poll: Poll,
+        votes: List<PollVote>,
+        isGerman: Boolean
+    ): String {
+        val options = parseOptions(poll.options)
+        val completed = votes.flatMap { parseIndices(it.optionIndices) }.toSet()
+        val deduped = dedupeVotesByVoter(votes).sortedByDescending { it.answeredAt }
+        val dateFormat = java.text.SimpleDateFormat(
+            "dd.MM.yyyy HH:mm",
+            java.util.Locale.getDefault()
+        )
+        return buildString {
+            append("✅ ").append(poll.title).append('\n')
+            if (poll.question.isNotBlank()) append("❓ ").append(poll.question).append('\n')
+            append('\n')
+            options.forEachIndexed { index, option ->
+                append(if (index in completed) "[X] " else "[ ] ").append(option).append('\n')
+                deduped.forEach { vote ->
+                    val comments = ChecklistFormat.parseComments(vote.comment)
+                    val itemComment = comments?.items?.get(index)
+                    val selected = index in parseIndices(vote.optionIndices)
+                    if (selected || !itemComment.isNullOrBlank()) {
+                        append("  ")
+                        if (vote.answeredAt > 0) {
+                            append(dateFormat.format(java.util.Date(vote.answeredAt))).append(" · ")
+                        }
+                        append(vote.voterEmail).append('\n')
+                        if (!itemComment.isNullOrBlank()) {
+                            append("  ").append(if (isGerman) "Kommentar: " else "Comment: ")
+                                .append(itemComment).append('\n')
+                        }
+                    }
+                }
+            }
+            val generalVotes = deduped.mapNotNull { vote ->
+                val parsed = ChecklistFormat.parseComments(vote.comment)
+                val text = parsed?.text ?: vote.comment
+                if (text.isBlank()) null else vote to text
+            }
+            if (generalVotes.isNotEmpty()) {
+                append('\n')
+                generalVotes.forEach { (vote, text) ->
+                    append(if (isGerman) "Kommentar: " else "Comment: ")
+                        .append(text).append(" (").append(vote.voterEmail).append(")\n")
+                }
+            }
+        }
+    }
+
     private fun buildResultBody(poll: Poll, votes: List<PollVote>, isGerman: Boolean): String {
+        if (poll.groupId.startsWith(ChecklistFormat.GROUP_PREFIX)) {
+            return buildChecklistResultBody(poll, votes, isGerman)
+        }
         val options = parseOptions(poll.options)
         val resultLabel = if (isGerman) "Ergebnis" else "Result"
         if (poll.appointmentMode) {
@@ -895,6 +1139,9 @@ class PollProcessor @Inject constructor(
         recipientEmails: List<String>,
         isGerman: Boolean
     ): String {
+        if (poll.groupId.startsWith(ChecklistFormat.GROUP_PREFIX)) {
+            return PollFormat.buildResultMarker(poll.id)
+        }
         if (poll.appointmentMode) {
             val deduped = dedupeVotesByVoter(votes)
             val responses = deduped.map { vote ->

@@ -82,9 +82,40 @@ class MessageRepository @Inject constructor(
 
     suspend fun searchAll(q: String, since: Long, limit: Int): List<Message> = messageDao.searchAll(q, since, limit)
 
+    suspend fun searchAllFiltered(
+        q: String,
+        since: Long,
+        limit: Int,
+        accountId: Long?,
+        chatId: Long?,
+        excludedAccountIds: Set<Long>
+    ): List<Message> = messageDao.searchAllFiltered(
+        q, since, limit, accountId, chatId, excludedAccountIds.joinToString(",")
+    )
+
     suspend fun getRecentMessages(since: Long, limit: Int): List<Message> = messageDao.getRecentMessages(since, limit)
 
+    suspend fun getRecentMessagesFiltered(
+        since: Long,
+        limit: Int,
+        accountId: Long?,
+        chatId: Long?,
+        excludedAccountIds: Set<Long>
+    ): List<Message> = messageDao.getRecentMessagesFiltered(
+        since, limit, accountId, chatId, excludedAccountIds.joinToString(",")
+    )
+
     suspend fun getFlaggedMessages(since: Long, limit: Int): List<Message> = messageDao.getFlaggedMessages(since, limit)
+
+    suspend fun getFlaggedMessagesFiltered(
+        since: Long,
+        limit: Int,
+        accountId: Long?,
+        chatId: Long?,
+        excludedAccountIds: Set<Long>
+    ): List<Message> = messageDao.getFlaggedMessagesFiltered(
+        since, limit, accountId, chatId, excludedAccountIds.joinToString(",")
+    )
 
     /**
      * Rating system emails for the one-time cleanup in SyncEngine (they are invisible in the

@@ -48,4 +48,14 @@ class MailMergeUtilsTest {
     fun emptyParticipantHasNoRecipients() {
         assertTrue(MailMergeUtils.recipients(chat(""), "me@example.org").isEmpty())
     }
+
+    @Test
+    fun additionalRecipientsAreNormalizedAndDeduplicated() {
+        assertEquals(
+            listOf("one@example.org", "two@example.org"),
+            MailMergeUtils.parseAdditionalRecipients(
+                " One@Example.org;two@example.org,one@example.org,, "
+            )
+        )
+    }
 }

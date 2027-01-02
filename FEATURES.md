@@ -2,7 +2,17 @@
 
 Complete feature list sorted by function category.
 
-**Current app version:** 4.2 (`versionCode 109`).
+**Current app version:** 4.3 (`versionCode 110`).
+
+## Version 4.3 highlights
+
+- Email checklists with items, strikethrough, per-item comments and audit logs; collapsible sections, general attachments and completion when all items are done.
+- Poll interim results for recipients without closing the poll; images and PDFs are shown as a mosaic.
+- Background/text colors via a palette with HSV fine adjustment and freely selectable font size for polls, appointments and lists.
+- Recycle old emails, polls, appointments and lists as templates without old answers; new option/list-item fields automatically receive focus.
+- External strikethrough lists are recognized reliably, including markerless, Unicode and HTML formats.
+- AI replies with length, separate address and tone; additional mail-merge recipients and assistant filters.
+- Room database version 40 and Google Play versionCode 110.
 
 ## Version 4.2 highlights
 

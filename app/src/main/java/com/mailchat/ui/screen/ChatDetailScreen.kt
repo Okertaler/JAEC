@@ -27,6 +27,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -142,6 +143,10 @@ import coil.compose.AsyncImage
 import com.mailchat.R
 import com.mailchat.data.model.Attachment
 import com.mailchat.data.model.Message
+import com.mailchat.data.model.PollVote
+import com.mailchat.ui.component.AiReplyOptionsDialog
+import com.mailchat.ui.component.PollAppearanceEditor
+import com.mailchat.ui.component.PollAppearanceTheme
 import com.mailchat.ui.component.ChatBubble
 import com.mailchat.ui.component.ZoomableImage
 import com.mailchat.ui.component.AccountAvatar
@@ -154,9 +159,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.mailchat.ui.viewmodel.ChatDetailViewModel
 import com.mailchat.util.AppointmentFormat
+import com.mailchat.util.ChecklistFormat
 import com.mailchat.util.DateUtils
 import com.mailchat.util.EmailGrouping
+import com.mailchat.util.ImageScale
 import com.mailchat.util.PollFormat
+import com.mailchat.util.PollAppearance
 import com.mailchat.util.SettingsUtils
 import com.mailchat.util.VoiceRecorder
 import com.mailchat.util.cleanInvisible
@@ -203,6 +211,7 @@ fun ChatDetailScreen(
     // "send as appointment / add to calendar" choice (null = none).
     var composeApptChoices by remember { mutableStateOf<List<com.mailchat.ai.GeminiService.Appointment>?>(null) }
     var showPollEditor by remember { mutableStateOf(false) }
+    var pollEditorListMode by remember { mutableStateOf(false) }
     var showAppointmentEditor by remember { mutableStateOf(false) }
     // When set (an AI-detected appointment), the appointment editor is pre-filled with it.
     var appointmentEditorInitial by remember { mutableStateOf<AppointmentInitial?>(null) }
@@ -212,6 +221,8 @@ fun ChatDetailScreen(
     var forwardPollInitial by remember { mutableStateOf<com.mailchat.data.model.Poll?>(null) }
     // Results-so-far section embedded in the forwarded poll/appointment body (null = none).
     var forwardResultsText by remember { mutableStateOf<String?>(null) }
+    // Attachments reused by the recycle action as editor templates (never as old answers).
+    var editorAttachments by remember { mutableStateOf<List<File>>(emptyList()) }
     // An AI appointment was detected: (appointment, subject) pending the user's choice
     // ("send as appointment poll" vs. "add to my calendar"). Null = none.
     var pendingApptAction by remember { mutableStateOf<Pair<com.mailchat.ai.GeminiService.Appointment, String>?>(null) }
@@ -325,6 +336,7 @@ fun ChatDetailScreen(
     // the full email detail view. The destination picker and editor are the same in both flows.
     val startForwardPoll: (Message) -> Unit = { msg ->
         showMessageEditSheet = false
+        editorAttachments = emptyList()
         scope.launch {
             val data = viewModel.resolveForwardPoll(msg)
             if (data != null) {
@@ -341,16 +353,79 @@ fun ChatDetailScreen(
                         endDate = data.poll.endDate,
                         endTime = data.poll.endTime,
                         allDay = data.poll.allDay,
-                        location = data.poll.location
+                        location = data.poll.location,
+                        appearance = PollAppearance.fromJson(data.poll.appearance),
+                        image = editorAttachments.firstOrNull { file ->
+                            file.extension.lowercase() in setOf("jpg", "jpeg", "png", "gif", "webp")
+                        }
                     )
                     apptTargetChat = null
                     showApptChatPicker = true
                 } else {
                     forwardPollInitial = data.poll
+                    pollEditorListMode = data.poll.groupId.startsWith(ChecklistFormat.GROUP_PREFIX)
                     pollTargetChat = null
                     showApptChatPicker = true
                 }
             }
+        }
+    }
+
+    /** Reuses a message as a template, deliberately excluding votes, results and answer comments. */
+    val startRecycle: (Message) -> Unit = { msg ->
+        showMessageEditSheet = false
+        selectedMessage = null
+        forwardPollInitial = null
+        appointmentEditorInitial = null
+        forwardResultsText = null
+        scope.launch {
+            if (msg.isPollAnswer) return@launch
+            val attachments = uiState.attachmentsByMessage[msg.id].orEmpty()
+                .mapNotNull { com.mailchat.util.AttachmentUtils.resolveFile(context, it) }
+            if (msg.pollId.isNotBlank() && !msg.isPollAnswer) {
+                val data = viewModel.resolveForwardPoll(msg, includeResults = false)
+                if (data != null) {
+                    editorAttachments = if (data.poll.appointmentMode) {
+                        attachments.filterNot { it.extension.equals("ics", ignoreCase = true) }
+                    } else {
+                        attachments
+                    }
+                    forwardResultsText = null
+                    if (data.poll.appointmentMode) {
+                        appointmentEditorInitial = AppointmentInitial(
+                            title = data.poll.title,
+                            question = data.poll.question,
+                            startDate = data.poll.startDate,
+                            startTime = data.poll.startTime,
+                            endDate = data.poll.endDate,
+                            endTime = data.poll.endTime,
+                            allDay = data.poll.allDay,
+                            location = data.poll.location,
+                            appearance = PollAppearance.fromJson(data.poll.appearance),
+                            image = attachments.firstOrNull { file ->
+                                file.extension.lowercase() in setOf("jpg", "jpeg", "png", "gif", "webp")
+                            }
+                        )
+                        apptTargetChat = null
+                        showApptChatPicker = true
+                    } else {
+                        forwardPollInitial = data.poll
+                        pollEditorListMode = data.poll.groupId.startsWith(ChecklistFormat.GROUP_PREFIX)
+                        pollTargetChat = null
+                        showApptChatPicker = true
+                    }
+                    return@launch
+                }
+            }
+            // Never turn an unresolved poll/answer into a regular email with old answers.
+            if (msg.pollId.isNotBlank()) return@launch
+            // Ordinary email: reuse content and addressing, but not reply/answer metadata.
+            editorAttachments = emptyList()
+            forwardPollInitial = null
+            appointmentEditorInitial = null
+            forwardResultsText = null
+            selectedSubject = msg.subject
+            viewModel.recycleEmail(msg, attachments)
         }
     }
 
@@ -468,6 +543,7 @@ fun ChatDetailScreen(
             val msg = group.message
             !msg.isPollAnswer &&
                 PollFormat.parseResultMarker(msg.bodyFull.ifBlank { msg.body }) == null &&
+                PollFormat.parseInterimResultMarker(msg.bodyFull.ifBlank { msg.body }) == null &&
                 AppointmentFormat.parseApptResultMarker(msg.bodyFull.ifBlank { msg.body }) == null
         }
         // The creator sends one poll email per recipient (each with its own poll-ID, all linked by
@@ -1044,6 +1120,14 @@ fun ChatDetailScreen(
                                         onClick = {
                                             val msg = singleMsg ?: return@DropdownMenuItem
                                             startForwardPoll(msg)
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.recycle_action)) },
+                                        leadingIcon = { Icon(LucideIcons.Reply, null) },
+                                        enabled = isSingle && singleMsg?.isPollAnswer != true,
+                                        onClick = {
+                                            singleMsg?.let { startRecycle(it) }
                                         }
                                     )
                                     DropdownMenuItem(
@@ -1783,12 +1867,22 @@ fun ChatDetailScreen(
                         showEmailAttachDialog = true
                     },
                     onCreatePoll = {
+                        pollEditorListMode = false
+                        editorAttachments = emptyList()
+                        forwardPollInitial = null
+                        forwardResultsText = null
+                        showPollEditor = true
+                    },
+                    onCreateList = {
+                        pollEditorListMode = true
+                        editorAttachments = emptyList()
                         forwardPollInitial = null
                         forwardResultsText = null
                         showPollEditor = true
                     },
                     onCreateAppointment = {
                         appointmentEditorInitial = null
+                        editorAttachments = emptyList()
                         forwardResultsText = null
                         showAppointmentEditor = true
                     },
@@ -3756,6 +3850,7 @@ fun ChatDetailScreen(
                 selectedMessage = null
             },
             onForwardPoll = startForwardPoll,
+            onRecycle = startRecycle,
             isSpamNow = liveMessage.isSpam,
             spamCategory = liveMessage.spamCategory,
             onShowSpamCategory = {
@@ -3777,6 +3872,7 @@ fun ChatDetailScreen(
             onShowRawSource = { viewModel.loadRawSource(liveMessage, toAddress) },
             onSaveDecryptedToSent = { msg -> viewModel.saveDecryptedToSent(msg) },
             onOpenAttachment = openAttachmentSmart,
+            onOpenImage = openImageFullScreen,
             onPrevious = {
                 if (msgIndex > 0) selectedMessage = navigationMessages[msgIndex - 1]
             },
@@ -4084,16 +4180,23 @@ fun ChatDetailScreen(
     if (showPollEditor) {
         PollEditor(
             isSending = uiState.isSending,
-            // Forwarding a poll: pre-filled with the original poll's data (null = normal creation).
+            listMode = pollEditorListMode,
+            // Forwarding/recycling a poll: pre-filled with the original poll's data.
             initial = forwardPollInitial,
+            initialAttachments = editorAttachments,
             onDismiss = {
                 showPollEditor = false
+                pollEditorListMode = false
+                editorAttachments = emptyList()
                 forwardPollInitial = null
                 forwardResultsText = null
                 pollTargetChat = null
             },
-            onCreate = { title, question, options, multi, numberMode, personMode ->
+            onCreate = { title, question, options, optionImages, attachments, appearance, multi, numberMode, personMode ->
+                val listMode = pollEditorListMode
                 showPollEditor = false
+                pollEditorListMode = false
+                editorAttachments = emptyList()
                 val results = forwardResultsText
                 forwardPollInitial = null
                 forwardResultsText = null
@@ -4103,7 +4206,11 @@ fun ChatDetailScreen(
                 val targetChatId = pollTargetChat?.takeIf { it.id != 0L }?.id
                 val targetEmail = pollTargetChat?.takeIf { it.id == 0L }?.participantEmail
                 pollTargetChat = null
-                viewModel.createPoll(title, question, options, multi, numberMode, personMode, targetChatId = targetChatId, targetEmail = targetEmail, forwardedResults = results)
+                viewModel.createPoll(
+                    title, question, options, multi, numberMode, personMode,
+                    targetChatId = targetChatId, targetEmail = targetEmail,
+                    forwardedResults = results, optionImages = optionImages, attachments = attachments, appearance = appearance, listMode = listMode
+                )
                 // The poll is a standalone email — close the compose overlay for a clean flow.
                 viewModel.closeFullCompose()
             }
@@ -4114,14 +4221,17 @@ fun ChatDetailScreen(
         AppointmentEditor(
             isSending = uiState.isSending,
             initial = appointmentEditorInitial,
+            initialAttachments = editorAttachments,
             onDismiss = {
                 showAppointmentEditor = false
                 appointmentEditorInitial = null
+                editorAttachments = emptyList()
                 forwardResultsText = null
             },
-            onCreate = { title, question, startDate, startTime, endDate, endTime, allDay, location ->
+            onCreate = { title, question, startDate, startTime, endDate, endTime, allDay, location, image, attachments, appearance ->
                 showAppointmentEditor = false
                 appointmentEditorInitial = null
+                editorAttachments = emptyList()
                 val results = forwardResultsText
                 forwardResultsText = null
                 // apptTargetChat is set only in the AI flow (recipient/group picked first);
@@ -4130,7 +4240,10 @@ fun ChatDetailScreen(
                 val targetChatId = apptTargetChat?.takeIf { it.id != 0L }?.id
                 val targetEmail = apptTargetChat?.takeIf { it.id == 0L }?.participantEmail
                 apptTargetChat = null
-                viewModel.createAppointment(title, question, startDate, startTime, endDate, endTime, allDay, location, targetChatId, targetEmail, forwardedResults = results)
+                viewModel.createAppointment(
+                    title, question, startDate, startTime, endDate, endTime, allDay, location,
+                    targetChatId, targetEmail, forwardedResults = results, image = image, attachments = attachments, appearance = appearance
+                )
                 // The appointment is a standalone email — close the compose overlay for a clean flow.
                 viewModel.closeFullCompose()
             }
@@ -4357,49 +4470,21 @@ fun ChatDetailScreen(
     }
 
     replyToneMessage?.let { msg ->
-        AlertDialog(
-            onDismissRequest = { replyToneMessage = null },
-            title = { Text(stringResource(R.string.ai_reply)) },
-            text = { Text(stringResource(R.string.ai_reply_tone_question)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    replyToneMessage = null
-                    viewModel.generateMessageReply(msg, "formal")
-                }) {
-                    Text(stringResource(R.string.ai_reply_formal))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    replyToneMessage = null
-                    viewModel.generateMessageReply(msg, "informal")
-                }) {
-                    Text(stringResource(R.string.ai_reply_informal))
-                }
+        AiReplyOptionsDialog(
+            onDismiss = { replyToneMessage = null },
+            onConfirm = { length, tone, address ->
+                replyToneMessage = null
+                viewModel.generateMessageReply(msg, tone, length, address = address)
             }
         )
     }
 
     if (showComposeAiTone) {
-        AlertDialog(
-            onDismissRequest = { showComposeAiTone = false },
-            title = { Text(stringResource(R.string.ai_reply)) },
-            text = { Text(stringResource(R.string.ai_reply_tone_question)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    showComposeAiTone = false
-                    viewModel.generateReplySuggestion(selectedSubject, "formal")
-                }) {
-                    Text(stringResource(R.string.ai_reply_formal))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    showComposeAiTone = false
-                    viewModel.generateReplySuggestion(selectedSubject, "informal")
-                }) {
-                    Text(stringResource(R.string.ai_reply_informal))
-                }
+        AiReplyOptionsDialog(
+            onDismiss = { showComposeAiTone = false },
+            onConfirm = { length, tone, address ->
+                showComposeAiTone = false
+                viewModel.generateReplySuggestion(selectedSubject, tone, length, address = address)
             }
         )
     }
@@ -5991,17 +6076,32 @@ private fun launchCalendarEventInsert(
 @Composable
 private fun PollEditor(
     isSending: Boolean,
+    listMode: Boolean = false,
     // Forwarding a poll: pre-filled with the original poll's data (null = normal creation).
     initial: com.mailchat.data.model.Poll? = null,
+    initialAttachments: List<File> = emptyList(),
     onDismiss: () -> Unit,
-    onCreate: (title: String, question: String, options: List<String>, multi: Boolean, numberMode: Boolean, personMode: Boolean) -> Unit
+    onCreate: (title: String, question: String, options: List<String>, optionImages: List<File?>, attachments: List<File>, appearance: PollAppearance, multi: Boolean, numberMode: Boolean, personMode: Boolean) -> Unit
 ) {
     val context = LocalContext.current
-    // Pre-fill the title with "Umfrage: " / "Poll: " (editable) so the poll start email
-    // contains the word "Umfrage:" by default. A forwarded poll keeps its original title.
+    val keyboardController = LocalSoftwareKeyboardController.current
+    // Pre-fill an editable title. Lists use "Liste: ", normal polls keep "Umfrage: "/"Poll: ".
+    // A forwarded poll keeps its original title.
     val isGermanUi = com.mailchat.util.SettingsUtils.isGermanUi(context)
-    var title by remember { mutableStateOf(initial?.title?.takeIf { it.isNotBlank() } ?: (if (isGermanUi) "Umfrage: " else "Poll: ")) }
+    var title by remember {
+        mutableStateOf(
+            initial?.title?.takeIf { it.isNotBlank() }
+                ?: if (listMode) {
+                    context.getString(R.string.poll_list_title_default)
+                } else {
+                    if (isGermanUi) "Umfrage: " else "Poll: "
+                }
+        )
+    }
     var question by remember { mutableStateOf(initial?.question ?: "") }
+    var appearance by remember {
+        mutableStateOf(PollAppearance.fromJson(initial?.appearance.orEmpty()))
+    }
     // IMPORTANT: always replace the list with a NEW instance (never mutate in place) so Compose
     // detects the change and recomposes (in-place mutation of a list in mutableStateOf is not
     // observed → text fields wouldn't update and deleting an option would crash).
@@ -6010,7 +6110,85 @@ private fun PollEditor(
             initial?.let { PollFormat.optionsFromJson(it.options) }?.takeIf { it.isNotEmpty() } ?: listOf("", "")
         )
     }
-    var multi by remember { mutableStateOf(initial?.multi ?: false) }
+    val newOptionFocusRequester = remember { FocusRequester() }
+    var focusNewOptionRequest by remember { mutableStateOf(0) }
+    LaunchedEffect(focusNewOptionRequest) {
+        if (focusNewOptionRequest > 0) {
+            newOptionFocusRequester.requestFocus()
+            keyboardController?.show()
+        }
+    }
+    var optionImages by remember {
+        mutableStateOf(
+            List(options.size) { index ->
+                if (listMode) null as File? else {
+                    initialAttachments.firstOrNull {
+                        it.name.contains("_option_${index}.", ignoreCase = true)
+                    }
+                }
+            }
+        )
+    }
+    var imagePickerIndex by remember { mutableStateOf<Int?>(null) }
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val index = imagePickerIndex
+        imagePickerIndex = null
+        if (index != null && uri != null && index in optionImages.indices) {
+            val source = copyUriToFile(context, uri)
+            val compressed = source?.let { compressImage(it, 500, exactWidth = true) }
+            if (compressed != null && compressed != source) {
+                val updated = optionImages.toMutableList()
+                updated[index] = compressed
+                optionImages = updated
+            } else {
+                source?.delete()
+                android.widget.Toast.makeText(
+                    context,
+                    R.string.poll_image_error,
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
+    // Listen queries use general attachments (for example a PDF or a reference image), not
+    // images tied to an individual option. The per-option image picker is only for normal polls.
+    var listAttachments by remember {
+        mutableStateOf(
+            initialAttachments.filter { file ->
+                listMode || options.indices.none { index ->
+                    file.name.contains("_option_${index}.", ignoreCase = true)
+                }
+            }
+        )
+    }
+    val listAttachmentPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val source = copyUriToFile(context, uri)
+            val mime = context.contentResolver.getType(uri)
+            val isImage = mime?.startsWith("image/") == true ||
+                source?.name?.lowercase()?.let { name ->
+                    listOf(".jpg", ".jpeg", ".png", ".gif", ".webp").any { name.endsWith(it) }
+                } == true
+            val prepared = if (isImage) {
+                source?.let { compressImage(it, 500, exactWidth = true) }?.takeIf { it != source }
+            } else {
+                source
+            }
+            if (prepared != null) {
+                listAttachments = listAttachments + prepared
+            } else {
+                source?.delete()
+                android.widget.Toast.makeText(
+                    context,
+                    R.string.poll_list_attachment_error,
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
+    var multi by remember { mutableStateOf(initial?.multi ?: listMode) }
     // Numeric poll: respondents enter a number per option (summed up). Outside person mode it is
     // mutually exclusive with the multiple-choice toggle (a poll is either a checkbox poll or a
     // numeric poll). In person mode, numbers FORCE multiple choice (a person can fill in several
@@ -6018,7 +6196,9 @@ private fun PollEditor(
     var numberMode by remember { mutableStateOf(initial?.numberMode ?: false) }
     // Person-related poll: the result is a table (persons × options, bottom row = column sums).
     var personMode by remember { mutableStateOf(initial?.personMode ?: false) }
-    val validOptions = options.map { it.trim() }.filter { it.isNotBlank() }
+    val validOptionIndices = options.indices.filter { options[it].isNotBlank() }
+    val validOptions = validOptionIndices.map { options[it].trim() }
+    val validOptionImages = if (listMode) emptyList() else validOptionIndices.map { optionImages.getOrNull(it) }
     val canSend = title.isNotBlank() && validOptions.size >= 2 && !isSending
 
     Dialog(
@@ -6049,7 +6229,9 @@ private fun PollEditor(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        stringResource(R.string.poll_editor_title),
+                        stringResource(
+                            if (listMode) R.string.poll_editor_list_title else R.string.poll_editor_title
+                        ),
                         style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.weight(1f)
                     )
@@ -6074,7 +6256,13 @@ private fun PollEditor(
                     OutlinedTextField(
                         value = question,
                         onValueChange = { question = it },
-                        label = { Text(stringResource(R.string.poll_question_label)) },
+                        label = {
+                            Text(
+                                stringResource(
+                                    if (listMode) R.string.poll_list_question_label else R.string.poll_question_label
+                                )
+                            )
+                        },
                         modifier = Modifier.fillMaxWidth().keepVisibleOnIme()
                     )
                     Spacer(Modifier.height(8.dp))
@@ -6087,86 +6275,208 @@ private fun PollEditor(
                                     updated[i] = newValue
                                     options = updated
                                 },
-                                label = { Text(stringResource(R.string.poll_option_label, i + 1)) },
+                                label = {
+                                    Text(
+                                        stringResource(
+                                            if (listMode) R.string.poll_list_option_label else R.string.poll_option_label,
+                                            i + 1
+                                        )
+                                    )
+                                },
                                 singleLine = true,
-                                modifier = Modifier.weight(1f).keepVisibleOnIme()
+                                modifier = Modifier.weight(1f).keepVisibleOnIme().then(
+                                    if (i == options.lastIndex) {
+                                        Modifier.focusRequester(newOptionFocusRequester)
+                                    } else {
+                                        Modifier
+                                    }
+                                )
                             )
+                            if (!listMode) {
+                                IconButton(onClick = {
+                                    imagePickerIndex = i
+                                    imagePicker.launch(arrayOf("image/*"))
+                                }) {
+                                    Icon(
+                                        LucideIcons.Image,
+                                        contentDescription = stringResource(R.string.poll_add_image),
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
                             if (options.size > 2) {
                                 IconButton(onClick = {
-                                    val updated = options.toMutableList()
-                                    updated.removeAt(i)
-                                    options = updated
+                                    val updatedOptions = options.toMutableList()
+                                    updatedOptions.removeAt(i)
+                                    options = updatedOptions
+                                    val updatedImages = optionImages.toMutableList()
+                                    if (i in updatedImages.indices) updatedImages.removeAt(i)
+                                    optionImages = updatedImages
                                 }) {
                                     Icon(LucideIcons.X, contentDescription = stringResource(R.string.cancel), modifier = Modifier.size(18.dp))
+                                }
+                            }
+                        }
+                        if (!listMode) {
+                            optionImages.getOrNull(i)?.let { image ->
+                                Row(
+                                    modifier = Modifier.padding(start = 8.dp, top = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    AsyncImage(
+                                        model = image.absolutePath,
+                                        contentDescription = stringResource(R.string.poll_add_image),
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .size(56.dp)
+                                            .clip(RoundedCornerShape(8.dp))
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        stringResource(R.string.poll_image_attached),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    IconButton(onClick = {
+                                        val updated = optionImages.toMutableList()
+                                        updated[i] = null
+                                        optionImages = updated
+                                    }) {
+                                        Icon(LucideIcons.X, contentDescription = stringResource(R.string.remove), modifier = Modifier.size(18.dp))
+                                    }
                                 }
                             }
                         }
                         Spacer(Modifier.height(8.dp))
                     }
                     TextButton(onClick = {
-                        if (options.size < 10) options = options + ""
+                        if (options.size < 10) {
+                            options = options + ""
+                            optionImages = optionImages + null
+                            focusNewOptionRequest++
+                        }
                     }) {
                         Icon(LucideIcons.Plus, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text(stringResource(R.string.poll_add_option))
+                        Text(
+                            stringResource(
+                                if (listMode) R.string.poll_list_add_option else R.string.poll_add_option
+                            )
+                        )
                     }
                     Spacer(Modifier.height(8.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(
-                            checked = multi,
-                            // Locked on while a person poll uses numbers (numbers force multiple choice).
-                            enabled = !(personMode && numberMode),
-                            onCheckedChange = { newMulti ->
-                                multi = newMulti
-                                // Outside person mode, multi and numbers are mutually exclusive.
-                                if (newMulti && !personMode) numberMode = false
-                            }
+                    if (listMode) {
+                        Text(
+                            stringResource(R.string.poll_list_attachments),
+                            style = MaterialTheme.typography.titleSmall
                         )
-                        Text(stringResource(R.string.poll_multi_choice), style = MaterialTheme.typography.bodyMedium)
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(
-                            checked = personMode,
-                            onCheckedChange = { newPerson ->
-                                personMode = newPerson
-                                if (newPerson) {
-                                    if (numberMode) multi = true  // numbers force multi in person mode
-                                } else {
-                                    // Turning off person mode: restore mutual exclusivity (multi XOR numbers).
-                                    if (multi && numberMode) numberMode = false
+                        TextButton(onClick = { listAttachmentPicker.launch(arrayOf("*/*")) }) {
+                            Icon(LucideIcons.Paperclip, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(stringResource(R.string.poll_list_add_attachment))
+                        }
+                        listAttachments.forEachIndexed { index, file ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    LucideIcons.Paperclip,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    file.name,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                IconButton(onClick = {
+                                    listAttachments = listAttachments.filterIndexed { i, _ -> i != index }
+                                }) {
+                                    Icon(
+                                        LucideIcons.X,
+                                        contentDescription = stringResource(R.string.remove),
+                                        modifier = Modifier.size(18.dp)
+                                    )
                                 }
                             }
-                        )
-                        Text(stringResource(R.string.poll_person_mode), style = MaterialTheme.typography.bodyMedium)
+                        }
                     }
-                    Spacer(Modifier.height(4.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(
-                            checked = numberMode,
-                            onCheckedChange = { newNumber ->
-                                numberMode = newNumber
-                                if (newNumber) {
-                                    if (personMode) multi = true   // numbers force multi in person mode
-                                    else multi = false             // mutual exclusivity outside person mode
+                    if (!listMode) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(
+                                checked = multi,
+                                // Locked on while a person poll uses numbers (numbers force multiple choice).
+                                enabled = !(personMode && numberMode),
+                                onCheckedChange = { newMulti ->
+                                    multi = newMulti
+                                    // Outside person mode, multi and numbers are mutually exclusive.
+                                    if (newMulti && !personMode) numberMode = false
                                 }
-                            }
-                        )
-                        Text(stringResource(R.string.poll_number_mode), style = MaterialTheme.typography.bodyMedium)
+                            )
+                            Text(stringResource(R.string.poll_multi_choice), style = MaterialTheme.typography.bodyMedium)
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(
+                                checked = personMode,
+                                onCheckedChange = { newPerson ->
+                                    personMode = newPerson
+                                    if (newPerson) {
+                                        if (numberMode) multi = true  // numbers force multi in person mode
+                                    } else {
+                                        // Turning off person mode: restore mutual exclusivity (multi XOR numbers).
+                                        if (multi && numberMode) numberMode = false
+                                    }
+                                }
+                            )
+                            Text(stringResource(R.string.poll_person_mode), style = MaterialTheme.typography.bodyMedium)
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(
+                                checked = numberMode,
+                                onCheckedChange = { newNumber ->
+                                    numberMode = newNumber
+                                    if (newNumber) {
+                                        if (personMode) multi = true   // numbers force multi in person mode
+                                        else multi = false             // mutual exclusivity outside person mode
+                                    }
+                                }
+                            )
+                            Text(stringResource(R.string.poll_number_mode), style = MaterialTheme.typography.bodyMedium)
+                        }
                     }
+                    PollAppearanceEditor(
+                        appearance = appearance,
+                        onChange = { appearance = it },
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                        helpTitle = stringResource(R.string.poll_appearance),
+                        helpText = stringResource(R.string.help_appearance_text)
+                    )
                     // The send button lives INSIDE the scrollable area so it is always fully
                     // visible (a fixed button at the bottom edge gets clipped when the keyboard
                     // or the screen height is small).
                     Spacer(Modifier.height(16.dp))
                     Button(
-                        onClick = { onCreate(title.trim(), question.trim(), validOptions, multi, numberMode, personMode) },
+                        onClick = {
+                            onCreate(
+                                title.trim(), question.trim(), validOptions, validOptionImages,
+                                listAttachments, appearance, multi, numberMode, personMode
+                            )
+                        },
                         enabled = canSend,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         if (isSending) {
                             CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
                         } else {
-                            Text(stringResource(R.string.poll_send))
+                            Text(
+                                stringResource(
+                                    if (listMode) R.string.poll_list_send else R.string.poll_send
+                                )
+                            )
                         }
                     }
                     Spacer(Modifier.height(8.dp))
@@ -6213,7 +6523,9 @@ private data class AppointmentInitial(
     val endDate: String,
     val endTime: String,
     val allDay: Boolean = false,
-    val location: String = ""
+    val location: String = "",
+    val image: File? = null,
+    val appearance: PollAppearance = PollAppearance()
 )
 
 /** Adds [minutes] to an "HH:mm" time string (wraps around midnight). */
@@ -6236,8 +6548,9 @@ private fun addMinutesToTime(time: String, minutes: Int): String {
 private fun AppointmentEditor(
     isSending: Boolean,
     initial: AppointmentInitial?,
+    initialAttachments: List<File> = emptyList(),
     onDismiss: () -> Unit,
-    onCreate: (title: String, question: String, startDate: String, startTime: String, endDate: String, endTime: String, allDay: Boolean, location: String) -> Unit
+    onCreate: (title: String, question: String, startDate: String, startTime: String, endDate: String, endTime: String, allDay: Boolean, location: String, image: File?, attachments: List<File>, appearance: PollAppearance) -> Unit
 ) {
     val context = LocalContext.current
     val isGermanUi = com.mailchat.util.SettingsUtils.isGermanUi(context)
@@ -6259,6 +6572,27 @@ private fun AppointmentEditor(
     var endTime by remember { mutableStateOf(initial?.endTime?.takeIf { it.isNotBlank() } ?: addMinutesToTime(defaultStartTime, 60)) }
     var allDay by remember { mutableStateOf(initial?.allDay ?: false) }
     var location by remember { mutableStateOf(initial?.location ?: "") }
+    var image by remember { mutableStateOf<File?>(initial?.image) }
+    var appointmentAttachments by remember {
+        mutableStateOf(initialAttachments.filter { it != initial?.image })
+    }
+    var appearance by remember { mutableStateOf(initial?.appearance ?: PollAppearance()) }
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val source = copyUriToFile(context, uri)
+            val compressed = source?.let { compressImage(it, 500, exactWidth = true) }
+            if (compressed != null && compressed != source) {
+                image = compressed
+            } else {
+                source?.delete()
+                android.widget.Toast.makeText(
+                    context,
+                    R.string.poll_image_error,
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
     var showStartDatePicker by remember { mutableStateOf(false) }
     var showStartTimePicker by remember { mutableStateOf(false) }
     var showEndDatePicker by remember { mutableStateOf(false) }
@@ -6333,13 +6667,53 @@ private fun AppointmentEditor(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth().keepVisibleOnIme()
                     )
+                    Spacer(Modifier.height(8.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { imagePicker.launch(arrayOf("image/*")) }) {
+                            Icon(LucideIcons.Image, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                stringResource(
+                                    if (image == null) R.string.poll_add_image else R.string.poll_change_image
+                                )
+                            )
+                        }
+                        if (image != null) {
+                            IconButton(onClick = { image = null }) {
+                                Icon(LucideIcons.X, contentDescription = stringResource(R.string.remove))
+                            }
+                        }
+                    }
+                    image?.let { selectedImage ->
+                        AsyncImage(
+                            model = selectedImage.absolutePath,
+                            contentDescription = stringResource(R.string.poll_add_image),
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(160.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                        )
+                    }
+                    PollAppearanceEditor(
+                        appearance = appearance,
+                        onChange = { appearance = it },
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                        helpTitle = stringResource(R.string.poll_appearance),
+                        helpText = stringResource(R.string.help_appearance_text)
+                    )
                     if (!validDates) {
                         Spacer(Modifier.height(8.dp))
                         Text(stringResource(R.string.appt_date_invalid), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)
                     }
                     Spacer(Modifier.height(16.dp))
                     Button(
-                        onClick = { onCreate(title.trim(), question.trim(), startDate, startTime, endDate, endTime, allDay, location.trim()) },
+                        onClick = {
+                            onCreate(
+                                title.trim(), question.trim(), startDate, startTime, endDate, endTime,
+                                allDay, location.trim(), image, appointmentAttachments, appearance
+                            )
+                        },
                         enabled = canSend,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -6551,13 +6925,47 @@ private fun ApptTimeField(label: String, value: String, onPick: () -> Unit) {
 /** Interval for the live re-sync while an open poll is being watched (see PollView). */
 private const val POLL_LIVE_RESYNC_INTERVAL_MS = 15_000L
 
+@Composable
+private fun PollImageAttachment(attachment: Attachment, contentDescription: String) {
+    val context = LocalContext.current
+    val file = remember(attachment) {
+        com.mailchat.util.AttachmentUtils.resolveFile(context, attachment)
+    }
+    var imageAspectRatio by remember(attachment) { mutableStateOf(1f) }
+    if (file != null) {
+        AsyncImage(
+            model = file.absolutePath,
+            contentDescription = contentDescription,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(imageAspectRatio)
+                .clip(RoundedCornerShape(8.dp)),
+            onSuccess = { result ->
+                val size = result.painter.intrinsicSize
+                if (size.width > 0 && size.height > 0 &&
+                    size.width.isFinite() && size.height.isFinite()
+                ) {
+                    imageAspectRatio = size.width / size.height
+                }
+            }
+        )
+    }
+}
+
 /**
  * Interactive poll (Umfrage) view: shows the question, the options as checkboxes (when open),
  * an answer button, the results as a bar chart and (for the creator) a close button.
  */
 @Composable
-private fun PollView(message: Message, viewModel: ChatDetailViewModel) {
+private fun PollView(
+    message: Message,
+    viewModel: ChatDetailViewModel,
+    onOpenAttachment: (Attachment) -> Unit = {},
+    onOpenImage: (Attachment) -> Unit = {}
+) {
     val pollId = message.pollId
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var results by remember { mutableStateOf<ChatDetailViewModel.PollResults?>(null) }
     // Fetch incoming emails ONCE when the poll view is opened (while the poll is still open),
     // so new votes and the result email are processed immediately (results show up right away).
@@ -6599,6 +7007,7 @@ private fun PollView(message: Message, viewModel: ChatDetailViewModel) {
     }
     val accountEmail = viewModel.uiState.value.accountEmail?.let { it.trim().lowercase() } ?: ""
     var selected by remember { mutableStateOf<Set<Int>>(emptySet()) }
+    var comment by remember { mutableStateOf("") }
     // Numeric polls: the number entered per option (aligned to the options, "" = not entered).
     var numberValues by remember { mutableStateOf<List<String>>(emptyList()) }
     var initialized by remember { mutableStateOf(false) }
@@ -6612,6 +7021,26 @@ private fun PollView(message: Message, viewModel: ChatDetailViewModel) {
     }
     val poll = r.poll
     val options = PollFormat.optionsFromJson(poll.options)
+    val relevantMessageIds = if (poll.groupId.isNotBlank()) {
+        uiState.messages
+            .filter {
+                !it.isPollAnswer &&
+                    (it.id == message.id || it.pollId == poll.groupId || it.pollId == poll.id)
+            }
+            .map { it.id }
+            .toSet()
+    } else {
+        setOf(message.id)
+    }
+    val pollAttachments = uiState.attachmentsByMessage
+        .filterKeys { it in relevantMessageIds }
+        .values
+        .flatten()
+    val completedOptions = if (poll.numberMode) {
+        emptySet()
+    } else {
+        r.votes.flatMap { PollFormat.indicesFromJson(it.optionIndices) }.toSet()
+    }
     // Pre-select the user's existing vote (once, so live updates don't clobber the selection).
     if (!initialized) {
         val myVote = r.votes.firstOrNull { it.voterEmail.trim().lowercase() == accountEmail }
@@ -6652,12 +7081,13 @@ private fun PollView(message: Message, viewModel: ChatDetailViewModel) {
         contactNames = viewModel.resolveContactNames(nameEmails)
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp)
-    ) {
+    PollAppearanceTheme(PollAppearance.fromJson(poll.appearance)) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp)
+        ) {
         Text("📊 ${poll.title}", style = MaterialTheme.typography.titleLarge)
         // Always show the question (also in the result view, so the result stays understandable).
         if (poll.question.isNotBlank()) {
@@ -6666,6 +7096,15 @@ private fun PollView(message: Message, viewModel: ChatDetailViewModel) {
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.padding(top = 8.dp)
             )
+        }
+        if (pollAttachments.isNotEmpty()) {
+            com.mailchat.ui.component.AttachmentMosaic(
+                attachments = pollAttachments,
+                isSpam = message.isSpam,
+                onAttachmentClick = onOpenAttachment,
+                onImageClick = onOpenImage
+            )
+            Spacer(Modifier.height(12.dp))
         }
         Text(
             if (isOpen) {
@@ -6685,6 +7124,13 @@ private fun PollView(message: Message, viewModel: ChatDetailViewModel) {
         Spacer(Modifier.height(16.dp))
 
         if (isOpen) {
+            OutlinedTextField(
+                value = comment,
+                onValueChange = { comment = it },
+                label = { Text(stringResource(R.string.poll_comment_label)) },
+                modifier = Modifier.fillMaxWidth().keepVisibleOnIme()
+            )
+            Spacer(Modifier.height(12.dp))
             if (poll.numberMode) {
                 // Numeric poll: a number input per option (the numbers are summed up in the result).
                 for (i in options.indices) {
@@ -6717,7 +7163,7 @@ private fun PollView(message: Message, viewModel: ChatDetailViewModel) {
                 }
                 val parsedValues = numberValues.map { it.toDoubleOrNull() ?: 0.0 }
                 Button(
-                    onClick = { viewModel.answerPoll(pollId, emptyList(), parsedValues) },
+                    onClick = { viewModel.answerPoll(pollId, emptyList(), parsedValues, comment = comment.trim()) },
                     enabled = numberValues.any { it.isNotBlank() }
                 ) {
                     Text(stringResource(R.string.poll_answer))
@@ -6740,12 +7186,21 @@ private fun PollView(message: Message, viewModel: ChatDetailViewModel) {
                                 }
                             }
                         )
-                        Text(options[i], style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                        Text(
+                            options[i],
+                            style = MaterialTheme.typography.bodyLarge,
+                            textDecoration = if (i in completedOptions) {
+                                TextDecoration.LineThrough
+                            } else {
+                                TextDecoration.None
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
                     }
                 }
                 Spacer(Modifier.height(8.dp))
                 Button(
-                    onClick = { viewModel.answerPoll(pollId, selected.toList()) },
+                    onClick = { viewModel.answerPoll(pollId, selected.toList(), comment = comment.trim()) },
                     enabled = selected.isNotEmpty()
                 ) {
                     Text(stringResource(R.string.poll_answer))
@@ -6774,6 +7229,47 @@ private fun PollView(message: Message, viewModel: ChatDetailViewModel) {
             )
         }
 
+        if (r.votes.isNotEmpty()) {
+            Spacer(Modifier.height(16.dp))
+            Text(stringResource(R.string.poll_audit_log), style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.height(4.dp))
+            val auditDateFormat = remember {
+                java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale.getDefault())
+            }
+            r.votes.sortedByDescending { it.answeredAt }.forEach { vote ->
+                val voteOptions = PollFormat.indicesFromJson(vote.optionIndices)
+                    .map { index -> options.getOrElse(index) { "?" } }
+                val voteValues = PollFormat.valuesFromJson(vote.values)
+                val timestamp = if (vote.answeredAt > 0) {
+                    auditDateFormat.format(java.util.Date(vote.answeredAt))
+                } else {
+                    ""
+                }
+                Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                    Text(
+                        text = buildString {
+                            if (timestamp.isNotBlank()) append(timestamp).append(" · ")
+                            append(contactNames[vote.voterEmail.lowercase()] ?: vote.voterEmail)
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (voteOptions.isNotEmpty()) {
+                        Text(voteOptions.joinToString(", "), style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (voteValues.isNotEmpty()) {
+                        Text(
+                            voteValues.joinToString(", ") { fmtPollNum(it) },
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    if (vote.comment.isNotBlank()) {
+                        Text(vote.comment, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
+
         // Who has answered (creator: live per recipient; recipient: from the result email).
         if (displayRecipients.isNotEmpty()) {
             Spacer(Modifier.height(16.dp))
@@ -6795,6 +7291,9 @@ private fun PollView(message: Message, viewModel: ChatDetailViewModel) {
         if (isOpen) {
             if (isCreator) {
                 Spacer(Modifier.height(12.dp))
+                TextButton(onClick = { viewModel.sendInterimResults(pollId) }) {
+                    Text(stringResource(R.string.poll_send_interim))
+                }
                 TextButton(onClick = { viewModel.closePoll(pollId) }) {
                     Text(stringResource(R.string.poll_close))
                 }
@@ -6807,6 +7306,297 @@ private fun PollView(message: Message, viewModel: ChatDetailViewModel) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+        }
+    }
+}
+
+/** Interactive checklist email view: items can be completed and commented, without poll charts. */
+@Composable
+private fun ChecklistView(
+    message: Message,
+    viewModel: ChatDetailViewModel,
+    onOpenAttachment: (Attachment) -> Unit = {},
+    onOpenImage: (Attachment) -> Unit = {}
+) {
+    val pollId = message.pollId
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    var results by remember { mutableStateOf<ChatDetailViewModel.PollResults?>(null) }
+    var selected by remember(pollId) { mutableStateOf<Set<Int>>(emptySet()) }
+    var itemComments by remember(pollId) { mutableStateOf<Map<Int, String>>(emptyMap()) }
+    var expandedComments by remember(pollId) { mutableStateOf<Set<Int>>(emptySet()) }
+    var expandedProtocols by remember(pollId) { mutableStateOf<Set<Int>>(emptySet()) }
+    var generalProtocolExpanded by remember(pollId) { mutableStateOf(false) }
+    var initialized by remember(pollId) { mutableStateOf(false) }
+
+    LaunchedEffect(pollId) {
+        viewModel.observePollResults(pollId).collect { results = it }
+    }
+
+    val r = results
+    if (r == null) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+        return
+    }
+    val poll = r.poll
+    val options = PollFormat.optionsFromJson(poll.options)
+    val relevantMessageIds = if (poll.groupId.isNotBlank()) {
+        uiState.messages
+            .filter {
+                !it.isPollAnswer &&
+                    (it.id == message.id || it.pollId == poll.groupId || it.pollId == poll.id)
+            }
+            .map { it.id }
+            .toSet()
+    } else {
+        setOf(message.id)
+    }
+    val checklistAttachments = uiState.attachmentsByMessage
+        .filterKeys { it in relevantMessageIds }
+        .values
+        .flatten()
+    val accountEmail = uiState.accountEmail?.trim()?.lowercase().orEmpty()
+    if (!initialized) {
+        val myVote = r.votes.firstOrNull { it.voterEmail.trim().lowercase() == accountEmail }
+        val myComments = myVote?.let { ChecklistFormat.parseComments(it.comment) }
+        selected = myVote?.let { PollFormat.indicesFromJson(it.optionIndices).toSet() } ?: emptySet()
+        itemComments = myComments?.items.orEmpty()
+        initialized = true
+    }
+    val savedCompletedOptions = r.votes.flatMap { PollFormat.indicesFromJson(it.optionIndices) }.toSet()
+    val completedOptions = savedCompletedOptions + selected
+    val allItemsCompleted = ChecklistFormat.allItemsCompleted(options.size, savedCompletedOptions)
+    val isCreator = !message.isIncoming
+    val auditDateFormat = remember {
+        java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale.getDefault())
+    }
+    fun voteTimestamp(vote: PollVote): String = if (vote.answeredAt > 0) {
+        auditDateFormat.format(java.util.Date(vote.answeredAt))
+    } else {
+        ""
+    }
+    val isOpen = poll.status == com.mailchat.data.model.Poll.STATUS_OPEN
+    val nameEmails = remember(r.votes) { r.votes.map { it.voterEmail }.filter { it.isNotBlank() }.distinct() }
+    var contactNames by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    LaunchedEffect(nameEmails) {
+        contactNames = viewModel.resolveContactNames(nameEmails)
+    }
+    fun voteDisplayName(vote: PollVote): String =
+        contactNames[vote.voterEmail.lowercase()] ?: vote.voterEmail
+
+    PollAppearanceTheme(PollAppearance.fromJson(poll.appearance)) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp)
+        ) {
+        Text("✅ ${poll.title}", style = MaterialTheme.typography.titleLarge)
+        if (poll.question.isNotBlank()) {
+            Text(poll.question, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 8.dp))
+        }
+        if (checklistAttachments.isNotEmpty()) {
+            com.mailchat.ui.component.AttachmentMosaic(
+                attachments = checklistAttachments,
+                isSpam = message.isSpam,
+                onAttachmentClick = onOpenAttachment,
+                onImageClick = onOpenImage
+            )
+            Spacer(Modifier.height(12.dp))
+        }
+        Text(
+            stringResource(R.string.poll_list_create),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp)
+        )
+        Spacer(Modifier.height(16.dp))
+
+        options.forEachIndexed { index, option ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(
+                    checked = index in selected,
+                    onCheckedChange = {
+                        selected = if (index in selected) selected - index else selected + index
+                    },
+                    enabled = isOpen
+                )
+                Text(
+                    option,
+                    style = MaterialTheme.typography.bodyLarge,
+                    textDecoration = if (index in completedOptions) TextDecoration.LineThrough else TextDecoration.None,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            val itemVotes = r.votes.filter { vote ->
+                index in PollFormat.indicesFromJson(vote.optionIndices) ||
+                    ChecklistFormat.parseComments(vote.comment)?.items?.containsKey(index) == true
+            }
+            val commentExpanded = index in expandedComments
+            val protocolExpanded = index in expandedProtocols
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 48.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(
+                    onClick = {
+                        expandedComments = if (commentExpanded) {
+                            expandedComments - index
+                        } else {
+                            expandedComments + index
+                        }
+                    },
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                ) {
+                    Text(stringResource(R.string.poll_list_comment))
+                    Icon(
+                        if (commentExpanded) LucideIcons.ChevronUp else LucideIcons.ChevronDown,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+                if (itemVotes.isNotEmpty()) {
+                    TextButton(
+                        onClick = {
+                            expandedProtocols = if (protocolExpanded) {
+                                expandedProtocols - index
+                            } else {
+                                expandedProtocols + index
+                            }
+                        },
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                    ) {
+                        Text("${stringResource(R.string.poll_audit_log)} (${itemVotes.size})")
+                        Icon(
+                            if (protocolExpanded) LucideIcons.ChevronUp else LucideIcons.ChevronDown,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
+            if (isOpen && commentExpanded) {
+                OutlinedTextField(
+                    value = itemComments[index].orEmpty(),
+                    onValueChange = { value ->
+                        val updated = itemComments.toMutableMap()
+                        if (value.isBlank()) updated.remove(index) else updated[index] = value
+                        itemComments = updated
+                    },
+                    label = { Text(stringResource(R.string.poll_list_item_comment)) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 48.dp)
+                        .keepVisibleOnIme()
+                )
+            } else if (!isOpen && commentExpanded) {
+                val ownComment = itemComments[index]
+                if (!ownComment.isNullOrBlank()) {
+                    Text(
+                        ownComment,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(start = 48.dp)
+                    )
+                }
+            }
+            if (itemVotes.isNotEmpty() && protocolExpanded) {
+                itemVotes.sortedByDescending { it.answeredAt }.forEach { vote ->
+                    val itemComment = ChecklistFormat.parseComments(vote.comment)?.items?.get(index)
+                    Column(modifier = Modifier.padding(start = 48.dp, top = 2.dp, bottom = 2.dp)) {
+                        Text(
+                            text = buildString {
+                                val timestamp = voteTimestamp(vote)
+                                if (timestamp.isNotBlank()) append(timestamp).append(" · ")
+                                append(voteDisplayName(vote))
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (!itemComment.isNullOrBlank()) {
+                            Text(itemComment, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+
+        if (isOpen) {
+            val hasComments = itemComments.values.any { it.isNotBlank() }
+            Button(
+                onClick = {
+                    val answerComment = if (hasComments) {
+                        ChecklistFormat.buildCommentsMarker(itemComments)
+                    } else {
+                        ""
+                    }
+                    viewModel.answerPoll(pollId, selected.toList(), comment = answerComment)
+                },
+                enabled = selected.isNotEmpty() || hasComments
+            ) {
+                Text(stringResource(R.string.poll_answer))
+            }
+        }
+
+        if (isOpen && isCreator) {
+            Spacer(Modifier.height(16.dp))
+            if (allItemsCompleted) {
+                Button(
+                    onClick = { viewModel.closePoll(pollId) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(R.string.poll_list_close))
+                }
+            } else {
+                Text(
+                    stringResource(R.string.poll_list_close_hint),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        val generalVotes = r.votes.mapNotNull { vote ->
+            val parsed = ChecklistFormat.parseComments(vote.comment)
+            val text = parsed?.text ?: vote.comment
+            if (text.isBlank()) null else vote to text
+        }
+        if (generalVotes.isNotEmpty()) {
+            Spacer(Modifier.height(16.dp))
+            TextButton(
+                onClick = { generalProtocolExpanded = !generalProtocolExpanded },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    stringResource(R.string.poll_audit_log),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(
+                    if (generalProtocolExpanded) LucideIcons.ChevronUp else LucideIcons.ChevronDown,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            if (generalProtocolExpanded) {
+                generalVotes.sortedByDescending { it.first.answeredAt }.forEach { (vote, text) ->
+                    Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                        Text(
+                            text = buildString {
+                                val timestamp = voteTimestamp(vote)
+                                if (timestamp.isNotBlank()) append(timestamp).append(" · ")
+                                append(voteDisplayName(vote))
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(text, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
+        }
     }
 }
 
@@ -6816,17 +7606,73 @@ private fun PollView(message: Message, viewModel: ChatDetailViewModel) {
  * (observed once), so a message that is an appointment is never shown as a regular poll.
  */
 @Composable
-private fun PollOrApptView(message: Message, viewModel: ChatDetailViewModel) {
+private fun PollOrApptView(
+    message: Message,
+    viewModel: ChatDetailViewModel,
+    onOpenAttachment: (Attachment) -> Unit = {},
+    onOpenImage: (Attachment) -> Unit = {}
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val chatId = uiState.chat?.id
     var isAppt by remember { mutableStateOf<Boolean?>(null) }
-    LaunchedEffect(message.pollId) {
-        viewModel.observePollResults(message.pollId).collect { res ->
-            isAppt = res?.poll?.appointmentMode
+    var isList by remember(message.pollId) {
+        mutableStateOf(ChecklistFormat.isChecklistBody(message.bodyFull.ifBlank { message.body }))
+    }
+    var loadFailed by remember(message.pollId, chatId) { mutableStateOf(false) }
+    var retryCount by remember { mutableStateOf(0) }
+    LaunchedEffect(message.pollId, chatId, retryCount) {
+        // Widget deep links can open the message before the chat is loaded. observePollResults
+        // needs the chat/account context, so wait for it instead of starting a one-shot flow that
+        // immediately emits null and leaves the spinner running forever.
+        if (chatId == null) return@LaunchedEffect
+        isAppt = null
+        loadFailed = false
+        var receivedPoll = false
+        val completed = withTimeoutOrNull(10_000) {
+            viewModel.observePollResults(message.pollId).collect { res ->
+                if (res != null) {
+                    receivedPoll = true
+                    isAppt = res.poll.appointmentMode
+                    if (res.poll.groupId.startsWith(ChecklistFormat.GROUP_PREFIX)) {
+                        isList = true
+                    }
+                }
+            }
+            true
+        }
+        if (isAppt == null && (completed != true || !receivedPoll)) {
+            loadFailed = true
         }
     }
-    when (isAppt) {
-        null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-        true -> AppointmentView(message = message, viewModel = viewModel)
-        false -> PollView(message = message, viewModel = viewModel)
+    when {
+        isAppt == null && !loadFailed ->
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        isAppt == null -> Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(stringResource(R.string.poll_load_error), style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.height(8.dp))
+            TextButton(onClick = { retryCount++ }) {
+                Text(stringResource(R.string.retry))
+            }
+        }
+        isAppt == true -> AppointmentView(message = message, viewModel = viewModel)
+        isList -> ChecklistView(
+            message = message,
+            viewModel = viewModel,
+            onOpenAttachment = onOpenAttachment,
+            onOpenImage = onOpenImage
+        )
+        else -> PollView(
+            message = message,
+            viewModel = viewModel,
+            onOpenAttachment = onOpenAttachment,
+            onOpenImage = onOpenImage
+        )
     }
 }
 
@@ -6859,7 +7705,11 @@ private fun PollAnswerCard(message: Message, viewModel: ChatDetailViewModel) {
     }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
         poll?.let { p ->
-            val icon = if (p.appointmentMode) "📅" else "📊"
+            val icon = when {
+                p.appointmentMode -> "📅"
+                p.groupId.startsWith(ChecklistFormat.GROUP_PREFIX) -> "✅"
+                else -> "📊"
+            }
             Text(
                 "$icon ${p.title}",
                 style = MaterialTheme.typography.titleMedium,
@@ -6898,6 +7748,31 @@ private fun PollAnswerCard(message: Message, viewModel: ChatDetailViewModel) {
                 }
             }
         }
+        if (apptAnswer == null) {
+            val checklistComments = ChecklistFormat.parseComments(body)
+            val answerComment = if (checklistComments != null) {
+                buildString {
+                    val options = poll?.let { PollFormat.optionsFromJson(it.options) }.orEmpty()
+                    checklistComments.items.toSortedMap().forEach { (index, text) ->
+                        val label = options.getOrElse(index) { "Listenpunkt ${index + 1}" }
+                        append(label).append(": ").append(text).append('\n')
+                    }
+                    if (checklistComments.text.isNotBlank()) {
+                        if (isNotEmpty()) append('\n')
+                        append(checklistComments.text)
+                    }
+                }.trim()
+            } else {
+                AppointmentFormat.parseApptComment(body)
+            }
+            if (answerComment.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                PollAnswerRow(
+                    "💬",
+                    "${if (isGerman) "Kommentar" else "Comment"}: $answerComment"
+                )
+            }
+        }
     }
 }
 
@@ -6920,6 +7795,7 @@ private fun PollAnswerRow(icon: String, text: String) {
 private fun AppointmentView(message: Message, viewModel: ChatDetailViewModel) {
     val context = LocalContext.current
     val pollId = message.pollId
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var results by remember { mutableStateOf<ChatDetailViewModel.PollResults?>(null) }
     var apptSyncTriggered by remember(pollId) { mutableStateOf(false) }
     LaunchedEffect(pollId) {
@@ -6948,6 +7824,21 @@ private fun AppointmentView(message: Message, viewModel: ChatDetailViewModel) {
         return
     }
     val poll = r.poll
+    val relevantMessageIds = if (poll.groupId.isNotBlank()) {
+        uiState.messages
+            .filter { it.pollId == poll.groupId && !it.isPollAnswer }
+            .map { it.id }
+            .toSet()
+    } else {
+        setOf(message.id)
+    }
+    val appointmentImage = uiState.attachmentsByMessage
+        .filterKeys { it in relevantMessageIds }
+        .values
+        .flatten()
+        .firstOrNull { attachment ->
+            attachment.isImage && attachment.fileName.startsWith("mailchat_appt_", ignoreCase = true)
+        }
     // Pre-select the user's existing answer (once, so live updates don't clobber the selection).
     if (!initialized) {
         val myVote = r.votes.firstOrNull { it.voterEmail.trim().lowercase() == accountEmail }
@@ -6976,16 +7867,17 @@ private fun AppointmentView(message: Message, viewModel: ChatDetailViewModel) {
         contactNames = viewModel.resolveContactNames(responseEmails)
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            // imePadding BEFORE verticalScroll: the keyboard shrinks the scrollable viewport
-            // (instead of covering it), so the answer fields stay above the keyboard. It is a
-            // no-op when the system resized the window instead (adjustResize on older Android).
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp)
-    ) {
+    PollAppearanceTheme(PollAppearance.fromJson(poll.appearance)) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                // imePadding BEFORE verticalScroll: the keyboard shrinks the scrollable viewport
+                // (instead of covering it), so the answer fields stay above the keyboard. It is a
+                // no-op when the system resized the window instead (adjustResize on older Android).
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp)
+        ) {
         Text("📅 ${poll.title}", style = MaterialTheme.typography.titleLarge)
         if (poll.question.isNotBlank()) {
             Text(poll.question, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 8.dp))
@@ -7003,6 +7895,10 @@ private fun AppointmentView(message: Message, viewModel: ChatDetailViewModel) {
                 Spacer(Modifier.width(8.dp))
                 Text(poll.location, style = MaterialTheme.typography.bodyLarge)
             }
+        }
+        appointmentImage?.let { image ->
+            Spacer(Modifier.height(12.dp))
+            PollImageAttachment(image, poll.title)
         }
 
         if (isOpen) {
@@ -7166,6 +8062,7 @@ private fun AppointmentView(message: Message, viewModel: ChatDetailViewModel) {
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
         }
     }
 }
@@ -7410,6 +8307,7 @@ private fun FullEmailView(
     onReplyAll: (Message) -> Unit,
     onForward: (Message) -> Unit,
     onForwardPoll: (Message) -> Unit,
+    onRecycle: (Message) -> Unit = {},
     isSpamNow: Boolean,
     spamCategory: String = "",
     onShowSpamCategory: () -> Unit,
@@ -7424,6 +8322,7 @@ private fun FullEmailView(
     onShowRawSource: () -> Unit,
     onSaveDecryptedToSent: (Message) -> Unit = {},
     onOpenAttachment: (Attachment) -> Unit,
+    onOpenImage: (Attachment) -> Unit = {},
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     viewModel: ChatDetailViewModel,
@@ -7902,6 +8801,15 @@ private fun FullEmailView(
                                     context.startActivity(android.content.Intent.createChooser(intent, shareLabel))
                                 }
                             )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.recycle_action)) },
+                                leadingIcon = { Icon(LucideIcons.Reply, null) },
+                                enabled = !message.isPollAnswer,
+                                onClick = {
+                                    showEmailEditMenu = false
+                                    onRecycle(message)
+                                }
+                            )
                             if (isPoll) {
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.forward_poll)) },
@@ -8280,7 +9188,12 @@ private fun FullEmailView(
                 Spacer(Modifier.height(8.dp))
             }
             if (isPoll) {
-                PollOrApptView(message = message, viewModel = viewModel)
+                PollOrApptView(
+                    message = message,
+                    viewModel = viewModel,
+                    onOpenAttachment = onOpenAttachment,
+                    onOpenImage = onOpenImage
+                )
             } else if (message.isPollAnswer) {
                 // Poll/termin answer email: show a clean card (chosen option + comment) instead of
                 // the raw body with checkbox lines and the machine answer marker.
@@ -8878,14 +9791,15 @@ private fun formatFileSize(bytes: Long): String {
     }
 }
 
-private fun compressImage(source: File, maxWidth: Int): File? {
+private fun compressImage(source: File, maxWidth: Int, exactWidth: Boolean = false): File? {
     return try {
         val bitmap = android.graphics.BitmapFactory.decodeFile(source.absolutePath) ?: return null
         val width = bitmap.width
         val height = bitmap.height
-        val scale = if (width > maxWidth) maxWidth.toFloat() / width else 1f
-        val newWidth = (width * scale).toInt()
-        val newHeight = (height * scale).toInt()
+        // In exact-width mode this is always 500 px (or the requested width), including for
+        // images smaller than the target and for widths where floating-point multiplication
+        // would otherwise round down to 499 px.
+        val (newWidth, newHeight) = ImageScale.dimensions(width, height, maxWidth, exactWidth)
         val scaled = android.graphics.Bitmap.createScaledBitmap(bitmap, newWidth, newHeight, true)
         val dir = File(source.parentFile, "compressed").apply { mkdirs() }
         val out = File(dir, "photo_${System.currentTimeMillis()}.jpg")
@@ -9084,6 +9998,7 @@ private fun ComposeBar(
     isGeneratingFollowUps: Boolean = false,
     onAttachEmails: () -> Unit = {},
     onCreatePoll: () -> Unit = {},
+    onCreateList: () -> Unit = {},
     onCreateAppointment: () -> Unit = {},
     onAddMyLocation: () -> Unit = {},
     onWhereAreYou: () -> Unit = {},
@@ -9406,6 +10321,11 @@ private fun ComposeBar(
                             leadingIcon = { Icon(LucideIcons.ListChecks, contentDescription = null) },
                             text = { Text(stringResource(R.string.poll_create)) },
                             onClick = { showAddMenuExpanded = false; onCreatePoll() }
+                        )
+                        androidx.compose.material3.DropdownMenuItem(
+                            leadingIcon = { Icon(LucideIcons.ListChecks, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                            text = { Text(stringResource(R.string.poll_list_create)) },
+                            onClick = { showAddMenuExpanded = false; onCreateList() }
                         )
                         androidx.compose.material3.DropdownMenuItem(
                             leadingIcon = { Icon(LucideIcons.Calendar, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },

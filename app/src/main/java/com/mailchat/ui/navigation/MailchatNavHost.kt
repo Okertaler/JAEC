@@ -335,7 +335,21 @@ fun MailchatNavHost(
         composable(Routes.ASSISTANT) {
             ChatAssistantScreen(
                 onBack = { navController.popBackStack() },
-                onSettings = { navController.navigate(Routes.SETTINGS) }
+                onSettings = { navController.navigate(Routes.SETTINGS) },
+                onOpenMessage = { message ->
+                    PendingMessageStore.messageId = message.id
+                    navController.navigate(Routes.chatDetail(message.chatId))
+                },
+                onDraftReply = { draft ->
+                    ComposeDataStore.pending = PendingCompose(
+                        recipient = draft.recipient,
+                        subject = draft.subject,
+                        body = draft.body
+                    )
+                    ComposeDataStore.pendingShareUri = null
+                    ComposeDataStore.pendingShareMimeType = null
+                    navController.navigate(Routes.COMPOSE)
+                }
             )
         }
         composable(Routes.MAIL_MERGE) {

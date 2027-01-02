@@ -26,6 +26,7 @@ class ZipSecurityTest {
         check(ZipSecurity.isAllowedBackupEntry("config.json"))
         check(ZipSecurity.isAllowedBackupEntry("mailchat_database"))
         check(ZipSecurity.isAllowedBackupEntry("attachments/photo.jpg"))
+        check(ZipSecurity.isAllowedBackupEntry("poll_images/image.jpg"))
         check(!ZipSecurity.isAllowedBackupEntry("unknown.txt"))
         check(!ZipSecurity.isAllowedBackupEntry("attachments/../../secret"))
     }

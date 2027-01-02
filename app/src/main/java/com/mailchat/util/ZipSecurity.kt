@@ -41,7 +41,8 @@ object ZipSecurity {
     fun isAllowedBackupEntry(name: String): Boolean {
         if (!isSafeEntryName(name)) return false
         return name == "config.json" || name == "mailchat_database" ||
-            name.startsWith("attachments/") || name.startsWith("compose_attachments/")
+            name.startsWith("attachments/") || name.startsWith("poll_images/") ||
+            name.startsWith("compose_attachments/")
     }
 
     /** Produces a single safe filename for one extracted archive entry. */

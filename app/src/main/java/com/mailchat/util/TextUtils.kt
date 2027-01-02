@@ -1,6 +1,7 @@
 package com.mailchat.util
 
 import android.text.Html
+import org.jsoup.parser.Parser
 
 fun String.truncateToLines(maxLines: Int = 5, charsPerLine: Int = 40): String {
     val maxChars = maxLines * charsPerLine
@@ -66,8 +67,10 @@ fun String.cleanInvisible(): String {
 }
 
 fun String.stripHtml(): String {
-    if (!contains("<")) return this
+    if (!contains("<") && !contains("&")) return this
+    // Thunderbird may use quoted-printable soft line breaks inside a marker or checkbox.
     val cleaned = this
+        .replace(Regex("=\\r?\\n"), "")
         .replace(Regex("<style[^>]*>[\\s\\S]*?</style>", RegexOption.IGNORE_CASE), " ")
         .replace(Regex("<script[^>]*>[\\s\\S]*?</script>", RegexOption.IGNORE_CASE), " ")
     val text: String = try {
@@ -77,10 +80,49 @@ fun String.stripHtml(): String {
             .replace(Regex("</p>|</div>|</tr>|</li>", RegexOption.IGNORE_CASE), "\n")
             .replace(Regex("<[^>]*>"), " ")
     }
-    return text
-        .replace("&nbsp;", " ")
+    return decodeHtmlEntities(text)
         .replace(Regex("&[a-z]+;"), " ")
         .normalizeWhitespace()
+}
+
+/** Decodes nested entities such as &amp;gt; and &amp;gt, including optional semicolons. */
+private fun decodeHtmlEntities(text: String): String {
+    var result = text
+    val named = Regex("&(amp|gt|lt|quot|apos|nbsp);?", RegexOption.IGNORE_CASE)
+    val numeric = Regex("&#(?:x([0-9a-f]+)|([0-9]+));?", RegexOption.IGNORE_CASE)
+    for (attempt in 0 until 4) {
+        var next = try {
+            Parser.unescapeEntities(result, false)
+        } catch (_: Exception) {
+            result
+        }
+        next = named.replace(next) { match ->
+            when (match.groupValues[1].lowercase()) {
+                "amp" -> "&"
+                "gt" -> ">"
+                "lt" -> "<"
+                "quot" -> "\""
+                "apos" -> "'"
+                "nbsp" -> "\u00A0"
+                else -> match.value
+            }
+        }
+        next = numeric.replace(next) { match ->
+            val code = if (match.groupValues[1].isNotBlank()) {
+                match.groupValues[1].toIntOrNull(16)
+            } else {
+                match.groupValues[2].toIntOrNull()
+            }
+            if (code != null && code in 0..0x10FFFF && code !in 0xD800..0xDFFF) {
+                String(Character.toChars(code))
+            } else {
+                match.value
+            }
+        }
+        if (next == result) break
+        result = next
+    }
+    return result
 }
 
 fun String.sanitizeFileName(): String {

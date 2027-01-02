@@ -170,6 +170,14 @@ fun HelpScreen(
                 text = stringResource(R.string.help_appt_text)
             )
             HelpSection(
+                title = stringResource(R.string.help_checklist_title),
+                text = stringResource(R.string.help_checklist_text)
+            )
+            HelpSection(
+                title = stringResource(R.string.help_appearance_title),
+                text = stringResource(R.string.help_appearance_text)
+            )
+            HelpSection(
                 title = stringResource(R.string.help_mailing_title),
                 text = stringResource(R.string.help_mailing_text)
             )
@@ -281,6 +289,10 @@ fun HelpScreen(
             HelpSection(
                 title = stringResource(R.string.help_ai_reply_title),
                 text = stringResource(R.string.help_ai_reply_text)
+            )
+            HelpSection(
+                title = stringResource(R.string.help_ai_reply_options_title),
+                text = stringResource(R.string.help_ai_reply_options_text)
             )
             HelpSection(
                 title = stringResource(R.string.help_voice_transcription_title),

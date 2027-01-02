@@ -137,6 +137,12 @@
     <string name="help_fallback_sync_text">While IMAP push is active, JAEC additionally pulls new emails at a configurable interval (Settings → General → IMAP fallback sync). Each pull opens a new connection per account, so shorter intervals mean fresher mail but more battery and data usage. Choose \"Off\" to rely on push only (lowest battery use).</string>
     <string name="help_poll_title">Polls</string>
     <string name="help_poll_text">Create a poll in a chat with the poll icon in the top bar. Choose single or multiple choice and add the options. The poll is sent as a normal email, so it also works with regular email clients (e.g. Thunderbird). You can also answer by email: an X inside or in front of the checkbox ("[X] Option" or "X [ ] Option") is evaluated as a vote. Answers are collected as a bar chart; the creator sees votes appear live while the poll is open. After the last vote the poll closes automatically and a result email is sent. After closing, everyone sees the same result view (bar chart and who has answered, with contact names). In group chats each recipient gets their own poll.</string>
+    <string name="help_checklist_title">Lists and interim results</string>
+    <string name="help_checklist_text">Lists are created as checklist emails with items, per-item comments and audit logs. Comments and logs can be expanded or collapsed. Attachments help with editing; images and PDFs are shown as a mosaic. The creator can close a list once every item is complete. “Send interim result” gives the recipient the current status without closing the poll.</string>
+    <string name="help_appearance_title">Appearance and recycle</string>
+    <string name="help_appearance_text">Background and text colors are selected from a palette with HSV fine adjustment; font size is freely configurable. New option and list-item fields automatically receive focus. “Recycle” reuses settings and attachments from an old email, poll, appointment or list as a template without old answers.</string>
+    <string name="help_ai_reply_options_title">AI reply: length, address and tone</string>
+    <string name="help_ai_reply_options_text">Length, address and tone are independent: short/medium/long, formal/personal and friendly/neutral/strict. “Personal and strict” is therefore possible. “(Standard)” only marks the preselection and is not part of the option label.</string>
     <string name="help_appt_title">Appointment polls</string>
     <string name="help_appt_text">Create an appointment poll in a chat via the plus menu: title, date/time (or all-day), an optional location and a question. Choose the recipients – existing chats or contacts from your address book (alphabetical, with search). The poll is sent as a regular email and works with regular email clients (e.g. Thunderbird). Recipients answer Yes/No/Maybe with an optional comment. You see the responses live; after closing (automatically after the last answer or manually) everyone sees the same graphical result. With "Add to calendar" the appointment (title, location, time range) is added directly to your calendar app. When the AI detects an appointment in an email, you can send it as an appointment poll or add it to your own calendar. Via the AI menu (\"AI appointment\") the AI also detects appointments in the text you are typing and offers the same two actions. Incoming calendar invitations (ICS attachments, text/calendar) are shown as an invitation card with Accept/Decline/Maybe – a tap sends the reply (iTIP, .ics attachment) to the organizer.</string>
     <string name="help_mailing_title">Mailing lists</string>
@@ -234,6 +240,7 @@
     <string name="copy_5_lines">5 Zeilen kopieren</string>
     <string name="forward_5_lines">5 Zeilen weiterleiten</string>
     <string name="forward_poll">Abfrage/Umfrage weiterleiten</string>
+    <string name="recycle_action">Recycle</string>
     <string name="mark_spam">Als Spam markieren</string>
     <string name="not_spam">Kein Spam</string>
     <string name="reply_quote_5">Antwort mit Zitat (5 Zeilen)</string>
@@ -341,11 +348,40 @@
     <string name="poll_recipients">Recipients</string>
     <string name="poll_result">Result</string>
     <string name="poll_create">Poll</string>
+    <string name="poll_list_create">List query</string>
     <string name="poll_editor_title">New poll</string>
+    <string name="poll_editor_list_title">New list query</string>
+    <string name="poll_list_title_default">"List: "</string>
+    <string name="poll_list_question_label">"Task: "</string>
+    <string name="poll_list_option_label">List item %1$d</string>
+    <string name="poll_list_add_option">Add list item</string>
+    <string name="poll_list_add_attachment">Add attachment</string>
+    <string name="poll_list_attachments">Attachments</string>
+    <string name="poll_list_attachment_error">The attachment could not be loaded.</string>
+    <string name="poll_list_item_comment">Comment on this list item</string>
+    <string name="poll_list_comment">Comment</string>
+    <string name="poll_appearance">Appearance</string>
+    <string name="poll_background_color">Background color</string>
+    <string name="poll_text_color">Text color</string>
+    <string name="poll_font_size">Font size</string>
+    <string name="poll_appearance_default">Default</string>
+    <string name="poll_color_picker">Choose color</string>
+    <string name="poll_color_palette">Palette</string>
+    <string name="poll_fine_adjustment">Fine adjustment</string>
+    <string name="poll_hue">Hue</string>
+    <string name="poll_saturation">Saturation</string>
+    <string name="poll_brightness">Brightness</string>
+    <string name="poll_list_send">Send list</string>
+    <string name="poll_list_close">Close list</string>
+    <string name="poll_list_close_hint">Once every list item is completed, the list can be closed.</string>
     <string name="poll_title_label">Title</string>
     <string name="poll_question_label">Question</string>
     <string name="poll_option_label">Option %1$d</string>
     <string name="poll_add_option">Add option</string>
+    <string name="poll_add_image">Add image</string>
+    <string name="poll_change_image">Change image</string>
+    <string name="poll_image_attached">Image attached (500 px wide)</string>
+    <string name="poll_image_error">The image could not be loaded or resized.</string>
     <string name="poll_multi_choice">Multiple answers allowed</string>
     <string name="poll_number_mode">Numbers (summed up)</string>
     <string name="poll_person_mode">Person-related poll</string>
@@ -353,6 +389,12 @@
     <string name="poll_sum">Sum</string>
     <string name="poll_total">Total: %1$d</string>
     <string name="poll_send">Send poll</string>
+    <string name="poll_send_interim">Send interim result</string>
+    <string name="poll_interim_sent">Interim result sent.</string>
+    <string name="poll_comment_label">Comment (optional)</string>
+    <string name="poll_audit_log">Audit log</string>
+    <string name="poll_load_error">The poll could not be loaded. Please try again.</string>
+    <string name="retry">Retry</string>
     <!-- Appointment (Termin) -->
     <string name="appt_create">Appointment poll</string>
     <string name="appt_editor_title">Appointment poll</string>
@@ -570,7 +612,15 @@
     <string name="rating_email_date_label">Date</string>
     <string name="rating_email_rated_at">Rated at</string>
     <string name="rating_email_footer">This email was created automatically by JAEC.</string>
-    <string name="ai_reply_tone_question">How should the AI reply?</string>
+    <string name="ai_reply_length_question">Message length</string>
+    <string name="ai_reply_length_short">Short</string>
+    <string name="ai_reply_length_medium">Medium</string>
+    <string name="ai_reply_length_long">Long</string>
+    <string name="ai_reply_address_question">Address</string>
+    <string name="ai_reply_tone_question">Tone</string>
+    <string name="ai_reply_tone_friendly">Friendly</string>
+    <string name="ai_reply_tone_neutral">Neutral</string>
+    <string name="ai_reply_tone_strict">Strict</string>
     <string name="ai_reply_formal">Formal (you)</string>
     <string name="ai_reply_informal">Personal (you)</string>
     <string name="ai_reply_preview_title">Review AI reply</string>
@@ -755,6 +805,39 @@
     <string name="assistant_thinking">Searching and thinking…</string>
     <string name="assistant_querying_db">Querying your local database…</string>
     <string name="assistant_sources">Sources:</string>
+    <string name="assistant_scope">Search scope</string>
+    <string name="assistant_scope_all">All data</string>
+    <string name="assistant_scope_24h">24 hours</string>
+    <string name="assistant_scope_7d">7 days</string>
+    <string name="assistant_scope_30d">30 days</string>
+    <string name="assistant_all_accounts">All accounts</string>
+    <string name="assistant_all_chats">All chats</string>
+    <string name="assistant_excluded_accounts">Excluded accounts (%1$d)</string>
+    <string name="assistant_excluded_accounts_title">Exclude accounts from the assistant</string>
+    <string name="assistant_provider_on_device">Processing: on-device</string>
+    <string name="assistant_provider_cloud">Processing: configured cloud API</string>
+    <string name="assistant_followup_this_chat">Only this chat</string>
+    <string name="assistant_action_summarize">Summarize</string>
+    <string name="assistant_action_followups">Tasks &amp; to-dos</string>
+    <string name="assistant_followup_all_time">All time ranges</string>
+    <string name="assistant_followup_error">Tasks and to-dos could not be detected.</string>
+    <string name="assistant_calendar_error">No calendar app could be opened.</string>
+    <string name="assistant_tasks_error">No tasks or to-do app could be opened.</string>
+    <string name="assistant_last_search">Last search: %1$d emails · %2$s</string>
+    <string name="assistant_no_context">I could not find matching emails in this search scope. Try a wider time range or a more specific question.</string>
+    <string name="assistant_open_source">Open email</string>
+    <string name="assistant_actions_for">Actions for: %1$s</string>
+    <string name="assistant_action_reply">Draft reply</string>
+    <string name="assistant_action_todo">Mark as to-do</string>
+    <string name="assistant_action_remove_todo">Remove to-do</string>
+    <string name="assistant_creating_reply">Creating reply draft…</string>
+    <string name="assistant_no_recipient">No reply recipient could be determined for this email.</string>
+    <string name="assistant_reply_error">The reply draft could not be created.</string>
+    <string name="assistant_todo_added">Email marked as to-do.</string>
+    <string name="assistant_todo_removed">To-do removed.</string>
+    <string name="assistant_todo_error">The to-do status could not be changed.</string>
+    <string name="assistant_mark_todo_title">Mark email as to-do?</string>
+    <string name="assistant_remove_todo_title">Remove to-do?</string>
     <string name="assistant_q1">Create an overview of all emails from the last 24 hours</string>
     <string name="assistant_q2">Summarize the latest emails from this month</string>
     <string name="assistant_q3">When was my last invoice?</string>
@@ -800,6 +883,15 @@
         <item>Group chats: emails with multiple recipients are collected in one chat</item>
         <item>New emails can be sent to multiple recipients (comma separated)</item>
         <item>Replies in a group chat are sent to all members</item>
+    </string-array>
+    <string-array name="version_4_3_changes">
+        <item>New: checklists with items, per-item comments and audit logs, attachments and completion</item>
+        <item>New: poll interim results for recipients; images and PDFs shown as a mosaic</item>
+        <item>New: background/text colors via palette with HSV fine adjustment and selectable font size</item>
+        <item>New: recycle templates without old answers; focus on new option and list-item fields</item>
+        <item>Improved: external strikethrough lists, Thunderbird/HTML/Unicode and markerless answers</item>
+        <item>New: AI reply length, separate address and tone; additional mail-merge recipients and assistant filters</item>
+        <item>Fixed: attachment files, FileProvider and backup; Room database version 40</item>
     </string-array>
     <string-array name="version_4_2_changes">
         <item>New: mail merge with templates, HTML editor, attachments, sent copies and placeholders inserted directly into the message</item>
@@ -1706,7 +1798,7 @@
     <string name="help_recipient_title">Select Recipient</string>
     <string name="help_recipient_text">Choose who to reply to in a group chat. Your own address is hidden. Select "Send to all" to reply to everyone, or pick a specific person.\n\nAuto-reply \"Where are you?\" (1:1 chats only): when enabled, the app automatically replies to this contact with your current location when they ask \"Where are you?\" (recognized: \"wo bist du\", \"wo bist ihr\", \"wo seid ihr\", \"where are you\"). Notes and limitations: only incoming emails are checked; the location permission must be granted; the last known position is used, and if none is available a fresh GPS/network fix is requested (up to ~20 s, otherwise the reply is skipped and logged); the reply is sent only once per message; if the weather option is enabled, your location is sent to open-meteo.com to fetch the forecast for the next 4 hours.</string>
     <string name="help_assistant_title">Chat with Your Data</string>
-    <string name="help_assistant_text">Ask questions about your emails in natural language. The AI analyzes your local message data and provides answers, summaries, and insights. No data leaves your device unless AI is enabled. Note: The AI can only consider emails that fit within the configured context size (Settings → AI → Context Size, default 100,000 tokens). With small local models or low context sizes, not all emails may be included in the analysis. Increase the context size for more comprehensive results.</string>
+    <string name="help_assistant_text">Ask questions about your emails in natural language. The AI analyzes your local message data and provides answers, summaries, and insights. No data leaves your device unless AI is enabled. Note: The AI can only consider emails that fit within the configured context size (Settings → AI → Context Size, default 100,000 tokens). With small local models or low context sizes, not all emails may be included in the analysis. Increase the context size for more comprehensive results. Use the search-scope chips to limit the time range. Sources open the original email; the action chips create a reviewable reply draft, detect tasks and to-dos, or change the to-do status after confirmation. Account and chat filters limit the search. Excluded accounts are never included in the assistant context, and the free SQL fallback is disabled while filters are active.</string>
     <string name="help_assistant_prompts_title">Chat with your data – Prompts</string>
     <string name="help_assistant_prompts_text">The suggested questions (chips) shown in the assistant are customizable. Each prompt has a short name (shown on the chip) and the prompt text that is actually sent to the AI. Edit existing prompts or add new ones. If the prompt text is left empty, the name is used instead.</string>
     <string name="help_accounts_title">Accounts</string>
@@ -1794,11 +1886,15 @@
     <string name="mail_merge_sending">Sending mail merge … %1$d/%2$d</string>
     <string name="mail_merge_success">Mail merge sent to %1$d chats</string>
     <string name="mail_merge_no_chats">No chats selected</string>
+    <string name="mail_merge_additional_recipients">Additional recipients (To)</string>
+    <string name="mail_merge_additional_recipients_hint">e.g. anna@example.com, ben@example.com</string>
+    <string name="mail_merge_additional_recipients_help">Type an address or tap the contact icon to search your contacts.</string>
+    <string name="mail_merge_invalid_recipient">Invalid email address: %1$s</string>
     <string name="mail_merge_template_hint">Placeholders such as $NAME are replaced for each contact or group.</string>
     <string name="mail_merge_placeholders">Available placeholders</string>
     <string name="mail_merge_placeholders_hint">Tap a placeholder to insert it at the cursor in the message text.</string>
     <string name="help_mail_merge_title">Mail merge</string>
-    <string name="help_mail_merge_text">Mail merge sends a separate message for each selected chat or group using that chat\'s account. Templates, the HTML editor and attachments are supported. Tap a $ placeholder to insert it directly at the editor cursor. The formatting toolbar provides AI reply, grammar and audio recording; the subject can be suggested by AI. Sent copies appear in the respective chat or group.</string>
+    <string name="help_mail_merge_text">Mail merge sends a separate message for each selected chat or group using that chat\'s account. Templates, the HTML editor and attachments are supported. Tap a $ placeholder to insert it directly at the editor cursor. The formatting toolbar provides AI reply, grammar and audio recording; the subject can be suggested by AI. Sent copies appear in the respective chat or group. Additional recipients can be entered manually, autocompleted from your contacts, or added through the contact search icon.</string>
     <string name="help_voice_transcription_title">Voice-message transcription</string>
     <string name="help_voice_transcription_text">On-device uses local ML Kit speech recognition and does not send audio to a cloud service. In API mode, audio is sent to the configured provider. The transcript appears as quoted text with a pink microphone tag; no additional AI summary is generated.</string>
     <string name="help_read_receipts_title">Read receipts</string>

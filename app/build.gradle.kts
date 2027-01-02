@@ -32,8 +32,8 @@ android {
         applicationId = "de.florescu.mailchat"
         minSdk = 26
         targetSdk = 36
-        versionCode = 109
-        versionName = "4.2"
+        versionCode = 110
+        versionName = "4.3"
         // Build-Zeitstempel für den App-Log-Header (siehe buildTime oben).
         buildConfigField("String", "BUILD_TAG", "\"$buildTime\"")
         ndk {

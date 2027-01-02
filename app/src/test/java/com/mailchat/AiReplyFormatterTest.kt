@@ -95,4 +95,61 @@ class AiReplyFormatterTest {
         assertEquals(1, body.lines().count { it == "Viele Grüße" })
         assertTrue(body.contains("vielen Dank für deine Sprachnachricht!"))
     }
+
+    @Test
+    fun strictReplyUsesFormalGreeting() {
+        val body = AiReplyFormatter.formatBody(
+            generatedBody = "Vielen Dank für Ihre Nachricht.",
+            tone = "strict",
+            recipient = recipient,
+            sender = sender,
+            language = "de"
+        )
+
+        assertTrue(body.startsWith("Sehr geehrte/r Mustermann,"))
+        assertTrue(body.endsWith("Mit freundlichen Grüßen\nErika Musterfrau"))
+    }
+
+    @Test
+    fun personalStrictReplyKeepsPersonalAddress() {
+        val body = AiReplyFormatter.formatBody(
+            generatedBody = "Das muss so bleiben.",
+            tone = "strict",
+            recipient = recipient,
+            sender = sender,
+            language = "de",
+            address = "informal"
+        )
+
+        assertTrue(body.startsWith("Hallo Max,"))
+        assertFalse(body.contains("Mustermann,"))
+    }
+
+    @Test
+    fun formalFriendlyReplyKeepsFormalAddress() {
+        val body = AiReplyFormatter.formatBody(
+            generatedBody = "Vielen Dank für Ihre Nachricht.",
+            tone = "friendly",
+            recipient = recipient,
+            sender = sender,
+            language = "de",
+            address = "formal"
+        )
+
+        assertTrue(body.startsWith("Sehr geehrte/r Mustermann,"))
+    }
+
+    @Test
+    fun neutralReplyUsesNeutralGreeting() {
+        val body = AiReplyFormatter.formatBody(
+            generatedBody = "Vielen Dank für Ihre Nachricht.",
+            tone = "neutral",
+            recipient = recipient,
+            sender = sender,
+            language = "de"
+        )
+
+        assertTrue(body.startsWith("Guten Tag Max,"))
+        assertTrue(body.endsWith("Mit freundlichen Grüßen\nErika Musterfrau"))
+    }
 }

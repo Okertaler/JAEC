@@ -20,9 +20,11 @@ import com.mailchat.util.AiReplyDraft
 import com.mailchat.util.AiReplyFormatter
 import com.mailchat.util.EmailGrouping
 import com.mailchat.util.PollFormat
+import com.mailchat.util.PollAppearance
 import com.mailchat.util.SettingsUtils
 import com.mailchat.util.normalizeWhitespace
 import com.mailchat.util.stripHtml
+import com.mailchat.util.sanitizeFileName
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import android.content.Context
@@ -32,6 +34,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -1437,7 +1440,12 @@ class ChatDetailViewModel @Inject constructor(
             ?: email
     }
 
-    fun generateReplySuggestion(subjectHint: String, tone: String = "informal") {
+    fun generateReplySuggestion(
+        subjectHint: String,
+        tone: String = "informal",
+        length: String = "short",
+        address: String = "auto"
+    ) {
         viewModelScope.launch {
             _uiState.update {
                 it.copy(aiError = "", aiSuggestion = "", aiReplyDraft = null, isGeneratingSuggestion = true)
@@ -1475,7 +1483,9 @@ class ChatDetailViewModel @Inject constructor(
                         .stripHtml().normalizeWhitespace().take(3000)
                     val draft = state.composeText
                     try {
-                        com.mailchat.ai.GeminiService.suggestEmailReply(emailText, draft, tone, language, replyTarget.subject)
+                        com.mailchat.ai.GeminiService.suggestEmailReply(
+                            emailText, draft, tone, language, replyTarget.subject, length, address = address
+                        )
                     } catch (e: IllegalStateException) {
                         throw e
                     } catch (e: Exception) {
@@ -1494,7 +1504,8 @@ class ChatDetailViewModel @Inject constructor(
                         .take(1000)
                     try {
                         com.mailchat.ai.GeminiService.suggestReply(
-                            lastMessages, prevWords, language, subject, senderName, recipientName, draft, tone
+                            lastMessages, prevWords, language, subject, senderName, recipientName, draft, tone, length,
+                            address = address
                         )
                     } catch (e: IllegalStateException) {
                         throw e
@@ -1519,7 +1530,8 @@ class ChatDetailViewModel @Inject constructor(
                     tone = tone,
                     recipient = recipientDetails,
                     sender = senderDetails,
-                    language = language
+                    language = language,
+                    address = address
                 )
                 _uiState.update {
                     it.copy(
@@ -1910,7 +1922,12 @@ class ChatDetailViewModel @Inject constructor(
         } catch (_: Exception) { }
     }
 
-    fun generateMessageReply(message: Message, tone: String) {
+    fun generateMessageReply(
+        message: Message,
+        tone: String,
+        length: String = "short",
+        address: String = "auto"
+    ) {
         viewModelScope.launch {
             _uiState.update {
                 it.copy(isGeneratingSuggestion = true, aiError = "", aiReplyDraft = null, aiSuggestion = "")
@@ -1926,7 +1943,9 @@ class ChatDetailViewModel @Inject constructor(
                     .stripHtml().normalizeWhitespace().take(3000)
                 val state = _uiState.value
                 val draft = state.composeText
-                val result = com.mailchat.ai.GeminiService.suggestEmailReply(emailText, draft, tone, lang, message.subject)
+                val result = com.mailchat.ai.GeminiService.suggestEmailReply(
+                    emailText, draft, tone, lang, message.subject, length, address = address
+                )
                 if (result.isBlank()) {
                     _uiState.update {
                         it.copy(
@@ -1950,7 +1969,8 @@ class ChatDetailViewModel @Inject constructor(
                     tone = tone,
                     recipient = recipientDetails,
                     sender = senderDetails,
-                    language = lang
+                    language = lang,
+                    address = address
                 )
                 // Do not change the compose fields yet. The screen shows this draft and applies
                 // it only after the user explicitly accepts it.
@@ -2471,6 +2491,33 @@ class ChatDetailViewModel @Inject constructor(
 
     fun setSelectedRecipient(value: String?) {
         _uiState.update { it.copy(selectedRecipient = value) }
+    }
+
+    /** Reuses an old email as a new compose template without its reply/answer metadata. */
+    fun recycleEmail(message: Message, attachments: List<File>) {
+        viewModelScope.launch {
+            val chat = _uiState.value.chat ?: return@launch
+            val sender = accountRepository.getAccountById(message.accountId) ?: senderAccountFor(chat)
+            currentSubject = message.subject
+            val body = message.body.ifBlank { message.bodyFull.stripHtml() }
+            val recipient = if (message.isIncoming) message.from else chat.participantEmail
+            _uiState.update {
+                it.copy(
+                    fullComposeOpen = true,
+                    composeText = body,
+                    composeAttachments = attachments,
+                    selectedRecipient = recipient,
+                    composeCc = message.cc,
+                    composeBcc = message.bcc,
+                    composeFromAccountId = sender?.id ?: 0L,
+                    accountEmail = sender?.emailAddress ?: it.accountEmail,
+                    replyQuote = null,
+                    quoteEnabled = false,
+                    replyTargetMessageId = null,
+                    sendError = null
+                )
+            }
+        }
     }
 
     fun openFullCompose() {
@@ -3694,8 +3741,20 @@ class ChatDetailViewModel @Inject constructor(
      * (the same vote can be recorded in several accounts → deduped by voter, last answer wins).
      * This is what makes the multi-account setup work (the creator reads several accounts).
      */
-    fun observePollResults(pollId: String): Flow<PollResults?> {
-        val chat = _uiState.value.chat ?: return flowOf(null)
+    fun observePollResults(pollId: String): Flow<PollResults?> =
+        _uiState
+            .map { it.chat?.id }
+            .distinctUntilChanged()
+            .flatMapLatest { chatId ->
+                if (chatId == null) {
+                    flowOf(null)
+                } else {
+                    val chat = _uiState.value.chat
+                    if (chat == null) flowOf(null) else observePollResultsForChat(pollId, chat)
+                }
+            }
+
+    private fun observePollResultsForChat(pollId: String, chat: Chat): Flow<PollResults?> {
         val accountId = chat.accountId
         return flow {
             // Group lookup is ACCOUNT-AGNOSTIC: the poll may be stored under a sender-account
@@ -3745,12 +3804,19 @@ class ChatDetailViewModel @Inject constructor(
                         // recipient sees the SAME aggregated result as the creator.
                         // For appointments the structured data carries the responses, so the
                         // recipient sees the graphical result (not the ASCII body).
+                        val bodies = messages.map { msg -> msg.bodyFull.ifBlank { msg.body } }
+                        val interimData = bodies.mapNotNull {
+                            PollFormat.parseInterimResultData(it)
+                        }.firstOrNull()
                         val (resultData, apptResultData) = if (poll.status == Poll.STATUS_CLOSED) {
-                            val bodies = messages.map { msg -> msg.bodyFull.ifBlank { msg.body } }
-                            bodies.mapNotNull { PollFormat.parseResultData(it) }.firstOrNull() to
-                                bodies.mapNotNull { AppointmentFormat.parseApptResultData(it) }.firstOrNull()
+                            val finalData = bodies.mapNotNull {
+                                PollFormat.parseResultData(it)
+                            }.firstOrNull()
+                            (finalData ?: interimData) to bodies.mapNotNull {
+                                AppointmentFormat.parseApptResultData(it)
+                            }.firstOrNull()
                         } else {
-                            null to null
+                            interimData to null
                         }
                         PollResults(poll, deduped, counts, total, resultData = resultData, apptResultData = apptResultData)
                     }
@@ -3822,7 +3888,7 @@ class ChatDetailViewModel @Inject constructor(
      * CLOSED poll the structured result of the result email is preferred (the full aggregated
      * data the recipient sees in the chat).
      */
-    suspend fun resolveForwardPoll(message: Message): ForwardPollData? {
+    suspend fun resolveForwardPoll(message: Message, includeResults: Boolean = true): ForwardPollData? {
         val chat = _uiState.value.chat ?: return null
         val pollId = message.pollId
         if (pollId.isBlank()) return null
@@ -3839,6 +3905,9 @@ class ChatDetailViewModel @Inject constructor(
                 ?: pollRepository.getPollAnyAccount(pollId)
                 ?: return null
         }
+
+        // Recycle uses the same editor settings but deliberately skips votes/results entirely.
+        if (!includeResults) return ForwardPollData(poll, null)
 
         // Votes: the creator's group aggregates ALL per-recipient polls across ALL accounts (the
         // same as the chat's result view); a recipient-side poll only has its own local votes —
@@ -3929,6 +3998,69 @@ class ChatDetailViewModel @Inject constructor(
         )
     }
 
+    private data class PollAttachmentFile(val file: File, val mimeType: String)
+
+    private fun pollAttachmentMimeType(file: File): String {
+        val name = file.name.lowercase()
+        return when {
+            name.endsWith(".pdf") -> "application/pdf"
+            name.endsWith(".jpg") || name.endsWith(".jpeg") -> "image/jpeg"
+            name.endsWith(".png") -> "image/png"
+            name.endsWith(".gif") -> "image/gif"
+            name.endsWith(".webp") -> "image/webp"
+            name.endsWith(".txt") -> "text/plain"
+            else -> java.net.URLConnection.guessContentTypeFromName(name)
+                ?: "application/octet-stream"
+        }
+    }
+
+    /** Copies a general list attachment into the standard shared attachment directory. */
+    private fun preparePollAttachmentFile(
+        source: File,
+        groupId: String,
+        index: Int
+    ): PollAttachmentFile? {
+        return try {
+            val directory = File(appContext.filesDir, "attachments").apply { mkdirs() }
+            val safeName = source.name.sanitizeFileName()
+            val target = File(
+                directory,
+                "mailchat_poll_${groupId.sanitizeFileName()}_attachment_${index}_$safeName"
+            )
+            if (source.canonicalFile != target.canonicalFile) {
+                source.inputStream().use { input ->
+                    target.outputStream().use { output -> input.copyTo(output) }
+                }
+            }
+            PollAttachmentFile(target, pollAttachmentMimeType(target))
+        } catch (e: Exception) {
+            android.util.Log.w("MailchatPoll", "Could not prepare poll attachment", e)
+            null
+        }
+    }
+
+    /** Copies an already compressed editor image to a stable poll-specific attachment name. */
+    private fun preparePollImageFile(source: File, groupId: String, optionIndex: Int? = null): File? {
+        return try {
+            // Use the same shared, backed-up attachment directory as normal email attachments.
+            // The old poll_images directory was not covered by AttachmentUtils/FileProvider.
+            val directory = File(appContext.filesDir, "attachments").apply { mkdirs() }
+            val fileName = if (optionIndex == null) {
+                "mailchat_appt_${groupId}.jpg"
+            } else {
+                "mailchat_poll_${groupId}_option_${optionIndex}.jpg"
+            }
+            val target = File(directory, fileName)
+            source.inputStream().use { input ->
+                target.outputStream().use { output -> input.copyTo(output) }
+            }
+            target
+        } catch (e: Exception) {
+            android.util.Log.w("MailchatPoll", "Could not prepare poll image", e)
+            null
+        }
+    }
+
     /**
      * Creates and sends a poll to the current chat (1:1 or group). The creator sends ONE poll
      * email per recipient, each with its own poll-ID. All per-recipient poll-IDs are linked by a
@@ -3944,7 +4076,11 @@ class ChatDetailViewModel @Inject constructor(
         targetChatId: Long? = null,
         targetEmail: String? = null,
         forceUnencrypted: Boolean = false,
-        forwardedResults: String? = null
+        forwardedResults: String? = null,
+        optionImages: List<File?> = emptyList(),
+        attachments: List<File> = emptyList(),
+        appearance: PollAppearance = PollAppearance(),
+        listMode: Boolean = false
     ) {
         viewModelScope.launch {
             // Resolve the target chat: an explicit recipient (forwarding flow) overrides the
@@ -3970,12 +4106,22 @@ class ChatDetailViewModel @Inject constructor(
                 return@launch
             }
             val isGerman = SettingsUtils.isGermanUi(appContext)
-            val choiceLabel = when {
+            val choiceLabel = if (listMode) {
+                if (isGerman) "Erledigte Punkte ankreuzen" else "Mark completed items"
+            } else when {
                 numberMode -> if (isGerman) "Zahl pro Option eingeben (wird aufsummiert)" else "Enter a number per option (summed up)"
                 multi -> if (isGerman) "mehrere Antworten möglich" else "multiple answers possible"
                 else -> if (isGerman) "nur eine Antwort möglich" else "only one answer possible"
             }
-            val instruction = when {
+            val instruction = if (listMode) {
+                if (isGerman) {
+                    "Antwort: X in die Box(en) der erledigten Punkte setzen und diese E-Mail beantworten. " +
+                        "Optional: Kommentar als eigene Zeile \"Kommentar: ...\" schreiben."
+                } else {
+                    "Answer: put an X in the box(es) of completed items and reply to this email. " +
+                        "Optional: write a comment on its own line \"Comment: ...\"."
+                }
+            } else when {
                 numberMode -> if (isGerman) {
                     "Antwort: Zahl in die eckige Klammer schreiben, z. B. [5] Option 1, und " +
                         "diese E-Mail beantworten. Kommentare werden nicht angezeigt und verfallen."
@@ -3991,8 +4137,31 @@ class ChatDetailViewModel @Inject constructor(
                         "Comments are not displayed and will be discarded."
                 }
             }
-            val subject = "📊 $title"
-            val groupId = PollFormat.newPollId()
+            val subject = if (listMode) "✅ $title" else "📊 $title"
+            val groupId = if (listMode) {
+                com.mailchat.util.ChecklistFormat.newGroupId()
+            } else {
+                PollFormat.newPollId()
+            }
+            val pollAttachmentFiles = try {
+                // List queries no longer use per-option images. Normal polls keep their existing
+                // option-image support, while general list attachments use their own MIME types.
+                val sourceOptionImages = if (listMode) emptyList<File?>() else optionImages
+                val optionAttachments = sourceOptionImages.mapIndexedNotNull { index, source ->
+                    if (source == null) return@mapIndexedNotNull null
+                    val file = preparePollImageFile(source, groupId, index)
+                        ?: throw IllegalStateException(appContext.getString(com.mailchat.R.string.poll_image_error))
+                    PollAttachmentFile(file, "image/jpeg")
+                }
+                val generalAttachments = attachments.mapIndexed { index, source ->
+                    preparePollAttachmentFile(source, groupId, index)
+                        ?: throw IllegalStateException(appContext.getString(com.mailchat.R.string.poll_list_attachment_error))
+                }
+                optionAttachments + generalAttachments
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isSending = false, sendError = e.message) }
+                return@launch
+            }
             val isGroupChat = EmailGrouping.isGroupKey(chat.participantEmail)
             _uiState.update { it.copy(isSending = true, sendError = null) }
             try {
@@ -4002,9 +4171,19 @@ class ChatDetailViewModel @Inject constructor(
                 val prepared = mutableListOf<Prepared>()
                 for (recipient in recipients) {
                     val pollId = PollFormat.newPollId()
-                    val body = PollFormat.buildPollBody(title, question, options, multi, pollId, choiceLabel, instruction, numberMode, personMode, forwardedResults)
+                    val body = PollAppearance.appendToBody(
+                        if (listMode) {
+                            com.mailchat.util.ChecklistFormat.buildChecklistBody(
+                                title, question, options, pollId, groupId, instruction
+                            )
+                        } else {
+                            PollFormat.buildPollBody(title, question, options, multi, pollId, choiceLabel, instruction, numberMode, personMode, forwardedResults)
+                        },
+                        appearance
+                    )
                     val enc = com.mailchat.crypto.EncryptionHelper.encryptForRecipients(
-                        appContext, body, listOf(recipient.trim().lowercase()), isGroupChat, chat.isEncrypted, forceUnencrypted, subject, account.emailAddress, account = account
+                        appContext, body, listOf(recipient.trim().lowercase()), isGroupChat, chat.isEncrypted, forceUnencrypted, subject, account.emailAddress, account = account,
+                        attachments = pollAttachmentFiles.map { it.file }
                     )
                     prepared.add(Prepared(recipient, pollId, body, enc))
                 }
@@ -4021,6 +4200,7 @@ class ChatDetailViewModel @Inject constructor(
                         to = p.recipient,
                         subject = p.enc.subject ?: subject,
                         body = p.enc.body,
+                        attachments = p.enc.attachments,
                         extraHeaders = extraHeaders,
                         bodyFormat = com.mailchat.network.BodyFormat.PLAIN
                     )
@@ -4034,13 +4214,14 @@ class ChatDetailViewModel @Inject constructor(
                         title = title,
                         question = question,
                         options = PollFormat.optionsToJson(options),
-                        multi = multi,
+                        multi = if (listMode) true else multi,
                         numberMode = numberMode,
                         personMode = personMode,
                         creatorEmail = account.emailAddress,
                         pollMessageId = sentMessageId,
                         status = Poll.STATUS_OPEN,
-                        createdAt = System.currentTimeMillis()
+                        createdAt = System.currentTimeMillis(),
+                        appearance = appearance.toJson()
                     )
                     pollRepository.insertPoll(poll)
                     // One local message per recipient (real Message-ID → deduped when the sent
@@ -4060,6 +4241,19 @@ class ChatDetailViewModel @Inject constructor(
                     )
                     val messageId = messageRepository.insertMessage(message)
                     messageRepository.updateMessage(message.copy(id = messageId, pollId = groupId))
+                    for ((index, attachment) in pollAttachmentFiles.withIndex()) {
+                        messageRepository.insertAttachment(
+                            Attachment(
+                                messageId = messageId,
+                                fileName = attachment.file.name,
+                                mimeType = attachment.mimeType,
+                                uri = attachment.file.absolutePath,
+                                isImage = attachment.mimeType.startsWith("image/"),
+                                sizeBytes = attachment.file.length(),
+                                sortOrder = index
+                            )
+                        )
+                    }
                 }
                 // The creator can also vote: a dedicated per-recipient poll-ID for the creator
                 // (NOT sent as an email — it only exists so the creator's "Answer" button works
@@ -4074,13 +4268,14 @@ class ChatDetailViewModel @Inject constructor(
                         title = title,
                         question = question,
                         options = PollFormat.optionsToJson(options),
-                        multi = multi,
+                        multi = if (listMode) true else multi,
                         numberMode = numberMode,
                         personMode = personMode,
                         creatorEmail = account.emailAddress,
                         pollMessageId = "",
                         status = Poll.STATUS_OPEN,
-                        createdAt = System.currentTimeMillis()
+                        createdAt = System.currentTimeMillis(),
+                        appearance = appearance.toJson()
                     )
                 )
                 chatRepository.updateChat(
@@ -4092,7 +4287,7 @@ class ChatDetailViewModel @Inject constructor(
                 )
                 _uiState.update { it.copy(isSending = false) }
             } catch (e: com.mailchat.crypto.EncryptionHelper.EncryptionFailed) {
-                encryptionErrorRetry = { createPoll(title, question, options, multi, numberMode, personMode, targetChatId = targetChatId, targetEmail = targetEmail, forceUnencrypted = true, forwardedResults = forwardedResults) }
+                encryptionErrorRetry = { createPoll(title, question, options, multi, numberMode, personMode, targetChatId = targetChatId, targetEmail = targetEmail, forceUnencrypted = true, forwardedResults = forwardedResults, optionImages = optionImages, attachments = attachments, appearance = appearance, listMode = listMode) }
                 _uiState.update { it.copy(isSending = false, encryptionErrorDialog = e.message) }
             } catch (e: Exception) {
                 _uiState.update { it.copy(isSending = false, sendError = e.message) }
@@ -4121,7 +4316,10 @@ class ChatDetailViewModel @Inject constructor(
         targetChatId: Long? = null,
         targetEmail: String? = null,
         forceUnencrypted: Boolean = false,
-        forwardedResults: String? = null
+        forwardedResults: String? = null,
+        image: File? = null,
+        attachments: List<File> = emptyList(),
+        appearance: PollAppearance = PollAppearance()
     ) {
         viewModelScope.launch {
             val chat = when {
@@ -4158,6 +4356,24 @@ class ChatDetailViewModel @Inject constructor(
             val dateLabel = AppointmentFormat.dateLabel(startDate, startTime, endDate, endTime, allDay, isGerman)
             val subject = "📅 $title"
             val groupId = PollFormat.newPollId()
+            val appointmentImageFile = try {
+                image?.let {
+                    preparePollImageFile(it, groupId)
+                        ?: throw IllegalStateException(appContext.getString(com.mailchat.R.string.poll_image_error))
+                }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isSending = false, sendError = e.message) }
+                return@launch
+            }
+            val appointmentAttachmentFiles = try {
+                attachments.mapIndexed { index, source ->
+                    preparePollAttachmentFile(source, groupId, index)
+                        ?: throw IllegalStateException(appContext.getString(com.mailchat.R.string.poll_list_attachment_error))
+                }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isSending = false, sendError = e.message) }
+                return@launch
+            }
             val isGroupChat = EmailGrouping.isGroupKey(chat.participantEmail)
             // ICS attachment: recipients can add the proposed appointment to their calendar with
             // one tap. One file per appointment (same for all recipients); a failure here only
@@ -4190,16 +4406,25 @@ class ChatDetailViewModel @Inject constructor(
                 val prepared = mutableListOf<Prepared>()
                 for (recipient in recipients) {
                     val apptId = PollFormat.newPollId()
-                    val body = AppointmentFormat.buildApptBody(
-                        title, question, dateLabel, location, options, instruction,
-                        apptId, startISO, endISO, allDay, forwardedResults
+                    val body = PollAppearance.appendToBody(
+                        AppointmentFormat.buildApptBody(
+                            title, question, dateLabel, location, options, instruction,
+                            apptId, startISO, endISO, allDay, forwardedResults
+                        ),
+                        appearance
                     )
                     val enc = com.mailchat.crypto.EncryptionHelper.encryptForRecipients(
-                        appContext, body, listOf(recipient.trim().lowercase()), isGroupChat, chat.isEncrypted, forceUnencrypted, subject, account.emailAddress, account = account
+                        appContext, body, listOf(recipient.trim().lowercase()), isGroupChat, chat.isEncrypted, forceUnencrypted, subject, account.emailAddress, account = account,
+                        attachments = listOfNotNull(icsFile, appointmentImageFile) +
+                            appointmentAttachmentFiles.map { it.file }
                     )
                     prepared.add(Prepared(recipient, apptId, body, enc))
                 }
                 // Send one appointment email per recipient and register the per-recipient poll.
+                val localAttachments = buildList<PollAttachmentFile> {
+                    appointmentImageFile?.let { add(PollAttachmentFile(it, "image/jpeg")) }
+                    addAll(appointmentAttachmentFiles)
+                }
                 var firstBody = ""
                 for (p in prepared) {
                     if (firstBody.isEmpty()) firstBody = p.body
@@ -4211,7 +4436,7 @@ class ChatDetailViewModel @Inject constructor(
                         to = p.recipient,
                         subject = p.enc.subject ?: subject,
                         body = p.enc.body,
-                        attachments = if (icsFile != null) listOf(icsFile) else emptyList(),
+                        attachments = p.enc.attachments,
                         extraHeaders = extraHeaders,
                         bodyFormat = com.mailchat.network.BodyFormat.PLAIN
                     )
@@ -4237,7 +4462,8 @@ class ChatDetailViewModel @Inject constructor(
                         creatorEmail = account.emailAddress,
                         pollMessageId = sentMessageId,
                         status = Poll.STATUS_OPEN,
-                        createdAt = System.currentTimeMillis()
+                        createdAt = System.currentTimeMillis(),
+                        appearance = appearance.toJson()
                     )
                     pollRepository.insertPoll(poll)
                     // One local message per recipient (real Message-ID → deduped when fetched back).
@@ -4256,6 +4482,19 @@ class ChatDetailViewModel @Inject constructor(
                     )
                     val messageId = messageRepository.insertMessage(message)
                     messageRepository.updateMessage(message.copy(id = messageId, pollId = groupId))
+                    for ((index, attachment) in localAttachments.withIndex()) {
+                        messageRepository.insertAttachment(
+                            Attachment(
+                                messageId = messageId,
+                                fileName = attachment.file.name,
+                                mimeType = attachment.mimeType,
+                                uri = attachment.file.absolutePath,
+                                isImage = attachment.mimeType.startsWith("image/"),
+                                sizeBytes = attachment.file.length(),
+                                sortOrder = index
+                            )
+                        )
+                    }
                 }
                 // The creator can also answer: a dedicated per-recipient poll-ID for the creator
                 // (NOT sent as an email — it only exists so the creator's answer is tracked).
@@ -4282,7 +4521,8 @@ class ChatDetailViewModel @Inject constructor(
                         creatorEmail = account.emailAddress,
                         pollMessageId = "",
                         status = Poll.STATUS_OPEN,
-                        createdAt = System.currentTimeMillis()
+                        createdAt = System.currentTimeMillis(),
+                        appearance = appearance.toJson()
                     )
                 )
                 chatRepository.updateChat(
@@ -4294,7 +4534,7 @@ class ChatDetailViewModel @Inject constructor(
                 )
                 _uiState.update { it.copy(isSending = false) }
             } catch (e: com.mailchat.crypto.EncryptionHelper.EncryptionFailed) {
-                encryptionErrorRetry = { createAppointment(title, question, startDate, startTime, endDate, endTime, allDay, location, targetChatId, targetEmail, forceUnencrypted = true, forwardedResults = forwardedResults) }
+                encryptionErrorRetry = { createAppointment(title, question, startDate, startTime, endDate, endTime, allDay, location, targetChatId, targetEmail, forceUnencrypted = true, forwardedResults = forwardedResults, image = image, attachments = attachments, appearance = appearance) }
                 _uiState.update { it.copy(isSending = false, encryptionErrorDialog = e.message) }
             } catch (e: Exception) {
                 _uiState.update { it.copy(isSending = false, sendError = e.message) }
@@ -4613,7 +4853,8 @@ class ChatDetailViewModel @Inject constructor(
         pollId: String,
         selectedIndices: List<Int>,
         values: List<Double> = emptyList(),
-        forceUnencrypted: Boolean = false
+        forceUnencrypted: Boolean = false,
+        comment: String = ""
     ) {
         viewModelScope.launch {
             val chat = _uiState.value.chat ?: return@launch
@@ -4652,9 +4893,9 @@ class ChatDetailViewModel @Inject constructor(
             // this individual answer doesn't reply to it).
             val noReply = if (SettingsUtils.isGermanUi(appContext)) "⚠️ Nicht antworten!" else "⚠️ Do not reply!"
             val body = if (poll.numberMode) {
-                PollFormat.buildNumberAnswerBody(options, values, actualPollId, noReply)
+                PollFormat.buildNumberAnswerBody(options, values, actualPollId, noReply, comment)
             } else {
-                PollFormat.buildAnswerBody(options, selectedIndices, actualPollId, noReply)
+                PollFormat.buildAnswerBody(options, selectedIndices, actualPollId, noReply, comment)
             }
             val subject = if (EmailGrouping.isGroupKey(chat.participantEmail)) {
                 chat.participantName
@@ -4716,11 +4957,30 @@ class ChatDetailViewModel @Inject constructor(
                 )
                 _uiState.update { it.copy(isSending = false) }
             } catch (e: com.mailchat.crypto.EncryptionHelper.EncryptionFailed) {
-                encryptionErrorRetry = { answerPoll(pollId, selectedIndices, values, forceUnencrypted = true) }
+                encryptionErrorRetry = { answerPoll(pollId, selectedIndices, values, forceUnencrypted = true, comment = comment) }
                 _uiState.update { it.copy(isSending = false, encryptionErrorDialog = e.message) }
             } catch (e: Exception) {
                 _uiState.update { it.copy(isSending = false, sendError = e.message) }
             }
+        }
+    }
+
+    /** Sends the current aggregated result to recipients while keeping the poll open. */
+    fun sendInterimResults(pollId: String) {
+        viewModelScope.launch {
+            val chat = _uiState.value.chat ?: return@launch
+            val groupPolls = pollRepository.getPollsByGroupSync(pollId, chat.accountId)
+            if (groupPolls.isNotEmpty()) {
+                pollProcessor.sendInterimResults(groupPolls, chat)
+            } else {
+                val poll = pollRepository.getPoll(pollId, chat.accountId) ?: return@launch
+                pollProcessor.sendInterimResult(poll, chat)
+            }
+            android.widget.Toast.makeText(
+                appContext,
+                appContext.getString(com.mailchat.R.string.poll_interim_sent),
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
         }
     }
 

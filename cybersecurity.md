@@ -1,10 +1,10 @@
 <de-DE>
 # Cybersecurity – JAEC-Mail-App
 
-**Stand:** 01.01.2027
+**Stand:** 02.01.2027
 **Repository:** `/home/marc/mailchat`  
-**App-Version:** 4.2 (`versionCode 109`, Google Play 109)
-**Room-Datenbank:** Version 39
+**App-Version:** 4.3 (`versionCode 110`, Google Play 110)
+**Room-Datenbank:** Version 40
 **Lizenz:** GPL v3  
 **Git-Ausgangsstand:** siehe `cybersecurity-artifacts.md`.
 
@@ -302,6 +302,18 @@ Wichtige neue Testdateien:
 - `/media/homemarc/xy-chart-final-build-3.13.log`
 - `/media/homemarc/encrypted-answers-final-build-3.13.log`
 - `/media/homemarc/test-results-3.13/`
+## Version 4.3 (02.01.2027)
+
+Seit Version 4.2 wurden folgende Änderungen umgesetzt:
+
+- **Checklisten und Umfragen:** Checklisten-E-Mails mit Punkten, Kommentaren und Protokoll pro Punkt, ein-/ausklappbaren Bereichen, allgemeinen Anhängen und Abschluss bei erledigten Punkten. Umfragen können Zwischenergebnisse an Empfänger senden, ohne geschlossen zu werden; Bilder und PDFs werden als Mosaik dargestellt.
+- **Appearance und Editor:** Hintergrund-/Textfarbe per Palette mit HSV-Feinjustierung sowie frei wählbare Schriftgröße für Umfragen, Termine und Listen. Neue Options- und Listenpunkt-Felder erhalten automatisch Fokus.
+- **Recyceln und externe Antworten:** Alte E-Mails, Umfragen, Termine und Listen können als Vorlage ohne alte Antworten wiederverwendet werden. Externe Streichlisten werden auch ohne Marker sowie mit HTML, CSS und Unicode-Durchstreichung erkannt.
+- **KI, Serienbrief und Assistent:** KI-Antwort mit Länge, getrennter Ansprache und Ton; zusätzliche Serienbrief-Empfänger und Assistenten-Filter.
+- **Sicherheit und Dokumentation:** Anhangsdateien, FileProvider und Backup wurden korrigiert; Room-Migration 39→40. Datenschutzerklärung, Disclaimer und Open-Source-Lizenzen wurden geprüft; seit 4.2 wurden keine neuen Abhängigkeiten hinzugefügt.
+
+Verifikation: 130/130 Unit-Tests, Debug-APK, Release-APK und signiertes AAB erfolgreich; App/Google Play 4.3/110. Artefakte: `/media/homemarc/app-debug-4.3.apk`, `/media/homemarc/app-release-4.3.apk`, `/media/homemarc/app-release-4.3.aab`. Gerätetests und Live-API-/EAS-Interoperabilität bleiben ausstehend.
+
 ## Version 4.2 (01.01.2027)
 
 Seit Version 4.1 wurden folgende Änderungen umgesetzt:
@@ -397,10 +409,10 @@ Aktueller Report: **104 Tests, 0 Fehler, 0 Errors, 0 Skips**.
 <en-GB>
 # Cybersecurity – JAEC-Mail-App
 
-**Date:** 1 January 2027
+**Date:** 2 January 2027
 **Repository:** `/home/marc/mailchat`  
-**App version:** 4.2 (`versionCode 109`, Google Play 109)
-**Room database:** version 39
+**App version:** 4.3 (`versionCode 110`, Google Play 110)
+**Room database:** version 40
 **License:** GPL v3  
 **Git baseline:** see `cybersecurity-artifacts.md`.
 
@@ -697,6 +709,18 @@ Important new test files:
 - `/media/homemarc/xy-chart-final-build-3.13.log`
 - `/media/homemarc/encrypted-answers-final-build-3.13.log`
 - `/media/homemarc/test-results-3.13/`
+## Version 4.3 (2 January 2027)
+
+Changes since version 4.2:
+
+- **Checklists and polls:** checklist emails with items, per-item comments and audit logs, collapsible sections, general attachments and completion when all items are done. Poll interim results can be sent to recipients without closing the poll; images and PDFs are shown as a mosaic.
+- **Appearance and editor:** background/text colors via a palette with HSV fine adjustment and freely selectable font size for polls, appointments and lists. New option and list-item fields automatically receive focus.
+- **Recycle and external answers:** old emails, polls, appointments and lists can be reused as templates without old answers. External strikethrough lists are recognized even without markers and with HTML, CSS or Unicode formatting.
+- **AI, mail merge and assistant:** AI reply length, separate address and tone; additional mail-merge recipients and assistant filters.
+- **Security and documentation:** attachment paths, FileProvider and backup were corrected; Room migration 39→40. Privacy policy, disclaimer and open-source licenses were reviewed; no new dependencies were added since 4.2.
+
+Verification: 130/130 unit tests, debug APK, release APK and signed AAB successful; app/Google Play 4.3/110. Artifacts: `/media/homemarc/app-debug-4.3.apk`, `/media/homemarc/app-release-4.3.apk`, `/media/homemarc/app-release-4.3.aab`. Device tests and live API/EAS interoperability remain pending.
+
 ## Version 4.2 (1 January 2027)
 
 Changes since version 4.1:

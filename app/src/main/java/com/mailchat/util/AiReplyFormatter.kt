@@ -52,9 +52,15 @@ object AiReplyFormatter {
         tone: String,
         recipient: ContactDetails,
         sender: ContactDetails,
-        language: String
+        language: String,
+        address: String = "auto"
     ): String {
-        val formal = tone == "formal"
+        val formal = when (address) {
+            "formal" -> true
+            "informal" -> false
+            else -> tone == "formal" || tone == "strict"
+        }
+        val neutral = address == "auto" && tone == "neutral"
         val recipientName = if (formal) {
             recipient.familyName.ifBlank { recipient.displayName }.ifBlank { recipient.email }
         } else {
@@ -68,14 +74,18 @@ object AiReplyFormatter {
         val german = language == "de"
         val greeting = when {
             german && formal -> "Sehr geehrte/r $recipientName,"
+            german && neutral -> "Guten Tag $recipientName,"
             german -> "Hallo $recipientName,"
             formal -> "Dear $recipientName,"
+            neutral -> "Hello $recipientName,"
             else -> "Hi $recipientName,"
         }
         val closing = when {
             german && formal -> "Mit freundlichen Grüßen"
+            german && neutral -> "Mit freundlichen Grüßen"
             german -> "Viele Grüße"
             formal -> "Kind regards"
+            neutral -> "Kind regards"
             else -> "Best regards"
         }
         val body = cleanGeneratedBody(generatedBody)

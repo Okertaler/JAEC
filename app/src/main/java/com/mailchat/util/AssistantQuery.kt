@@ -44,7 +44,11 @@ object AssistantQuery {
     }
 
     /** Faengt bei deutschen Zeitangaben den Start-Zeitstempel (ms) ein. */
-    fun sinceTimestamp(question: String, now: Long = System.currentTimeMillis()): Long {
+    fun sinceTimestamp(
+        question: String,
+        now: Long = System.currentTimeMillis(),
+        defaultSince: Long? = null
+    ): Long {
         val q = question.lowercase()
         val cal = Calendar.getInstance().apply { timeInMillis = now }
         when {
@@ -61,7 +65,7 @@ object AssistantQuery {
             q.contains("letzter monat") || q.contains("letzten monat") ||
                 q.contains("vergangenen monat") -> { addDays(cal, -30); return cal.timeInMillis }
             q.contains("diesen monat") -> { addDays(cal, -30); return cal.timeInMillis }
-            q.contains("letztes jahr") || q.contains("letzten monat") -> { addDays(cal, -365); return cal.timeInMillis }
+            q.contains("letztes jahr") || q.contains("vergangenes jahr") -> { addDays(cal, -365); return cal.timeInMillis }
         }
         // Relative ranges like "letzte 24h", "3 tage", "2 wochen". The "h" alternative uses a
         // word boundary so "24h" matches but e.g. "5 himmel" does not.
@@ -79,6 +83,7 @@ object AssistantQuery {
             }
             return cal.timeInMillis - offsetMs
         }
+        defaultSince?.let { return it }
         addDays(cal, -90)
         return cal.timeInMillis
     }

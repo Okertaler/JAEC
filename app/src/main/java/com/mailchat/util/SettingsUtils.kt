@@ -917,6 +917,25 @@ object SettingsUtils {
             .apply()
     }
 
+    private const val KEY_ASSISTANT_EXCLUDED_ACCOUNTS = "assistant_excluded_account_ids"
+
+    /** Accounts whose messages must never be sent to the assistant model. */
+    fun getAssistantExcludedAccountIds(context: Context): Set<Long> =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getStringSet(KEY_ASSISTANT_EXCLUDED_ACCOUNTS, emptySet()).orEmpty()
+            .mapNotNull { it.toLongOrNull() }
+            .toSet()
+
+    fun setAssistantExcludedAccountIds(context: Context, accountIds: Set<Long>) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putStringSet(
+                KEY_ASSISTANT_EXCLUDED_ACCOUNTS,
+                accountIds.map { it.toString() }.toSet()
+            )
+            .apply()
+    }
+
     // ---------------------------------------------------------------------------
     // Notification masking (privacy): when enabled, new-email notifications and the home-screen
     // widget only reveal THAT mail arrived — never sender, subject or preview.

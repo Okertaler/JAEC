@@ -338,7 +338,8 @@ object EncryptionHelper {
         subject: String? = null,
         accountEmail: String? = null,
         account: EmailAccount? = null,
-        extraHeaders: Map<String, String> = emptyMap()
+        extraHeaders: Map<String, String> = emptyMap(),
+        attachments: List<File> = emptyList()
     ): Result {
         val prepared = prepare(
             context,
@@ -352,7 +353,8 @@ object EncryptionHelper {
                 mimeBodyFormat = BodyFormat.PLAIN,
                 shouldEncrypt = if (isGroupChat) chatEncrypted else true,
                 forceUnencrypted = forceUnencrypted,
-                extraHeaders = extraHeaders
+                extraHeaders = extraHeaders,
+                attachments = attachments
             )
         )
         return Result(

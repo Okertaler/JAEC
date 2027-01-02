@@ -46,6 +46,7 @@ import coil.compose.AsyncImage
 import com.mailchat.R
 import com.mailchat.data.model.Attachment
 import com.mailchat.data.model.Message
+import com.mailchat.ui.component.PollAppearanceTheme
 import com.mailchat.ui.theme.ChatBubbleColors
 import com.mailchat.ui.theme.WhatsAppBubbleIn
 import com.mailchat.ui.theme.WhatsAppBubbleOut
@@ -56,6 +57,7 @@ import com.mailchat.ui.theme.WhatsAppTextSecondary
 import com.mailchat.util.AttachmentUtils
 import com.mailchat.util.DateUtils
 import com.mailchat.util.PdfPreviewRenderer
+import com.mailchat.util.PollAppearance
 import com.mailchat.util.SettingsUtils
 import com.mailchat.util.normalizeWhitespace
 import com.mailchat.util.stripHtml
@@ -107,7 +109,13 @@ fun ChatBubble(
         com.mailchat.util.SettingsUtils.DARK_MODE_DARK -> true
         else -> isSystemInDarkTheme()
     }
-    val cleanBody = remember(message.body) { message.body.stripHtml().normalizeWhitespace() }
+    val appearance = remember(message.body, message.bodyFull) {
+        PollAppearance.fromBody(message.bodyFull.ifBlank { message.body }) ?: PollAppearance()
+    }
+    val cleanBody = remember(message.body, message.bodyFull) {
+        PollAppearance.stripFromBody(message.body.ifBlank { message.bodyFull })
+            .stripHtml().normalizeWhitespace()
+    }
     // The custom-tag field may hold a comma-separated list; the badge below the bubble shows
     // only the first tag (the full list stays available in the tag dialogs).
     val firstTag = remember(message.customTag) {
@@ -138,7 +146,7 @@ fun ChatBubble(
     val outgoingBubbleColorKey = SettingsUtils.getChatOutgoingBubbleColor(context)
     val activeBubbleColorKey = if (isOutgoing) outgoingBubbleColorKey else incomingBubbleColorKey
     val activeBubblePreset = ChatBubbleColors.preset(activeBubbleColorKey)
-    val bubbleColor = if (message.isStickyNote) {
+    val defaultBubbleColor = if (message.isStickyNote) {
         if (darkTheme) noteColor.bubbleDark else noteColor.bubbleLight
     } else if (isOutgoing) {
         ChatBubbleColors.background(outgoingBubbleColorKey, darkTheme)
@@ -147,11 +155,15 @@ fun ChatBubble(
         ChatBubbleColors.background(incomingBubbleColorKey, darkTheme)
             ?: if (darkTheme) WhatsAppDarkBubbleIn else WhatsAppBubbleIn
     }
-    val bubbleTextColor = if (message.isStickyNote) {
+    val defaultBubbleTextColor = if (message.isStickyNote) {
         if (darkTheme) noteColor.textDark else noteColor.textLight
     } else {
         ChatBubbleColors.text(activeBubbleColorKey, darkTheme, MaterialTheme.colorScheme.onSurface)
     }
+    val bubbleColor = appearance.backgroundColor.takeIf { it != 0L }?.let { Color(it) }
+        ?: defaultBubbleColor
+    val bubbleTextColor = appearance.textColor.takeIf { it != 0L }?.let { Color(it) }
+        ?: defaultBubbleTextColor
     val bubbleSecondaryTextColor = if (message.isStickyNote) {
         if (darkTheme) noteColor.textDark else noteColor.textLight
     } else {
@@ -224,7 +236,8 @@ fun ChatBubble(
         }
     }
 
-    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+    PollAppearanceTheme(appearance, fillMaxSize = false, applyBackground = false) {
+        BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         // The bubble may grow to the full available width (screen width minus the row
         // padding) so long AI summaries are not truncated. Short messages still wrap to
         // their content width.
@@ -778,6 +791,7 @@ fun ChatBubble(
                 }
             }
         }
+    }
     }
 }
 

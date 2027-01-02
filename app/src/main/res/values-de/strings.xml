@@ -137,6 +137,12 @@
     <string name="help_fallback_sync_text">Solange IMAP-Push aktiv ist, ruft JAEC zusätzlich in einem konfigurierbaren Intervall neue E-Mails ab (Einstellungen → Allgemein → IMAP-Fallback-Sync). Jeder Abruf öffnet eine neue Verbindung pro Konto – kürzere Intervalle bedeuten frischere Mails, aber mehr Akku- und Datenverbrauch. Wähle „Aus", um nur auf Push zu setzen (minimaler Akkuverbrauch).</string>
     <string name="help_poll_title">Umfragen</string>
     <string name="help_poll_text">Lege in einem Chat über das Umfrage-Icon in der Top-Bar eine Umfrage an. Wähle Einzel- oder Mehrfachauswahl und füge die Optionen hinzu. Die Umfrage wird als normale E-Mail gesendet, funktioniert also auch mit normalen E-Mail-Programmen (z. B. Thunderbird). Antworten kannst du auch per E-Mail senden: Ein X innerhalb oder vor der Checkbox („[X] Option" oder „X [ ] Option") wird als Stimme ausgewertet. Die Antworten werden als Balkendiagramm gesammelt; der Ersteller sieht Stimmen live, während die Umfrage offen ist. Nach der letzten Stimme schließt sich die Umfrage automatisch und es wird eine Ergebnis-E-Mail gesendet. Nach dem Abschluss sehen alle dieselbe Ergebnisansicht (Balkendiagramm und wer geantwortet hat, mit Kontaktnamen). In Gruppenchats erhält jeder Empfänger seine eigene Umfrage.</string>
+    <string name="help_checklist_title">Listen und Zwischenergebnisse</string>
+    <string name="help_checklist_text">Listen werden als Checklisten-E-Mail mit Punkten, Kommentaren und Protokoll pro Punkt erstellt. Kommentare und Protokolle können ein- und ausgeklappt werden. Anhänge helfen bei der Bearbeitung; Bilder und PDFs werden als Mosaik angezeigt. Der Ersteller kann eine Liste abschließen, sobald alle Punkte erledigt sind. Über „Zwischenergebnis senden“ erhält der Empfänger den aktuellen Stand, ohne dass die Umfrage geschlossen wird.</string>
+    <string name="help_appearance_title">Darstellung und Recyceln</string>
+    <string name="help_appearance_text">Hintergrund- und Textfarbe werden über eine Palette mit HSV-Feinjustierung ausgewählt; die Schriftgröße ist frei einstellbar. Neue Options- und Listenpunkt-Felder erhalten automatisch Fokus. „Recyceln“ übernimmt Einstellungen und Anhänge einer alten E-Mail, Umfrage, Termin- oder Listenanfrage als Vorlage, ohne alte Antworten.</string>
+    <string name="help_ai_reply_options_title">KI-Antwort: Länge, Ansprache und Ton</string>
+    <string name="help_ai_reply_options_text">Länge, Ansprache und Ton werden unabhängig gewählt: kurz/mittel/lang, formell/persönlich sowie freundlich/neutral/streng. „Persönlich und streng“ ist daher möglich. „(Standard)“ kennzeichnet nur die Vorauswahl und ist nicht Teil der Optionsbeschriftung.</string>
     <string name="help_appt_title">Terminabfragen</string>
     <string name="help_appt_text">Lege in einem Chat über das Plus-Menü eine Terminabfrage an: Titel, Datum/Zeit (oder ganztägig), optionaler Ort und eine Frage. Wähle die Empfänger – bestehende Chats oder Kontakte aus dem Adressbuch (alphabetisch, mit Suche). Die Umfrage wird als normale E-Mail gesendet und funktioniert auch mit normalen E-Mail-Programmen (z. B. Thunderbird). Die Empfänger antworten mit Ja/Nein/Vielleicht und optionaler Bemerkung. Du siehst die Antworten live; nach dem Abschluss (automatisch nach der letzten Antwort oder manuell) sehen alle dasselbe graphische Ergebnis. Mit „In Kalender übernehmen" wird der Termin (Titel, Ort, Zeitraum) direkt in deine Kalender-App übernommen. Erkennt die KI einen Termin in einer E-Mail, kannst du ihn als Terminabfrage senden oder in deinen eigenen Kalender übernehmen. Über das KI-Menü („KI-Termin") erkennt die KI auch Termine im gerade getippten Text und bietet dieselben beiden Aktionen an. Eingehende Kalendereinladungen (ICS-Anhänge, text/calendar) werden als Einladungskarte mit Annehmen/Ablehnen/Vielleicht dargestellt – ein Tipp sendet die Antwort (iTIP, .ics-Anhang) an den Organisator.</string>
     <string name="help_mailing_title">Mailinglisten</string>
@@ -234,6 +240,7 @@
     <string name="copy_5_lines">5 Zeilen kopieren</string>
     <string name="forward_5_lines">5 Zeilen weiterleiten</string>
     <string name="forward_poll">Abfrage/Umfrage weiterleiten</string>
+    <string name="recycle_action">Recyceln</string>
     <string name="mark_spam">Als Spam markieren</string>
     <string name="not_spam">Kein Spam</string>
     <string name="reply_quote_5">Antwort mit Zitat (5 Zeilen)</string>
@@ -341,11 +348,40 @@
     <string name="poll_recipients">Empfänger</string>
     <string name="poll_result">Ergebnis</string>
     <string name="poll_create">Umfrage</string>
+    <string name="poll_list_create">Listen-Abfrage</string>
     <string name="poll_editor_title">Neue Umfrage</string>
+    <string name="poll_editor_list_title">Neue Listen-Abfrage</string>
+    <string name="poll_list_title_default">"Liste: "</string>
+    <string name="poll_list_question_label">"Aufgabe: "</string>
+    <string name="poll_list_option_label">Listenpunkt %1$d</string>
+    <string name="poll_list_add_option">Listenpunkt hinzufügen</string>
+    <string name="poll_list_add_attachment">Anhang hinzufügen</string>
+    <string name="poll_list_attachments">Anhänge</string>
+    <string name="poll_list_attachment_error">Der Anhang konnte nicht geladen werden.</string>
+    <string name="poll_list_item_comment">Kommentar zum Listenpunkt</string>
+    <string name="poll_list_comment">Kommentar</string>
+    <string name="poll_appearance">Darstellung</string>
+    <string name="poll_background_color">Hintergrundfarbe</string>
+    <string name="poll_text_color">Textfarbe</string>
+    <string name="poll_font_size">Schriftgröße</string>
+    <string name="poll_appearance_default">Standard</string>
+    <string name="poll_color_picker">Farbe wählen</string>
+    <string name="poll_color_palette">Palette</string>
+    <string name="poll_fine_adjustment">Feinjustierung</string>
+    <string name="poll_hue">Farbton</string>
+    <string name="poll_saturation">Sättigung</string>
+    <string name="poll_brightness">Helligkeit</string>
+    <string name="poll_list_send">Liste senden</string>
+    <string name="poll_list_close">Liste abschließen</string>
+    <string name="poll_list_close_hint">Sobald alle Listenpunkte erledigt sind, kann die Liste abgeschlossen werden.</string>
     <string name="poll_title_label">Titel</string>
     <string name="poll_question_label">Frage</string>
     <string name="poll_option_label">Option %1$d</string>
     <string name="poll_add_option">Option hinzufügen</string>
+    <string name="poll_add_image">Bild hinzufügen</string>
+    <string name="poll_change_image">Bild ändern</string>
+    <string name="poll_image_attached">Bild angehängt (500 px breit)</string>
+    <string name="poll_image_error">Das Bild konnte nicht geladen oder verkleinert werden.</string>
     <string name="poll_multi_choice">Mehrere Antworten möglich</string>
     <string name="poll_number_mode">Zahlen (aufsummiert)</string>
     <string name="poll_person_mode">Personenbezogene Umfrage</string>
@@ -353,6 +389,12 @@
     <string name="poll_sum">Summe</string>
     <string name="poll_total">Summe: %1$d</string>
     <string name="poll_send">Umfrage senden</string>
+    <string name="poll_send_interim">Zwischenergebnis senden</string>
+    <string name="poll_interim_sent">Zwischenergebnis wurde gesendet.</string>
+    <string name="poll_comment_label">Kommentar (optional)</string>
+    <string name="poll_audit_log">Protokoll</string>
+    <string name="poll_load_error">Die Umfrage konnte nicht geladen werden. Bitte versuchen Sie es erneut.</string>
+    <string name="retry">Erneut versuchen</string>
     <!-- Termin (Appointment) -->
     <string name="appt_create">Terminabfrage</string>
     <string name="appt_editor_title">Terminabfrage</string>
@@ -570,7 +612,15 @@
     <string name="rating_email_date_label">Datum</string>
     <string name="rating_email_rated_at">Bewertet am</string>
     <string name="rating_email_footer">Diese E-Mail wurde automatisch von JAEC erstellt.</string>
-    <string name="ai_reply_tone_question">Wie soll die KI antworten?</string>
+    <string name="ai_reply_length_question">Länge der Nachricht</string>
+    <string name="ai_reply_length_short">Kurz</string>
+    <string name="ai_reply_length_medium">Mittel</string>
+    <string name="ai_reply_length_long">Lang</string>
+    <string name="ai_reply_address_question">Ansprache</string>
+    <string name="ai_reply_tone_question">Ton</string>
+    <string name="ai_reply_tone_friendly">Freundlich</string>
+    <string name="ai_reply_tone_neutral">Neutral</string>
+    <string name="ai_reply_tone_strict">Streng</string>
     <string name="ai_reply_formal">Formell (Sie)</string>
     <string name="ai_reply_informal">Persönlich (Du)</string>
     <string name="ai_reply_preview_title">KI-Antwort prüfen</string>
@@ -755,6 +805,39 @@
     <string name="assistant_thinking">Suche und denke nach…</string>
     <string name="assistant_querying_db">Datenbank wird abgefragt…</string>
     <string name="assistant_sources">Quellen:</string>
+    <string name="assistant_scope">Suchbereich</string>
+    <string name="assistant_scope_all">Alle Daten</string>
+    <string name="assistant_scope_24h">24 Std.</string>
+    <string name="assistant_scope_7d">7 Tage</string>
+    <string name="assistant_scope_30d">30 Tage</string>
+    <string name="assistant_all_accounts">Alle Konten</string>
+    <string name="assistant_all_chats">Alle Chats</string>
+    <string name="assistant_excluded_accounts">Ausgeschlossene Konten (%1$d)</string>
+    <string name="assistant_excluded_accounts_title">Konten vom Assistenten ausschließen</string>
+    <string name="assistant_provider_on_device">Verarbeitung: auf dem Gerät</string>
+    <string name="assistant_provider_cloud">Verarbeitung: konfigurierte Cloud-API</string>
+    <string name="assistant_followup_this_chat">Nur dieser Chat</string>
+    <string name="assistant_action_summarize">Zusammenfassen</string>
+    <string name="assistant_action_followups">Aufgaben &amp; Todos</string>
+    <string name="assistant_followup_all_time">Alle Zeiträume</string>
+    <string name="assistant_followup_error">Aufgaben und Todos konnten nicht erkannt werden.</string>
+    <string name="assistant_calendar_error">Es konnte keine Kalender-App geöffnet werden.</string>
+    <string name="assistant_tasks_error">Es konnte keine Aufgaben- oder Todo-App geöffnet werden.</string>
+    <string name="assistant_last_search">Letzte Suche: %1$d E-Mails · %2$s</string>
+    <string name="assistant_no_context">Ich habe keine passenden E-Mails in diesem Suchbereich gefunden. Bitte erweitere den Zeitraum oder formuliere die Frage genauer.</string>
+    <string name="assistant_open_source">E-Mail öffnen</string>
+    <string name="assistant_actions_for">Aktionen für: %1$s</string>
+    <string name="assistant_action_reply">Antwort entwerfen</string>
+    <string name="assistant_action_todo">Als TODO markieren</string>
+    <string name="assistant_action_remove_todo">TODO entfernen</string>
+    <string name="assistant_creating_reply">Antwortentwurf wird erstellt…</string>
+    <string name="assistant_no_recipient">Für diese E-Mail konnte kein Antwortempfänger bestimmt werden.</string>
+    <string name="assistant_reply_error">Der Antwortentwurf konnte nicht erstellt werden.</string>
+    <string name="assistant_todo_added">E-Mail als TODO markiert.</string>
+    <string name="assistant_todo_removed">TODO entfernt.</string>
+    <string name="assistant_todo_error">Der TODO-Status konnte nicht geändert werden.</string>
+    <string name="assistant_mark_todo_title">E-Mail als TODO markieren?</string>
+    <string name="assistant_remove_todo_title">TODO entfernen?</string>
     <string name="assistant_q1">Erstelle mir eine Übersicht aller E-Mails der letzten 24h.</string>
     <string name="assistant_q2">Fasse die neuesten E-Mails dieses Monats zusammen</string>
     <string name="assistant_q3">Wann war meine letzte Rechnung?</string>
@@ -800,6 +883,15 @@
         <item>Gruppenchats: E-Mails mit mehreren Empfängern werden in einem Chat gesammelt</item>
         <item>Neue E-Mails können an mehrere Empfänger (kommagetrennt) gesendet werden</item>
         <item>Antworten in einem Gruppenchat gehen an alle Mitglieder</item>
+    </string-array>
+    <string-array name="version_4_3_changes">
+        <item>Neu: Checklisten mit Punkten, Kommentaren und Protokoll pro Punkt, Anhängen und Abschluss</item>
+        <item>Neu: Umfragen mit Zwischenergebnissen für Empfänger; Bilder und PDFs als Mosaik</item>
+        <item>Neu: Hintergrund-/Textfarbe per Palette mit HSV-Feinjustierung und frei wählbare Schriftgröße</item>
+        <item>Neu: Recyceln als Vorlage ohne alte Antworten; Fokus auf neue Options- und Listenpunkte</item>
+        <item>Verbessert: Externe Streichlisten, Thunderbird/HTML/Unicode und markerlose Antworten</item>
+        <item>Neu: KI-Antwort mit Länge, getrennter Ansprache und Ton; zusätzliche Serienbrief-Empfänger und Assistenten-Filter</item>
+        <item>Korrigiert: Anhangsdateien, FileProvider und Backup; Room-Datenbank Version 40</item>
     </string-array>
     <string-array name="version_4_2_changes">
         <item>Neu: Serienbrief mit Vorlagen, HTML-Editor, Anhängen, gesendeten Kopien und direkt einfügbaren $-Platzhaltern</item>
@@ -1706,7 +1798,7 @@
     <string name="help_recipient_title">Empfänger auswählen</string>
     <string name="help_recipient_text">Wähle aus, an wen du in einem Gruppenchat antwortest. Deine eigene Adresse ist ausgeblendet. Wähle "An alle senden" oder eine bestimmte Person.\n\nAuto-Antwort „Wo bist Du?“ (nur 1:1-Chats): Wenn aktiviert, antwortet die App diesem Kontakt automatisch mit deinem aktuellen Standort, wenn er „Wo bist Du?“ fragt (erkannt werden: „wo bist du“, „wo bist ihr“, „wo seid ihr“, „where are you“). Hinweise und Einschränkungen: Es werden nur eingehende Mails geprüft; die Standort-Berechtigung muss erteilt sein; es wird die letzte bekannte Position verwendet, falls keine vorliegt wird eine frische GPS/Netzwerk-Position angefordert (max. ~20 s, sonst wird nicht geantwortet und es wird ins Log geschrieben); pro Nachricht wird nur einmal geantwortet; bei aktiviertem Wetter wird dein Standort an open-meteo.com gesendet, um die Vorhersage für die nächsten 4 Stunden abzurufen.</string>
     <string name="help_assistant_title">Chat mit deinen Daten</string>
-    <string name="help_assistant_text">Stelle Fragen zu deinen E-Mails in natürlicher Sprache. Die KI analysiert deine lokalen Nachrichten und liefert Antworten, Zusammenfassungen und Erkenntnisse. Keine Daten verlassen dein Gerät, es sei denn, externe KI über OpenAI API ist aktiviert. Hinweis: Die KI kann nur E-Mails berücksichtigen, die in die konfigurierte Context-Größe passen (Einstellungen → KI → Context-Größe, Standard 100.000 Tokens). Bei kleinen lokalen Modellen oder niedrigen Context-Größen werden möglicherweise nicht alle E-Mails in die Analyse einbezogen. Erhöhe die Context-Größe für umfassendere Ergebnisse.</string>
+    <string name="help_assistant_text">Stelle Fragen zu deinen E-Mails in natürlicher Sprache. Die KI analysiert deine lokalen Nachrichten und liefert Antworten, Zusammenfassungen und Erkenntnisse. Keine Daten verlassen dein Gerät, es sei denn, externe KI über OpenAI API ist aktiviert. Hinweis: Die KI kann nur E-Mails berücksichtigen, die in die konfigurierte Context-Größe passen (Einstellungen → KI → Context-Größe, Standard 100.000 Tokens). Bei kleinen lokalen Modellen oder niedrigen Context-Größen werden möglicherweise nicht alle E-Mails in die Analyse einbezogen. Erhöhe die Context-Größe für umfassendere Ergebnisse. Mit den Chips für den Suchbereich kannst du den Zeitraum begrenzen. Quellen öffnen die Original-E-Mail; die Aktions-Chips erstellen einen prüfbaren Antwortentwurf, erkennen Aufgaben und Todos oder ändern den TODO-Status nach Bestätigung. Konto- und Chat-Filter begrenzen die Suche. Ausgeschlossene Konten werden nie in den Assistenten-Kontext aufgenommen, und der freie SQL-Fallback ist bei aktiven Filtern deaktiviert.</string>
     <string name="help_assistant_prompts_title">Chat mit deinen Daten – Prompts</string>
     <string name="help_assistant_prompts_text">Die vorgeschlagenen Fragen (Chips) im Assistenten sind anpassbar. Jeder Prompt hat einen kurzen Namen (wird auf dem Chip angezeigt) und den Prompt-Text, der tatsächlich an die KI gesendet wird. Bestehende Prompts bearbeiten oder neue hinzufügen. Wenn der Prompt-Text leer bleibt, wird stattdessen der Name verwendet.</string>
     <string name="help_accounts_title">Konten</string>
@@ -1794,11 +1886,15 @@
     <string name="mail_merge_sending">Serienbrief wird gesendet … %1$d/%2$d</string>
     <string name="mail_merge_success">Serienbrief an %1$d Chats gesendet</string>
     <string name="mail_merge_no_chats">Keine Chats ausgewählt</string>
+    <string name="mail_merge_additional_recipients">Zusätzliche Empfänger (An)</string>
+    <string name="mail_merge_additional_recipients_hint">z. B. anna@example.de, ben@example.de</string>
+    <string name="mail_merge_additional_recipients_help">Adresse tippen oder über das Kontakt-Symbol Ihre Kontakte durchsuchen.</string>
+    <string name="mail_merge_invalid_recipient">Ungültige E-Mail-Adresse: %1$s</string>
     <string name="mail_merge_template_hint">Platzhalter wie $NAME werden pro Kontakt oder Gruppe ersetzt.</string>
     <string name="mail_merge_placeholders">Verfügbare Platzhalter</string>
     <string name="mail_merge_placeholders_hint">Tippe auf einen Platzhalter, um ihn an der Cursorposition in den Nachrichtentext einzufügen.</string>
     <string name="help_mail_merge_title">Serienbrief</string>
-    <string name="help_mail_merge_text">Der Serienbrief versendet pro ausgewähltem Chat oder Gruppe eine eigene Nachricht mit dem Konto des jeweiligen Chats. Vorlagen, HTML-Editor und Anhänge werden unterstützt. Tippe auf einen $-Platzhalter, um ihn direkt an der Cursorposition einzufügen. Die Formatierungsleiste bietet KI-Antwort, Grammatik und Audioaufzeichnung; der Betreff kann per KI vorgeschlagen werden. Gesendete Kopien erscheinen im jeweiligen Chat oder in der Gruppe.</string>
+    <string name="help_mail_merge_text">Der Serienbrief versendet pro ausgewähltem Chat oder Gruppe eine eigene Nachricht mit dem Konto des jeweiligen Chats. Vorlagen, HTML-Editor und Anhänge werden unterstützt. Tippe auf einen $-Platzhalter, um ihn direkt an der Cursorposition einzufügen. Die Formatierungsleiste bietet KI-Antwort, Grammatik und Audioaufzeichnung; der Betreff kann per KI vorgeschlagen werden. Gesendete Kopien erscheinen im jeweiligen Chat oder in der Gruppe. Zusätzliche Empfänger können manuell eingegeben, über Ihre Kontakte vervollständigt oder über das Kontakt-Symbol gesucht werden.</string>
     <string name="help_voice_transcription_title">Sprachnachrichten-Transkript</string>
     <string name="help_voice_transcription_text">On-Device verwendet die lokale ML-Kit-Spracherkennung und sendet Audio nicht an einen Cloud-Dienst. Im API-Modus wird Audio an den konfigurierten Provider gesendet. Das Transkript erscheint zitiert mit pinkem Mikrofon-Tag; es wird keine zusätzliche KI-Zusammenfassung erzeugt.</string>
     <string name="help_read_receipts_title">Lesebestätigungen</string>

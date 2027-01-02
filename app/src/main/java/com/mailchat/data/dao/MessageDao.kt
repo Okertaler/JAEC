@@ -94,6 +94,23 @@ interface MessageDao {
     )
     suspend fun searchAll(q: String, since: Long, limit: Int): List<Message>
 
+    @Query(
+        "SELECT * FROM messages WHERE timestamp >= :since " +
+            "AND (:accountId IS NULL OR accountId = :accountId) " +
+            "AND (:chatId IS NULL OR chatId = :chatId) " +
+            "AND (instr(',' || :excludedAccountIds || ',', ',' || accountId || ',') = 0) " +
+            "AND (subject LIKE '%' || :q || '%' OR bodyFull LIKE '%' || :q || '%' OR `from` LIKE '%' || :q || '%') " +
+            "ORDER BY timestamp DESC LIMIT :limit"
+    )
+    suspend fun searchAllFiltered(
+        q: String,
+        since: Long,
+        limit: Int,
+        accountId: Long?,
+        chatId: Long?,
+        excludedAccountIds: String
+    ): List<Message>
+
     /**
      * All emails within a time range, newest first. Used by the data assistant to
      * pre-select emails via SQL BEFORE evaluation (e.g. "overview of the last 24h"),
@@ -103,10 +120,40 @@ interface MessageDao {
     suspend fun getRecentMessages(since: Long, limit: Int): List<Message>
 
     @Query(
+        "SELECT * FROM messages WHERE timestamp >= :since " +
+            "AND (:accountId IS NULL OR accountId = :accountId) " +
+            "AND (:chatId IS NULL OR chatId = :chatId) " +
+            "AND (instr(',' || :excludedAccountIds || ',', ',' || accountId || ',') = 0) " +
+            "ORDER BY timestamp DESC LIMIT :limit"
+    )
+    suspend fun getRecentMessagesFiltered(
+        since: Long,
+        limit: Int,
+        accountId: Long?,
+        chatId: Long?,
+        excludedAccountIds: String
+    ): List<Message>
+
+    @Query(
         "SELECT * FROM messages WHERE timestamp >= :since AND (isSpam = 1 OR isTodo = 1) " +
             "ORDER BY timestamp DESC LIMIT :limit"
     )
     suspend fun getFlaggedMessages(since: Long, limit: Int): List<Message>
+
+    @Query(
+        "SELECT * FROM messages WHERE timestamp >= :since AND (isSpam = 1 OR isTodo = 1) " +
+            "AND (:accountId IS NULL OR accountId = :accountId) " +
+            "AND (:chatId IS NULL OR chatId = :chatId) " +
+            "AND (instr(',' || :excludedAccountIds || ',', ',' || accountId || ',') = 0) " +
+            "ORDER BY timestamp DESC LIMIT :limit"
+    )
+    suspend fun getFlaggedMessagesFiltered(
+        since: Long,
+        limit: Int,
+        accountId: Long?,
+        chatId: Long?,
+        excludedAccountIds: String
+    ): List<Message>
 
     /**
      * Candidate rating system emails (subject contains " Rating:" / " Bewertung:"). This is a

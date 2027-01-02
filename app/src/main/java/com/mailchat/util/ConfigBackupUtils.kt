@@ -324,6 +324,7 @@ object ConfigBackupUtils {
                 // They can be included explicitly for a full backup (e.g. before deleting the account).
                 if (includeAttachments) {
                     addDirectoryToZip(zos, File(context.filesDir, "attachments"), "attachments")
+                    addDirectoryToZip(zos, File(context.filesDir, "poll_images"), "poll_images")
                     addDirectoryToZip(zos, File(context.filesDir, "compose_attachments"), "compose_attachments")
                 }
             }
@@ -405,6 +406,7 @@ object ConfigBackupUtils {
             }
 
             copyDirectory(context, File(tempDir, "attachments"), File(context.filesDir, "attachments"))
+            copyDirectory(context, File(tempDir, "poll_images"), File(context.filesDir, "poll_images"))
             copyDirectory(context, File(tempDir, "compose_attachments"), File(context.filesDir, "compose_attachments"))
 
             val configJson = ZipSecurity.resolveEntry(tempDir, "config.json")

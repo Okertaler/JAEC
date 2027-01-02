@@ -23,12 +23,12 @@ In der Play Console unter **Release → What's new** eintragen.
 
 ### Englisch
 ```
-Version 4.2 – New: mail merge with templates, attachments and placeholders inserted directly into the message; AI reply confirmation, grammar, audio recording and subject suggestions. New: voice-message transcripts, read receipts and a details table. Improved: missing-key handling, delayed-send countdown, compose layout and help.
+Version 4.3 – New: checklists with items, comments, audit logs, attachments and completion; poll interim results plus custom colors and font size. New: recycle templates without answers, focused new items, external strikethrough lists and 500 px images. Improved: AI reply length, address and tone, mail-merge recipients, assistant filters and attachment detection. Room 40, Google Play 110.
 ```
 
 ### Deutsch
 ```
-Version 4.2 – Neu: Serienbrief mit Vorlagen, Anhängen und direkt einfügbaren Platzhaltern; KI-Antwort mit Bestätigung, Grammatik, Audio und Betreff-Vorschlag. Neu: Sprachnachrichten-Transkript, Lesebestätigungen und Detailtabelle. Verbessert: Missing-Key-Regel, Countdown, Compose-Layout und Hilfe.
+Version 4.3 – Neu: Checklisten mit Punkten, Kommentaren, Protokollen, Anhängen und Abschluss; Umfragen mit Zwischenergebnissen sowie Farben und Schriftgröße. Neu: Recyceln ohne Antworten, Fokus auf neue Punkte, externe Streichlisten und 500-px-Bilder. Verbessert: KI-Antwort mit Länge, Ansprache und Ton, Serienbrief-Empfänger, Assistent-Filter und Anhangserkennung. Room 40, Google Play 110.
 ```
 
 > Hinweis: In der Play Console unter **Release → What's new** wird der Text **ohne** die `<de-DE>`/`<en-GB>`-Tags eingetragen (die Tags sind nur für `version.md` im Repo). Pro Sprache ein eigener Eintrag, jeweils ≤ 500 Zeichen.
@@ -270,10 +270,10 @@ Die Play Console verlangt eine **öffentliche Privacy-Policy-URL**.
 - ✅ Release-AAB: `app/build/outputs/bundle/release/app-release.aab` (signiert)
 - ✅ Source: `https://github.com/Okertaler/JAEC` (Open Source, GPLv3)
 - ✅ Legal-Dokumente: in der App + `legal/`-Ordner
-- ✅ Google-Play-Release vorbereitet: Version 4.2, versionCode 109 (targetSdk 36 / Android 16)
-- ✅ Release-APK über GitHub Pages/F-Droid: `https://okertaler.github.io/JAEC/fdroid-repo/de.florescu.mailchat_109.apk`
-- ✅ Release-AAB: `/media/homemarc/app-release-4.2.aab`
-- ✅ Release-APK: `/media/homemarc/app-release-4.2.apk`
+- ✅ Google-Play-Release vorbereitet: Version 4.3, versionCode 110 (targetSdk 36 / Android 16)
+- ✅ Release-APK über GitHub Pages/F-Droid: `https://okertaler.github.io/JAEC/fdroid-repo/de.florescu.mailchat_110.apk`
+- ✅ Release-AAB: `/media/homemarc/app-release-4.3.aab`
+- ✅ Release-APK: `/media/homemarc/app-release-4.3.apk`
 
 ---
 

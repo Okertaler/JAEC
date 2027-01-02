@@ -29,10 +29,10 @@
 
 <section lang="de">
 <h1>Cybersecurity – JAEC-Mail-App</h1>
-<p><strong>Stand:</strong> 01.01.2027
+<p><strong>Stand:</strong> 02.01.2027
 <strong>Repository:</strong> <code>/home/marc/mailchat</code><br />
-<strong>App-Version:</strong> 4.2 (<code>versionCode 109</code>, Google Play 109)
-<strong>Room-Datenbank:</strong> Version 39
+<strong>App-Version:</strong> 4.3 (<code>versionCode 110</code>, Google Play 110)
+<strong>Room-Datenbank:</strong> Version 40
 <strong>Lizenz:</strong> GPL v3<br />
 <strong>Git-Ausgangsstand:</strong> siehe <code>cybersecurity-artifacts.md</code>.</p>
 <blockquote>
@@ -584,6 +584,16 @@ git diff --check
 <li><code>/media/homemarc/encrypted-answers-final-build-3.13.log</code></li>
 <li><code>/media/homemarc/test-results-3.13/</code></li>
 </ul>
+<h2>Version 4.3 (02.01.2027)</h2>
+<p>Seit Version 4.2 wurden folgende Änderungen umgesetzt:</p>
+<ul>
+<li><strong>Checklisten und Umfragen:</strong> Checklisten-E-Mails mit Punkten, Kommentaren und Protokoll pro Punkt, ein-/ausklappbaren Bereichen, allgemeinen Anhängen und Abschluss bei erledigten Punkten. Umfragen können Zwischenergebnisse an Empfänger senden, ohne geschlossen zu werden; Bilder und PDFs werden als Mosaik dargestellt.</li>
+<li><strong>Appearance und Editor:</strong> Hintergrund-/Textfarbe per Palette mit HSV-Feinjustierung sowie frei wählbare Schriftgröße für Umfragen, Termine und Listen. Neue Options- und Listenpunkt-Felder erhalten automatisch Fokus.</li>
+<li><strong>Recyceln und externe Antworten:</strong> Alte E-Mails, Umfragen, Termine und Listen können als Vorlage ohne alte Antworten wiederverwendet werden. Externe Streichlisten werden auch ohne Marker sowie mit HTML, CSS und Unicode-Durchstreichung erkannt.</li>
+<li><strong>KI, Serienbrief und Assistent:</strong> KI-Antwort mit Länge, getrennter Ansprache und Ton; zusätzliche Serienbrief-Empfänger und Assistenten-Filter.</li>
+<li><strong>Sicherheit und Dokumentation:</strong> Anhangsdateien, FileProvider und Backup wurden korrigiert; Room-Migration 39→40. Datenschutzerklärung, Disclaimer und Open-Source-Lizenzen wurden geprüft; seit 4.2 wurden keine neuen Abhängigkeiten hinzugefügt.</li>
+</ul>
+<p>Verifikation: 130/130 Unit-Tests, Debug-APK, Release-APK und signiertes AAB erfolgreich; App/Google Play 4.3/110. Artefakte: <code>/media/homemarc/app-debug-4.3.apk</code>, <code>/media/homemarc/app-release-4.3.apk</code>, <code>/media/homemarc/app-release-4.3.aab</code>. Gerätetests und Live-API-/EAS-Interoperabilität bleiben ausstehend.</p>
 <h2>Version 4.2 (01.01.2027)</h2>
 <p>Seit Version 4.1 wurden folgende Änderungen umgesetzt:</p>
 <ul>

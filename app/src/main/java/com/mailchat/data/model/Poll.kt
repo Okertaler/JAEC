@@ -60,7 +60,9 @@ data class Poll(
     val status: String = STATUS_OPEN,
     val closedBy: String = "",
     val createdAt: Long = 0,
-    val closedAt: Long = 0
+    val closedAt: Long = 0,
+    /** JSON-encoded PollAppearance; empty means the app default. */
+    val appearance: String = ""
 ) {
     companion object {
         const val STATUS_OPEN = "open"
